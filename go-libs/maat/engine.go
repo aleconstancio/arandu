@@ -1,0 +1,266 @@
+package maat
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"sort"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+// Engine coordinates retrieval, budgeting, gating, and rendering.
+type Engine struct {
+	Tokenizer    TokenCounter
+	Deduplicator *Deduplicator
+	Renderer     Renderer
+	Logger       *slog.Logger
+}
+
+// NewEngine creates an engine with the given token counter.
+// If tokenizer is nil, a SimpleTokenCounter is used (word-count heuristic).
+func NewEngine(tokenizer TokenCounter) *Engine {
+	if tokenizer == nil {
+		tokenizer = &SimpleTokenCounter{}
+	}
+	return &Engine{
+		Tokenizer:    tokenizer,
+		Deduplicator: NewDeduplicator(0.85),
+		Renderer:     &XMLRenderer{},
+		Logger:       slog.Default(),
+	}
+}
+
+// AssembleOptions configures an assembly run.
+type AssembleOptions struct {
+	ModelContextWindow int // Default: 128000
+	ResponseReserve    int // Default: 8000
+	ExternalTokens     int // Tokens consumed outside Maat
+}
+
+func (o AssembleOptions) withDefaults() AssembleOptions {
+	if o.ModelContextWindow == 0 {
+		o.ModelContextWindow = 128000
+	}
+	if o.ResponseReserve == 0 {
+		o.ResponseReserve = 8000
+	}
+	return o
+}
+
+// Assemble executes the full context assembly pipeline:
+// retrieve → deduplicate → allocate → gate → render.
+func (e *Engine) Assemble(
+	ctx context.Context,
+	bp Blueprint,
+	params map[string]string,
+	opts AssembleOptions,
+) (*AssembledContext, error) {
+	startTime := time.Now()
+	opts = opts.withDefaults()
+
+	if err := bp.Validate(); err != nil {
+		e.Logger.Error("blueprint validation failed", "error", err, "blueprint", bp.Name)
+		return nil, err
+	}
+
+	auditID := uuid.New().String()
+
+	e.Logger.Info("starting context assembly pipeline",
+		"blueprint", bp.Name,
+		"audit_id", auditID,
+		"params", params,
+	)
+
+	window := ContextWindow{
+		ModelLimit:      opts.ModelContextWindow,
+		ResponseReserve: opts.ResponseReserve,
+		ExternalTokens:  opts.ExternalTokens,
+	}
+
+	// 1. Measure preamble tokens.
+	groundingInstr := renderGroundingInstructions(bp.Grounding, bp.Layers)
+	preambleText := e.Renderer.RenderPreamble(bp.Preamble, groundingInstr)
+	preambleTokens := e.Tokenizer.Count(preambleText)
+	window = window.WithPreamble(preambleTokens)
+
+	assemblyBudget := window.AssemblyBudget()
+
+	// 2. Retrieve items for each layer.
+	retrieved := make(map[string][]ContextItem, len(bp.Layers))
+	for _, layer := range bp.Layers {
+		if layer.Retriever == nil {
+			retrieved[layer.Name] = nil
+			continue
+		}
+
+		e.Logger.Debug("retrieving context items for layer",
+			"layer", layer.Name,
+			"audit_id", auditID,
+		)
+
+		items, err := layer.Retriever.Retrieve(ctx, params, layer.MaxTokens)
+
+		if err != nil {
+			e.Logger.Error("retrieval failed for layer",
+				"error", err,
+				"layer", layer.Name,
+				"audit_id", auditID,
+			)
+			return nil, &Error{Op: "Assemble", Msg: fmt.Sprintf("retrieve layer %q", layer.Name), Err: err}
+		}
+
+		e.Logger.Info("retrieved layer items successfully",
+			"layer", layer.Name,
+			"audit_id", auditID,
+			"item_count", len(items),
+		)
+
+		// Measure tokens for each item.
+		measured := make([]ContextItem, len(items))
+		for i, item := range items {
+			if item.TokenCount == 0 {
+				item.TokenCount = e.Tokenizer.Count(item.Content)
+			}
+			measured[i] = item
+		}
+		retrieved[layer.Name] = measured
+	}
+
+	// 3. Deduplicate across layers (priority-sorted).
+	sortedLayers := make([]Layer, len(bp.Layers))
+	copy(sortedLayers, bp.Layers)
+	sort.Slice(sortedLayers, func(i, j int) bool {
+		return sortedLayers[i].Priority > sortedLayers[j].Priority
+	})
+	deduped := e.Deduplicator.Deduplicate(sortedLayers, retrieved)
+
+	// 4. Allocate token budgets.
+	allocResult := Allocate(assemblyBudget, bp.Layers, deduped)
+
+	if len(allocResult.Truncated) > 0 {
+		e.Logger.Warn("some layers were truncated due to token budget limits",
+			"audit_id", auditID,
+			"truncated_layers", allocResult.Truncated,
+		)
+	}
+
+	// 5. Run gates (fail closed).
+	var gateResults []GateResult
+	blocked := false
+	for _, gate := range bp.Gates {
+		result, err := gate.Check(ctx, allocResult.Items)
+
+		if err != nil {
+			e.Logger.Error("gate execution failed",
+				"error", err,
+				"gate", gate.Name(),
+				"audit_id", auditID,
+			)
+			return nil, &Error{Op: "Assemble", Msg: fmt.Sprintf("gate %q", gate.Name()), Err: err}
+		}
+
+		e.Logger.Info("gate check completed",
+			"gate", gate.Name(),
+			"status", string(result.Status),
+			"audit_id", auditID,
+		)
+
+		gateResults = append(gateResults, result)
+		if result.Status == GateBlock {
+			blocked = true
+			e.Logger.Warn("gate blocked context assembly",
+				"gate", gate.Name(),
+				"reason", result.Reason,
+				"audit_id", auditID,
+			)
+		}
+	}
+
+	// 6. Render final prompt.
+	// Sort layers: knowledge first, then by priority descending.
+	renderLayers := make([]Layer, len(bp.Layers))
+	copy(renderLayers, bp.Layers)
+	sort.Slice(renderLayers, func(i, j int) bool {
+		if renderLayers[i].IsKnowledge != renderLayers[j].IsKnowledge {
+			return renderLayers[i].IsKnowledge
+		}
+		return renderLayers[i].Priority > renderLayers[j].Priority
+	})
+
+	usedTokens := 0
+	for _, v := range allocResult.TokenUsage {
+		usedTokens += v
+	}
+	report := BudgetReport{
+		Total:     assemblyBudget,
+		Used:      usedTokens,
+		Remaining: assemblyBudget - usedTokens,
+	}
+
+	prompt := e.Renderer.RenderContext(
+		allocResult.Items, renderLayers, allocResult.TokenUsage, allocResult.Truncated, &report,
+	)
+
+	duration := time.Since(startTime)
+	e.Logger.Info("context assembly completed successfully",
+		"blueprint", bp.Name,
+		"audit_id", auditID,
+		"duration", duration,
+		"total_budget", report.Total,
+		"used_budget", report.Used,
+	)
+
+	return &AssembledContext{
+		Preamble:       preambleText,
+		Prompt:         prompt,
+		TokenUsage:     allocResult.TokenUsage,
+		Truncated:      allocResult.Truncated,
+		BudgetReport:   report,
+		GateResults:    gateResults,
+		Blocked:        blocked,
+		AuditID:        auditID,
+		AssembledAt:    time.Now(),
+		AllocatedItems: allocResult.Items,
+	}, nil
+}
+
+// renderGroundingInstructions generates the grounding instruction string
+// from the blueprint's GroundingRule and the available layer/item IDs.
+func renderGroundingInstructions(rule *GroundingRule, layers []Layer) string {
+	if rule == nil {
+		return ""
+	}
+
+	var b []string
+	b = append(b, "CITATION REQUIRED: Reference source items using the format "+rule.AnchorFormat)
+	if len(rule.RequiredAnchors) > 0 {
+		b = append(b, fmt.Sprintf("Required sources: %v", rule.RequiredAnchors))
+	}
+	if rule.MinAnchors > 0 {
+		b = append(b, fmt.Sprintf("Minimum citations: %d", rule.MinAnchors))
+	}
+	return joinNonEmpty(b, "\n")
+}
+
+func joinNonEmpty(parts []string, sep string) string {
+	var nonEmpty []string
+	for _, p := range parts {
+		if p != "" {
+			nonEmpty = append(nonEmpty, p)
+		}
+	}
+	return join(nonEmpty, sep)
+}
+
+func join(s []string, sep string) string {
+	if len(s) == 0 {
+		return ""
+	}
+	result := s[0]
+	for _, part := range s[1:] {
+		result += sep + part
+	}
+	return result
+}

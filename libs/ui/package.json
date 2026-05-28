@@ -1,0 +1,17 @@
+{
+  "name": "@thoth/ui",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles/tokens.css": "./src/styles/tokens.css",
+    "./*": "./src/*"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.0",
+    "svelte": "^5.55.2",
+    "tailwindcss": "^4.3.0",
+    "typescript": "^6.0.2"
+  }
+}

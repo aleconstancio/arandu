@@ -1,0 +1,97 @@
+package maat
+
+import (
+	"context"
+	"fmt"
+	"regexp"
+	"strings"
+)
+
+// GroundingValidator verifies that LLM output references source context items
+// using the anchor format defined in the blueprint's GroundingRule.
+type GroundingValidator struct {
+	Rule          GroundingRule
+	AvailableIDs  map[string][]string // layer name → item IDs
+}
+
+// NewGroundingValidator creates a validator from a rule and the assembled context's item IDs.
+func NewGroundingValidator(rule GroundingRule, allocatedItems map[string][]ContextItem) *GroundingValidator {
+	ids := make(map[string][]string, len(allocatedItems))
+	for layer, items := range allocatedItems {
+		for _, item := range items {
+			ids[layer] = append(ids[layer], item.ID)
+		}
+	}
+	return &GroundingValidator{Rule: rule, AvailableIDs: ids}
+}
+
+// Validate checks LLM output for proper citation anchors.
+func (v *GroundingValidator) Validate(_ context.Context, llmOutput string) GroundingResult {
+	// Build a regex to find anchors in the output based on the anchor format.
+	// Default format: "source:{layer}:{id}"
+	anchorPattern := v.Rule.AnchorFormat
+	anchorPattern = strings.ReplaceAll(anchorPattern, "{layer}", `([\w-]+)`)
+	anchorPattern = strings.ReplaceAll(anchorPattern, "{id}", `([\w:-]+)`)
+
+	re, err := regexp.Compile(anchorPattern)
+	if err != nil {
+		return GroundingResult{
+			Valid: false,
+			Error: fmt.Sprintf("invalid anchor format pattern: %v", err),
+		}
+	}
+
+	matches := re.FindAllStringSubmatch(llmOutput, -1)
+
+	var found, verified, missing []string
+	foundLayers := make(map[string]bool)
+
+	for _, match := range matches {
+		if len(match) >= 3 {
+			layer := match[1]
+			id := match[2]
+			anchor := fmt.Sprintf("source:%s:%s", layer, id)
+			found = append(found, anchor)
+
+			// Check if this ID exists in the allocated items for this layer.
+			if containsStr(v.AvailableIDs[layer], id) {
+				verified = append(verified, anchor)
+				foundLayers[layer] = true
+			} else {
+				missing = append(missing, anchor)
+			}
+		}
+	}
+
+	// Check required anchors (layers).
+	var anchorsMissing []string
+	for _, required := range v.Rule.RequiredAnchors {
+		if !foundLayers[required] {
+			anchorsMissing = append(anchorsMissing, required)
+		}
+	}
+
+	valid := true
+	if len(verified) < v.Rule.MinAnchors {
+		valid = false
+	}
+	if v.Rule.Strict && len(verified) < len(found) {
+		valid = false
+	}
+	if len(anchorsMissing) > 0 {
+		valid = false
+	}
+
+	// Include fabricated/missing IDs in AnchorsMissing as well.
+	allMissing := append([]string{}, missing...)
+	for _, mReq := range anchorsMissing {
+		allMissing = append(allMissing, "required:"+mReq)
+	}
+
+	return GroundingResult{
+		Valid:           valid,
+		AnchorsFound:    found,
+		AnchorsVerified: verified,
+		AnchorsMissing:  allMissing,
+	}
+}

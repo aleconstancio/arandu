@@ -1,0 +1,21 @@
+{
+	"/": [
+		"src/routes/+layout.ts",
+		"src/routes/+layout.ts"
+	],
+	"/dashboard": [
+		"src/routes/+layout.ts"
+	],
+	"/dashboard/audit": [
+		"src/routes/+layout.ts"
+	],
+	"/dashboard/context": [
+		"src/routes/+layout.ts"
+	],
+	"/dashboard/ingestion": [
+		"src/routes/+layout.ts"
+	],
+	"/dashboard/social": [
+		"src/routes/+layout.ts"
+	]
+}

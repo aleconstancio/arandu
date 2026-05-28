@@ -1,0 +1,9 @@
+go 1.26.2
+
+use (
+	./go-libs/maat
+	./go-libs/gateway
+	./go-libs/identity
+	./go-libs/persona
+	./go-libs/intelligence
+)

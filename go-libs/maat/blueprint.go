@@ -1,0 +1,148 @@
+package maat
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"gopkg.in/yaml.v3"
+)
+
+// Layer defines a named tier of context with budgeting and retrieval rules.
+type Layer struct {
+	Name        string    `json:"name" yaml:"name"`
+	Priority    int       `json:"priority" yaml:"priority"`
+	MaxTokens   int       `json:"max_tokens" yaml:"max_tokens"`
+	MinTokens   int       `json:"min_tokens" yaml:"min_tokens"`
+	Usage       string    `json:"usage" yaml:"usage"`
+	IsKnowledge bool      `json:"is_knowledge" yaml:"is_knowledge"`
+	Retriever   Retriever `json:"-" yaml:"-"` // Set programmatically, not serialized
+}
+
+// Validate checks that the layer configuration is internally consistent.
+func (l Layer) Validate() error {
+	if l.Priority < 0 || l.Priority > 100 {
+		return fmt.Errorf("cogitum: layer %q priority %d out of range [0, 100]", l.Name, l.Priority)
+	}
+	if l.MaxTokens <= 0 {
+		return fmt.Errorf("cogitum: layer %q max_tokens must be > 0, got %d", l.Name, l.MaxTokens)
+	}
+	if l.MinTokens < 0 {
+		return fmt.Errorf("cogitum: layer %q min_tokens must be >= 0, got %d", l.Name, l.MinTokens)
+	}
+	if l.MinTokens > l.MaxTokens {
+		return fmt.Errorf("cogitum: layer %q min_tokens (%d) > max_tokens (%d)", l.Name, l.MinTokens, l.MaxTokens)
+	}
+	return nil
+}
+
+// Preamble defines base system instructions and cognitive identity.
+type Preamble struct {
+	Role         string   `json:"role" yaml:"role"`
+	Audience     string   `json:"audience" yaml:"audience"`
+	Style        string   `json:"style" yaml:"style"`
+	Instructions []string `json:"instructions" yaml:"instructions"`
+	Constraints  []string `json:"constraints" yaml:"constraints"`
+}
+
+// GroundingRule defines post-flight validation rules for LLM output.
+type GroundingRule struct {
+	RequiredAnchors []string `json:"required_anchors" yaml:"required_anchors"`
+	AnchorFormat    string   `json:"anchor_format" yaml:"anchor_format"`
+	MinAnchors      int      `json:"min_anchors" yaml:"min_anchors"`
+	Strict          bool     `json:"strict" yaml:"strict"`
+}
+
+// Blueprint is the declarative "DNA" of a context strategy.
+// It defines layers, gates, grounding, and rendering preferences.
+type Blueprint struct {
+	Name         string         `json:"name" yaml:"name"`
+	Preamble     Preamble       `json:"preamble" yaml:"preamble"`
+	Layers       []Layer        `json:"layers" yaml:"layers"`
+	Gates        []Gate         `json:"-" yaml:"-"` // Set programmatically
+	Grounding    *GroundingRule `json:"grounding,omitempty" yaml:"grounding,omitempty"`
+	RendererName string         `json:"renderer" yaml:"renderer"`
+	PartitionKey string         `json:"partition_key,omitempty" yaml:"partition_key,omitempty"`
+}
+
+// Validate checks that all layers and the blueprint itself are valid.
+func (b Blueprint) Validate() error {
+	if b.Name == "" {
+		return fmt.Errorf("cogitum: blueprint name must not be empty")
+	}
+	seen := make(map[string]bool, len(b.Layers))
+	for i, layer := range b.Layers {
+		if err := layer.Validate(); err != nil {
+			return fmt.Errorf("cogitum: blueprint %q layer[%d]: %w", b.Name, i, err)
+		}
+		if seen[layer.Name] {
+			return fmt.Errorf("cogitum: blueprint %q has duplicate layer name %q", b.Name, layer.Name)
+		}
+		seen[layer.Name] = true
+	}
+	return nil
+}
+
+// blueprintYAML is the serializable YAML structure for a Blueprint.
+// Layers reference retrievers by name rather than by interface.
+type blueprintYAML struct {
+	Name     string        `yaml:"name"`
+	Preamble Preamble      `yaml:"preamble"`
+	Layers   []layerYAML   `yaml:"layers"`
+	Renderer string        `yaml:"renderer"`
+}
+
+type layerYAML struct {
+	Name        string `yaml:"name"`
+	Priority    int    `yaml:"priority"`
+	MaxTokens   int    `yaml:"max_tokens"`
+	MinTokens   int    `yaml:"min_tokens"`
+	Usage       string `yaml:"usage"`
+	IsKnowledge bool   `yaml:"is_knowledge"`
+	// Query and table are resolved at assembly time by a retriever factory.
+	Query       string `yaml:"query"`
+	SourceTable string `yaml:"source_table"`
+}
+
+// BlueprintFromYAML loads a Blueprint skeleton from a YAML file.
+// Retrievers must be attached programmatically after loading.
+func BlueprintFromYAML(path string) (*Blueprint, error) {
+	absPath, err := filepath.Abs(path)
+	if err != nil {
+		return nil, fmt.Errorf("cogitum: resolve path %q: %w", path, err)
+	}
+
+	data, err := os.ReadFile(absPath)
+	if err != nil {
+		return nil, fmt.Errorf("cogitum: read blueprint %q: %w", absPath, err)
+	}
+
+	var raw blueprintYAML
+	if err := yaml.Unmarshal(data, &raw); err != nil {
+		return nil, fmt.Errorf("cogitum: parse blueprint YAML %q: %w", absPath, err)
+	}
+
+	bp := &Blueprint{
+		Name:         raw.Name,
+		Preamble:     raw.Preamble,
+		RendererName: raw.Renderer,
+	}
+
+	for _, ly := range raw.Layers {
+		bp.Layers = append(bp.Layers, Layer{
+			Name:        ly.Name,
+			Priority:    ly.Priority,
+			MaxTokens:   ly.MaxTokens,
+			MinTokens:   ly.MinTokens,
+			Usage:       ly.Usage,
+			IsKnowledge: ly.IsKnowledge,
+			// Retriever is nil — must be set by the caller.
+		})
+	}
+
+	if err := bp.Validate(); err != nil {
+		return nil, err
+	}
+
+	return bp, nil
+}
