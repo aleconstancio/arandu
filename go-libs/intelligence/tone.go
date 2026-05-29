@@ -10,9 +10,9 @@ import (
 )
 
 type ToneProfile struct {
-	Intensity float64 // 0.0 to 1.0 (Caps/!)
-	Euphoria  float64 // 0.0 to 1.0 (Laughs/Hype)
-	Conflict  float64 // 0.0 to 1.0 (Negative triggers)
+	Intensity float64 `json:"intensity"` // 0.0 to 1.0 (Caps/!)
+	Euphoria  float64 `json:"euphoria"` // 0.0 to 1.0 (Laughs/Hype)
+	Conflict  float64 `json:"conflict"` // 0.0 to 1.0 (Negative triggers)
 }
 
 // AnalyzeTone evaluates intensity, euphoria (hype/laughs), and conflict potential.

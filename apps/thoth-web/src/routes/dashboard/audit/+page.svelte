@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { GlassCard } from '@thoth/ui';
+  import { Card } from '@thoth/ui';
 
   // Mock data representing the immutable ledger of cognitive operations
   let logs = $state([
@@ -38,7 +38,7 @@
 
 <div class="audit-dashboard">
   <!-- Info Banner -->
-  <GlassCard class="audit-banner animate-pulse-glow">
+  <Card variant="glass" class="audit-banner animate-pulse-glow">
     <div class="banner-left">
       <div class="pulsing-ledger">📜</div>
       <div>
@@ -50,7 +50,7 @@
     <div class="integrity-badge glass-panel">
       🔐 SYSTEM HASH: 9F8A2B...E71D00
     </div>
-  </GlassCard>
+  </Card>
 
   <!-- Split Panel Layout -->
   <div class="details-split">
@@ -69,7 +69,7 @@
                 <span class="log-action font-bold">{log.action}</span>
                 <span class="log-process mono">{log.processo}</span>
               </div>
-              <span class="log-status-pill mono" style="background: {log.status === 'confirmed' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(138, 43, 226, 0.12)'}; color: {log.status === 'confirmed' ? 'var(--state-success)' : 'var(--accent-violet)'}">
+              <span class="log-status-pill mono" style="background: {log.status === 'confirmed' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(138, 43, 226, 0.12)'}; color: {log.status === 'confirmed' ? 'var(--success)' : 'var(--primary)'}">
                 {log.status}
               </span>
             </div>
@@ -149,12 +149,12 @@
     font-size: 1.15rem;
     font-weight: 600;
     margin: 0;
-    color: var(--text-primary);
+    color: var(--foreground);
   }
 
   .banner-desc {
     font-size: 0.85rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     margin: 0.15rem 0 0 0;
   }
 
@@ -164,7 +164,7 @@
     padding: 0.5rem 1rem !important;
     border-radius: var(--radius-sm) !important;
     font-size: 0.75rem;
-    color: var(--state-success);
+    color: var(--success);
     font-weight: 700;
     letter-spacing: 0.05em;
   }
@@ -231,13 +231,13 @@
 
   .log-id {
     font-size: 0.65rem;
-    color: var(--text-muted);
+    color: var(--muted-foreground);
     letter-spacing: 0.05em;
   }
 
   .log-action {
     font-size: 0.9rem;
-    color: var(--text-primary);
+    color: var(--foreground);
   }
 
   .log-process {
@@ -258,7 +258,7 @@
 
   .log-detail {
     font-size: 0.85rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     line-height: 1.5;
     margin: 0;
   }
@@ -268,7 +268,7 @@
     justify-content: space-between;
     align-items: center;
     font-size: 0.68rem;
-    color: var(--text-muted);
+    color: var(--muted-foreground);
     border-top: 1px solid var(--glass-border);
     padding-top: 0.75rem;
   }
@@ -315,7 +315,7 @@
 
   .rule-desc {
     font-size: 0.75rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     line-height: 1.5;
     margin: 0;
   }
@@ -330,13 +330,13 @@
     font-size: 0.7rem;
     font-weight: 700;
     margin: 0 0 0.35rem 0;
-    color: var(--state-danger);
+    color: var(--destructive);
     letter-spacing: 0.05em;
   }
 
   .ledger-lockbox p {
     font-size: 0.7rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     line-height: 1.4;
     margin: 0;
   }

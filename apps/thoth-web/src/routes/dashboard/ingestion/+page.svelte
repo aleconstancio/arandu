@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { GlassCard } from '@thoth/ui';
+  import { Card, Button, MetricCard, Alert, Kbd } from '@thoth/ui';
 
   // Mock data representing ingestion mailboxes and sync statistics
   let sources = $state([
@@ -55,7 +55,7 @@
 
 <div class="ingestion-dashboard">
   <!-- Top Sync Panel -->
-  <GlassCard class="sync-banner animate-pulse-glow">
+  <Card variant="glass" class="sync-banner animate-pulse-glow">
     <div class="banner-left">
       <div class="pulsing-radar">📡</div>
       <div>
@@ -64,26 +64,17 @@
       </div>
     </div>
     
-    <button 
-      class="sync-btn glass-interactive" 
-      onclick={triggerSync}
-      disabled={isSyncing}
-    >
-      {#if isSyncing}
-        <span class="spinner">⏳</span> Sincronizando...
-      {:else}
-        🔄 Sincronizar Canais Agora
-      {/if}
-    </button>
-  </GlassCard>
+    <Button onclick={triggerSync} disabled={isSyncing} loading={isSyncing}>
+      Sincronizar Canais Agora
+    </Button>
+  </Card>
 
   <!-- Ingestion Metrics Grid -->
   <div class="metrics-grid">
-    <div class="metric-box glass-panel text-gradient-violet">
-      <span class="metric-label mono">EVENTOS PROCESSADOS</span>
-      <h2 class="metric-value">4.520</h2>
-      <p class="metric-trend">📈 +12% esta semana</p>
-    </div>
+    <MetricCard label="PANDING TRIAGEM" value={(sources.length + 1).toString()} detail="🔍 Confirmação manual pendente" />
+    <MetricCard label="EVENTOS HOJE" value="1,247" detail="📈 +12% vs ontem" variant="default" />
+    <MetricCard label="FALHAS DE PARSE" value="0" detail="✅ 100% de integridade" variant="success" />
+    <MetricCard label="LATÊNCIA MÉDIA" value="8s" detail="⚡ Resposta ultrarrápida" variant="info" />
 
     <div class="metric-box glass-panel text-gradient-gold">
       <span class="metric-label mono">PANDING TRIAGEM</span>
@@ -93,7 +84,7 @@
 
     <div class="metric-box glass-panel">
       <span class="metric-label mono">FALHAS DE PARSE</span>
-      <h2 class="metric-value" style="color: var(--state-danger)">0</h2>
+      <h2 class="metric-value" style="color: var(--destructive)">0</h2>
       <p class="metric-trend">✅ 100% de integridade</p>
     </div>
 
@@ -110,7 +101,7 @@
     <div class="sources-column glass-panel">
       <div class="section-header">
         <h3 class="mono text-gradient-violet">EMAIL SOURCES</h3>
-        <button class="add-source-btn glass-panel glass-interactive">+ Adicionar Canal</button>
+        <Button variant="outline" size="sm" onclick={() => {}}>+ Adicionar Canal</Button>
       </div>
 
       <div class="sources-list">
@@ -126,7 +117,7 @@
             
             <div class="source-status-group">
               <div class="status-indicator">
-                <span class="dot" style="background-color: var(--state-success)"></span>
+                <span class="dot" style="background-color: var(--success)"></span>
                 <span class="status-text mono">HEALTHY</span>
               </div>
               <div class="sync-date-stat mono">
@@ -148,10 +139,10 @@
 
         <div class="alerts-list">
           {#each alerts as alert}
-            <div class="alert-item glass-panel" style="border-left: 3px solid {alert.severity === 'critical' ? 'var(--state-danger)' : 'var(--accent-cyan)'}">
+            <div class="alert-item glass-panel" style="border-left: 3px solid {alert.severity === 'critical' ? 'var(--destructive)' : 'var(--accent-cyan)'}">
               <div class="alert-top">
                 <span class="alert-title font-bold">{alert.title}</span>
-                <span class="alert-badge mono" style="background: {alert.severity === 'critical' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 211, 238, 0.15)'}; color: {alert.severity === 'critical' ? 'var(--state-danger)' : 'var(--accent-cyan)'}">{alert.severity}</span>
+                <span class="alert-badge mono" style="background: {alert.severity === 'critical' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 211, 238, 0.15)'}; color: {alert.severity === 'critical' ? 'var(--destructive)' : 'var(--accent-cyan)'}">{alert.severity}</span>
               </div>
               <p class="alert-desc">{alert.description}</p>
               <div class="alert-meta mono">
@@ -201,29 +192,29 @@
     font-size: 1.15rem;
     font-weight: 600;
     margin: 0;
-    color: var(--text-primary);
+    color: var(--foreground);
   }
 
   .banner-desc {
     font-size: 0.85rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     margin: 0.15rem 0 0 0;
   }
 
   .sync-btn {
-    background: linear-gradient(135deg, var(--accent-violet) 0%, hsla(263, 70%, 40%, 0.8) 100%);
+    background: linear-gradient(135deg, var(--primary) 0%, oklch(from var(--primary) calc(l - 0.2) c h) 100%);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--text-primary);
+    color: var(--foreground);
     padding: 0.75rem 1.5rem;
     border-radius: var(--radius-md);
     font-weight: 600;
     font-size: 0.9rem;
     cursor: pointer;
-    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    transition: transform var(--duration-snappy), box-shadow var(--duration-snappy);
   }
 
   .sync-btn:hover:not(:disabled) {
-    box-shadow: 0 0 15px var(--accent-violet-glow);
+    box-shadow: 0 0 15px oklch(from var(--primary) l c h / 0.2);
   }
 
   .sync-btn:disabled {
@@ -248,7 +239,7 @@
 
   .metric-label {
     font-size: 0.65rem;
-    color: var(--text-muted);
+    color: var(--muted-foreground);
     letter-spacing: 0.1em;
   }
 
@@ -261,7 +252,7 @@
 
   .metric-trend {
     font-size: 0.75rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     margin: 0;
   }
 
@@ -301,7 +292,7 @@
     padding: 0.35rem 0.75rem !important;
     border-radius: var(--radius-sm) !important;
     font-size: 0.75rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     cursor: pointer;
   }
 
@@ -339,7 +330,7 @@
 
   .source-meta {
     font-size: 0.65rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     margin: 0.2rem 0 0 0;
   }
 
@@ -364,13 +355,13 @@
 
   .status-indicator .status-text {
     font-size: 0.65rem;
-    color: var(--state-success);
+    color: var(--success);
     font-weight: 700;
   }
 
   .sync-date-stat {
     font-size: 0.65rem;
-    color: var(--text-muted);
+    color: var(--muted-foreground);
   }
 
   .flex-col {
@@ -409,7 +400,7 @@
 
   .alert-title {
     font-size: 0.825rem;
-    color: var(--text-primary);
+    color: var(--foreground);
   }
 
   .alert-badge {
@@ -422,7 +413,7 @@
 
   .alert-desc {
     font-size: 0.75rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     line-height: 1.4;
     margin: 0;
   }
@@ -431,7 +422,7 @@
     display: flex;
     justify-content: space-between;
     font-size: 0.65rem;
-    color: var(--text-muted);
+    color: var(--muted-foreground);
     border-top: 1px solid var(--glass-border);
     padding-top: 0.5rem;
     margin-top: 0.5rem;
@@ -447,13 +438,13 @@
     font-size: 0.7rem;
     font-weight: 700;
     margin: 0 0 0.35rem 0;
-    color: var(--state-success);
+    color: var(--success);
     letter-spacing: 0.05em;
   }
 
   .ingest-gate-protocol p {
     font-size: 0.7rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     line-height: 1.4;
     margin: 0;
   }

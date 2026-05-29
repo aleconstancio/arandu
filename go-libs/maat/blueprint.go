@@ -22,16 +22,16 @@ type Layer struct {
 // Validate checks that the layer configuration is internally consistent.
 func (l Layer) Validate() error {
 	if l.Priority < 0 || l.Priority > 100 {
-		return fmt.Errorf("cogitum: layer %q priority %d out of range [0, 100]", l.Name, l.Priority)
+		return &Error{Op: "Validate", Msg: fmt.Sprintf("layer %q priority %d out of range [0, 100]", l.Name, l.Priority)}
 	}
 	if l.MaxTokens <= 0 {
-		return fmt.Errorf("cogitum: layer %q max_tokens must be > 0, got %d", l.Name, l.MaxTokens)
+		return &Error{Op: "Validate", Msg: fmt.Sprintf("layer %q max_tokens must be > 0, got %d", l.Name, l.MaxTokens)}
 	}
 	if l.MinTokens < 0 {
-		return fmt.Errorf("cogitum: layer %q min_tokens must be >= 0, got %d", l.Name, l.MinTokens)
+		return &Error{Op: "Validate", Msg: fmt.Sprintf("layer %q min_tokens must be >= 0, got %d", l.Name, l.MinTokens)}
 	}
 	if l.MinTokens > l.MaxTokens {
-		return fmt.Errorf("cogitum: layer %q min_tokens (%d) > max_tokens (%d)", l.Name, l.MinTokens, l.MaxTokens)
+		return &Error{Op: "Validate", Msg: fmt.Sprintf("layer %q min_tokens (%d) > max_tokens (%d)", l.Name, l.MinTokens, l.MaxTokens)}
 	}
 	return nil
 }
@@ -68,15 +68,15 @@ type Blueprint struct {
 // Validate checks that all layers and the blueprint itself are valid.
 func (b Blueprint) Validate() error {
 	if b.Name == "" {
-		return fmt.Errorf("cogitum: blueprint name must not be empty")
+		return fmt.Errorf("maat: blueprint name must not be empty")
 	}
 	seen := make(map[string]bool, len(b.Layers))
 	for i, layer := range b.Layers {
 		if err := layer.Validate(); err != nil {
-			return fmt.Errorf("cogitum: blueprint %q layer[%d]: %w", b.Name, i, err)
+			return fmt.Errorf("maat: blueprint %q layer[%d]: %w", b.Name, i, err)
 		}
 		if seen[layer.Name] {
-			return fmt.Errorf("cogitum: blueprint %q has duplicate layer name %q", b.Name, layer.Name)
+			return fmt.Errorf("maat: blueprint %q has duplicate layer name %q", b.Name, layer.Name)
 		}
 		seen[layer.Name] = true
 	}
@@ -109,17 +109,17 @@ type layerYAML struct {
 func BlueprintFromYAML(path string) (*Blueprint, error) {
 	absPath, err := filepath.Abs(path)
 	if err != nil {
-		return nil, fmt.Errorf("cogitum: resolve path %q: %w", path, err)
+		return nil, &Error{Op: "BlueprintFromYAML", Msg: "resolve path", Err: err}
 	}
 
 	data, err := os.ReadFile(absPath)
 	if err != nil {
-		return nil, fmt.Errorf("cogitum: read blueprint %q: %w", absPath, err)
+		return nil, &Error{Op: "BlueprintFromYAML", Msg: "read blueprint", Err: err}
 	}
 
 	var raw blueprintYAML
 	if err := yaml.Unmarshal(data, &raw); err != nil {
-		return nil, fmt.Errorf("cogitum: parse blueprint YAML %q: %w", absPath, err)
+		return nil, &Error{Op: "BlueprintFromYAML", Msg: "parse YAML", Err: err}
 	}
 
 	bp := &Blueprint{

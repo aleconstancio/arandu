@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { GlassCard, Input } from '@thoth/ui';
+  import { Card, Input, Button, Form, Badge, PageLoading } from '@thoth/ui';
 
   let events = $state<any[]>([]);
   let loading = $state(true);
@@ -33,20 +33,17 @@
   });
 
   async function handlePromote() {
-    if (!processoIdInput) return;
+    if (!processoIdInput) throw new Error('Número CNJ é obrigatório.');
     
-    try {
-      const res = await fetch('http://localhost:8000/api/events/promote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ event_id: selectedId, cnj: processoIdInput })
-      });
-      if (!res.ok) throw new Error('Promotion failed on server');
-      
-      alert(`Evento ${selectedId} promovido com sucesso para o Processo CNJ: ${processoIdInput}`);
-      
-      const oldId = selectedId;
-      events = events.filter(e => e.id !== oldId);
+    const res = await fetch('http://localhost:8000/api/events/promote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_id: selectedId, cnj: processoIdInput })
+    });
+    if (!res.ok) throw new Error('Promotion failed on server');
+    
+    const oldId = selectedId;
+    events = events.filter(e => e.id !== oldId);
       
       if (events.length > 0) {
         selectedId = events[0].id;
@@ -54,10 +51,11 @@
         selectedId = '';
       }
     } catch (err) {
-      alert('Error promoting event. Ensure talos-bot is running.');
-      console.error(err);
+      throw new Error('Erro ao promover evento: ' + (err instanceof Error ? err.message : 'Erro desconhecido'));
     }
   }
+
+  let onSubmit = async () => { await handlePromote(); };
 
   // Keyboard navigation J (down) and K (up)
   onMount(() => {
@@ -79,7 +77,9 @@
   });
 </script>
 
-{#if events.length === 0}
+{#if loading}
+  <PageLoading type="table" rows={6} />
+{:else if events.length === 0}
   <div class="empty-container">
     <div class="empty-graphic">📥</div>
     <h2>Fila de Triagem Limpa</h2>
@@ -108,7 +108,7 @@
             <p class="item-subject">{event.assunto}</p>
             <div class="item-confidence">
               <span class="confidence-label mono">Confidence:</span>
-              <span class="confidence-val mono" style="color: {event.confianca > 80 ? 'var(--state-success)' : event.confianca > 50 ? 'var(--state-warning)' : 'var(--state-danger)'}">{event.confianca}%</span>
+              <span class="confidence-val mono" style="color: {event.confianca > 80 ? 'var(--success)' : event.confianca > 50 ? 'var(--state-warning)' : 'var(--destructive)'}">{event.confianca}%</span>
             </div>
           </button>
         {/each}
@@ -158,22 +158,18 @@
       </div>
 
       <div class="action-form">
-        <div class="form-section">
-          <span class="section-label mono">ASSOCIATE TARGET CNJ</span>
-          <Input 
-            id="processo-input"
-            type="text" 
-            placeholder="0000000-00.2026.8.26.0000" 
-            label="Número CNJ do Processo" 
-            bind:value={processoIdInput}
-          />
-        </div>
+        <Form submitLabel="Confirmar e Promover a Dossiê" {onSubmit} successMessage="Evento promovido com sucesso!" errorMessage="Erro ao promover evento.">
+          <div class="form-section">
+            <span class="section-label mono">ASSOCIATE TARGET CNJ</span>
+            <Input name="processo-input" type="text" placeholder="0000000-00.2026.8.26.0000" label="Número CNJ do Processo" bind:value={processoIdInput} />
+          </div>
+        </Form>
 
         <div class="confidence-breakdown glass-panel">
           <span class="breakdown-label mono">AI EXTRACTION METRICS</span>
           <div class="gauge-container">
             <div class="gauge-track">
-              <div class="gauge-bar" style="width: {activeEvent?.confianca}%; background-color: {activeEvent?.confianca > 80 ? 'var(--accent-cyan)' : 'var(--accent-gold)'}"></div>
+              <div class="gauge-bar" style="width: {activeEvent?.confianca}%; background-color: {activeEvent?.confianca > 80 ? 'var(--info)' : 'var(--accent-gold)'}"></div>
             </div>
             <span class="gauge-number mono">{activeEvent?.confianca}%</span>
           </div>
@@ -183,14 +179,6 @@
               : 'Extração inconclusiva. A verificação e o preenchimento manual do número do processo são obrigatórios.'}
           </p>
         </div>
-
-        <button 
-          class="promote-btn glass-interactive" 
-          disabled={!processoIdInput}
-          onclick={handlePromote}
-        >
-          Confirmar e Promover a Dossiê
-        </button>
       </div>
 
       <div class="triage-protocol-box glass-panel">
@@ -233,12 +221,12 @@
   }
 
   .badge {
-    background: var(--accent-violet-glow);
+    background: oklch(from var(--primary) l c h / 0.2);
     border: 1px solid rgba(138, 43, 226, 0.3);
     padding: 0.15rem 0.5rem;
     border-radius: var(--radius-full);
     font-size: 0.7rem;
-    color: var(--text-primary);
+    color: var(--foreground);
     font-weight: 700;
   }
 
@@ -257,7 +245,7 @@
     padding: 0.85rem !important;
     border-radius: var(--radius-md) !important;
     cursor: pointer;
-    transition: background var(--transition-fast) !important;
+    transition: background var(--duration-snappy) !important;
   }
 
   .queue-item:hover {
@@ -266,15 +254,15 @@
 
   .queue-item.active {
     background: rgba(255, 255, 255, 0.05) !important;
-    border-color: var(--accent-violet) !important;
-    box-shadow: 0 0 10px var(--accent-violet-glow) !important;
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 10px oklch(from var(--primary) l c h / 0.2) !important;
   }
 
   .item-meta {
     display: flex;
     justify-content: space-between;
     font-size: 0.65rem;
-    color: var(--text-muted);
+    color: var(--muted-foreground);
     margin-bottom: 0.25rem;
   }
 
@@ -282,7 +270,7 @@
     font-size: 0.8rem;
     font-weight: 600;
     line-height: 1.35;
-    color: var(--text-primary);
+    color: var(--foreground);
     margin: 0;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -299,7 +287,7 @@
   }
 
   .confidence-label {
-    color: var(--text-muted);
+    color: var(--muted-foreground);
   }
 
   .confidence-val {
@@ -311,7 +299,7 @@
     border-top: 1px solid var(--glass-border);
     margin-top: 1rem;
     font-size: 0.65rem;
-    color: var(--text-muted);
+    color: var(--muted-foreground);
     text-align: center;
   }
 
@@ -329,7 +317,7 @@
     padding-bottom: 0.75rem;
     border-bottom: 1px solid var(--glass-border);
     margin-bottom: 1.5rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
   }
 
   .doc-paper {
@@ -431,7 +419,7 @@
 
   .section-label {
     font-size: 0.65rem;
-    color: var(--text-muted);
+    color: var(--muted-foreground);
     letter-spacing: 0.05em;
     display: block;
     margin-bottom: 0.5rem;
@@ -443,7 +431,7 @@
 
   .breakdown-label {
     font-size: 0.65rem;
-    color: var(--text-muted);
+    color: var(--muted-foreground);
     letter-spacing: 0.05em;
     display: block;
     margin-bottom: 0.5rem;
@@ -477,30 +465,9 @@
 
   .breakdown-desc {
     font-size: 0.72rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     line-height: 1.4;
     margin: 0;
-  }
-
-  .promote-btn {
-    background: linear-gradient(135deg, var(--accent-violet) 0%, hsla(263, 70%, 40%, 0.8) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--text-primary);
-    padding: 0.85rem;
-    border-radius: var(--radius-md);
-    font-weight: 600;
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
-  }
-
-  .promote-btn:hover:not(:disabled) {
-    box-shadow: 0 0 15px var(--accent-violet-glow);
-  }
-
-  .promote-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
   }
 
   .triage-protocol-box {
@@ -519,7 +486,7 @@
 
   .triage-protocol-box p {
     font-size: 0.7rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     line-height: 1.4;
     margin: 0;
   }
@@ -549,7 +516,7 @@
 
   .empty-container p {
     font-size: 0.9rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     line-height: 1.5;
   }
 

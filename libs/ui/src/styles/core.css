@@ -1,0 +1,7 @@
+/* ══════════════════════════════════════════════════
+ * @thoth/ui — Core Styles (preset + utilities bundled)
+ * Usage: @import "@thoth/ui/core.css";
+ * ══════════════════════════════════════════════════ */
+
+@import "./preset.css";
+@import "./utilities.css";

@@ -7,6 +7,7 @@
   ],
   "scripts": {
     "dev:web": "bun --filter thoth-web dev",
+    "dev:docs": "bun --filter thoth-docs dev",
     "build:all": "bun --filter \"*\" build",
     "install:all": "bun install"
   },

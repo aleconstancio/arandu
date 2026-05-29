@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@import "@thoth/ui/styles/global.css";
+
+:root {
+  --background: oklch(0.05 0.01 290);
+  --foreground: oklch(0.95 0.01 290);
+  --card: oklch(1 0 0 / 0.06);
+  --primary: oklch(0.75 0.21 310);
+  --primary-foreground: oklch(0.15 0 0);
+  --border: oklch(1 0 0 / 0.08);
+  --muted: oklch(1 0 0 / 0.04);
+  --muted-foreground: oklch(0.55 0.03 280);
+  --radius: 0.625rem;
+}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { GlassCard } from '@thoth/ui';
+  import { Card } from '@thoth/ui';
 
   // Mock data of process dossiers and local Cogitum memory states
   let dossiers = $state([
@@ -45,7 +45,7 @@
 
 <div class="context-dashboard">
   <!-- Header Info Banner -->
-  <GlassCard class="context-banner animate-pulse-glow">
+  <Card variant="glass" class="context-banner animate-pulse-glow">
     <div class="banner-left">
       <div class="pulsing-brain">🧠</div>
       <div>
@@ -57,7 +57,7 @@
     <div class="status-shield glass-panel">
       🛡️ LOCAL-FIRST VERIFICATION ACTIVE
     </div>
-  </GlassCard>
+  </Card>
 
   <!-- Metric Panels -->
   <div class="metrics-grid">
@@ -75,7 +75,7 @@
 
     <div class="metric-box glass-panel">
       <span class="metric-label mono">CONFLITOS DE ARQUIVO</span>
-      <h2 class="metric-value" style="color: var(--state-danger)">1</h2>
+      <h2 class="metric-value" style="color: var(--destructive)">1</h2>
       <p class="metric-trend">🚨 Conflito no OneDrive/Obsidian</p>
     </div>
 
@@ -96,7 +96,7 @@
 
       <div class="dossiers-list">
         {#each dossiers as dossie}
-          <div class="dossier-card glass-panel" style="border-top: 2px solid {dossie.status_contexto === 'sufficient' ? 'var(--state-success)' : 'var(--accent-gold)'}">
+          <div class="dossier-card glass-panel" style="border-top: 2px solid {dossie.status_contexto === 'sufficient' ? 'var(--success)' : 'var(--accent-gold)'}">
             <div class="dossier-header">
               <div>
                 <span class="dossier-id mono">{dossie.id}</span>
@@ -104,10 +104,10 @@
                 <p class="dossier-meta mono">Sync Mode: {dossie.modo_sincronizacao} • Origin: {dossie.origem}</p>
               </div>
               <div class="pills-group">
-                <span class="pill mono" style="background: {dossie.status_contexto === 'sufficient' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)'}; color: {dossie.status_contexto === 'sufficient' ? 'var(--state-success)' : 'var(--accent-gold)'}">
+                <span class="pill mono" style="background: {dossie.status_contexto === 'sufficient' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)'}; color: {dossie.status_contexto === 'sufficient' ? 'var(--success)' : 'var(--accent-gold)'}">
                   {dossie.status_contexto === 'sufficient' ? 'Sufficient' : 'Insufficient Context'}
                 </span>
-                <span class="pill mono" style="background: {dossie.status_sync === 'synced' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)'}; color: {dossie.status_sync === 'synced' ? 'var(--state-success)' : 'var(--state-danger)'}">
+                <span class="pill mono" style="background: {dossie.status_sync === 'synced' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)'}; color: {dossie.status_sync === 'synced' ? 'var(--success)' : 'var(--destructive)'}">
                   {dossie.status_sync === 'synced' ? 'Synced' : 'Conflict'}
                 </span>
               </div>
@@ -125,7 +125,7 @@
                         <span class="art-name">{art.nome}</span>
                         <span class="art-cat mono">{art.categoria}</span>
                       </div>
-                      <span class="art-status mono" style="color: {art.status === 'synced' ? 'var(--state-success)' : art.status === 'conflict' ? 'var(--state-danger)' : 'var(--accent-gold)'}">{art.status}</span>
+                      <span class="art-status mono" style="color: {art.status === 'synced' ? 'var(--success)' : art.status === 'conflict' ? 'var(--destructive)' : 'var(--accent-gold)'}">{art.status}</span>
                     </div>
                   {/each}
                 </div>
@@ -213,12 +213,12 @@
     font-size: 1.15rem;
     font-weight: 600;
     margin: 0;
-    color: var(--text-primary);
+    color: var(--foreground);
   }
 
   .banner-desc {
     font-size: 0.85rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     margin: 0.15rem 0 0 0;
   }
 
@@ -245,7 +245,7 @@
 
   .metric-label {
     font-size: 0.65rem;
-    color: var(--text-muted);
+    color: var(--muted-foreground);
     letter-spacing: 0.1em;
   }
 
@@ -258,7 +258,7 @@
 
   .metric-trend {
     font-size: 0.75rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     margin: 0;
   }
 
@@ -316,19 +316,19 @@
 
   .dossier-id {
     font-size: 0.65rem;
-    color: var(--text-muted);
+    color: var(--muted-foreground);
     letter-spacing: 0.05em;
   }
 
   .dossier-process {
     font-size: 1.1rem;
     margin: 0.2rem 0;
-    color: var(--text-primary);
+    color: var(--foreground);
   }
 
   .dossier-meta {
     font-size: 0.7rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     margin: 0;
   }
 
@@ -353,7 +353,7 @@
 
   .box-title {
     font-size: 0.65rem;
-    color: var(--text-muted);
+    color: var(--muted-foreground);
     letter-spacing: 0.05em;
     margin-bottom: 0.75rem;
     font-weight: 700;
@@ -381,13 +381,13 @@
   .art-name {
     font-size: 0.78rem;
     font-weight: 500;
-    color: var(--text-primary);
+    color: var(--foreground);
     display: block;
   }
 
   .art-cat {
     font-size: 0.62rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
   }
 
   .art-status {
@@ -410,11 +410,11 @@
 
   .detail-row span:first-child {
     font-weight: 700;
-    color: var(--text-muted);
+    color: var(--muted-foreground);
   }
 
   .detail-row span:last-child {
-    color: var(--text-primary);
+    color: var(--foreground);
   }
 
   .device-error-box {
@@ -424,7 +424,7 @@
     border-radius: var(--radius-sm);
     padding: 0.5rem 0.75rem;
     font-size: 0.68rem;
-    color: var(--state-danger);
+    color: var(--destructive);
     line-height: 1.4;
   }
 
@@ -435,7 +435,7 @@
     border-radius: var(--radius-sm);
     padding: 0.5rem 0.75rem;
     font-size: 0.68rem;
-    color: var(--state-success);
+    color: var(--success);
     line-height: 1.4;
   }
 
@@ -474,7 +474,7 @@
 
   .law-text {
     font-size: 0.75rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     line-height: 1.5;
     margin: 0;
   }
@@ -489,13 +489,13 @@
     font-size: 0.7rem;
     font-weight: 700;
     margin: 0 0 0.35rem 0;
-    color: var(--accent-violet);
+    color: var(--primary);
     letter-spacing: 0.05em;
   }
 
   .protocol-box p {
     font-size: 0.7rem;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
     line-height: 1.4;
     margin: 0;
   }

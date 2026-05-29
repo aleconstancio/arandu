@@ -1,5 +1,6 @@
 <script lang="ts">
-  import '@thoth/ui/styles/tokens.css';
+  import '../app.css';
+  import { AppProvider, ErrorBoundary } from '@thoth/ui';
   let { children } = $props();
 </script>
 
@@ -7,23 +8,19 @@
   <title>Talos Agent | Cognitive Gateway</title>
 </svelte:head>
 
-<div class="app-root">
-  {@render children()}
-</div>
+<AppProvider>
+  <ErrorBoundary>
+    <div class="app-root">
+      {@render children()}
+    </div>
+  </ErrorBoundary>
+</AppProvider>
 
 <style>
-  :global(body) {
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
-    font-family: var(--font-sans);
-    margin: 0;
-    padding: 0;
-  }
-
   .app-root {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    background: radial-gradient(circle at 50% 0%, hsla(263, 70%, 50%, 0.05), transparent 70%);
+    background: radial-gradient(circle at 50% 0%, oklch(from var(--primary) l 0.3 h / 0.05), transparent 70%);
   }
 </style>

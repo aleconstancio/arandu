@@ -1,9 +1,16 @@
-go 1.26.2
+go 1.22
 
 use (
-	./go-libs/maat
+	./go-libs/agent
 	./go-libs/gateway
 	./go-libs/identity
-	./go-libs/persona
 	./go-libs/intelligence
+	./go-libs/maat
+	./go-libs/persona
+	./go-libs/util/timeutil
+	./go-libs/util/env
+	./go-libs/util/idgen
+	./go-libs/util/httperror
+	./go-libs/util/ctxutil
+	./go-libs/util/brformat
 )

@@ -68,7 +68,7 @@ type AssembledContext struct {
 type ContextWindow struct {
 	ModelLimit      int // Absolute token limit of the LLM (e.g., 128000)
 	ResponseReserve int // Safety buffer for expected LLM response
-	ExternalTokens  int // Tokens consumed by non-Cogitum parts of the prompt
+	ExternalTokens  int // Tokens consumed by non-Maat parts of the prompt
 	PreambleTokens  int // Measured tokens for the Preamble block
 }
 
@@ -110,3 +110,13 @@ type Renderer interface {
 type TokenCounter interface {
 	Count(text string) int
 }
+
+// Compile-time interface compliance checks.
+var (
+	_ Retriever     = (*StaticRetriever)(nil)
+	_ Retriever     = (*PostgresRetriever)(nil)
+	_ Gate          = (*RegexGate)(nil)
+	_ Renderer      = (*XMLRenderer)(nil)
+	_ TokenCounter  = (*SimpleTokenCounter)(nil)
+	_ TokenCounter  = (*TiktokenCounter)(nil)
+)

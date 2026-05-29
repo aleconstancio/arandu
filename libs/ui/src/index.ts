@@ -1,5 +1,97 @@
-import GlassCard from './components/GlassCard.svelte';
-import Input from './components/Input.svelte';
-import Omnibar from './components/Omnibar.svelte';
+// ── App Scaffold ──
+export { default as AppProvider } from './components/AppProvider.svelte';
 
-export { GlassCard, Input, Omnibar };
+// ── Foundation ──
+export { default as Button } from './components/Button.svelte';
+export { default as Card } from './components/Card.svelte';
+export { default as Input } from './components/Input.svelte';
+export { default as Spinner } from './components/Spinner.svelte';
+export { default as Skeleton } from './components/Skeleton.svelte';
+export { default as Badge } from './components/Badge.svelte';
+export { default as EmptyState } from './components/EmptyState.svelte';
+export { default as Dialog } from './components/Dialog.svelte';
+export { default as Progress } from './components/Progress.svelte';
+
+// ── Phase 1: Form Primitives ──
+export { default as Kbd } from './components/Kbd.svelte';
+export { default as Label } from './components/Label.svelte';
+export { default as Switch } from './components/Switch.svelte';
+export { default as Checkbox } from './components/Checkbox.svelte';
+export { default as Select } from './components/Select.svelte';
+
+// ── Phase 2: Consolidation ──
+export { default as ThemeToggle } from './components/ThemeToggle.svelte';
+export { default as StatusChip } from './components/StatusChip.svelte';
+export { default as MetricCard } from './components/MetricCard.svelte';
+export { default as Alert } from './components/Alert.svelte';
+export { default as SectionHeader } from './components/SectionHeader.svelte';
+export { default as RuleFootnote } from './components/RuleFootnote.svelte';
+
+// ── Phase 3: Advanced ──
+export { Tabs, TabsList, TabsTrigger, TabsContent } from './components/tabs/index.ts';
+export { default as Tooltip } from './components/Tooltip.svelte';
+export { default as DropdownMenu } from './components/DropdownMenu.svelte';
+
+// ── Phase 5: Error + Loading ──
+export { default as ErrorBoundary } from './components/ErrorBoundary.svelte';
+export { default as Pagination } from './components/Pagination.svelte';
+export { default as DataTable } from './components/DataTable.svelte';
+export { default as Form } from './components/Form.svelte';
+export { default as AuthGuard } from './components/AuthGuard.svelte';
+export { default as PageLoading } from './components/PageLoading.svelte';
+export { default as Suspense } from './components/Suspense.svelte';
+export { default as LazyLoad } from './components/LazyLoad.svelte';
+export { createAuth } from './utils/createAuth.ts';
+export type { AuthStorage } from './utils/createAuth.ts';
+
+// ── Dashboard Shell ──
+export { DashboardShell, NavMenu } from './components/dashboard/index.ts';
+export type { NavItem, NavGroup } from './components/dashboard/index.ts';
+export { derivePageInfo, deriveOmnibarOptions } from './components/dashboard/index.ts';
+
+// ── Sidebar ──
+export {
+  SidebarProvider,
+  Sidebar,
+  SidebarHeader,
+  SidebarFooter,
+  SidebarContent,
+  SidebarGroup,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarMenuBadge,
+  SidebarMenuSkeleton,
+  SidebarTrigger,
+  SidebarRail,
+  SidebarSeparator,
+  getSidebarContext,
+  createSidebarState,
+  SIDEBAR_WIDTH,
+  SIDEBAR_WIDTH_MOBILE,
+  SIDEBAR_WIDTH_ICON,
+} from './components/sidebar/index.ts';
+
+// ── Actions ──
+export { shortcut } from './actions/shortcut.ts';
+export type { ShortcutOptions } from './actions/shortcut.ts';
+
+// ── Utils ──
+export { createApiClient } from './utils/createApiClient.ts';
+export type { ApiClientOptions } from './utils/createApiClient.ts';
+export { RealtimeClient } from './utils/RealtimeClient.ts';
+export type { RealtimeStatus, RealtimeEvent, RealtimeOptions } from './utils/RealtimeClient.ts';
+
+// ── Utilities Core ──
+export { createStorage } from './utils/createStorage.ts';
+export { createEnv } from './utils/createEnv.ts';
+export {
+  formatDate, formatDateShort, formatDateTime, formatTime,
+  formatRelative, formatNumber, formatPercentage, formatBytes,
+} from './utils/formatters.ts';
+export { LOCALE } from './utils/formatters.ts';
+
+// ── Legacy ──
+export { default as Omnibar } from './components/Omnibar.svelte';
+
+

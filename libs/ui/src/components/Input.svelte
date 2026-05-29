@@ -1,86 +1,93 @@
 <script lang="ts">
-  interface Props {
-    value: string;
-    placeholder?: string;
-    type?: string;
+  let {
+    label = undefined as string | undefined,
+    value = $bindable(''),
+    placeholder = '',
+    error = undefined as string | undefined,
+    helper = undefined as string | undefined,
+    disabled = false,
+    required = false,
+    type = 'text' as string,
+    name = undefined as string | undefined,
+    prefix,
+    suffix,
+    class: className = '',
+  }: {
     label?: string;
-    id?: string;
-    class?: string;
+    value?: string;
+    placeholder?: string;
     error?: string;
-    oninput?: (event: Event) => void;
-    [key: string]: any;
-  }
-
-  let { 
-    value = $bindable(), 
-    placeholder = '', 
-    type = 'text', 
-    label = '', 
-    id = '', 
-    class: className = '', 
-    error = '',
-    oninput,
-    ...rest 
-  }: Props = $props();
+    helper?: string;
+    disabled?: boolean;
+    required?: boolean;
+    type?: string;
+    name?: string;
+    prefix?: import('svelte').Snippet;
+    suffix?: import('svelte').Snippet;
+    class?: string;
+  } = $props();
 </script>
 
-<div class="input-container {className}">
-  {#if label}
-    <label for={id} class="input-label">{label}</label>
+{#if label}
+  <label class="block text-sm font-medium mb-1.5 text-muted-foreground" for={name}>
+    {label}
+    {#if required}<span class="text-destructive">*</span>{/if}
+  </label>
+{/if}
+
+<div class="relative">
+  {#if prefix}
+    <div class="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
+      {@render prefix()}
+    </div>
   {/if}
-  <input 
-    {id}
-    {type} 
-    {placeholder} 
-    bind:value 
-    class="glass-input {error ? 'has-error' : ''}" 
-    {oninput}
-    {...rest}
-  />
-  {#if error}
-    <span class="error-message">{error}</span>
+
+  {#if type === 'textarea'}
+    <textarea
+      {name}
+      {placeholder}
+      {disabled}
+      {required}
+      bind:value
+      class="w-full rounded-[--radius,0.625rem] border bg-input px-3 py-2 text-sm
+             text-foreground placeholder:text-muted-foreground
+             transition-colors duration-[--duration-snappy,150ms]
+             focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1 focus:ring-offset-background
+             disabled:opacity-50 disabled:cursor-not-allowed
+             {error ? 'border-destructive' : 'border-border'}
+             {prefix ? 'pl-10' : ''} {suffix ? 'pr-10' : ''}
+             {className}"
+      rows={4}
+      oninput={(e) => value = (e.target as HTMLTextAreaElement).value}
+    />
+  {:else}
+    <input
+      {type}
+      {name}
+      {placeholder}
+      {disabled}
+      {required}
+      bind:value
+      class="w-full rounded-[--radius,0.625rem] border bg-input px-3 py-2 text-sm
+             text-foreground placeholder:text-muted-foreground
+             transition-colors duration-[--duration-snappy,150ms]
+             focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1 focus:ring-offset-background
+             disabled:opacity-50 disabled:cursor-not-allowed
+             {error ? 'border-destructive' : 'border-border'}
+             {prefix ? 'pl-10' : ''} {suffix ? 'pr-10' : ''}
+             {className}"
+    />
+  {/if}
+
+  {#if suffix}
+    <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
+      {@render suffix()}
+    </div>
   {/if}
 </div>
 
-<style>
-  .input-container {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    width: 100%;
-  }
-
-  .input-label {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--text-secondary);
-    letter-spacing: 0.025em;
-  }
-
-  .glass-input {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-md);
-    padding: 0.75rem 1rem;
-    color: var(--text-primary);
-    font-family: var(--font-sans);
-    font-size: 0.95rem;
-    outline: none;
-    transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
-  }
-
-  .glass-input:focus {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: var(--accent-violet);
-    box-shadow: 0 0 12px var(--accent-violet-glow);
-  }
-
-  .glass-input.has-error {
-    border-color: var(--state-danger);
-  }
-
-  .error-message {
-    font-size: 0.75rem;
-    color: var(--state-danger);
-  }
-</style>
+{#if error}
+  <p class="mt-1.5 text-xs text-destructive">{error}</p>
+{:else if helper}
+  <p class="mt-1.5 text-xs text-muted-foreground">{helper}</p>
+{/if}

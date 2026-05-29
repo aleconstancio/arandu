@@ -10,10 +10,10 @@ import (
 )
 
 type Classification struct {
-	Primary    Category
-	Categories []Category
-	Scores     map[Category]int
-	Tone       ToneProfile
+	Primary    Category `json:"primary"`
+	Categories []Category `json:"categories"`
+	Scores     map[Category]int `json:"scores"`
+	Tone       ToneProfile `json:"tone"`
 }
 
 // Classify performs keyword-based semantic analysis on message content, including fuzzy matching for typos.

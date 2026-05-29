@@ -60,6 +60,8 @@ func (e *Engine) Assemble(
 	startTime := time.Now()
 	opts = opts.withDefaults()
 
+	select { case <-ctx.Done(): return nil, &Error{Op: "Assemble", Msg: "context cancelled", Err: ctx.Err()}; default: }
+
 	if err := bp.Validate(); err != nil {
 		e.Logger.Error("blueprint validation failed", "error", err, "blueprint", bp.Name)
 		return nil, err
@@ -129,6 +131,7 @@ func (e *Engine) Assemble(
 	}
 
 	// 3. Deduplicate across layers (priority-sorted).
+	select { case <-ctx.Done(): return nil, &Error{Op: "Assemble", Msg: "context cancelled during retrieval"}; default: }
 	sortedLayers := make([]Layer, len(bp.Layers))
 	copy(sortedLayers, bp.Layers)
 	sort.Slice(sortedLayers, func(i, j int) bool {
@@ -264,3 +267,8 @@ func join(s []string, sep string) string {
 	}
 	return result
 }
+
+// Note on concurrency: An Engine's exported fields may be mutated concurrently.
+// The caller should not modify Tokenizer, Deduplicator, Renderer, or Logger
+// while a call to Assemble is in-flight. Assemble itself is safe to call
+// from multiple goroutines provided the above fields are not written concurrently.
