@@ -1,59 +1,201 @@
-import { describe, it } from "vitest";
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { mountComposable } from './helpers/test-wrapper.svelte';
+import { createMutation } from '../src/utils/createMutation.svelte';
 
-/**
- * Tests for createMutation (createMutation.svelte.ts).
- *
- * These tests require Svelte 5 rune support ($state, $derived).
- * The current vitest config has a @sveltejs/vite-plugin-svelte v7
- * incompatibility that prevents .svelte.ts files from compiling.
- *
- * Once the Svelte plugin is fixed, replace `it.todo` with `it` and
- * add the following import:
- *
- *   import { createMutation } from "../src/utils/createMutation.svelte.ts";
- *
- * Mock patterns to use:
- *   - Use vi.fn() for the mutator, onSuccess, onError, onSettled, onMutate.
- *   - Use mockResolvedValue / mockRejectedValue for mutator results.
- *   - Test reactive state by calling mutate() and checking returned values.
- */
+describe('createMutation', () => {
+	it('initial state is idle with no data or error', async () => {
+		const mutation = await mountComposable(() =>
+			createMutation({ mutator: vi.fn() })
+		);
+		expect(mutation.status).toBe('idle');
+		expect(mutation.data).toBeUndefined();
+		expect(mutation.error).toBeNull();
+		expect(mutation.isLoading).toBe(false);
+		expect(mutation.isSuccess).toBe(false);
+		expect(mutation.isError).toBe(false);
+	});
 
-describe("createMutation", () => {
-	it.todo("initial state is idle with no data or error");
+	it('isLoading is true while mutator is pending', async () => {
+		let resolveMutator!: (v: string) => void;
+		const mutator = vi.fn().mockReturnValue(
+			new Promise<string>((resolve) => { resolveMutator = resolve; })
+		);
+		const mutation = await mountComposable(() => createMutation({ mutator }));
 
-	it.todo("isLoading is true while mutator is pending");
+		const promise = mutation.mutate('test');
+		expect(mutation.isLoading).toBe(true);
 
-	it.todo("mutate() transitions through loading to success on resolve");
+		resolveMutator!('done');
+		await promise;
+	});
 
-	it.todo("mutate() returns the promised data");
+	it('mutate() transitions through loading to success on resolve', async () => {
+		const mutation = await mountComposable(() =>
+			createMutation({ mutator: vi.fn().mockResolvedValue('result') })
+		);
 
-	it.todo("mutate() sets isSuccess after successful mutation");
+		await mutation.mutate('test');
+		expect(mutation.status).toBe('success');
+		expect(mutation.isLoading).toBe(false);
+		expect(mutation.isSuccess).toBe(true);
+	});
 
-	it.todo("mutate() transitions through loading to error on reject");
+	it('mutate() returns the promised data', async () => {
+		const mutation = await mountComposable(() =>
+			createMutation({ mutator: vi.fn().mockResolvedValue(42) })
+		);
 
-	it.todo("mutate() sets isError after failed mutation");
+		const result = await mutation.mutate('test');
+		expect(result).toBe(42);
+	});
 
-	it.todo("mutate() stores the error object on failure");
+	it('mutate() sets isSuccess after successful mutation', async () => {
+		const mutation = await mountComposable(() =>
+			createMutation({ mutator: vi.fn().mockResolvedValue('ok') })
+		);
 
-	it.todo("mutate() stores the data on success");
+		await mutation.mutate('test');
+		expect(mutation.isSuccess).toBe(true);
+		expect(mutation.isError).toBe(false);
+	});
+
+	it('mutate() transitions through loading to error on reject', async () => {
+		const error = new Error('fail');
+		const mutation = await mountComposable(() =>
+			createMutation({ mutator: vi.fn().mockRejectedValue(error) })
+		);
+
+		await expect(mutation.mutate('test')).rejects.toThrow('fail');
+		expect(mutation.status).toBe('error');
+		expect(mutation.isError).toBe(true);
+		expect(mutation.isLoading).toBe(false);
+	});
+
+	it('mutate() stores the error object on failure', async () => {
+		const error = new Error('oops');
+		const mutation = await mountComposable(() =>
+			createMutation({ mutator: vi.fn().mockRejectedValue(error) })
+		);
+
+		await expect(mutation.mutate('test')).rejects.toThrow();
+		expect(mutation.error).toBe(error);
+	});
+
+	it('mutate() stores the data on success', async () => {
+		const mutation = await mountComposable(() =>
+			createMutation({ mutator: vi.fn().mockResolvedValue('stored') })
+		);
+
+		await mutation.mutate('test');
+		expect(mutation.data).toBe('stored');
+	});
 });
 
-describe("createMutation — callbacks", () => {
-	it.todo("calls onMutate before the mutator runs");
+describe('createMutation — callbacks', () => {
+	it('calls onMutate before the mutator runs', async () => {
+		const callOrder: string[] = [];
+		const mutation = await mountComposable(() =>
+			createMutation({
+				mutator: async () => { callOrder.push('mutator'); return 'ok'; },
+				onMutate: () => { callOrder.push('onMutate'); },
+			})
+		);
 
-	it.todo("calls onSuccess with data and variables after success");
+		await mutation.mutate('test');
+		expect(callOrder).toEqual(['onMutate', 'mutator']);
+	});
 
-	it.todo("calls onError with error and variables after failure");
+	it('calls onSuccess with data and variables after success', async () => {
+		const onSuccess = vi.fn();
+		const mutation = await mountComposable(() =>
+			createMutation({
+				mutator: vi.fn().mockResolvedValue('data'),
+				onSuccess,
+			})
+		);
 
-	it.todo("calls onSettled with data after success");
+		await mutation.mutate('vars');
+		expect(onSuccess).toHaveBeenCalledWith('data', 'vars');
+	});
 
-	it.todo("calls onSettled with error after failure");
+	it('calls onError with error and variables after failure', async () => {
+		const error = new Error('fail');
+		const onError = vi.fn();
+		const mutation = await mountComposable(() =>
+			createMutation({
+				mutator: vi.fn().mockRejectedValue(error),
+				onError,
+			})
+		);
 
-	it.todo("re-throws the error when mutator rejects");
+		await expect(mutation.mutate('vars')).rejects.toThrow();
+		expect(onError).toHaveBeenCalledWith(error, 'vars');
+	});
+
+	it('calls onSettled with data after success', async () => {
+		const onSettled = vi.fn();
+		const mutation = await mountComposable(() =>
+			createMutation({
+				mutator: vi.fn().mockResolvedValue('result'),
+				onSettled,
+			})
+		);
+
+		await mutation.mutate('vars');
+		expect(onSettled).toHaveBeenCalledWith('result', null, 'vars');
+	});
+
+	it('calls onSettled with error after failure', async () => {
+		const error = new Error('fail');
+		const onSettled = vi.fn();
+		const mutation = await mountComposable(() =>
+			createMutation({
+				mutator: vi.fn().mockRejectedValue(error),
+				onSettled,
+			})
+		);
+
+		await expect(mutation.mutate('vars')).rejects.toThrow();
+		expect(onSettled).toHaveBeenCalledWith(undefined, error, 'vars');
+	});
+
+	it('re-throws the error when mutator rejects', async () => {
+		const mutation = await mountComposable(() =>
+			createMutation({
+				mutator: vi.fn().mockRejectedValue(new Error('boom')),
+			})
+		);
+
+		await expect(mutation.mutate('test')).rejects.toThrow('boom');
+	});
 });
 
-describe("createMutation — reset", () => {
-	it.todo("reset() clears data, error, and returns status to idle after success");
+describe('createMutation — reset', () => {
+	it('reset() clears data, error, and returns status to idle after success', async () => {
+		const mutation = await mountComposable(() =>
+			createMutation({ mutator: vi.fn().mockResolvedValue('data') })
+		);
 
-	it.todo("reset() clears data, error, and returns status to idle after error");
+		await mutation.mutate('test');
+		expect(mutation.status).toBe('success');
+
+		mutation.reset();
+		expect(mutation.status).toBe('idle');
+		expect(mutation.data).toBeUndefined();
+		expect(mutation.error).toBeNull();
+	});
+
+	it('reset() clears data, error, and returns status to idle after error', async () => {
+		const mutation = await mountComposable(() =>
+			createMutation({ mutator: vi.fn().mockRejectedValue(new Error('fail')) })
+		);
+
+		await expect(mutation.mutate('test')).rejects.toThrow();
+		expect(mutation.status).toBe('error');
+
+		mutation.reset();
+		expect(mutation.status).toBe('idle');
+		expect(mutation.data).toBeUndefined();
+		expect(mutation.error).toBeNull();
+	});
 });

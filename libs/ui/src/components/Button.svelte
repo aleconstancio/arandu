@@ -64,8 +64,7 @@
     class="inline-flex items-center justify-center rounded-[--radius,0.625rem] font-medium
            transition-all duration-[--duration-snappy,150ms] cursor-pointer
            disabled:pointer-events-none disabled:opacity-50
-           {vars[variant]} {sz[size]}"
-    class:w-full={fullWidth}
+           {vars[variant]} {sz[size]} {fullWidth ? 'w-full' : ''}"
     data-loading={loading || undefined}
   >
     {#if loading}

@@ -1,0 +1,11 @@
+import { describe, it, expect } from 'vitest';
+import { render } from '@testing-library/svelte';
+import Tabs from '../../src/components/Tabs.svelte';
+
+describe('Tabs', () => {
+	it('renders Tabs.Root element', () => {
+		const { container } = render(Tabs);
+		const root = container.querySelector('[data-orientation="horizontal"]');
+		expect(root).toBeInTheDocument();
+	});
+});
