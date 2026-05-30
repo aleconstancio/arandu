@@ -49,3 +49,42 @@ func TestDefaultString(t *testing.T) {
 		}
 	})
 }
+
+func TestGetList(t *testing.T) {
+	t.Setenv("TEST_LIST", "a,b,c")
+	got := GetList("TEST_LIST", ",")
+	if len(got) != 3 || got[0] != "a" || got[1] != "b" || got[2] != "c" {
+		t.Fatalf("unexpected: %v", got)
+	}
+}
+
+func TestGetList_Empty(t *testing.T) {
+	got := GetList("NONEXISTENT_LIST", ",")
+	if got != nil {
+		t.Fatal("expected nil")
+	}
+}
+
+func TestGetList_Whitespace(t *testing.T) {
+	t.Setenv("TEST_LIST_WS", " x , y , z ")
+	got := GetList("TEST_LIST_WS", ",")
+	if len(got) != 3 || got[0] != "x" || got[1] != "y" || got[2] != "z" {
+		t.Fatalf("unexpected: %v", got)
+	}
+}
+
+func TestGetListDefault(t *testing.T) {
+	fallback := []string{"x", "y"}
+	got := GetListDefault("NONEXISTENT_LIST_X", ",", fallback)
+	if len(got) != 2 || got[0] != "x" {
+		t.Fatalf("unexpected: %v", got)
+	}
+}
+
+func TestGetListDefault_UseEnv(t *testing.T) {
+	t.Setenv("EXISTING_LIST", "p,q")
+	got := GetListDefault("EXISTING_LIST", ",", []string{"fallback"})
+	if len(got) != 2 || got[0] != "p" {
+		t.Fatalf("unexpected: %v", got)
+	}
+}
