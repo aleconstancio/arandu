@@ -9,6 +9,7 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/cors"
+	"github.com/aleconstancio/thoth/go-libs/util/middleware/ratelimit"
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/security"
 	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/rbac"
@@ -20,10 +21,11 @@ import (
 )
 
 type Config struct {
-	Port      string
-	JWTSecret []byte
-	DB        *sql.DB
-	Broker    *sse.SSEBroker
+	Port        string
+	JWTSecret   []byte
+	DB          *sql.DB
+	Broker      *sse.SSEBroker
+	CORSOrigins []string
 }
 
 func New(cfg Config) *http.Server {
@@ -32,6 +34,8 @@ func New(cfg Config) *http.Server {
 	dossierSvc := service.NewDossierService(cfg.DB)
 	ingestionSvc := service.NewIngestionService(cfg.DB)
 	auditSvc := service.NewAuditService(cfg.DB)
+
+	limiter := ratelimit.New(100)
 
 	h := handler.New(handler.Config{
 		AuthService:      authSvc,
@@ -50,16 +54,18 @@ func New(cfg Config) *http.Server {
 	r.Use(chimw.RealIP)
 	r.Use(security.Headers)
 	r.Use(security.RequestID(func() string { return idgen.NewID() }))
-	r.Use(cors.Middleware(cors.DefaultOptions()))
+	r.Use(cors.Middleware(corsOptions(cfg.CORSOrigins)))
 
 	r.Get("/health", h.Health)
 
-	r.Post("/api/auth/login", h.Login)
-	r.Post("/api/auth/refresh", h.Refresh)
+	authRateLimiter := ratelimit.New(5)
+	r.With(authRateLimiter.Middleware).Post("/api/auth/login", h.Login)
+	r.With(authRateLimiter.Middleware).Post("/api/auth/refresh", h.Refresh)
 
 	r.Group(func(r chi.Router) {
 		r.Use(authmw.Auth(cfg.JWTSecret))
 		r.Use(rbac.RequireRole("admin", "lawyer", "reviewer", "viewer"))
+		r.Use(limiter.Middleware)
 
 		r.Get("/api/events", h.ListEvents)
 		r.Post("/api/events/promote", h.PromoteEvent)
@@ -73,7 +79,15 @@ func New(cfg Config) *http.Server {
 		Addr:         ":" + cfg.Port,
 		Handler:      r,
 		ReadTimeout:  15 * time.Second,
-		WriteTimeout: 60 * time.Second,
+		WriteTimeout: 0,
 		IdleTimeout:  120 * time.Second,
 	}
+}
+
+func corsOptions(origins []string) cors.Options {
+	opts := cors.DefaultOptions()
+	if len(origins) > 0 {
+		opts.AllowedOrigins = origins
+	}
+	return opts
 }

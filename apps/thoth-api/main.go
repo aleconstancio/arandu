@@ -46,10 +46,11 @@ func main() {
 	)
 
 	srv := server.New(server.Config{
-		Port:      cfg.Port,
-		JWTSecret: []byte(cfg.JWTSecret),
-		DB:        database,
-		Broker:    broker,
+		Port:        cfg.Port,
+		JWTSecret:   []byte(cfg.JWTSecret),
+		DB:          database,
+		Broker:      broker,
+		CORSOrigins: cfg.CORSOrigins,
 	})
 
 	go func() {

@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 	"time"
 
 	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
@@ -19,7 +21,7 @@ func NewDossierService(db *sql.DB) *DossierService {
 func (s *DossierService) List(ctx context.Context) ([]Dossier, error) {
 	tenantID := authmw.GetTenantID(ctx)
 	if tenantID == "" {
-		return nil, nil
+		return nil, errors.New("missing tenant in context")
 	}
 
 	rows, err := s.db.QueryContext(ctx,
@@ -29,7 +31,7 @@ func (s *DossierService) List(ctx context.Context) ([]Dossier, error) {
 		 WHERE tenant_id = $1
 		 ORDER BY updated_at DESC`, tenantID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to list dossiers: %w", err)
 	}
 	defer rows.Close()
 
@@ -40,7 +42,7 @@ func (s *DossierService) List(ctx context.Context) ([]Dossier, error) {
 		err := rows.Scan(&d.ID, &d.ProcessoID, &d.ModoSincronizacao,
 			&d.Origem, &d.StatusContexto, &d.StatusSync, &updatedAt)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("failed to scan dossier: %w", err)
 		}
 		d.RecentArtifacts = []Artifact{}
 		d.Device = DeviceInfo{}

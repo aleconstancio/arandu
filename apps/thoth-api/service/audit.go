@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 	"time"
 
 	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
@@ -19,7 +21,7 @@ func NewAuditService(db *sql.DB) *AuditService {
 func (s *AuditService) List(ctx context.Context) ([]AuditLog, error) {
 	tenantID := authmw.GetTenantID(ctx)
 	if tenantID == "" {
-		return nil, nil
+		return nil, errors.New("missing tenant in context")
 	}
 
 	rows, err := s.db.QueryContext(ctx,
@@ -29,7 +31,7 @@ func (s *AuditService) List(ctx context.Context) ([]AuditLog, error) {
 		 ORDER BY created_at DESC
 		 LIMIT 50`, tenantID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to list audit logs: %w", err)
 	}
 	defer rows.Close()
 
@@ -39,7 +41,7 @@ func (s *AuditService) List(ctx context.Context) ([]AuditLog, error) {
 		var createdAt time.Time
 		err := rows.Scan(&l.ID, &l.Processo, &l.Action, &l.Detail, &l.Operator, &l.Integrity, &l.Status, &createdAt)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("failed to scan audit log: %w", err)
 		}
 		l.Timestamp = createdAt.Format(time.RFC3339)
 		logs = append(logs, l)

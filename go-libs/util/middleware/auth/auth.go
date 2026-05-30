@@ -3,7 +3,6 @@ package authmw
 import (
 	"context"
 	"net/http"
-	"strings"
 
 	"github.com/aleconstancio/thoth/go-libs/auth"
 )
@@ -18,22 +17,21 @@ const (
 
 // Auth returns HTTP middleware that validates a Bearer JWT token and injects
 // the parsed claims (user_id, tenant_id, role) into the request context.
+// The token is extracted from the Authorization header (Bearer <token>) or
+// the "token" query parameter (for SSE EventSource compatibility).
 // If the token is missing or invalid, it responds with 401 Unauthorized.
 func Auth(jwtSecret []byte) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			authHeader := r.Header.Get("Authorization")
-			if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
-				http.Error(w, `{"code":"AUTH_REQUIRED","message":"Missing authorization header"}`,
-					http.StatusUnauthorized)
+			tokenString := extractToken(r)
+			if tokenString == "" {
+				http.Error(w, `{"code":"AUTH_REQUIRED","message":"Missing authorization header"}`, http.StatusUnauthorized)
 				return
 			}
 
-			tokenString := strings.TrimPrefix(authHeader, "Bearer ")
 			claims, err := auth.ValidateToken(tokenString, jwtSecret)
 			if err != nil {
-				http.Error(w, `{"code":"INVALID_TOKEN","message":"Invalid or expired token"}`,
-					http.StatusUnauthorized)
+				http.Error(w, `{"code":"INVALID_TOKEN","message":"Invalid or expired token"}`, http.StatusUnauthorized)
 				return
 			}
 
@@ -43,6 +41,19 @@ func Auth(jwtSecret []byte) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
+}
+
+func extractToken(r *http.Request) string {
+	if authHeader := r.Header.Get("Authorization"); authHeader != "" {
+		prefix := "Bearer "
+		if len(authHeader) > len(prefix) && authHeader[:len(prefix)] == prefix {
+			return authHeader[len(prefix):]
+		}
+	}
+	if token := r.URL.Query().Get("token"); token != "" {
+		return token
+	}
+	return ""
 }
 
 // GetUserID extracts the authenticated user ID from the context.

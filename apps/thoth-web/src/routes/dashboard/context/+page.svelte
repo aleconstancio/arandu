@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, createQuery, createApiClient, PageLoading, EmptyState, Alert } from '@thoth/ui';
+  import { Card, createQuery, createApiClient, createAuth, PageLoading, EmptyState, Alert } from '@thoth/ui';
 
   interface Dossier {
     id: string;
@@ -18,7 +18,12 @@
     };
   }
 
-  const api = createApiClient({ baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8000' });
+  const auth = createAuth();
+
+  const api = createApiClient({
+    baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+    getToken: () => auth.token,
+  });
 
   const dossiers = createQuery<Dossier[]>({
     key: '/api/dossiers',

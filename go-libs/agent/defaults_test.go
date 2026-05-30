@@ -54,7 +54,7 @@ func TestStaticClassifierReturnsConfigured(t *testing.T) {
 func TestStaticGeneratorExecutesFunc(t *testing.T) {
 	called := false
 	g := StaticGenerator{
-		GenerateFunc: func(ctx context.Context, input *PipelineInput, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
+		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
 			called = true
 			return &GatewayTurnResult{ReplyText: "test"}, nil
 		},
@@ -73,7 +73,7 @@ func TestStaticGeneratorExecutesFunc(t *testing.T) {
 
 func TestStaticGeneratorReturnsError(t *testing.T) {
 	g := StaticGenerator{
-		GenerateFunc: func(ctx context.Context, input *PipelineInput, p *persona.ResolvedPersona, g *GaterResult) (*GatewayTurnResult, error) {
+		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ AssembledContext, p *persona.ResolvedPersona, g *GaterResult) (*GatewayTurnResult, error) {
 			return nil, nil
 		},
 	}

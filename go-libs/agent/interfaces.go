@@ -2,7 +2,6 @@ package agent
 
 import (
 	"context"
-	"github.com/aleconstancio/thoth/go-libs/identity"
 	"github.com/aleconstancio/thoth/go-libs/intelligence"
 	"github.com/aleconstancio/thoth/go-libs/persona"
 )
@@ -51,8 +50,4 @@ type Validator interface {
 
 type Learner interface {
 	Learn(ctx context.Context, input *PipelineInput, output *GatewayTurnResult, grounding GroundingResult) (*LearningResult, error)
-}
-
-type StanceLearner interface {
-	LearnStances(ctx context.Context, stances []identity.StanceEvent) error
 }

@@ -2,6 +2,8 @@ package security
 
 import (
 	"net/http"
+
+	"github.com/aleconstancio/thoth/go-libs/util/httperror"
 )
 
 type RequestIDFunc func() string
@@ -28,6 +30,7 @@ func RequestID(newID RequestIDFunc) func(http.Handler) http.Handler {
 			}
 			if reqID != "" {
 				w.Header().Set("X-Request-ID", reqID)
+				r = r.WithContext(httperror.WithRequestID(r.Context(), reqID))
 			}
 			next.ServeHTTP(w, r)
 		})

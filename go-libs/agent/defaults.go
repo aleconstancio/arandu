@@ -42,11 +42,11 @@ func (s StaticClassifier) Classify(_ context.Context, _ *PipelineInput) (*intell
 }
 
 type StaticGenerator struct {
-	GenerateFunc func(ctx context.Context, input *PipelineInput, persona *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
+	GenerateFunc func(ctx context.Context, input *PipelineInput, assembledCtx AssembledContext, persona *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
 }
 
-func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, _ AssembledContext, persona *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
-	return g.GenerateFunc(ctx, input, persona, gateResult)
+func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, assembledCtx AssembledContext, persona *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
+	return g.GenerateFunc(ctx, input, assembledCtx, persona, gateResult)
 }
 
 // Compile-time interface compliance checks.

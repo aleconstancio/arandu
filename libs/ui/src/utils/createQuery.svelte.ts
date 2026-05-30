@@ -56,13 +56,24 @@ export function createQuery<TData>(options: CreateQueryOptions<TData>): QueryRes
 	}
 
 	$effect(() => {
-		const unsubscribe = subscribe(options.key, () => syncFromCache());
+		const entry = getEntry<TData>(options.key);
+
+		const unsubscribe = subscribe(options.key, () => {
+			const prevStatus = _status;
+			syncFromCache();
+			if (prevStatus !== _status) {
+				if (_status === 'success') {
+					options.onSuccess?.(_data!);
+				} else if (_status === 'error' && _error) {
+					options.onError?.(_error);
+				}
+			}
+		});
 
 		syncFromCache();
 
 		const enabled = options.enabled ?? true;
 		if (enabled) {
-			const entry = getEntry<TData>(options.key);
 			const staleTime = options.staleTime ?? 0;
 			if (!entry || entry.data === undefined) {
 				fetchQuery<TData>(options.key, options.fetcher, { retry: options.retry });
@@ -73,10 +84,10 @@ export function createQuery<TData>(options: CreateQueryOptions<TData>): QueryRes
 
 		return () => {
 			unsubscribe();
-			const entry = getEntry(options.key);
-			if (entry && entry.subscribers.size === 0) {
+			const e = getEntry(options.key);
+			if (e && e.subscribers.size === 0) {
 				const gcTime = options.gcTime ?? 5 * 60 * 1000;
-				entry.gcTimeout = setTimeout(() => {
+				e.gcTimeout = setTimeout(() => {
 					removeEntry(options.key);
 				}, gcTime);
 			}

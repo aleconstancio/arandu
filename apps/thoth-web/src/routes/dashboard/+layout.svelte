@@ -9,7 +9,7 @@
   let { children } = $props();
 
   let rtStatus = $state<RealtimeStatus>('disconnected');
-  let rtClient: RealtimeClient;
+  let rtClient = $state<RealtimeClient | undefined>(undefined);
 
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 

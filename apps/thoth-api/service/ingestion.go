@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 	"time"
 
 	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
@@ -19,7 +21,7 @@ func NewIngestionService(db *sql.DB) *IngestionService {
 func (s *IngestionService) Get(ctx context.Context) (*IngestionData, error) {
 	tenantID := authmw.GetTenantID(ctx)
 	if tenantID == "" {
-		return nil, nil
+		return nil, errors.New("missing tenant in context")
 	}
 
 	sources, err := s.listSources(ctx, tenantID)
@@ -53,7 +55,7 @@ func (s *IngestionService) listSources(ctx context.Context, tenantID string) ([]
 		 WHERE tenant_id = $1
 		 ORDER BY created_at DESC`, tenantID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to list ingestion sources: %w", err)
 	}
 	defer rows.Close()
 
@@ -64,7 +66,7 @@ func (s *IngestionService) listSources(ctx context.Context, tenantID string) ([]
 		err := rows.Scan(&src.ID, &src.Address, &src.Provider, &src.Status,
 			&lastSuccess, &src.Mode, &src.Ownership)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("failed to scan ingestion source: %w", err)
 		}
 		src.LastSuccess = lastSuccess.Format(time.RFC3339)
 		sources = append(sources, src)
@@ -80,7 +82,7 @@ func (s *IngestionService) listAlerts(ctx context.Context, tenantID string) ([]I
 		 ORDER BY created_at DESC
 		 LIMIT 20`, tenantID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to list ingestion alerts: %w", err)
 	}
 	defer rows.Close()
 
@@ -90,7 +92,7 @@ func (s *IngestionService) listAlerts(ctx context.Context, tenantID string) ([]I
 		var createdAt time.Time
 		err := rows.Scan(&a.ID, &a.Severity, &a.Title, &a.Description, &a.Source, &createdAt)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("failed to scan ingestion alert: %w", err)
 		}
 		a.CreatedAt = createdAt.Format(time.RFC3339)
 		alerts = append(alerts, a)
@@ -104,13 +106,13 @@ func (s *IngestionService) computeMetrics(ctx context.Context, tenantID string) 
 	err := s.db.QueryRowContext(ctx,
 		`SELECT COUNT(*) FROM events WHERE tenant_id = $1 AND status = 'pending'`, tenantID).Scan(&m.PendingTriage)
 	if err != nil {
-		return m, err
+		return m, fmt.Errorf("failed to compute pending triage metric: %w", err)
 	}
 
 	err = s.db.QueryRowContext(ctx,
 		`SELECT COUNT(*) FROM events WHERE tenant_id = $1 AND recebido_em > NOW() - INTERVAL '24 hours'`, tenantID).Scan(&m.EventsPerDay)
 	if err != nil {
-		return m, err
+		return m, fmt.Errorf("failed to compute events per day metric: %w", err)
 	}
 
 	m.ParseFailures = 0

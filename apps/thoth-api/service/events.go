@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 	"time"
 
 	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
@@ -32,7 +34,7 @@ func scanEvent(scanner interface {
 func (s *EventService) List(ctx context.Context) ([]Event, error) {
 	tenantID := authmw.GetTenantID(ctx)
 	if tenantID == "" {
-		return nil, nil
+		return nil, errors.New("missing tenant in context")
 	}
 
 	rows, err := s.db.QueryContext(ctx,
@@ -42,7 +44,7 @@ func (s *EventService) List(ctx context.Context) ([]Event, error) {
 		 WHERE tenant_id = $1 AND status = 'pending'
 		 ORDER BY recebido_em DESC`, tenantID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to list events: %w", err)
 	}
 	defer rows.Close()
 
@@ -50,7 +52,7 @@ func (s *EventService) List(ctx context.Context) ([]Event, error) {
 	for rows.Next() {
 		e, err := scanEvent(rows)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("failed to scan event: %w", err)
 		}
 		events = append(events, e)
 	}
@@ -60,11 +62,14 @@ func (s *EventService) List(ctx context.Context) ([]Event, error) {
 func (s *EventService) Promote(ctx context.Context, req PromoteRequest) error {
 	tenantID := authmw.GetTenantID(ctx)
 	if tenantID == "" {
-		return nil
+		return errors.New("missing tenant in context")
 	}
 
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE events SET status = 'promoted', cnj = $1, promoted_at = NOW()
 		 WHERE id = $2 AND tenant_id = $3`, req.CNJ, req.EventID, tenantID)
-	return err
+	if err != nil {
+		return fmt.Errorf("failed to promote event: %w", err)
+	}
+	return nil
 }
