@@ -1,46 +1,39 @@
 <script lang="ts">
-  import { Card, Button, MetricCard, Alert, Kbd } from '@thoth/ui';
+  import { Card, Button, MetricCard, Alert, Kbd, createQuery, createApiClient, PageLoading, EmptyState } from '@thoth/ui';
+  import { toast } from 'svelte-sonner';
 
-  // Mock data representing ingestion mailboxes and sync statistics
-  let sources = $state([
-    {
-      id: 'src-1',
-      address: 'operator@talos.network',
-      provider: 'Microsoft 365',
-      status: 'healthy',
-      last_success: '2026-05-19T19:00:00Z',
-      mode: 'Sync Inbox',
-      ownership: 'Exclusive API'
-    },
-    {
-      id: 'src-2',
-      address: 'tjsp-triage-mailbox@empresa.com.br',
-      provider: 'Google Workspace',
-      status: 'healthy',
-      last_success: '2026-05-19T18:45:00Z',
-      mode: 'Sync Inbox',
-      ownership: 'Overlapped Ingest'
-    }
-  ]);
+  interface EmailSource {
+    id: string;
+    address: string;
+    provider: string;
+    status: string;
+    last_success: string;
+    mode: string;
+    ownership: string;
+  }
 
-  let alerts = $state([
-    {
-      id: 'alt-1',
-      severity: 'critical',
-      title: 'Token de Autenticação Expirando',
-      description: 'A API do Google Workspace para a caixa secundária expira em 2 dias. Ação necessária.',
-      source: 'src-2',
-      created_at: '2026-05-19T15:20:00Z'
-    },
-    {
-      id: 'alt-2',
-      severity: 'info',
-      title: 'Volume Elevado Detectado',
-      description: 'O TJSP Cível Central emitiu 45 novas intimações automáticas na última hora.',
-      source: 'Global Ingest',
-      created_at: '2026-05-19T19:10:00Z'
-    }
-  ]);
+  interface IngestionMetrics {
+    pendingTriage: number;
+    eventsPerDay: number;
+    parseFailures: number;
+    avgLatency: string;
+  }
+
+  interface IngestionData {
+    sources: EmailSource[];
+    metrics: IngestionMetrics;
+    alerts: any[];
+  }
+
+  const api = createApiClient({
+    baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+  });
+
+  const data = createQuery<IngestionData>({
+    key: '/api/ingestion',
+    fetcher: () => api.get<IngestionData>('/api/ingestion'),
+    staleTime: 30_000,
+  });
 
   let isSyncing = $state(false);
 
@@ -48,11 +41,16 @@
     isSyncing = true;
     setTimeout(() => {
       isSyncing = false;
-      alert('Sincronização concluída com sucesso! 4 novos eventos capturados.');
+      toast.success('Sincronização concluída com sucesso! 4 novos eventos capturados.');
     }, 2000);
   }
 </script>
 
+{#if data.isLoading}
+  <PageLoading type="cards" />
+{:else if data.isError}
+  <Alert variant="destructive" title="Erro ao carregar" description={data.error?.message ?? "Falha ao conectar com o servidor."} />
+{:else if data.data}
 <div class="ingestion-dashboard">
   <!-- Top Sync Panel -->
   <Card variant="glass" class="sync-banner animate-pulse-glow">
@@ -71,26 +69,26 @@
 
   <!-- Ingestion Metrics Grid -->
   <div class="metrics-grid">
-    <MetricCard label="PANDING TRIAGEM" value={(sources.length + 1).toString()} detail="🔍 Confirmação manual pendente" />
-    <MetricCard label="EVENTOS HOJE" value="1,247" detail="📈 +12% vs ontem" variant="default" />
-    <MetricCard label="FALHAS DE PARSE" value="0" detail="✅ 100% de integridade" variant="success" />
-    <MetricCard label="LATÊNCIA MÉDIA" value="8s" detail="⚡ Resposta ultrarrápida" variant="info" />
+    <MetricCard label="PANDING TRIAGEM" value={String(data.data?.metrics.pendingTriage ?? 0)} detail="🔍 Confirmação manual pendente" />
+    <MetricCard label="EVENTOS HOJE" value={data.data?.metrics.eventsPerDay?.toLocaleString() ?? '0'} detail="📈 +12% vs ontem" variant="default" />
+    <MetricCard label="FALHAS DE PARSE" value={String(data.data?.metrics.parseFailures ?? 0)} detail="✅ 100% de integridade" variant="success" />
+    <MetricCard label="LATÊNCIA MÉDIA" value={data.data?.metrics.avgLatency ?? '—'} detail="⚡ Resposta ultrarrápida" variant="info" />
 
     <div class="metric-box glass-panel text-gradient-gold">
       <span class="metric-label mono">PANDING TRIAGEM</span>
-      <h2 class="metric-value">{sources.length + 1}</h2>
+      <h2 class="metric-value">{data.data?.metrics.pendingTriage ?? 0}</h2>
       <p class="metric-trend">🔍 Confirmação manual pendente</p>
     </div>
 
     <div class="metric-box glass-panel">
       <span class="metric-label mono">FALHAS DE PARSE</span>
-      <h2 class="metric-value" style="color: var(--destructive)">0</h2>
+      <h2 class="metric-value" style="color: var(--destructive)">{data.data?.metrics.parseFailures ?? 0}</h2>
       <p class="metric-trend">✅ 100% de integridade</p>
     </div>
 
     <div class="metric-box glass-panel">
       <span class="metric-label mono">LATÊNCIA MÉDIA</span>
-      <h2 class="metric-value" style="color: var(--accent-cyan)">8s</h2>
+      <h2 class="metric-value" style="color: var(--accent-cyan)">{data.data?.metrics.avgLatency ?? '—'}</h2>
       <p class="metric-trend">⚡ Resposta ultrarrápida</p>
     </div>
   </div>
@@ -105,7 +103,7 @@
       </div>
 
       <div class="sources-list">
-        {#each sources as source}
+        {#each data.data?.sources ?? [] as source}
           <div class="source-card glass-panel">
             <div class="source-info">
               <div class="mailbox-icon">📧</div>
@@ -138,7 +136,7 @@
         </div>
 
         <div class="alerts-list">
-          {#each alerts as alert}
+          {#each data.data?.alerts ?? [] as alert}
             <div class="alert-item glass-panel" style="border-left: 3px solid {alert.severity === 'critical' ? 'var(--destructive)' : 'var(--accent-cyan)'}">
               <div class="alert-top">
                 <span class="alert-title font-bold">{alert.title}</span>
@@ -161,6 +159,9 @@
     </div>
   </div>
 </div>
+{:else}
+  <EmptyState title="Nenhum dado" description="Nenhuma fonte de ingestão configurada." />
+{/if}
 
 <style>
   .ingestion-dashboard {

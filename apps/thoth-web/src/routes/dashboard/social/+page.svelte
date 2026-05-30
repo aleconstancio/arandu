@@ -1,20 +1,21 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Card, Input, Button, Form, Badge, PageLoading } from '@thoth/ui';
+  import { Card, Input, Button, Form, Badge, PageLoading, createApiClient, createAuth } from '@thoth/ui';
   import { toast } from 'svelte-sonner';
 
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  const auth = createAuth();
+  const api = createApiClient({
+    baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+    getToken: () => auth.token,
+  });
 
   let events = $state<any[]>([]);
   let loading = $state(true);
 
   onMount(async () => {
     try {
-      const res = await fetch(`${API_URL}/api/events`);
-      if (res.ok) {
-        const data = await res.json();
-        events = data.events;
-      }
+      const data = await api.get<{events: any[]}>('/api/events');
+      events = data.events;
     } catch (err) {
       console.error('Failed to fetch events:', err);
     } finally {
@@ -42,15 +43,7 @@
     }
     
     try {
-      const res = await fetch(`${API_URL}/api/events/promote`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ event_id: selectedId, cnj: processoIdInput })
-      });
-      if (!res.ok) {
-        toast.error('Promotion failed on server');
-        return;
-      }
+      await api.post('/api/events/promote', { event_id: selectedId, cnj: processoIdInput });
       
       const oldId = selectedId;
       events = events.filter(e => e.id !== oldId);

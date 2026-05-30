@@ -1,39 +1,26 @@
 <script lang="ts">
-  import { Card } from '@thoth/ui';
+  import { Card, createQuery, createApiClient, PageLoading, EmptyState, Alert } from '@thoth/ui';
 
-  // Mock data representing the immutable ledger of cognitive operations
-  let logs = $state([
-    {
-      id: 'TX-2026-0041',
-      processo: '1029381-45.2026.8.26.0100',
-      action: 'Prazo Computado',
-      detail: 'Prazo de 15 dias úteis de Réplica à Contestação mapeado para 16/06/2026.',
-      operator: 'ale (A.L.E)',
-      timestamp: '2026-05-19T19:29:12Z',
-      integrity: '0x8f2c...e90b',
-      status: 'confirmed'
-    },
-    {
-      id: 'TX-2026-0038',
-      processo: '2019482-12.2026.8.26.0000',
-      action: 'Dossiê Ingerido',
-      detail: 'Evento EVT-2026-9812 associado manualmente ao processo.',
-      operator: 'ale (A.L.E)',
-      timestamp: '2026-05-19T18:12:00Z',
-      integrity: '0x1a7e...4c8f',
-      status: 'confirmed'
-    },
-    {
-      id: 'TX-2026-0032',
-      processo: '1029381-45.2026.8.26.0100',
-      action: 'Monólogo Interno Cogitum',
-      detail: 'Processamento cognitivo do Despacho de fls. 142. Identificado ato intimatório.',
-      operator: 'SYSTEM (Autonomous stage)',
-      timestamp: '2026-05-19T15:40:00Z',
-      integrity: '0xf4d3...22ee',
-      status: 'verified'
-    }
-  ]);
+  interface AuditLog {
+    id: string;
+    processo: string;
+    action: string;
+    detail: string;
+    operator: string;
+    timestamp: string;
+    integrity: string;
+    status: string;
+  }
+
+  const api = createApiClient({
+    baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+  });
+
+  const logs = createQuery<AuditLog[]>({
+    key: '/api/audit/logs',
+    fetcher: () => api.get<AuditLog[]>('/api/audit/logs'),
+    staleTime: 30_000,
+  });
 </script>
 
 <div class="audit-dashboard">
@@ -52,71 +39,79 @@
     </div>
   </Card>
 
-  <!-- Split Panel Layout -->
-  <div class="details-split">
-    <!-- Left Column: Ledger Log Entries -->
-    <div class="ledger-column glass-panel">
-      <div class="section-header">
-        <h3 class="mono text-gradient-violet">IMMUTABLE OPERATIONS LEDGER</h3>
-      </div>
-
-      <div class="logs-list">
-        {#each logs as log}
-          <div class="log-card glass-panel">
-            <div class="log-top">
-              <div class="log-left">
-                <span class="log-id mono">{log.id}</span>
-                <span class="log-action font-bold">{log.action}</span>
-                <span class="log-process mono">{log.processo}</span>
-              </div>
-              <span class="log-status-pill mono" style="background: {log.status === 'confirmed' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(138, 43, 226, 0.12)'}; color: {log.status === 'confirmed' ? 'var(--success)' : 'var(--primary)'}">
-                {log.status}
-              </span>
-            </div>
-            
-            <p class="log-detail">{log.detail}</p>
-            
-            <div class="log-footer mono">
-              <div class="footer-left">
-                <span>OPERATOR: {log.operator}</span>
-                <span>•</span>
-                <span>{new Date(log.timestamp).toLocaleString('pt-BR')}</span>
-              </div>
-              <div class="hash-signature">
-                🔑 HASH: {log.integrity}
-              </div>
-            </div>
-          </div>
-        {/each}
-      </div>
-    </div>
-
-    <!-- Right Column: Ledger Strict Rules -->
-    <div class="strict-rules-column flex-col">
-      <div class="protocol-panel glass-panel">
+  {#if logs.isLoading}
+    <PageLoading type="table" rows={6} />
+  {:else if logs.isError}
+    <Alert variant="destructive" title="Erro ao carregar auditoria" description={logs.error?.message ?? "Falha ao conectar com o servidor."} />
+  {:else if logs.data && logs.data.length > 0}
+    <!-- Split Panel Layout -->
+    <div class="details-split">
+      <!-- Left Column: Ledger Log Entries -->
+      <div class="ledger-column glass-panel">
         <div class="section-header">
-          <h3 class="mono text-gradient-gold">LEDGER SECURITY LAWS</h3>
+          <h3 class="mono text-gradient-violet">IMMUTABLE OPERATIONS LEDGER</h3>
         </div>
 
-        <div class="rules-list text-sm leading-relaxed text-secondary">
-          <div class="rule-item glass-panel">
-            <span class="rule-title font-bold text-gradient-gold">Sem Caminho de Sucesso Silencioso</span>
-            <p class="rule-desc mt-2">Nenhuma mudança de estado processual (triagem, promoção ou expiração de prazos) é executada pelo backend em silêncio. Qualquer anomalia, conflito ou alteração gera um registro de auditoria criptografado.</p>
-          </div>
-
-          <div class="rule-item glass-panel">
-            <span class="rule-title font-bold text-gradient-violet">Assinatura Digital</span>
-            <p class="rule-desc mt-2">Ações executadas por operadores humanos requerem login ativo e chave de dispositivo. Decisões do bot exigem validação prévia de assembly da memória Cogitum.</p>
-          </div>
+        <div class="logs-list">
+          {#each logs.data as log}
+            <div class="log-card glass-panel">
+              <div class="log-top">
+                <div class="log-left">
+                  <span class="log-id mono">{log.id}</span>
+                  <span class="log-action font-bold">{log.action}</span>
+                  <span class="log-process mono">{log.processo}</span>
+                </div>
+                <span class="log-status-pill mono" style="background: {log.status === 'confirmed' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(138, 43, 226, 0.12)'}; color: {log.status === 'confirmed' ? 'var(--success)' : 'var(--primary)'}">
+                  {log.status}
+                </span>
+              </div>
+              
+              <p class="log-detail">{log.detail}</p>
+              
+              <div class="log-footer mono">
+                <div class="footer-left">
+                  <span>OPERATOR: {log.operator}</span>
+                  <span>•</span>
+                  <span>{new Date(log.timestamp).toLocaleString('pt-BR')}</span>
+                </div>
+                <div class="hash-signature">
+                  🔑 HASH: {log.integrity}
+                </div>
+              </div>
+            </div>
+          {/each}
         </div>
       </div>
 
-      <div class="ledger-lockbox glass-panel">
-        <h4 class="mono">VERIFICADOR DE INTEGRIDADE</h4>
-        <p>A trilha de auditoria utiliza hashing encadeado (SHA-256). Qualquer modificação maliciosa nas tabelas de banco locais invalida instantaneamente a assinatura de encadeamento, forçando o motor a suspender as operações do bot.</p>
+      <!-- Right Column: Ledger Strict Rules -->
+      <div class="strict-rules-column flex-col">
+        <div class="protocol-panel glass-panel">
+          <div class="section-header">
+            <h3 class="mono text-gradient-gold">LEDGER SECURITY LAWS</h3>
+          </div>
+
+          <div class="rules-list text-sm leading-relaxed text-secondary">
+            <div class="rule-item glass-panel">
+              <span class="rule-title font-bold text-gradient-gold">Sem Caminho de Sucesso Silencioso</span>
+              <p class="rule-desc mt-2">Nenhuma mudança de estado processual (triagem, promoção ou expiração de prazos) é executada pelo backend em silêncio. Qualquer anomalia, conflito ou alteração gera um registro de auditoria criptografado.</p>
+            </div>
+
+            <div class="rule-item glass-panel">
+              <span class="rule-title font-bold text-gradient-violet">Assinatura Digital</span>
+              <p class="rule-desc mt-2">Ações executadas por operadores humanos requerem login ativo e chave de dispositivo. Decisões do bot exigem validação prévia de assembly da memória Cogitum.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ledger-lockbox glass-panel">
+          <h4 class="mono">VERIFICADOR DE INTEGRIDADE</h4>
+          <p>A trilha de auditoria utiliza hashing encadeado (SHA-256). Qualquer modificação maliciosa nas tabelas de banco locais invalida instantaneamente a assinatura de encadeamento, forçando o motor a suspender as operações do bot.</p>
+        </div>
       </div>
     </div>
-  </div>
+  {:else}
+    <EmptyState title="Nenhum registro" description="Nenhum evento de auditoria encontrado." />
+  {/if}
 </div>
 
 <style>

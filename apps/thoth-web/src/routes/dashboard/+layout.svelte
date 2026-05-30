@@ -1,11 +1,50 @@
 <script lang="ts">
+  import { onMount, onDestroy } from 'svelte';
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
-  import { DashboardShell, deriveOmnibarOptions, AuthGuard, createAuth, createOmnibar, Omnibar } from '@thoth/ui';
+  import { DashboardShell, deriveOmnibarOptions, AuthGuard, createAuth, createOmnibar, Omnibar, RealtimeClient, type RealtimeStatus, type RealtimeEvent } from '@thoth/ui';
 
   const auth = createAuth();
 
   let { children } = $props();
+
+  let rtStatus = $state<RealtimeStatus>('disconnected');
+  let rtClient: RealtimeClient;
+
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
+  onMount(() => {
+    rtClient = new RealtimeClient(`${API_URL}/api/v1/realtime/stream`, {
+      getToken: () => auth.token,
+      onEvent: (event: RealtimeEvent) => {
+        console.log('[SSE]', event.type, event.data);
+      },
+      reconnectDelay: 1000,
+      maxReconnectDelay: 30000,
+    });
+    rtClient.connect();
+  });
+
+  $effect(() => {
+    rtStatus = rtClient?.status ?? 'disconnected';
+  });
+
+  onDestroy(() => {
+    rtClient?.disconnect();
+  });
+
+  let statusChipLabel = $derived(rtClient ? (
+    rtClient.status === 'connected' ? 'CONECTADO' :
+    rtClient.status === 'reconnecting' ? 'RECONECTANDO' :
+    rtClient.status === 'degraded' ? 'DEGRADADO' :
+    'DESCONECTADO'
+  ) : 'CONECTANDO...');
+
+  let statusChipVariant = $derived(rtClient ? (
+    rtClient.status === 'connected' ? 'success' as const :
+    rtClient.status === 'reconnecting' ? 'warning' as const :
+    'destructive' as const
+  ) : 'warning' as const);
 
   function handleLogout() {
     auth.logout();
@@ -38,8 +77,8 @@
   scopeTitle="TJSP Cível de 1º Grau"
   scopeDescription="Revisão humana obrigatória ativa no agente."
   headerPrefix="PAINEL OPERACIONAL"
-  statusChipLabel="REALTIME"
-  statusChipVariant="success"
+  statusChipLabel={statusChipLabel}
+  statusChipVariant={statusChipVariant}
   statusChipDot={true}
   statusChipAnimate={true}
 >
