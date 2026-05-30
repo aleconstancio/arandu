@@ -3,6 +3,7 @@ package providers
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -176,8 +177,12 @@ func toPgArray(s []string) string {
 	return "{" + strings.Join(escaped, ",") + "}"
 }
 
-func toJSONB(v any) string {
-	return "" // PostgreSQL driver handles jsonb via interface{} encoding
+func toJSONB(v any) []byte {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return []byte("{}")
+	}
+	return data
 }
 
 func scanMemoryUnits(rows *sql.Rows) ([]memory.MemoryUnit, error) {
@@ -200,8 +205,12 @@ func scanMemoryUnits(rows *sql.Rows) ([]memory.MemoryUnit, error) {
 		u.Kind = memory.MemoryCapsuleKind(kind)
 		u.Participants = participants
 		u.Tags = tags
-		_ = typedFactsJSON
-		_ = openLoopsJSON
+		if len(typedFactsJSON) > 0 {
+			json.Unmarshal(typedFactsJSON, &u.TypedFacts)
+		}
+		if len(openLoopsJSON) > 0 {
+			json.Unmarshal(openLoopsJSON, &u.OpenLoops)
+		}
 		units = append(units, u)
 	}
 	return units, rows.Err()

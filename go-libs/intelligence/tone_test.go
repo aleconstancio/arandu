@@ -83,26 +83,6 @@ func TestAnalyzeToneMixedSignals(t *testing.T) {
 	}
 }
 
-func TestHasShouting(t *testing.T) {
-	tests := []struct {
-		name     string
-		lower    string
-		original string
-		want     bool
-	}{
-		{"shouting insult", "vai tomar no cu", "VAI TOMAR NO CU", true},
-		{"calm normal", "tudo bem", "tudo bem", false},
-		{"short text", "no", "NO", false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := HasShouting(tt.lower, tt.original); got != tt.want {
-				t.Errorf("HasShouting(%q, %q) = %v, want %v", tt.lower, tt.original, got, tt.want)
-			}
-		})
-	}
-}
-
 func TestIntensityScoreCapsAtOne(t *testing.T) {
 	tone := AnalyzeTone("AAAA BBBB CCCC", "AAAA BBBB CCCC")
 	if tone.Intensity > 1.0 {

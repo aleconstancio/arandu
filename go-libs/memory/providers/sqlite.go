@@ -3,6 +3,7 @@ package providers
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -162,7 +163,11 @@ func toSQLiteArray(s []string) string {
 }
 
 func toSQLiteJSON(v any) string {
-	return toSQLiteArray([]string{}) // simplified — stores as JSON text
+	data, err := json.Marshal(v)
+	if err != nil {
+		return "{}"
+	}
+	return string(data)
 }
 
 func scanSQLiteUnits(rows *sql.Rows) ([]memory.MemoryUnit, error) {
@@ -188,10 +193,10 @@ func scanSQLiteUnits(rows *sql.Rows) ([]memory.MemoryUnit, error) {
 		if t, err := time.Parse(time.RFC3339, accessedAt); err == nil {
 			u.AccessedAt = t
 		}
-		_ = participantsStr
-		_ = tagsStr
-		_ = typedFactsStr
-		_ = openLoopsStr
+		json.Unmarshal([]byte(participantsStr), &u.Participants)
+		json.Unmarshal([]byte(tagsStr), &u.Tags)
+		json.Unmarshal([]byte(typedFactsStr), &u.TypedFacts)
+		json.Unmarshal([]byte(openLoopsStr), &u.OpenLoops)
 		units = append(units, u)
 	}
 	return units, rows.Err()

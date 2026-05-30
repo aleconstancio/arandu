@@ -52,23 +52,6 @@ type AdaptivePersonaMemory struct {
 	ExpiresAt     *time.Time     `json:"expires_at,omitempty"`
 }
 
-// PersonaDeltaProposal represents a metacognitive proposal for bounded adaptation.
-type PersonaDeltaProposal struct {
-	ID                 string         `json:"id"`
-	ChannelID          string         `json:"channel_id"`
-	IdentityID         string         `json:"identity_id"`
-	PersonaID          string         `json:"persona_id"`
-	Target             string         `json:"target"`
-	ProposedChanges    map[string]any `json:"proposed_changes"`
-	Reason             string         `json:"reason"`
-	EvidenceMessageIDs []string       `json:"evidence_message_ids"`
-	Confidence         float64        `json:"confidence"`
-	Status             string         `json:"status"`
-	CreatedAt          time.Time      `json:"created_at"`
-	ReviewedAt         *time.Time     `json:"reviewed_at,omitempty"`
-	ExpiresAt          *time.Time     `json:"expires_at,omitempty"`
-}
-
 // SelectionStrategy controls how persona overlays are selected for a channel.
 type SelectionStrategy struct {
 	SelectionMode      string            `json:"selection_mode"`
@@ -95,23 +78,6 @@ type PersonaPolicy struct {
 	UpdatedAt                time.Time         `json:"updated_at"`
 	SelectionStrategy
 	TeamConfig
-}
-
-// TeamPersona represents an agent within a team deployment.
-type TeamPersona struct {
-	AgentName  string              `json:"agent_name"`
-	Department string              `json:"department"`
-	Identity   CoreIdentityProfile `json:"identity"`
-	Overlays   []PersonaOverlay    `json:"overlays"`
-}
-
-// PersonaStudioState is a convenience DTO for the operator UI.
-type PersonaStudioState struct {
-	ActiveIdentity   CoreIdentityProfile     `json:"active_identity"`
-	ActiveOverlay    PersonaOverlay          `json:"active_overlay"`
-	ActiveOverlays   []PersonaOverlay        `json:"active_overlays,omitempty"`
-	Policy           PersonaPolicy           `json:"policy"`
-	AdaptiveMemories []AdaptivePersonaMemory `json:"adaptive_memories"`
 }
 
 // OverlayProvider selects overlays at runtime based on conversation context.

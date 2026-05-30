@@ -55,4 +55,5 @@ var (
 	_ Gater           = (*PermissiveGater)(nil)
 	_ PersonaSelector = (*StaticPersonaSelector)(nil)
 	_ Classifier      = (*StaticClassifier)(nil)
+	_ Generator       = (*StaticGenerator)(nil)
 )

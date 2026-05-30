@@ -97,7 +97,7 @@ func calculateConflictScore(lower string, intensity, euphoria float64) float64 {
 		}
 	}
 
-	score := (float64(matches) * 0.3) + (intensity * 0.5) - (euphoria * 0.5)
+	score := float64(matches)*0.3 + intensity*0.5 - euphoria*0.5
 	if score < 0 {
 		score = 0
 	}
@@ -105,10 +105,4 @@ func calculateConflictScore(lower string, intensity, euphoria float64) float64 {
 		score = 1.0
 	}
 	return score
-}
-
-// HasShouting is now a legacy wrapper around AnalyzeTone.
-func HasShouting(lower, original string) bool {
-	tone := AnalyzeTone(lower, original)
-	return tone.Intensity >= 0.35 && tone.Conflict > 0.2
 }
