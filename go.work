@@ -1,4 +1,4 @@
-go 1.24
+go 1.25.0
 
 use (
 	./go-libs/agent
@@ -11,13 +11,14 @@ use (
 	./go-libs/maat
 	./go-libs/memory
 	./go-libs/persona
-	./go-libs/util/timeutil
-	./go-libs/util/env
-	./go-libs/util/idgen
-	./go-libs/util/httperror
-	./go-libs/util/ctxutil
 	./go-libs/util/brformat
+	./go-libs/util/ctxutil
+	./go-libs/util/env
+	./go-libs/util/httperror
+	./go-libs/util/idgen
 	./go-libs/util/middleware
+	./go-libs/util/middleware/auth
 	./go-libs/util/sse
+	./go-libs/util/timeutil
 	./go-libs/worker
 )

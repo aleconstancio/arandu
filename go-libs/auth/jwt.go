@@ -1,4 +1,4 @@
-package jwt
+package auth
 
 import (
 	"fmt"
@@ -13,23 +13,24 @@ import (
 // Usage:
 //
 //	type AppClaims struct {
-//	    jwt.Claims
-//	    Role string `json:"role"`
+//	    auth.Claims
+//	    Department string `json:"department"`
 //	}
 //
 //	claims := AppClaims{
-//	    Claims: jwt.NewClaims("user_123", "tenant_abc"),
-//	    Role: "admin",
+//	    Claims: auth.NewClaims("user_123", "tenant_abc", "admin"),
+//	    Department: "engineering",
 //	}
 type Claims struct {
 	UserID   string `json:"user_id"`
 	TenantID string `json:"tenant_id"`
+	Role     string `json:"role"`
 	golangJwt.RegisteredClaims
 }
 
 // NewClaims creates standard claims with the current time as IssuedAt and
 // a 24-hour expiry.
-func NewClaims(userID, tenantID string) Claims {
+func NewClaims(userID, tenantID, role string) Claims {
 	return Claims{
 		UserID:   userID,
 		TenantID: tenantID,

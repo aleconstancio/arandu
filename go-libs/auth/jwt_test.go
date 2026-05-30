@@ -1,4 +1,4 @@
-package jwt
+package auth
 
 import (
 	"testing"
@@ -9,7 +9,7 @@ import (
 
 func TestGenerateAndValidate(t *testing.T) {
 	secret := []byte("test-secret-32-chars-long-for-hmac!!")
-	claims := NewClaims("user_1", "tenant_a")
+	claims := NewClaims("user_1", "tenant_a", "admin")
 
 	token, err := GenerateToken(claims, secret)
 	if err != nil {
@@ -33,7 +33,7 @@ func TestGenerateAndValidate(t *testing.T) {
 
 func TestValidateWithWrongSecret(t *testing.T) {
 	secret := []byte("correct-secret-32-chars-long-for-hm")
-	claims := NewClaims("u1", "t1")
+	claims := NewClaims("u1", "t1", "admin")
 
 	token, err := GenerateToken(claims, secret)
 	if err != nil {
@@ -48,7 +48,7 @@ func TestValidateWithWrongSecret(t *testing.T) {
 
 func TestValidateExpiredToken(t *testing.T) {
 	secret := []byte("test-secret-32-chars-long-for-hmac!!")
-	claims := NewClaims("u1", "t1")
+	claims := NewClaims("u1", "t1", "admin")
 	claims.ExpiresAt = golangJwt.NewNumericDate(time.Now().Add(-1 * time.Hour))
 
 	token, err := GenerateToken(claims, secret)
@@ -71,7 +71,7 @@ func TestValidateMalformedToken(t *testing.T) {
 }
 
 func TestNewClaimsDefaultExpiry(t *testing.T) {
-	claims := NewClaims("u1", "t1")
+	claims := NewClaims("u1", "t1", "admin")
 	if claims.ExpiresAt == nil {
 		t.Fatal("expected ExpiresAt to be set")
 	}
