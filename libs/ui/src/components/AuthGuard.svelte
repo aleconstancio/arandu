@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { createAuth, type AuthStorage } from '../utils/createAuth.js';
+  import { createAuth, type AuthStorage } from '../utils/createAuth.svelte.ts';
   import Button from './Button.svelte';
 
   let {

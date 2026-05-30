@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest';
+import { render } from '@testing-library/svelte';
+import DashboardShell from '../../src/components/dashboard/DashboardShell.svelte';
 
 describe('DashboardShell', () => {
-	it('depends on ../types.js import resolution which fails in Vite SSR (pre-existing)', () => {
-		// The component imports `../types.js` which resolves to `src/types.ts`.
-		// Vite's SSR environment doesn't resolve `.js` -> `.ts` for these
-		// relative imports without additional configuration.
-		expect(true).toBe(true);
+	it('renders without crashing', () => {
+		const { container } = render(DashboardShell, {
+			slots: { children: 'Dashboard content' },
+		});
+		expect(container).toBeInTheDocument();
 	});
 });

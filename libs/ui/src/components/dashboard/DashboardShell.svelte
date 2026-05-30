@@ -1,7 +1,7 @@
 <script lang="ts">
   import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarTrigger } from '../sidebar/index.js';
-  import { derivePageInfo } from '../types.js';
-  import type { NavGroup } from '../types.js';
+  import { derivePageInfo } from '../../types.ts';
+  import type { NavGroup } from '../../types.ts';
   import NavMenu from './NavMenu.svelte';
   import StatusChip from '../StatusChip.svelte';
   import ThemeToggle from '../ThemeToggle.svelte';
@@ -102,7 +102,7 @@
       {:else}
         <ThemeToggle />
         {#if ruleTitle}
-          <RuleFootnote {title} description={ruleDescription}>
+          <RuleFootnote title={ruleTitle} description={ruleDescription}>
             {#if ruleChildren}{@render ruleChildren()}{/if}
           </RuleFootnote>
         {/if}
@@ -136,7 +136,7 @@
       </div>
     </header>
     <main class="flex-1 min-w-0 overflow-y-auto">
-      {@render children()}
+      {@render children?.()}
     </main>
   </div>
 </SidebarProvider>

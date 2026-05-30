@@ -41,8 +41,8 @@ export { default as AuthGuard } from './components/AuthGuard.svelte';
 export { default as PageLoading } from './components/PageLoading.svelte';
 export { default as Suspense } from './components/Suspense.svelte';
 export { default as LazyLoad } from './components/LazyLoad.svelte';
-export { createAuth } from './utils/createAuth.ts';
-export type { AuthStorage } from './utils/createAuth.ts';
+export { createAuth } from './utils/createAuth.svelte.ts';
+export type { AuthStorage } from './utils/createAuth.svelte.ts';
 
 // ── Dashboard Shell ──
 export { DashboardShell, NavMenu } from './components/dashboard/index.ts';

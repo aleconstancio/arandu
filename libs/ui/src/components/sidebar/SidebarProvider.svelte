@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { setSidebarContext, createSidebarState } from './sidebar-context.js';
+  import { setSidebarContext, createSidebarState } from './sidebar-context.svelte.js';
   import { SIDEBAR_WIDTH, SIDEBAR_WIDTH_MOBILE } from './sidebar-constants.js';
 
   type Collapsible = 'offcanvas' | 'icon' | 'none';

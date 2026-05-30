@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getSidebarContext } from './sidebar-context.js';
+  import { getSidebarContext } from './sidebar-context.svelte.js';
 
   let {
     side = 'left' as 'left' | 'right',

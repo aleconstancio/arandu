@@ -4,14 +4,19 @@
   let {
     content = '',
     side = 'top' as 'top' | 'right' | 'bottom' | 'left',
+    openDelay = 700,
+    closeDelay = 300,
     children,
   }: {
     content?: string;
     side?: 'top' | 'right' | 'bottom' | 'left';
+    openDelay?: number;
+    closeDelay?: number;
     children?: import('svelte').Snippet;
   } = $props();
 </script>
 
+<BitsTooltip.Provider {openDelay} {closeDelay}>
 <BitsTooltip.Root>
   <BitsTooltip.Trigger class="inline-flex">{@render children?.()}</BitsTooltip.Trigger>
   <BitsTooltip.Content
@@ -25,3 +30,4 @@
     {content}
   </BitsTooltip.Content>
 </BitsTooltip.Root>
+</BitsTooltip.Provider>

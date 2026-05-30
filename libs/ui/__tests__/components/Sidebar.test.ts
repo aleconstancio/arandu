@@ -70,10 +70,8 @@ describe('Sidebar standalone components', () => {
 });
 
 describe('Sidebar context-dependent components', () => {
-	it('SidebarProvider fails due to pre-existing $state rune in .ts file', () => {
-		// sidebar-context.ts uses $state rune, which the Svelte Vite plugin
-		// only compiles for .svelte.ts files, not regular .ts files.
-		// This is a pre-existing issue in the codebase.
-		expect(() => render(SidebarProvider)).toThrow();
+	it('SidebarProvider renders without crashing', () => {
+		const { container } = render(SidebarProvider);
+		expect(container).toBeInTheDocument();
 	});
 });

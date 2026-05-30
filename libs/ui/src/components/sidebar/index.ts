@@ -12,5 +12,5 @@ export { default as SidebarMenuSkeleton } from './SidebarMenuSkeleton.svelte';
 export { default as SidebarTrigger } from './SidebarTrigger.svelte';
 export { default as SidebarRail } from './SidebarRail.svelte';
 export { default as SidebarSeparator } from './SidebarSeparator.svelte';
-export { getSidebarContext, createSidebarState } from './sidebar-context.js';
+export { getSidebarContext, createSidebarState } from './sidebar-context.svelte.js';
 export { SIDEBAR_WIDTH, SIDEBAR_WIDTH_MOBILE, SIDEBAR_WIDTH_ICON } from './sidebar-constants.js';
