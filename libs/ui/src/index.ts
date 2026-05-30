@@ -106,7 +106,9 @@ export {
 } from './utils/formatters.ts';
 export { LOCALE } from './utils/formatters.ts';
 
-// ── Legacy ──
+// ── Omnibar ──
 export { default as Omnibar } from './components/Omnibar.svelte';
+export { createOmnibar } from './utils/createOmnibar.svelte.ts';
+export type { OmnibarState, OmnibarOption, CreateOmnibarOptions } from './utils/createOmnibar.svelte.ts';
 
 

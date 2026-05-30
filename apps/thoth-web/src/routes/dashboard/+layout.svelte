@@ -1,13 +1,11 @@
 <script lang="ts">
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
-  import { DashboardShell, deriveOmnibarOptions, AuthGuard, createAuth } from '@thoth/ui';
-  import Omnibar from '@thoth/ui/components/Omnibar.svelte';
+  import { DashboardShell, deriveOmnibarOptions, AuthGuard, createAuth, createOmnibar, Omnibar } from '@thoth/ui';
 
   const auth = createAuth();
 
   let { children } = $props();
-  let isOmnibarOpen = $state(false);
 
   function handleLogout() {
     auth.logout();
@@ -27,6 +25,7 @@
   ];
 
   const omnibarOptions = deriveOmnibarOptions(navigationGroups);
+  const omnibar = createOmnibar({ options: omnibarOptions });
 </script>
 
 <DashboardShell
@@ -46,7 +45,7 @@
 >
   <div class="flex items-center justify-end gap-3 mb-4">
     <button
-      onclick={() => isOmnibarOpen = true}
+      onclick={() => omnibar.open()}
       class="flex items-center gap-3 px-4 py-2 rounded-[--radius] border text-sm cursor-pointer transition-all"
       style="border-color: var(--border); background: oklch(1 0 0 / 0.02); color: var(--muted-foreground);"
       onmouseenter={(e) => { e.currentTarget.style.boxShadow = '0 0 15px oklch(from var(--primary) l 0.3 h / 0.15)'; }}
@@ -68,4 +67,4 @@
   </AuthGuard>
 </DashboardShell>
 
-<Omnibar bind:isOpen={isOmnibarOpen} options={omnibarOptions} />
+<Omnibar state={omnibar} />
