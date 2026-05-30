@@ -3,8 +3,6 @@ package agent
 import (
 	"context"
 	"testing"
-
-	"github.com/aleconstancio/thoth/go-libs/persona"
 )
 
 func TestNoOpValidatorReturnsValid(t *testing.T) {
@@ -30,31 +28,31 @@ func TestPermissiveGaterAllowsAll(t *testing.T) {
 }
 
 func TestStaticPersonaSelectorReturnsConfigured(t *testing.T) {
-	s := StaticPersonaSelector{}
+	s := StaticPersonaSelector{Persona: "test-persona"}
 	result, err := s.Select(context.Background(), nil)
 	if err != nil {
 		t.Fatalf("Select() error: %v", err)
 	}
-	if result == nil {
-		t.Fatal("expected non-nil persona")
+	if result != "test-persona" {
+		t.Fatalf("expected 'test-persona', got %v", result)
 	}
 }
 
 func TestStaticClassifierReturnsConfigured(t *testing.T) {
-	s := StaticClassifier{}
+	s := StaticClassifier{Classification: "test-category"}
 	result, err := s.Classify(context.Background(), nil)
 	if err != nil {
 		t.Fatalf("Classify() error: %v", err)
 	}
-	if result != nil {
-		t.Log("StaticClassifier with nil config returned nil classification (expected)")
+	if result != "test-category" {
+		t.Fatalf("expected 'test-category', got %v", result)
 	}
 }
 
 func TestStaticGeneratorExecutesFunc(t *testing.T) {
 	called := false
 	g := StaticGenerator{
-		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
+		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ AssembledContext, p any, gateResult *GaterResult) (*GatewayTurnResult, error) {
 			called = true
 			return &GatewayTurnResult{ReplyText: "test"}, nil
 		},
@@ -73,7 +71,7 @@ func TestStaticGeneratorExecutesFunc(t *testing.T) {
 
 func TestStaticGeneratorReturnsError(t *testing.T) {
 	g := StaticGenerator{
-		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ AssembledContext, p *persona.ResolvedPersona, g *GaterResult) (*GatewayTurnResult, error) {
+		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ AssembledContext, p any, g *GaterResult) (*GatewayTurnResult, error) {
 			return nil, nil
 		},
 	}

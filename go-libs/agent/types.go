@@ -1,9 +1,7 @@
 package agent
 
 import (
-	"github.com/aleconstancio/thoth/go-libs/intelligence"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
-	"github.com/aleconstancio/thoth/go-libs/persona"
 )
 
 // PipelineInput is the normalized input after ingestion.
@@ -46,17 +44,17 @@ type MemoryOp struct {
 
 // TurnResult captures the full output of a pipeline run.
 type TurnResult struct {
-	Input          *PipelineInput                `json:"input"`
-	Classification *intelligence.Classification  `json:"classification,omitempty"`
-	Persona        *persona.ResolvedPersona      `json:"persona,omitempty"`
-	Gate           *GaterResult                  `json:"gate,omitempty"`
-	Generated      *GatewayTurnResult            `json:"generated,omitempty"`
-	Assembled      AssembledContext              `json:"assembled,omitempty"`
-	Validation     GroundingResult               `json:"validation,omitempty"`
-	Learning       *LearningResult               `json:"learning,omitempty"`
-	Blocked        bool                          `json:"blocked"`
-	Gated          bool                          `json:"gated"`
-	GateReason     string                        `json:"gate_reason,omitempty"`
+	Input          *PipelineInput   `json:"input"`
+	Classification any              `json:"classification,omitempty"`
+	Persona        any              `json:"persona,omitempty"`
+	Gate           *GaterResult     `json:"gate,omitempty"`
+	Generated      *GatewayTurnResult `json:"generated,omitempty"`
+	Assembled      AssembledContext `json:"assembled,omitempty"`
+	Validation     GroundingResult  `json:"validation,omitempty"`
+	Learning       *LearningResult  `json:"learning,omitempty"`
+	Blocked        bool             `json:"blocked"`
+	Gated          bool             `json:"gated"`
+	GateReason     string           `json:"gate_reason,omitempty"`
 }
 
 // GatewayTurnResult is the output of the Generator stage.

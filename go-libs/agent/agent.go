@@ -54,7 +54,7 @@ func (a *Agent) Run(ctx context.Context, raw any) (*TurnResult, error) {
 		classification, err := a.Classifier.Classify(ctx, result.Input)
 		if err != nil { return nil, fmt.Errorf("agent: classify: %w", err) }
 		result.Classification = classification
-		logger.DebugContext(ctx, "agent: classified", "primary", classification.Primary)
+		logger.DebugContext(ctx, "agent: classified", "done", true)
 	}
 	select { case <-ctx.Done(): return nil, ErrPipelineCancelled; default: }
 
@@ -76,7 +76,7 @@ func (a *Agent) Run(ctx context.Context, raw any) (*TurnResult, error) {
 		p, err := a.PersonaSelector.Select(ctx, result.Input)
 		if err != nil { return nil, fmt.Errorf("agent: persona: %w", err) }
 		result.Persona = p
-		logger.DebugContext(ctx, "agent: persona selected", "name", p.Identity.Name)
+		logger.DebugContext(ctx, "agent: persona selected", "done", true)
 	}
 	select { case <-ctx.Done(): return nil, ErrPipelineCancelled; default: }
 

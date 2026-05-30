@@ -2,59 +2,64 @@ package agent
 
 import (
 	"context"
-	"github.com/aleconstancio/thoth/go-libs/intelligence"
-	"github.com/aleconstancio/thoth/go-libs/persona"
+
+	"github.com/aleconstancio/thoth/go-libs/llmiface"
 )
-
-// noOpGrounding satisfies GroundingResult for NoOpValidator.
-type noOpGrounding struct{}
-
-func (noOpGrounding) IsValid() bool            { return true }
-func (noOpGrounding) Anchors() []string        { return nil }
-func (noOpGrounding) MissingAnchors() []string { return nil }
 
 type NoOpValidator struct{}
 
 func (NoOpValidator) Validate(_ context.Context, _ *GatewayTurnResult, _ AssembledContext) (GroundingResult, error) {
-	return noOpGrounding{}, nil
+	return &noOpGroundingResult{}, nil
 }
+
+type noOpGroundingResult struct{}
+
+func (r *noOpGroundingResult) IsValid() bool            { return true }
+func (r *noOpGroundingResult) Anchors() []string         { return nil }
+func (r *noOpGroundingResult) MissingAnchors() []string  { return nil }
 
 type PermissiveGater struct{}
 
-func (PermissiveGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ AssembledContext, _ *persona.ResolvedPersona) (*GaterResult, error) {
+func (PermissiveGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ AssembledContext, _ any) (*GaterResult, error) {
 	return &GaterResult{ShouldProceed: true}, nil
 }
 
 type StaticPersonaSelector struct {
-	Persona persona.ResolvedPersona
+	Persona any
 }
 
-func (s StaticPersonaSelector) Select(_ context.Context, _ *PipelineInput) (*persona.ResolvedPersona, error) {
-	return &s.Persona, nil
+func (s StaticPersonaSelector) Select(_ context.Context, _ *PipelineInput) (any, error) {
+	return s.Persona, nil
 }
 
 type StaticClassifier struct {
-	Classification *intelligence.Classification
+	Classification any
 }
 
-func (s StaticClassifier) Classify(_ context.Context, _ *PipelineInput) (*intelligence.Classification, error) {
+func (s StaticClassifier) Classify(_ context.Context, _ *PipelineInput) (any, error) {
 	return s.Classification, nil
 }
 
 type StaticGenerator struct {
-	GenerateFunc func(ctx context.Context, input *PipelineInput, assembledCtx AssembledContext, persona *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
+	GenerateFunc func(ctx context.Context, input *PipelineInput, assembledCtx AssembledContext, persona any, gateResult *GaterResult) (*GatewayTurnResult, error)
 }
 
-func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, assembledCtx AssembledContext, persona *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
-	return g.GenerateFunc(ctx, input, assembledCtx, persona, gateResult)
+func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, assembledCtx AssembledContext, persona any, gateResult *GaterResult) (*GatewayTurnResult, error) {
+	if g.GenerateFunc != nil {
+		return g.GenerateFunc(ctx, input, assembledCtx, persona, gateResult)
+	}
+	return &GatewayTurnResult{
+		ReplyText: "static reply",
+		LLMCompletion: llmiface.Completion{
+			Text: "static reply",
+		},
+	}, nil
 }
 
-// Compile-time interface compliance checks.
 var (
-	_ Validator       = (*NoOpValidator)(nil)
-	_ Gater           = (*PermissiveGater)(nil)
-	_ PersonaSelector = (*StaticPersonaSelector)(nil)
-	_ Classifier      = (*StaticClassifier)(nil)
-	_ Generator       = (*StaticGenerator)(nil)
-	_ Learner         = (*DefaultLearner)(nil)
+	_ Validator       = NoOpValidator{}
+	_ Gater           = PermissiveGater{}
+	_ PersonaSelector = StaticPersonaSelector{}
+	_ Classifier      = StaticClassifier{}
+	_ Generator       = StaticGenerator{}
 )
