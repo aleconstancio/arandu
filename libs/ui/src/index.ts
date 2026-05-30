@@ -82,6 +82,21 @@ export type { ApiClientOptions } from './utils/createApiClient.ts';
 export { RealtimeClient } from './utils/RealtimeClient.ts';
 export type { RealtimeStatus, RealtimeEvent, RealtimeOptions } from './utils/RealtimeClient.ts';
 
+// ── Data Layer ──
+export { createQuery } from './utils/createQuery.svelte.ts';
+export type { CreateQueryOptions, QueryResult } from './utils/createQuery.svelte.ts';
+export { createMutation } from './utils/createMutation.svelte.ts';
+export type { CreateMutationOptions, MutationResult } from './utils/createMutation.svelte.ts';
+export { invalidateQuery, setQueryData } from './utils/queryCache.ts';
+
+// ── Form Validation ──
+export { createForm } from './utils/createForm.svelte.ts';
+export type { CreateFormOptions, FormState, InferSchemaType } from './utils/createForm.svelte.ts';
+
+// ── i18n ──
+export { createI18n } from './utils/createI18n.svelte.ts';
+export type { Dict, I18nOptions, I18nResult } from './utils/createI18n.svelte.ts';
+
 // ── Utilities Core ──
 export { createStorage } from './utils/createStorage.ts';
 export { createEnv } from './utils/createEnv.ts';

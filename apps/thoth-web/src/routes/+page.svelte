@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { Card, Input, Button } from '@thoth/ui';
+  import { Card, Input, Button, createAuth } from '@thoth/ui';
+  import { goto } from '$app/navigation';
+
+  const auth = createAuth();
 
   let email = $state('');
   let password = $state('');
@@ -8,7 +11,8 @@
   function handleLogin(e: SubmitEvent) {
     e.preventDefault();
     if (email && password) {
-      window.location.href = '/dashboard/social';
+      auth.login('mock-token');
+      goto('/dashboard/social');
     } else {
       error = 'Por favor, preencha todos os campos.';
     }

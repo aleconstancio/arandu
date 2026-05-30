@@ -2,12 +2,14 @@
   import { onMount } from 'svelte';
   import { Card, Input, Button, Form, Badge, PageLoading } from '@thoth/ui';
 
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
   let events = $state<any[]>([]);
   let loading = $state(true);
 
   onMount(async () => {
     try {
-      const res = await fetch('http://localhost:8000/api/events');
+      const res = await fetch(`${API_URL}/api/events`);
       if (res.ok) {
         const data = await res.json();
         events = data.events;
@@ -35,7 +37,7 @@
   async function handlePromote() {
     if (!processoIdInput) throw new Error('Número CNJ é obrigatório.');
     
-    const res = await fetch('http://localhost:8000/api/events/promote', {
+    const res = await fetch(`${API_URL}/api/events/promote`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ event_id: selectedId, cnj: processoIdInput })
