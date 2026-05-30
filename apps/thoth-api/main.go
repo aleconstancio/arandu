@@ -1,0 +1,70 @@
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/aleconstancio/thoth/go-libs/db"
+	"github.com/aleconstancio/thoth/go-libs/util/sse"
+
+	"github.com/aleconstancio/thoth/apps/thoth-api/config"
+	appDB "github.com/aleconstancio/thoth/apps/thoth-api/db"
+	"github.com/aleconstancio/thoth/apps/thoth-api/db/migrations"
+	"github.com/aleconstancio/thoth/apps/thoth-api/seed"
+	"github.com/aleconstancio/thoth/apps/thoth-api/server"
+)
+
+func main() {
+	cfg := config.Load()
+
+	database, err := appDB.Connect(cfg.DatabaseURL)
+	if err != nil {
+		log.Fatalf("database connection: %v", err)
+	}
+	defer database.Close()
+
+	if err := db.MigrateFromFS(database, migrations.FS, "."); err != nil {
+		log.Fatalf("database migrations: %v", err)
+	}
+
+	ctx := context.Background()
+	if err := seed.Run(ctx, database, seed.Config{
+		AdminEmail:    cfg.AdminEmail,
+		AdminPassword: cfg.AdminPassword,
+	}); err != nil {
+		log.Printf("seed warning: %v", err)
+	}
+
+	broker := sse.NewSSEBroker(
+		sse.WithHistoryLimit(500),
+		sse.WithHeartbeat(25*time.Second),
+	)
+
+	srv := server.New(server.Config{
+		Port:      cfg.Port,
+		JWTSecret: []byte(cfg.JWTSecret),
+		DB:        database,
+		Broker:    broker,
+	})
+
+	go func() {
+		sig := make(chan os.Signal, 1)
+		signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
+		<-sig
+
+		log.Println("shutting down...")
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		srv.Shutdown(ctx)
+	}()
+
+	log.Printf("listening on :%s", cfg.Port)
+	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		log.Fatalf("server: %v", err)
+	}
+}
