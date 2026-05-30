@@ -149,40 +149,6 @@ type PendingTurn struct {
 	LastError    string `json:"last_error,omitempty"`
 }
 
-// GateResponse is the structured output from the ambient gate LLM.
-type GateResponse struct {
-	SocialFrame      string  `json:"social_frame"`
-	InvitationSignal string  `json:"invitation_signal"`
-	AdditiveValue    string  `json:"additive_value"`
-	InterruptionRisk string  `json:"interruption_risk"`
-	ThinkingLedger   string  `json:"thinking_ledger"`
-	ShouldIntervene  bool    `json:"should_intervene"`
-	ReasonCode       string  `json:"reason_code"`
-	Confidence       float64 `json:"confidence"`
-}
-
-// ReplyInternalMonologue is the diagnostic worksheet from the reply LLM.
-type ReplyInternalMonologue struct {
-	SurfaceRead    string `json:"surface_read"`
-	Subtext        string `json:"subtext"`
-	FrameControl   string `json:"frame_control"`
-	InterruptCheck string `json:"interrupt_check"`
-	ValueAdd       string `json:"value_add"`
-	MemoryDecision string `json:"memory_decision"`
-	VibePlan       string `json:"vibe_plan"`
-	DraftPlan      string `json:"draft_plan"`
-}
-
-// ReplyResponse is the structured output from the reply LLM.
-type ReplyResponse struct {
-	InternalMonologue ReplyInternalMonologue `json:"internal_monologue"`
-	GroundingLedger   []string               `json:"grounding_ledger"`
-	ShouldIntervene   bool                   `json:"should_intervene"`
-	ReplyText         string                 `json:"reply_text"`
-	SuggestedReactions []string              `json:"suggested_reactions"`
-	StanceUpdates     []string               `json:"stance_updates"`
-}
-
 // OutboundMessage is a platform-agnostic message envelope.
 type OutboundMessage struct {
 	ChannelID   string         `json:"channel_id"`

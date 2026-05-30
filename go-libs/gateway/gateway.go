@@ -2,7 +2,6 @@ package gateway
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"time"
 )
@@ -136,22 +135,4 @@ func (g *Gateway) ExecuteWithTools(
 		return LLMCompletion{}, fmt.Errorf("LLM call failed after max rounds: %w", err)
 	}
 	return completion, nil
-}
-
-// ParseGateResponse parses the raw JSON string into a GateResponse.
-func ParseGateResponse(raw string) (*GateResponse, error) {
-	var resp GateResponse
-	if err := json.Unmarshal([]byte(raw), &resp); err != nil {
-		return nil, fmt.Errorf("failed to parse gate response: %w", err)
-	}
-	return &resp, nil
-}
-
-// ParseReplyResponse parses the raw JSON string into a ReplyResponse.
-func ParseReplyResponse(raw string) (*ReplyResponse, error) {
-	var resp ReplyResponse
-	if err := json.Unmarshal([]byte(raw), &resp); err != nil {
-		return nil, fmt.Errorf("failed to parse reply response: %w", err)
-	}
-	return &resp, nil
 }
