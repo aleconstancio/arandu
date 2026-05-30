@@ -2,16 +2,19 @@
   import { Select as BitsSelect } from 'bits-ui';
 
   type Option = { value: string; label: string; disabled?: boolean };
+  type TFunction = (key: string, params?: Record<string, string | number>) => string;
 
   let {
+    t = undefined as TFunction | undefined,
     value = $bindable(''),
     label = undefined as string | undefined,
-    placeholder = 'Selecione...',
+    placeholder = t?.('input.Select.placeholder') ?? 'Selecione...',
     options = [] as Option[],
     disabled = false,
     required = false,
     error = undefined as string | undefined,
   }: {
+    t?: TFunction;
     value?: string;
     label?: string;
     placeholder?: string;

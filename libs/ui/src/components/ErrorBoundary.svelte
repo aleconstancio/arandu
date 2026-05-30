@@ -3,15 +3,19 @@
   import { toast } from 'svelte-sonner';
   import Button from './Button.svelte';
 
+  type TFunction = (key: string, params?: Record<string, string | number>) => string;
+
   let {
-    fallbackTitle = 'Algo deu errado',
-    fallbackDescription = 'Ocorreu um erro inesperado. Tente recarregar a página.',
+    t = undefined as TFunction | undefined,
+    fallbackTitle = t?.('error.ErrorBoundary.title') ?? 'Algo deu errado',
+    fallbackDescription = t?.('error.ErrorBoundary.description') ?? 'Ocorreu um erro inesperado. Tente recarregar a página.',
     showRetry = true,
     showHome = false,
     homeUrl = '/',
     onError,
     children,
   }: {
+    t?: TFunction;
     fallbackTitle?: string;
     fallbackDescription?: string;
     showRetry?: boolean;
@@ -52,10 +56,10 @@
     <p class="text-sm mt-2 max-w-md" style="color: var(--muted-foreground)">{fallbackDescription}</p>
     <div class="flex gap-3 mt-6">
       {#if showRetry}
-        <Button onclick={retry}>Recarregar</Button>
+        <Button onclick={retry}>{t?.('common.reload') ?? 'Recarregar'}</Button>
       {/if}
       {#if showHome}
-        <Button variant="secondary" href={homeUrl}>Página Inicial</Button>
+        <Button variant="secondary" href={homeUrl}>{t?.('error.ErrorBoundary.home') ?? 'Página Inicial'}</Button>
       {/if}
     </div>
   </div>

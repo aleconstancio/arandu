@@ -3,14 +3,17 @@
   import Button from './Button.svelte';
 
   type DataState<T> = { status: 'loading' } | { status: 'empty' } | { status: 'error'; error: Error } | { status: 'loaded'; data: T };
+  type TFunction = (key: string, params?: Record<string, string | number>) => string;
 
   let {
+    t = undefined as TFunction | undefined,
     state = { status: 'loading' as const } as DataState<any>,
     loadingContent,
     empty,
     error,
     children,
   }: {
+    t?: TFunction;
     state?: DataState<any>;
     loadingContent?: import('svelte').Snippet;
     empty?: import('svelte').Snippet;
@@ -34,7 +37,7 @@
     {@render empty()}
   {:else}
     <EmptyState>
-      {#snippet action()}<Button onclick={retry}>Recarregar</Button>{/snippet}
+      {#snippet action()}<Button onclick={retry}>{t?.('common.reload') ?? 'Recarregar'}</Button>{/snippet}
     </EmptyState>
   {/if}
 {:else if state.status === 'error'}
@@ -42,7 +45,7 @@
     {@render error()}
   {:else}
     <EmptyState>
-      {#snippet action()}<Button onclick={retry}>Recarregar</Button>{/snippet}
+      {#snippet action()}<Button onclick={retry}>{t?.('common.reload') ?? 'Recarregar'}</Button>{/snippet}
     </EmptyState>
   {/if}
 {:else}

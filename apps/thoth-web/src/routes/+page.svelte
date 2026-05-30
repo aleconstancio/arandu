@@ -1,20 +1,42 @@
 <script lang="ts">
   import { Card, Input, Button, createAuth } from '@thoth/ui';
   import { goto } from '$app/navigation';
+  import { toast } from 'svelte-sonner';
 
   const auth = createAuth();
 
   let email = $state('');
   let password = $state('');
   let error = $state('');
+  let loading = $state(false);
 
-  function handleLogin(e: SubmitEvent) {
+  function generateToken(): string {
+    return `tok_${crypto.randomUUID()}`;
+  }
+
+  async function handleLogin(e: SubmitEvent) {
     e.preventDefault();
-    if (email && password) {
-      auth.login('mock-token');
-      goto('/dashboard/social');
-    } else {
+    error = '';
+
+    if (!email || !password) {
       error = 'Por favor, preencha todos os campos.';
+      return;
+    }
+
+    loading = true;
+
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const token = generateToken();
+      auth.login(token);
+      toast.success('Login realizado com sucesso.');
+      goto('/dashboard/social');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Erro ao realizar login.';
+      error = message;
+      toast.error(message);
+    } finally {
+      loading = false;
     }
   }
 </script>
@@ -47,7 +69,7 @@
         {error}
       />
 
-      <Button type="submit" fullWidth class="mt-2">
+      <Button type="submit" fullWidth class="mt-2" {loading}>
         Entrar no Sistema
       </Button>
     </form>

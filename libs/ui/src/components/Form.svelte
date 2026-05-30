@@ -1,18 +1,25 @@
 <script lang="ts">
   import { toast } from 'svelte-sonner';
   import Button from './Button.svelte';
+  import type { FormState } from '../utils/createForm.svelte.js';
+
+  type TFunction = (key: string, params?: Record<string, string | number>) => string;
 
   let {
-    submitLabel = 'Salvar',
+    t = undefined as TFunction | undefined,
+    form = undefined as FormState<any> | undefined,
+    submitLabel = t?.('form.Form.submit') ?? 'Salvar',
     loading = false,
     disabled = false,
     onSubmit = undefined as ((e: SubmitEvent) => void | Promise<void>) | undefined,
     onSuccess = undefined as (() => void) | undefined,
     onError = undefined as ((err: Error) => void) | undefined,
-    successMessage = 'Salvo com sucesso!',
-    errorMessage = 'Erro ao salvar.',
+    successMessage = t?.('form.Form.success') ?? 'Salvo com sucesso!',
+    errorMessage = t?.('form.Form.error') ?? 'Erro ao salvar.',
     children,
   }: {
+    t?: TFunction;
+    form?: FormState<any>;
     submitLabel?: string;
     loading?: boolean;
     disabled?: boolean;
@@ -25,29 +32,54 @@
   } = $props();
 
   let submitting = $state(false);
-  let isSubmitting = $derived(submitting || loading);
+  let isSubmittingDerived = $derived(submitting || loading);
 
   async function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
-    if (!onSubmit || isSubmitting) return;
-    submitting = true;
-    try {
-      await onSubmit(e);
-      toast.success(successMessage);
-      onSuccess?.();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : errorMessage;
-      toast.error(msg);
-      onError?.(err instanceof Error ? err : new Error(String(err)));
-    } finally {
-      submitting = false;
+    if (isSubmittingDerived) return;
+
+    if (form) {
+      submitting = true;
+      try {
+        await form.handleSubmit(e);
+        if (Object.keys(form.errors).length === 0) {
+          toast.success(successMessage);
+          onSuccess?.();
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : errorMessage;
+        toast.error(msg);
+        onError?.(err instanceof Error ? err : new Error(String(err)));
+      } finally {
+        submitting = false;
+      }
+    } else if (onSubmit) {
+      submitting = true;
+      try {
+        await onSubmit(e);
+        toast.success(successMessage);
+        onSuccess?.();
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : errorMessage;
+        toast.error(msg);
+        onError?.(err instanceof Error ? err : new Error(String(err)));
+      } finally {
+        submitting = false;
+      }
     }
   }
 </script>
 
 <form onsubmit={handleSubmit} novalidate class="space-y-4">
   {@render children?.()}
+  {#if form && form.isSubmitted && Object.keys(form.errors).length > 0}
+    <div class="mb-4 text-sm text-destructive">
+      {#each Object.values(form.errors) as error}
+        {#if error}<p>{error}</p>{/if}
+      {/each}
+    </div>
+  {/if}
   {#if submitLabel}
-    <Button type="submit" {disabled} loading={isSubmitting} class="mt-4">{submitLabel}</Button>
+    <Button type="submit" {disabled} loading={isSubmittingDerived} class="mt-4">{submitLabel}</Button>
   {/if}
 </form>

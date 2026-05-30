@@ -1,50 +1,41 @@
 <script lang="ts">
-  import { Card } from '@thoth/ui';
+  import { Card, createQuery, createApiClient, PageLoading, EmptyState, Alert } from '@thoth/ui';
 
-  // Mock data of process dossiers and local Cogitum memory states
-  let dossiers = $state([
-    {
-      id: 'DOS-2026-0912',
-      processo_id: '1029381-45.2026.8.26.0100',
-      modo_sincronizacao: 'Offline obsidian (Mente Mecânica)',
-      origem: 'TJSP Cível 1ª Instância',
-      status_contexto: 'sufficient',
-      status_sync: 'synced',
-      recent_artifacts: [
-        { nome: 'Despacho Inicial - Contestação.pdf', categoria: 'Decisão Judicial', status: 'synced' },
-        { nome: 'Procuracao_Assinada.pdf', categoria: 'Representação', status: 'synced' }
-      ],
-      device: {
-        nome: 'NixOS Workstation (dedalo-node-1)',
-        heartbeat: '2026-05-19T19:28:00Z',
-        last_sync: '2026-05-19T19:29:12Z',
-        health: 'healthy'
-      }
-    },
-    {
-      id: 'DOS-2026-0915',
-      processo_id: '2019482-12.2026.8.26.0000',
-      modo_sincronizacao: 'Cloud-Sync (Neon PG)',
-      origem: 'TJSP 2º Grau Cível',
-      status_contexto: 'insufficient',
-      status_sync: 'conflict',
-      recent_artifacts: [
-        { nome: 'Acordao_Agravo_Recurso.pdf', categoria: 'Acórdão', status: 'conflict' },
-        { nome: 'Peticiao_Contraminuta_Draft.md', categoria: 'Petição Inicial', status: 'pending' }
-      ],
-      device: {
-        nome: 'Mobile Sync Daemon (orb-sync-dae)',
-        heartbeat: '2026-05-19T19:15:00Z',
-        last_sync: '2026-05-19T18:00:00Z',
-        health: 'degraded',
-        failure: 'OneDrive API Throttle: Re-trying in 15min'
-      }
-    }
-  ]);
+  interface Dossier {
+    id: string;
+    processo_id: string;
+    modo_sincronizacao: string;
+    origem: string;
+    status_contexto: string;
+    status_sync: string;
+    recent_artifacts: Array<{ nome: string; categoria: string; status: string }>;
+    device: {
+      nome: string;
+      heartbeat: string;
+      last_sync: string;
+      health: string;
+      failure?: string;
+    };
+  }
+
+  const api = createApiClient({ baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8000' });
+
+  const dossiers = createQuery<Dossier[]>({
+    key: '/api/dossiers',
+    fetcher: () => api.get<Dossier[]>('/api/dossiers'),
+    staleTime: 30_000,
+  });
 </script>
 
 <div class="context-dashboard">
-  <!-- Header Info Banner -->
+  {#if dossiers.isLoading}
+    <PageLoading type="cards" rows={3} />
+  {:else if dossiers.isError}
+    <Alert variant="destructive" title="Erro ao carregar dossiês" description={dossiers.error?.message} />
+  {:else if dossiers.isSuccess && dossiers.data?.length === 0}
+    <EmptyState title="Nenhum dossiê encontrado" description="Não há dossiês processuais disponíveis no momento." />
+  {:else}
+    <!-- Header Info Banner -->
   <Card variant="glass" class="context-banner animate-pulse-glow">
     <div class="banner-left">
       <div class="pulsing-brain">🧠</div>
@@ -95,7 +86,7 @@
       </div>
 
       <div class="dossiers-list">
-        {#each dossiers as dossie}
+        {#each dossiers.data as dossie}
           <div class="dossier-card glass-panel" style="border-top: 2px solid {dossie.status_contexto === 'sufficient' ? 'var(--success)' : 'var(--accent-gold)'}">
             <div class="dossier-header">
               <div>
@@ -181,6 +172,7 @@
       </div>
     </div>
   </div>
+  {/if}
 </div>
 
 <style>

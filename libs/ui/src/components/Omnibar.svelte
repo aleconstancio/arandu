@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import Card from './Card.svelte';
 
+  type TFunction = (key: string, params?: Record<string, string | number>) => string;
+
   interface Option {
     id: string;
     label: string;
@@ -11,6 +13,7 @@
   }
 
   interface Props {
+    t?: TFunction;
     placeholder?: string;
     options?: Option[];
     isOpen?: boolean;
@@ -18,7 +21,8 @@
   }
 
   let { 
-    placeholder = 'Search commands, routes, memory...', 
+    t = undefined as TFunction | undefined,
+    placeholder = t?.('omnibar.Omnibar.placeholder') ?? 'Search commands, routes, memory...', 
     options = [], 
     isOpen = $bindable(false),
     onClose
@@ -80,7 +84,7 @@
             placeholder={placeholder}
             bind:value={searchQuery}
             class="omnibar-input"
-            aria-label="Search"
+            aria-label={t?.('common.search') ?? 'Search'}
             autocomplete="off"
             onclick={(e) => e.stopPropagation()}
           />
@@ -110,7 +114,7 @@
           </div>
         {:else if searchQuery}
           <div class="empty-state">
-            No results found for "{searchQuery}"
+            {t?.('omnibar.Omnibar.noResults', { query: searchQuery }) ?? `No results found for "${searchQuery}"`}
           </div>
         {/if}
       </Card>

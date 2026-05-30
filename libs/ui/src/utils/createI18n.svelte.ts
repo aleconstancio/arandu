@@ -2,6 +2,8 @@ export interface Dict {
   [key: string]: string | ((...args: any[]) => string);
 }
 
+export type TFunction = (key: string, params?: Record<string, string | number>) => string;
+
 export interface I18nOptions {
   default: string;
   dicts: Record<string, Dict>;

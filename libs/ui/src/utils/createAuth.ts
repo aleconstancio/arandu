@@ -1,5 +1,7 @@
 import { toast } from 'svelte-sonner';
 
+type TFunction = (key: string, params?: Record<string, string | number>) => string;
+
 export interface AuthStorage {
   getToken(): string | null;
   setToken(token: string): void;
@@ -38,10 +40,10 @@ export function createAuth(options?: { storage?: AuthStorage; storageKey?: strin
     storage.setToken(newToken);
   }
 
-  function logout() {
+  function logout(t?: TFunction) {
     token = null;
     storage.clearToken();
-    toast.info('Sessão encerrada.');
+    toast.info(t?.('auth.AuthGuard.loggedOut') ?? 'Sessão encerrada.');
   }
 
   function setToken(newToken: string) {

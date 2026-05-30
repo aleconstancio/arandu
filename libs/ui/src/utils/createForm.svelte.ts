@@ -105,6 +105,7 @@ export function createForm<TShape extends Record<string, BaseSchema<any, any, an
       await options.onSubmit(values as { [K in keyof TShape]: InferOutput<TShape[K]> });
     } catch (err) {
       options.onSubmitError?.(err instanceof Error ? err : new Error(String(err)));
+      throw err;
     } finally {
       isSubmitting = false;
     }

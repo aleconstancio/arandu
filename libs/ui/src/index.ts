@@ -95,7 +95,7 @@ export type { CreateFormOptions, FormState, InferSchemaType } from './utils/crea
 
 // ── i18n ──
 export { createI18n } from './utils/createI18n.svelte.ts';
-export type { Dict, I18nOptions, I18nResult } from './utils/createI18n.svelte.ts';
+export type { Dict, I18nOptions, I18nResult, TFunction } from './utils/createI18n.svelte.ts';
 
 // ── Utilities Core ──
 export { createStorage } from './utils/createStorage.ts';

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Card, Input, Button, Form, Badge, PageLoading } from '@thoth/ui';
+  import { toast } from 'svelte-sonner';
 
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -35,17 +36,24 @@
   });
 
   async function handlePromote() {
-    if (!processoIdInput) throw new Error('Número CNJ é obrigatório.');
+    if (!processoIdInput) {
+      toast.error('Número CNJ é obrigatório.');
+      return;
+    }
     
-    const res = await fetch(`${API_URL}/api/events/promote`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event_id: selectedId, cnj: processoIdInput })
-    });
-    if (!res.ok) throw new Error('Promotion failed on server');
-    
-    const oldId = selectedId;
-    events = events.filter(e => e.id !== oldId);
+    try {
+      const res = await fetch(`${API_URL}/api/events/promote`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event_id: selectedId, cnj: processoIdInput })
+      });
+      if (!res.ok) {
+        toast.error('Promotion failed on server');
+        return;
+      }
+      
+      const oldId = selectedId;
+      events = events.filter(e => e.id !== oldId);
       
       if (events.length > 0) {
         selectedId = events[0].id;
@@ -53,7 +61,7 @@
         selectedId = '';
       }
     } catch (err) {
-      throw new Error('Erro ao promover evento: ' + (err instanceof Error ? err.message : 'Erro desconhecido'));
+      toast.error('Erro ao promover evento: ' + (err instanceof Error ? err.message : 'Erro desconhecido'));
     }
   }
 
