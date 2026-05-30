@@ -1,0 +1,69 @@
+package jwt
+
+import (
+	"fmt"
+	"time"
+
+	golangJwt "github.com/golang-jwt/jwt/v5"
+)
+
+// Claims is the default JWT claims structure. Embed it in your own claims
+// struct to extend with application-specific fields.
+//
+// Usage:
+//
+//	type AppClaims struct {
+//	    jwt.Claims
+//	    Role string `json:"role"`
+//	}
+//
+//	claims := AppClaims{
+//	    Claims: jwt.NewClaims("user_123", "tenant_abc"),
+//	    Role: "admin",
+//	}
+type Claims struct {
+	UserID   string `json:"user_id"`
+	TenantID string `json:"tenant_id"`
+	golangJwt.RegisteredClaims
+}
+
+// NewClaims creates standard claims with the current time as IssuedAt and
+// a 24-hour expiry.
+func NewClaims(userID, tenantID string) Claims {
+	return Claims{
+		UserID:   userID,
+		TenantID: tenantID,
+		RegisteredClaims: golangJwt.RegisteredClaims{
+			ExpiresAt: golangJwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
+			IssuedAt:  golangJwt.NewNumericDate(time.Now()),
+		},
+	}
+}
+
+// GenerateToken signs claims with the given secret key and returns a JWT string.
+func GenerateToken(claims Claims, secret []byte) (string, error) {
+	token := golangJwt.NewWithClaims(golangJwt.SigningMethodHS256, claims)
+	return token.SignedString(secret)
+}
+
+// ValidateToken parses and validates a JWT string, returning the claims.
+// It rejects tokens with signing methods other than HMAC-SHA256.
+func ValidateToken(tokenString string, secret []byte) (*Claims, error) {
+	token, err := golangJwt.ParseWithClaims(tokenString, &Claims{}, func(t *golangJwt.Token) (interface{}, error) {
+		if _, ok := t.Method.(*golangJwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
+		}
+		return secret, nil
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	claims, ok := token.Claims.(*Claims)
+	if !ok || !token.Valid {
+		return nil, fmt.Errorf("invalid token")
+	}
+
+	return claims, nil
+}

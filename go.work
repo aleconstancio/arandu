@@ -2,6 +2,8 @@ go 1.24
 
 use (
 	./go-libs/agent
+	./go-libs/auth
+	./go-libs/db
 	./go-libs/gateway
 	./go-libs/identity
 	./go-libs/intelligence
@@ -16,5 +18,6 @@ use (
 	./go-libs/util/ctxutil
 	./go-libs/util/brformat
 	./go-libs/util/middleware
+	./go-libs/util/sse
 	./go-libs/worker
 )
