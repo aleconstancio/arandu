@@ -11,10 +11,12 @@ import (
 )
 
 // PostgresProvider implements memory.MemoryProvider backed by PostgreSQL.
+// When AvailableLanguage is set, Recall uses language-aware full-text search
+// (tsvector + ts_rank). Default is "portuguese".
 type PostgresProvider struct {
-	DB *sql.DB
-	// TableName is the name of the memory_units table. Defaults to "memory_units".
-	TableName string
+	DB                *sql.DB
+	TableName         string
+	SearchLanguage    string
 }
 
 func (p *PostgresProvider) table() string {
@@ -24,10 +26,21 @@ func (p *PostgresProvider) table() string {
 	return "memory_units"
 }
 
-// EnsureSchema creates the memory_units table if it doesn't exist.
+func (p *PostgresProvider) lang() string {
+	if p.SearchLanguage != "" {
+		return p.SearchLanguage
+	}
+	return "portuguese"
+}
+
+// EnsureSchema creates the memory_units table with a tsvector search_vector
+// column, GIN index, and auto-update trigger.
 func (p *PostgresProvider) EnsureSchema(ctx context.Context) error {
-	query := fmt.Sprintf(`
-		CREATE TABLE IF NOT EXISTS %[1]s (
+	table := p.table()
+	lang := p.lang()
+
+	queries := []string{
+		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
 			id TEXT PRIMARY KEY,
 			tier TEXT NOT NULL,
 			kind TEXT NOT NULL,
@@ -41,18 +54,44 @@ func (p *PostgresProvider) EnsureSchema(ctx context.Context) error {
 			tags TEXT[] NOT NULL DEFAULT '{}',
 			source TEXT NOT NULL DEFAULT '',
 			salience DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+			search_vector tsvector,
 			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			accessed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			access_count INTEGER NOT NULL DEFAULT 0,
 			decayed_at TIMESTAMPTZ
-		);
-		CREATE INDEX IF NOT EXISTS idx_%[1]s_tier ON %[1]s(tier);
-		CREATE INDEX IF NOT EXISTS idx_%[1]s_salience ON %[1]s(salience DESC);
-		CREATE INDEX IF NOT EXISTS idx_%[1]s_created_at ON %[1]s(created_at DESC);
-		CREATE INDEX IF NOT EXISTS idx_%[1]s_search ON %[1]s USING GIN(to_tsvector('portuguese', content || ' ' || main_topic));
-	`, p.table())
-	_, err := p.DB.ExecContext(ctx, query)
-	return err
+		)`, table),
+
+		fmt.Sprintf(`CREATE INDEX IF NOT EXISTS idx_%s_tier ON %s(tier)`, table, table),
+		fmt.Sprintf(`CREATE INDEX IF NOT EXISTS idx_%s_salience ON %s(salience DESC)`, table, table),
+		fmt.Sprintf(`CREATE INDEX IF NOT EXISTS idx_%s_created ON %s(created_at DESC)`, table, table),
+		fmt.Sprintf(`CREATE INDEX IF NOT EXISTS idx_%s_search ON %s USING GIN(search_vector)`, table, table),
+
+		fmt.Sprintf(`CREATE OR REPLACE FUNCTION %[1]s_update_search_vector() RETURNS trigger AS $$
+		BEGIN
+			NEW.search_vector :=
+				to_tsvector('%[2]s', coalesce(NEW.content, '')) ||
+				to_tsvector('%[2]s', coalesce(NEW.main_topic, '')) ||
+				to_tsvector('%[2]s', coalesce(NEW.mood, '')) ||
+				to_tsvector('%[2]s', coalesce(NEW.category, '')) ||
+				to_tsvector('%[2]s', coalesce(array_to_string(NEW.participants, ' '), '')) ||
+				coalesce(jsonb_to_tsvector('%[2]s', NEW.typed_facts, '["all"]'), ''::tsvector) ||
+				to_tsvector('%[2]s', coalesce(array_to_string(jsonb_array_elements_text(NEW.open_loops), ' '), ''));
+			RETURN NEW;
+		END;
+		$$ LANGUAGE plpgsql`, table, lang),
+
+		fmt.Sprintf(`DROP TRIGGER IF EXISTS trg_%s_search_vector ON %s`, table, table),
+		fmt.Sprintf(`CREATE TRIGGER trg_%s_search_vector
+			BEFORE INSERT OR UPDATE ON %s
+			FOR EACH ROW EXECUTE FUNCTION %s_update_search_vector()`, table, table, table),
+	}
+
+	for _, q := range queries {
+		if _, err := p.DB.ExecContext(ctx, q); err != nil {
+			return fmt.Errorf("schema step failed: %w", err)
+		}
+	}
+	return nil
 }
 
 func (p *PostgresProvider) Store(ctx context.Context, unit memory.MemoryUnit) error {
@@ -80,9 +119,12 @@ func (p *PostgresProvider) Recall(ctx context.Context, query string, opts memory
 	var conditions []string
 	var args []any
 	argIdx := 1
+	lang := p.lang()
+	table := p.table()
 
-	if query != "" {
-		conditions = append(conditions, fmt.Sprintf("to_tsvector('portuguese', content || ' ' || main_topic) @@ plainto_tsquery('portuguese', $%d)", argIdx))
+	hasFTS := query != ""
+	if hasFTS {
+		conditions = append(conditions, fmt.Sprintf("search_vector @@ websearch_to_tsquery('%s', $%d)", lang, argIdx))
 		args = append(args, query)
 		argIdx++
 	}
@@ -117,12 +159,19 @@ func (p *PostgresProvider) Recall(ctx context.Context, query string, opts memory
 		whereClause = " WHERE " + strings.Join(conditions, " AND ")
 	}
 
+	orderBy := "salience DESC"
+	if hasFTS {
+		orderBy = fmt.Sprintf("ts_rank(search_vector, websearch_to_tsquery('%s', $%d)) DESC, salience DESC", lang, argIdx)
+		args = append(args, query)
+		argIdx++
+	}
+
 	limit := 20
 	if opts.Limit > 0 {
 		limit = opts.Limit
 	}
 
-	sqlQuery := fmt.Sprintf("SELECT id, tier, kind, content, main_topic, participants, mood, typed_facts, open_loops, category, tags, source, salience, created_at, accessed_at, access_count FROM %s%s ORDER BY salience DESC LIMIT %d", p.table(), whereClause, limit)
+	sqlQuery := fmt.Sprintf("SELECT id, tier, kind, content, main_topic, participants, mood, typed_facts, open_loops, category, tags, source, salience, created_at, accessed_at, access_count FROM %s%s ORDER BY %s LIMIT %d", table, whereClause, orderBy, limit)
 
 	rows, err := p.DB.QueryContext(ctx, sqlQuery, args...)
 	if err != nil {
@@ -216,5 +265,4 @@ func scanMemoryUnits(rows *sql.Rows) ([]memory.MemoryUnit, error) {
 	return units, rows.Err()
 }
 
-// Compile-time interface check.
 var _ memory.MemoryProvider = (*PostgresProvider)(nil)
