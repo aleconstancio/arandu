@@ -14,7 +14,30 @@ Import this package when you need to:
 
 ## Interfaces
 
+### Repository Interfaces (ISP Split)
+
+`GatewayRepository` is a composite of 7 focused interfaces. Consumers implement only what they need:
+
+- `MemoryRepository` — capsule storage and search
+- `MessageRepository` — message CRUD per channel
+- `StateRepository` — per-channel gateway state
+- `ConfigRepository` — key-value configuration
+- `BudgetRepository` — LLM cost/budget logging
+- `TurnRepository` — pending turn backlog
+- `ProfileRepository` — participant profiles
+
+### LLM & Platform
+
 - `LLMClient` — single method `Complete(ctx, messages, stop, opts)` 
-- `GatewayRepository` — 15 methods for memory, messages, state, config
-- `Messenger` — 5 methods for platform output
-- `Broadcaster` — event broadcasting
+- `Messenger` — sends platform-agnostic messages
+- `SendReply` — sends a reply to a specific message
+- `ProfileSyncer` — syncs bot profile on the platform
+- `TypingIndicator` — shows typing status
+- `ReactionProvider` — manages message reactions
+
+### Tool System
+
+- `Tool` — callable function for LLM invocation
+- `FuncTool[T]` — generic type-safe tool from a Go function
+- `DefaultToolRegistry` — manages available tools
+- `ToolExecutor` — executes tool calls in the LLM loop

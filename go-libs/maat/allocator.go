@@ -35,21 +35,10 @@ func Allocate(budget int, layers []Layer, retrieved map[string][]ContextItem) Al
 		return sorted[i].Priority > sorted[j].Priority
 	})
 
-	// Step 0.5: Global deduplication by ID (highest priority wins).
-	seenIDs := make(map[string]bool)
-	working := make(map[string][]ContextItem, len(sorted))
-	for _, layer := range sorted {
-		var deduped []ContextItem
-		for _, item := range retrieved[layer.Name] {
-			if !seenIDs[item.ID] {
-				seenIDs[item.ID] = true
-				deduped = append(deduped, item)
-			}
-		}
-		working[layer.Name] = deduped
-	}
-
 	// Pre-calculate actual token needs per layer.
+	// Note: deduplication is handled upstream by Deduplicator.Deduplicate()
+	// before Allocate is called. This function assumes input is already deduped.
+	working := retrieved
 	needs := make(map[string]int, len(sorted))
 	for name, items := range working {
 		total := 0

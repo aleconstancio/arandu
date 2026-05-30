@@ -81,6 +81,9 @@ func (v *GroundingValidator) Validate(_ context.Context, llmOutput string) Groun
 	if len(anchorsMissing) > 0 {
 		valid = false
 	}
+	if len(missing) > 0 {
+		valid = false
+	}
 
 	// Include fabricated/missing IDs in AnchorsMissing as well.
 	allMissing := append([]string{}, missing...)

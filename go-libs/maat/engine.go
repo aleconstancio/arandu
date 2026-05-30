@@ -12,10 +12,11 @@ import (
 
 // Engine coordinates retrieval, budgeting, gating, and rendering.
 type Engine struct {
-	Tokenizer    TokenCounter
-	Deduplicator *Deduplicator
-	Renderer     Renderer
-	Logger       *slog.Logger
+	Tokenizer        TokenCounter
+	Deduplicator     *Deduplicator
+	Renderer         Renderer
+	RendererRegistry map[string]Renderer
+	Logger           *slog.Logger
 }
 
 // NewEngine creates an engine with the given token counter.
@@ -25,11 +26,49 @@ func NewEngine(tokenizer TokenCounter) *Engine {
 		tokenizer = &SimpleTokenCounter{}
 	}
 	return &Engine{
-		Tokenizer:    tokenizer,
-		Deduplicator: NewDeduplicator(0.85),
-		Renderer:     &XMLRenderer{},
-		Logger:       slog.Default(),
+		Tokenizer:        tokenizer,
+		Deduplicator:     NewDeduplicator(0.85),
+		Renderer:         &XMLRenderer{},
+		RendererRegistry: make(map[string]Renderer),
+		Logger:           slog.Default(),
 	}
+}
+
+// EngineOption configures an Engine.
+type EngineOption func(*Engine)
+
+// WithRenderer registers a named renderer in the engine's registry.
+// Blueprints can select it via the RendererName field.
+func WithRenderer(name string, r Renderer) EngineOption {
+	return func(e *Engine) {
+		e.RendererRegistry[name] = r
+	}
+}
+
+// WithDefaultRenderer sets the default renderer (used when blueprint has no RendererName).
+func WithDefaultRenderer(r Renderer) EngineOption {
+	return func(e *Engine) {
+		e.Renderer = r
+	}
+}
+
+// NewEngineWithOptions creates an engine with custom options.
+func NewEngineWithOptions(tokenizer TokenCounter, opts ...EngineOption) *Engine {
+	e := NewEngine(tokenizer)
+	for _, opt := range opts {
+		opt(e)
+	}
+	return e
+}
+
+// selectRenderer picks the renderer for a blueprint.
+func (e *Engine) selectRenderer(bp Blueprint) Renderer {
+	if bp.RendererName != "" {
+		if r, ok := e.RendererRegistry[bp.RendererName]; ok {
+			return r
+		}
+	}
+	return e.Renderer
 }
 
 // AssembleOptions configures an assembly run.
@@ -83,7 +122,8 @@ func (e *Engine) Assemble(
 
 	// 1. Measure preamble tokens.
 	groundingInstr := renderGroundingInstructions(bp.Grounding, bp.Layers)
-	preambleText := e.Renderer.RenderPreamble(bp.Preamble, groundingInstr)
+	renderer := e.selectRenderer(bp)
+	preambleText := renderer.RenderPreamble(bp.Preamble, groundingInstr)
 	preambleTokens := e.Tokenizer.Count(preambleText)
 	window = window.WithPreamble(preambleTokens)
 
@@ -202,7 +242,7 @@ func (e *Engine) Assemble(
 		Remaining: assemblyBudget - usedTokens,
 	}
 
-	prompt := e.Renderer.RenderContext(
+	prompt := renderer.RenderContext(
 		allocResult.Items, renderLayers, allocResult.TokenUsage, allocResult.Truncated, &report,
 	)
 
