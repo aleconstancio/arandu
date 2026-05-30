@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+
+	"github.com/aleconstancio/thoth/go-libs/llmiface"
 )
 
 // DefaultToolRegistry manages registered tools and executes tool calls.
@@ -44,11 +46,11 @@ func (r *DefaultToolRegistry) List() []Tool {
 
 // Execute looks up the tool by the call's function name and runs it.
 // Unknown tools return an error result (IsError: true).
-func (r *DefaultToolRegistry) Execute(ctx context.Context, call ToolCall) (ToolResult, error) {
+func (r *DefaultToolRegistry) Execute(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error) {
 	tool, ok := r.Get(call.Function.Name)
 	if !ok {
 		r.logger.Warn("unknown tool", "name", call.Function.Name)
-		return ToolResult{
+		return llmiface.ToolResult{
 			Output:  json.RawMessage(fmt.Sprintf(`{"error":"unknown tool: %s"}`, call.Function.Name)),
 			IsError: true,
 		}, nil

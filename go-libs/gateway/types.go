@@ -4,62 +4,36 @@
  */
 package gateway
 
-import (
-	"time"
+import "time"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
-)
-
-// LLMMessage — alias for llmiface.Message.
-type LLMMessage = llmiface.Message
-
-// LLMRequestOptions — alias for llmiface.RequestOptions.
-type LLMRequestOptions = llmiface.RequestOptions
-
-// LLMCompletion — alias for llmiface.Completion.
-type LLMCompletion = llmiface.Completion
-
-// ToolCall — alias for llmiface.ToolCall.
-type ToolCall = llmiface.ToolCall
-
-// ToolDefinition — alias for llmiface.ToolDefinition.
-type ToolDefinition = llmiface.ToolDefinition
-
-// FunctionCall — alias for llmiface.FunctionCall.
-type FunctionCall = llmiface.FunctionCall
-
-// Function — alias for llmiface.Function.
-type Function = llmiface.Function
-
-// ToolResult — alias for llmiface.ToolResult.
-type ToolResult = llmiface.ToolResult
+// LLM-related types are imported from llmiface directly.
+// No type aliases — consumers import llmiface for LLM types.
 
 // MessageDiagnostic holds Maze-specific LLM introspection data.
-// Separated from Message so consumers that don't need diagnostics
-// avoid the field overhead.
+// Use WorkingMessage.Metadata["diagnostic"] to attach diagnostics.
 type MessageDiagnostic struct {
 	InternalMonologue string `json:"internal_monologue,omitempty"`
 	GroundingLedger   string `json:"grounding_ledger,omitempty"`
 }
 
-// Message represents a chat message in working memory.
-type Message struct {
-	ID          int64     `json:"id"`
-	ExternalID  string    `json:"external_id"`
-	Author      string    `json:"author"`
-	AuthorID    string    `json:"author_id"`
-	Content     string    `json:"content"`
-	ChannelID   string    `json:"channel_id"`
-	Category    string    `json:"category"`
-	IsBot       bool      `json:"is_bot"`
-	Timestamp   time.Time `json:"timestamp"`
-	ReplyToID   string    `json:"reply_to_id"`
-	EpisodeID   string    `json:"episode_id"`
-	Mentions    []string  `json:"mentions"`
-	Attachments []string  `json:"attachments"`
-	Reactions   []string  `json:"reactions"`
-	IsDeleted   bool      `json:"is_deleted,omitempty"`
-	MessageDiagnostic
+// WorkingMessage represents a chat message in working memory.
+type WorkingMessage struct {
+	ID          int64             `json:"id"`
+	ExternalID  string            `json:"external_id"`
+	Author      string            `json:"author"`
+	AuthorID    string            `json:"author_id"`
+	Content     string            `json:"content"`
+	ChannelID   string            `json:"channel_id"`
+	Category    string            `json:"category"`
+	IsBot       bool              `json:"is_bot"`
+	Timestamp   time.Time         `json:"timestamp"`
+	ReplyToID   string            `json:"reply_to_id"`
+	EpisodeID   string            `json:"episode_id"`
+	Mentions    []string          `json:"mentions"`
+	Attachments []string          `json:"attachments"`
+	Reactions   []string          `json:"reactions"`
+	IsDeleted   bool              `json:"is_deleted,omitempty"`
+	Metadata    map[string]any    `json:"metadata,omitempty"`
 }
 
 // MemberProfile holds social intelligence data for a participant.

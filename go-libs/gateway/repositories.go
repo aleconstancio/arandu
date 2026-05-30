@@ -12,8 +12,8 @@ type MemoryRepository interface {
 	SearchPastCapsules(keywords []string, beforeDay string, limit int) ([]memory.MemoryUnit, error)
 }
 
-// SaveMessageParams encapsulates the parameters for SaveMessage.
-type SaveMessageParams struct {
+// SaveWorkingMessageParams encapsulates the parameters for SaveWorkingMessage.
+type SaveWorkingMessageParams struct {
 	ExternalID        string
 	Author            string
 	AuthorID          string
@@ -43,18 +43,18 @@ type LogBudgetEventParams struct {
 // SavePendingTurnParams encapsulates params for SavePendingTurn.
 type SavePendingTurnParams struct {
 	ChannelID    string
-	MessageID    string
-	MessageRowID int64
+	WorkingMessageID    string
+	WorkingMessageRowID int64
 	Timestamp    time.Time
 	IsReactive   bool
 	LastError    string
 }
 
-// MessageRepository defines data access for chat messages.
-type MessageRepository interface {
-	GetMessagesByRowRange(channelID string, startExclusive, endInclusive int64) ([]Message, error)
-	GetLatestMessageByChannel(channelID string) (*Message, error)
-	SaveMessage(params SaveMessageParams) (int64, error)
+// WorkingMessageRepository defines data access for chat messages.
+type WorkingMessageRepository interface {
+	GetWorkingMessagesByRowRange(channelID string, startExclusive, endInclusive int64) ([]WorkingMessage, error)
+	GetLatestWorkingMessageByChannel(channelID string) (*WorkingMessage, error)
+	SaveWorkingMessage(params SaveWorkingMessageParams) (int64, error)
 }
 
 // StateRepository defines data access for per-channel gateway state.

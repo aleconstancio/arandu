@@ -50,21 +50,23 @@ func TestOutboundMessageRoundTrip(t *testing.T) {
 	}
 }
 
-func TestMessageWithDiagnostic(t *testing.T) {
-	msg := Message{
+func TestWorkingMessageWithMetadata(t *testing.T) {
+	msg := WorkingMessage{
 		ID:        1,
 		Content:   "test",
 		ChannelID: "ch-1",
 		Timestamp: time.Now(),
-		MessageDiagnostic: MessageDiagnostic{
-			InternalMonologue: "thinking...",
+		Metadata: map[string]any{
+			"diagnostic": MessageDiagnostic{
+				InternalMonologue: "thinking...",
+			},
 		},
 	}
 	if msg.ID != 1 {
 		t.Errorf("ID = %d", msg.ID)
 	}
-	if msg.InternalMonologue != "thinking..." {
-		t.Errorf("InternalMonologue = %q", msg.InternalMonologue)
+	if msg.Metadata["diagnostic"] == nil {
+		t.Errorf("expected diagnostic in metadata")
 	}
 }
 

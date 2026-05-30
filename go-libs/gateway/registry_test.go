@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"os"
 	"testing"
+
+	"github.com/aleconstancio/thoth/go-libs/llmiface"
 )
 
 func newTestRegistry() *DefaultToolRegistry {
@@ -76,10 +78,10 @@ func TestRegistryExecute(t *testing.T) {
 	})
 	r.Register(tool)
 
-	call := ToolCall{
+	call := llmiface.ToolCall{
 		ID:   "call_1",
 		Type: "function",
-		Function: FunctionCall{
+		Function: llmiface.FunctionCall{
 			Name:      "add",
 			Arguments: `{"a":3,"b":4}`,
 		},
@@ -105,10 +107,10 @@ func TestRegistryExecute(t *testing.T) {
 func TestRegistryExecuteUnknown(t *testing.T) {
 	r := newTestRegistry()
 
-	call := ToolCall{
+	call := llmiface.ToolCall{
 		ID:   "call_1",
 		Type: "function",
-		Function: FunctionCall{
+		Function: llmiface.FunctionCall{
 			Name:      "nonexistent",
 			Arguments: "{}",
 		},

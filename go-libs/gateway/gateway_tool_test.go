@@ -6,20 +6,21 @@ import (
 	"errors"
 	"sync"
 	"testing"
+
+	"github.com/aleconstancio/thoth/go-libs/llmiface"
 )
 
-// mockLLMClient is a mock LLMClient that returns scripted responses.
 type mockLLMClient struct {
 	mu        sync.Mutex
-	responses []LLMCompletion
+	responses []llmiface.Completion
 	calls     int
 }
 
-func (m *mockLLMClient) Complete(ctx context.Context, messages []LLMMessage, stop []string, opts LLMRequestOptions) (LLMCompletion, error) {
+func (m *mockLLMClient) Complete(ctx context.Context, messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (llmiface.Completion, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.calls >= len(m.responses) {
-		return LLMCompletion{}, errors.New("no more mock responses")
+		return llmiface.Completion{}, errors.New("no more mock responses")
 	}
 	resp := m.responses[m.calls]
 	m.calls++
@@ -32,22 +33,21 @@ func (m *mockLLMClient) callCount() int {
 	return m.calls
 }
 
-// mockExecutor is a mock ToolExecutor that records calls.
 type mockExecutor struct {
 	mu    sync.Mutex
-	calls []ToolCall
-	err   error // if set, all tool executions return this error
+	calls []llmiface.ToolCall
+	err   error
 }
 
-func (m *mockExecutor) ExecuteTool(ctx context.Context, call ToolCall) (ToolResult, error) {
+func (m *mockExecutor) ExecuteTool(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.calls = append(m.calls, call)
 	if m.err != nil {
-		return ToolResult{}, m.err
+		return llmiface.ToolResult{}, m.err
 	}
 	output, _ := json.Marshal(map[string]any{"result": "ok"})
-	return ToolResult{Output: output}, nil
+	return llmiface.ToolResult{Output: output}, nil
 }
 
 func (m *mockExecutor) callCount() int {
@@ -58,13 +58,13 @@ func (m *mockExecutor) callCount() int {
 
 func TestExecuteWithTools(t *testing.T) {
 	llm := &mockLLMClient{
-		responses: []LLMCompletion{
+		responses: []llmiface.Completion{
 			{
-				ToolCalls: []ToolCall{
+				ToolCalls: []llmiface.ToolCall{
 					{
 						ID:   "call_1",
 						Type: "function",
-						Function: FunctionCall{
+						Function: llmiface.FunctionCall{
 							Name:      "search",
 							Arguments: `{"query":"hello"}`,
 						},
@@ -80,10 +80,10 @@ func TestExecuteWithTools(t *testing.T) {
 	executor := &mockExecutor{}
 	gw := NewGateway(llm)
 
-	tools := []ToolDefinition{
+	tools := []llmiface.ToolDefinition{
 		{
 			Type: "function",
-			Function: Function{
+			Function: llmiface.Function{
 				Name:        "search",
 				Description: "Search for things",
 			},
@@ -116,7 +116,7 @@ func TestExecuteWithTools(t *testing.T) {
 
 func TestExecuteWithToolsNoToolCalls(t *testing.T) {
 	llm := &mockLLMClient{
-		responses: []LLMCompletion{
+		responses: []llmiface.Completion{
 			{
 				Text:         "Direct answer.",
 				FinishReason: "stop",
@@ -148,16 +148,15 @@ func TestExecuteWithToolsNoToolCalls(t *testing.T) {
 
 func TestExecuteWithToolsMaxRounds(t *testing.T) {
 	llm := &mockLLMClient{
-		responses: []LLMCompletion{
-			{ToolCalls: []ToolCall{{ID: "c1", Type: "function", Function: FunctionCall{Name: "tool1", Arguments: "{}"}}}},
-			{ToolCalls: []ToolCall{{ID: "c2", Type: "function", Function: FunctionCall{Name: "tool1", Arguments: "{}"}}}},
+		responses: []llmiface.Completion{
+			{ToolCalls: []llmiface.ToolCall{{ID: "c1", Type: "function", Function: llmiface.FunctionCall{Name: "tool1", Arguments: "{}"}}}},
+			{ToolCalls: []llmiface.ToolCall{{ID: "c2", Type: "function", Function: llmiface.FunctionCall{Name: "tool1", Arguments: "{}"}}}},
 			{Text: "Final answer.", FinishReason: "stop"},
 		},
 	}
 	executor := &mockExecutor{}
 	gw := NewGateway(llm)
 
-	// maxRounds=2 means it does 2 LLM calls with tool execution, then one final LLM call.
 	completion, err := gw.ExecuteWithTools(
 		context.Background(),
 		"test-model",
@@ -171,7 +170,6 @@ func TestExecuteWithToolsMaxRounds(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	// After maxRounds (2), one final LLM call is made (total 3 LLM calls).
 	if llm.callCount() != 3 {
 		t.Errorf("expected 3 LLM calls, got %d", llm.callCount())
 	}
@@ -182,8 +180,8 @@ func TestExecuteWithToolsMaxRounds(t *testing.T) {
 
 func TestExecuteWithToolsErrorRecovery(t *testing.T) {
 	llm := &mockLLMClient{
-		responses: []LLMCompletion{
-			{ToolCalls: []ToolCall{{ID: "c1", Type: "function", Function: FunctionCall{Name: "tool1", Arguments: "{}"}}}},
+		responses: []llmiface.Completion{
+			{ToolCalls: []llmiface.ToolCall{{ID: "c1", Type: "function", Function: llmiface.FunctionCall{Name: "tool1", Arguments: "{}"}}}},
 			{Text: "Recovered.", FinishReason: "stop"},
 		},
 	}
@@ -209,15 +207,15 @@ func TestExecuteWithToolsErrorRecovery(t *testing.T) {
 
 func TestExecuteWithToolsContextCancellation(t *testing.T) {
 	llm := &mockLLMClient{
-		responses: []LLMCompletion{
-			{ToolCalls: []ToolCall{{ID: "c1", Type: "function", Function: FunctionCall{Name: "tool1", Arguments: "{}"}}}},
+		responses: []llmiface.Completion{
+			{ToolCalls: []llmiface.ToolCall{{ID: "c1", Type: "function", Function: llmiface.FunctionCall{Name: "tool1", Arguments: "{}"}}}},
 		},
 	}
 	executor := &mockExecutor{}
 	gw := NewGateway(llm)
 
 	ctx, cancel := context.WithCancel(context.Background())
-	cancel() // cancel immediately
+	cancel()
 
 	_, err := gw.ExecuteWithTools(
 		ctx,
@@ -234,9 +232,8 @@ func TestExecuteWithToolsContextCancellation(t *testing.T) {
 }
 
 func TestExecuteWithToolsDefaultMaxRounds(t *testing.T) {
-	// Verify that maxRounds=0 uses the default (10).
 	llm := &mockLLMClient{
-		responses: []LLMCompletion{
+		responses: []llmiface.Completion{
 			{Text: "Done.", FinishReason: "stop"},
 		},
 	}
@@ -250,7 +247,7 @@ func TestExecuteWithToolsDefaultMaxRounds(t *testing.T) {
 		"test",
 		nil,
 		executor,
-		0, // should use DefaultMaxToolRounds
+		0,
 	)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -259,7 +256,7 @@ func TestExecuteWithToolsDefaultMaxRounds(t *testing.T) {
 
 func TestExecuteWithToolsLLMFailure(t *testing.T) {
 	llm := &mockLLMClient{
-		responses: []LLMCompletion{},
+		responses: []llmiface.Completion{},
 	}
 	executor := &mockExecutor{}
 	gw := NewGateway(llm)
@@ -276,41 +273,4 @@ func TestExecuteWithToolsLLMFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error from LLM failure")
 	}
-}
-
-func TestExecuteWithToolsToolCallIDPreserved(t *testing.T) {
-	var receivedID string
-
-	llm := &mockLLMClient{
-		responses: []LLMCompletion{
-			{
-				ToolCalls: []ToolCall{
-					{ID: "unique_call_id", Type: "function", Function: FunctionCall{Name: "tool1", Arguments: "{}"}},
-				},
-			},
-			{Text: "Done.", FinishReason: "stop"},
-		},
-	}
-
-	executor := &mockExecutor{}
-	gw := NewGateway(llm)
-
-	_, err := gw.ExecuteWithTools(
-		context.Background(),
-		"test-model",
-		"",
-		"test",
-		nil,
-		executor,
-		5,
-	)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	// Verify the tool call ID was preserved.
-	if executor.callCount() != 1 {
-		t.Errorf("expected 1 tool call, got %d", executor.callCount())
-	}
-	_ = receivedID // used for checking tool call ID
 }

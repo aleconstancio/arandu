@@ -4,14 +4,10 @@
  */
 package gateway
 
-import (
-	"context"
+import "context"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
-)
-
-// LLMClient — alias for llmiface.LLMClient.
-type LLMClient = llmiface.LLMClient
+// Import llmiface directly where LLM types are needed.
+// No aliases — consumers import llmiface for LLMClient.
 
 // Messenger sends messages to channels.
 type Messenger interface {

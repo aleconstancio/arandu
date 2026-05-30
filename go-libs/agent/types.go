@@ -1,7 +1,6 @@
 package agent
 
 import (
-	"github.com/aleconstancio/thoth/go-libs/gateway"
 	"github.com/aleconstancio/thoth/go-libs/intelligence"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 	"github.com/aleconstancio/thoth/go-libs/persona"
@@ -70,7 +69,7 @@ type GatewayTurnResult struct {
 	InternalMonologue  string                `json:"internal_monologue,omitempty"`
 	GroundingLedger    []string              `json:"grounding_ledger,omitempty"`
 	StanceUpdates      []string              `json:"stance_updates,omitempty"`
-	LLMCompletion      gateway.LLMCompletion `json:"llm_completion,omitempty"`
+	LLMCompletion      llmiface.Completion `json:"llm_completion,omitempty"`
 	ResponsePlan       *ResponsePlan         `json:"response_plan,omitempty"`
 }
 
