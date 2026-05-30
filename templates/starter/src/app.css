@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@import "@thoth/ui/styles/core.css";
+@import "@thoth/ui/styles/utilities.css";
+
+@theme inline {
+  --font-sans: 'Outfit', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--background);
+  color: var(--foreground);
+  min-height: 100vh;
+  margin: 0;
+}

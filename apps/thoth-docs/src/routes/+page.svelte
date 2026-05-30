@@ -276,117 +276,117 @@
       </Card>
     {/snippet}
 
-    <div>
+    <div id="Button">
       {@render section('Buttons & Actions')}
       {@render render('Button')}
     </div>
 
-    <div>
+    <div id="Badge">
       {@render section('Badges & Status')}
       {@render render('Badge')}
     </div>
 
-    <div>
+    <div id="StatusChip">
       {@render section('StatusChip')}
       {@render render('StatusChip')}
     </div>
 
-    <div>
+    <div id="Kbd">
       {@render section('Keyboards (Kbd)')}
       {@render render('Kbd')}
     </div>
 
-    <div>
+    <div id="ThemeToggle">
       {@render section('Theme Toggle')}
       {@render render('ThemeToggle')}
     </div>
 
-    <div>
+    <div id="Input">
       {@render section('Inputs & Forms')}
       {@render render('Input')}
     </div>
 
-    <div>
+    <div id="Select">
       {@render section('Select')}
       {@render render('Select')}
     </div>
 
-    <div>
+    <div id="Switch">
       {@render section('Switch / Toggle')}
       {@render render('Switch')}
     </div>
 
-    <div>
+    <div id="Checkbox">
       {@render section('Checkbox')}
       {@render render('Checkbox')}
     </div>
 
-    <div>
+    <div id="Spinner">
       {@render section('Spinner')}
       {@render render('Spinner')}
     </div>
 
-    <div>
+    <div id="Progress">
       {@render section('Progress Bar')}
       {@render render('Progress')}
     </div>
 
-    <div>
+    <div id="EmptyState">
       {@render section('Empty State')}
       {@render render('EmptyState')}
     </div>
 
-    <div>
+    <div id="Tooltip">
       {@render section('Tooltip')}
       {@render render('Tooltip')}
     </div>
 
-    <div>
+    <div id="DropdownMenu">
       {@render section('Dropdown Menu')}
       {@render render('DropdownMenu')}
     </div>
 
-    <div>
+    <div id="Dialog">
       {@render section('Dialog / Modal')}
       {@render render('Dialog')}
     </div>
 
-    <div>
+    <div id="Tabs">
       {@render section('Tabs')}
       {@render render('Tabs')}
     </div>
 
-    <div>
+    <div id="MetricCard">
       {@render section('Metrics Cards')}
       {@render render('Metrics')}
     </div>
 
-    <div>
+    <div id="Alert">
       {@render section('Alerts')}
       {@render render('Alert')}
     </div>
 
-    <div>
+    <div id="ErrorBoundary">
       {@render section('Error Boundary')}
       {@render render('ErrorBoundary')}
     </div>
 
-    <div>
+    <div id="Pagination">
       {@render section('Pagination')}
       {@render render('Pagination')}
     </div>
 
-    <div>
+    <div id="DataTable">
       {@render section('Data Table')}
       {@render render('DataTable')}
     </div>
 
-    <div>
+    <div id="PageLoading">
       {@render section('Page Loading (Skeleton)')}
       {@render render('PageLoading')}
     </div>
 
-    <div>
+    <div id="createQuery">
       {@render section('createQuery — Data Fetching')}
       <Card variant="glass" class="p-6">
         <p class="text-sm text-muted-foreground mb-4">Async data fetching com cache automático, stale-while-revalidate e refetch programático.</p>
@@ -417,7 +417,7 @@
       </Card>
     </div>
 
-    <div>
+    <div id="createMutation">
       {@render section('createMutation — Mutations')}
       <Card variant="glass" class="p-6">
         <p class="text-sm text-muted-foreground mb-4">Mutations assíncronas com ciclo de vida idle → loading → success/error.</p>
@@ -442,7 +442,7 @@
       </Card>
     </div>
 
-    <div>
+    <div id="createForm">
       {@render section('createForm — Form Validation')}
       <Card variant="glass" class="p-6">
         <p class="text-sm text-muted-foreground mb-4">Gerenciamento de estado de formulário com validação por campo via valibot.</p>
@@ -484,7 +484,7 @@
       </Card>
     </div>
 
-    <div>
+    <div id="createI18n">
       {@render section('createI18n — Internationalization')}
       <Card variant="glass" class="p-6">
         <p class="text-sm text-muted-foreground mb-4">Tradução reativa com troca de locale em tempo real e suporte a parâmetros.</p>
@@ -504,7 +504,7 @@
       </Card>
     </div>
 
-    <div>
+    <div id="queryCache">
       {@render section('queryCache — Cache Management')}
       <Card variant="glass" class="p-6">
         <p class="text-sm text-muted-foreground mb-4">Manipulação direta do cache de queries com <span class="font-mono text-xs">setQueryData()</span> e <span class="font-mono text-xs">invalidateQuery()</span>.</p>
