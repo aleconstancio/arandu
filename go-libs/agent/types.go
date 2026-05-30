@@ -75,7 +75,12 @@ type GatewayTurnResult struct {
 }
 
 type LearningResult struct {
-	BudgetLogged bool `json:"budget_logged"`
+	BudgetLogged    bool              `json:"budget_logged"`
+	MemoryOps       []MemoryOp        `json:"memory_ops,omitempty"`
+	StanceUpdates   []string          `json:"stance_updates,omitempty"`
+	PersonaAdjust   map[string]string `json:"persona_adjust,omitempty"`
+	Classification  string            `json:"classification,omitempty"`
+	LearningSummary string            `json:"learning_summary,omitempty"`
 }
 
 // GaterResult captures the outcome of the gate step.

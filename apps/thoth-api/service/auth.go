@@ -2,32 +2,29 @@ package service
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 
+	"github.com/aleconstancio/thoth/apps/thoth-api/repository"
 	"github.com/aleconstancio/thoth/go-libs/auth"
-	"github.com/aleconstancio/thoth/go-libs/db"
 	"github.com/aleconstancio/thoth/go-libs/util/idgen"
 )
 
 var ErrInvalidCredentials = errors.New("invalid credentials")
 
 type AuthService struct {
-	db        *sql.DB
+	repo      repository.AuthRepository
 	jwtSecret []byte
 }
 
-func NewAuthService(db *sql.DB, jwtSecret []byte) *AuthService {
+func NewAuthService(repo repository.AuthRepository, jwtSecret []byte) *AuthService {
 	return &AuthService{
-		db:        db,
+		repo:      repo,
 		jwtSecret: jwtSecret,
 	}
 }
 
 func (s *AuthService) Login(ctx context.Context, req LoginRequest) (*LoginResponse, error) {
-	repo := db.NewAuthRepository(s.db)
-
-	user, err := repo.GetUserByEmail(ctx, req.Email)
+	user, err := s.repo.GetUserByEmail(ctx, req.Email)
 	if err != nil {
 		return nil, err
 	}
@@ -39,7 +36,7 @@ func (s *AuthService) Login(ctx context.Context, req LoginRequest) (*LoginRespon
 		return nil, ErrInvalidCredentials
 	}
 
-	tenants, err := repo.ListTenantsForUser(ctx, user.ID)
+	tenants, err := s.repo.ListTenantsForUser(ctx, user.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +45,7 @@ func (s *AuthService) Login(ctx context.Context, req LoginRequest) (*LoginRespon
 	}
 	tenant := tenants[0]
 
-	role, err := repo.UserInTenant(ctx, user.ID, tenant.ID)
+	role, err := s.repo.UserInTenant(ctx, user.ID, tenant.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +57,7 @@ func (s *AuthService) Login(ctx context.Context, req LoginRequest) (*LoginRespon
 	}
 
 	sessionID := idgen.NewID()
-	err = repo.CreateSession(ctx, sessionID, user.ID, tenant.ID, tokenString, claims.ExpiresAt.Time)
+	err = s.repo.CreateSession(ctx, sessionID, user.ID, tenant.ID, tokenString, claims.ExpiresAt.Time)
 	if err != nil {
 		return nil, err
 	}
@@ -82,9 +79,7 @@ func (s *AuthService) Login(ctx context.Context, req LoginRequest) (*LoginRespon
 }
 
 func (s *AuthService) RefreshToken(ctx context.Context, token string) (*LoginResponse, error) {
-	repo := db.NewAuthRepository(s.db)
-
-	session, err := repo.GetSessionByToken(ctx, token)
+	session, err := s.repo.GetSessionByToken(ctx, token)
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +87,7 @@ func (s *AuthService) RefreshToken(ctx context.Context, token string) (*LoginRes
 		return nil, errors.New("invalid or expired session")
 	}
 
-	role, err := repo.UserInTenant(ctx, session.UserID, session.TenantID)
+	role, err := s.repo.UserInTenant(ctx, session.UserID, session.TenantID)
 	if err != nil {
 		return nil, err
 	}
@@ -104,19 +99,19 @@ func (s *AuthService) RefreshToken(ctx context.Context, token string) (*LoginRes
 	}
 
 	newSessionID := idgen.NewID()
-	err = repo.CreateSession(ctx, newSessionID, session.UserID, session.TenantID, tokenString, claims.ExpiresAt.Time)
+	err = s.repo.CreateSession(ctx, newSessionID, session.UserID, session.TenantID, tokenString, claims.ExpiresAt.Time)
 	if err != nil {
 		return nil, err
 	}
 
-	_ = repo.DeleteSession(ctx, token)
+	_ = s.repo.DeleteSession(ctx, token)
 
-	user, err := repo.GetUser(ctx, session.UserID)
+	user, err := s.repo.GetUser(ctx, session.UserID)
 	if err != nil {
 		return nil, err
 	}
 
-	tenants, err := repo.ListTenantsForUser(ctx, session.UserID)
+	tenants, err := s.repo.ListTenantsForUser(ctx, session.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -139,4 +134,8 @@ func (s *AuthService) RefreshToken(ctx context.Context, token string) (*LoginRes
 		},
 		Tenant: tenantInfo,
 	}, nil
+}
+
+func (s *AuthService) Logout(ctx context.Context, token string) error {
+	return s.repo.DeleteSession(ctx, token)
 }

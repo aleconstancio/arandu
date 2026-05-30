@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	chimw "github.com/go-chi/chi/v5/middleware"
+	"go.opentelemetry.io/otel/attribute"
 
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/cors"
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/ratelimit"
@@ -14,28 +15,36 @@ import (
 	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/rbac"
 	"github.com/aleconstancio/thoth/go-libs/util/sse"
+	"github.com/aleconstancio/thoth/go-libs/util/tracing"
 	"github.com/aleconstancio/thoth/go-libs/util/idgen"
 
 	"github.com/aleconstancio/thoth/apps/thoth-api/handler"
+	"github.com/aleconstancio/thoth/apps/thoth-api/repository"
 	"github.com/aleconstancio/thoth/apps/thoth-api/service"
 )
 
 type Config struct {
-	Port        string
-	JWTSecret   []byte
-	DB          *sql.DB
-	Broker      *sse.SSEBroker
-	CORSOrigins []string
+	Port            string
+	JWTSecret       []byte
+	DB              *sql.DB
+	Broker          *sse.SSEBroker
+	CORSOrigins     []string
+	RateLimiter     *ratelimit.RateLimiter
+	AuthRateLimiter *ratelimit.RateLimiter
 }
 
 func New(cfg Config) *http.Server {
-	authSvc := service.NewAuthService(cfg.DB, cfg.JWTSecret)
-	eventSvc := service.NewEventService(cfg.DB)
-	dossierSvc := service.NewDossierService(cfg.DB)
-	ingestionSvc := service.NewIngestionService(cfg.DB)
-	auditSvc := service.NewAuditService(cfg.DB)
+	eventRepo := repository.NewEventRepository(cfg.DB)
+	dossierRepo := repository.NewDossierRepository(cfg.DB)
+	ingestionRepo := repository.NewIngestionRepository(cfg.DB)
+	auditRepo := repository.NewAuditRepository(cfg.DB)
+	authRepo := repository.NewAuthRepository(cfg.DB)
 
-	limiter := ratelimit.New(100)
+	authSvc := service.NewAuthService(authRepo, cfg.JWTSecret)
+	eventSvc := service.NewEventService(eventRepo)
+	dossierSvc := service.NewDossierService(dossierRepo)
+	ingestionSvc := service.NewIngestionService(ingestionRepo)
+	auditSvc := service.NewAuditService(auditRepo)
 
 	h := handler.New(handler.Config{
 		AuthService:      authSvc,
@@ -44,7 +53,6 @@ func New(cfg Config) *http.Server {
 		IngestionService: ingestionSvc,
 		AuditService:     auditSvc,
 		SSEBroker:        cfg.Broker,
-		DB:               cfg.DB,
 	})
 
 	r := chi.NewRouter()
@@ -55,23 +63,34 @@ func New(cfg Config) *http.Server {
 	r.Use(security.Headers)
 	r.Use(security.RequestID(func() string { return idgen.NewID() }))
 	r.Use(cors.Middleware(corsOptions(cfg.CORSOrigins)))
+	r.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ctx, span := tracing.StartSpan(r.Context(), r.Method+" "+r.URL.Path)
+			defer span.End()
+			span.SetAttributes(
+				attribute.String("http.method", r.Method),
+				attribute.String("http.url", r.URL.String()),
+			)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	})
 
 	r.Get("/health", h.Health)
 
-	authRateLimiter := ratelimit.New(5)
-	r.With(authRateLimiter.Middleware).Post("/api/auth/login", h.Login)
-	r.With(authRateLimiter.Middleware).Post("/api/auth/refresh", h.Refresh)
+	r.With(cfg.AuthRateLimiter.Middleware).Post("/api/auth/login", h.Login)
+	r.With(cfg.AuthRateLimiter.Middleware).Post("/api/auth/refresh", h.Refresh)
 
 	r.Group(func(r chi.Router) {
 		r.Use(authmw.Auth(cfg.JWTSecret))
 		r.Use(rbac.RequireRole("admin", "lawyer", "reviewer", "viewer"))
-		r.Use(limiter.Middleware)
+		r.Use(cfg.RateLimiter.Middleware)
 
 		r.Get("/api/events", h.ListEvents)
 		r.Post("/api/events/promote", h.PromoteEvent)
 		r.Get("/api/dossiers", h.ListDossiers)
 		r.Get("/api/ingestion", h.GetIngestion)
 		r.Get("/api/audit/logs", h.ListAuditLogs)
+		r.Post("/api/auth/logout", h.Logout)
 		r.Get("/api/v1/realtime/stream", h.SSEStream)
 	})
 

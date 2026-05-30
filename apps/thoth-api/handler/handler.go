@@ -1,8 +1,6 @@
 package handler
 
 import (
-	"database/sql"
-
 	"github.com/aleconstancio/thoth/apps/thoth-api/service"
 	"github.com/aleconstancio/thoth/go-libs/util/sse"
 )
@@ -14,7 +12,6 @@ type Config struct {
 	IngestionService *service.IngestionService
 	AuditService     *service.AuditService
 	SSEBroker        *sse.SSEBroker
-	DB               *sql.DB
 }
 
 type Handler struct {
@@ -24,7 +21,6 @@ type Handler struct {
 	ingestion *service.IngestionService
 	audit     *service.AuditService
 	broker    *sse.SSEBroker
-	db        *sql.DB
 }
 
 func New(cfg Config) *Handler {
@@ -35,6 +31,5 @@ func New(cfg Config) *Handler {
 		ingestion: cfg.IngestionService,
 		audit:     cfg.AuditService,
 		broker:    cfg.SSEBroker,
-		db:        cfg.DB,
 	}
 }

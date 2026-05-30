@@ -125,7 +125,7 @@ func (c *SalienceConsolidator) Consolidate(_ context.Context, units []MemoryUnit
 
 	base.CreatedAt = earliest
 	base.AccessedAt = time.Now()
-	base.Salience = math.Max(sorted[0].Salience, 0.5) // floor salience at 0.5 for consolidations
+	base.Salience = math.Max(sorted[0].Salience, DefaultSalience)
 
 	return base, nil
 }

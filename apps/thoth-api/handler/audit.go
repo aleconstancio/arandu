@@ -2,14 +2,29 @@ package handler
 
 import (
 	"net/http"
+	"strconv"
+
+	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
 
 	"github.com/aleconstancio/thoth/go-libs/util/httperror"
 )
 
 func (h *Handler) ListAuditLogs(w http.ResponseWriter, r *http.Request) {
-	logs, err := h.audit.List(r.Context())
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	if limit <= 0 || limit > 200 {
+		limit = 50
+	}
+	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+	if offset < 0 {
+		offset = 0
+	}
+
+	tenantID := authmw.GetTenantID(r.Context())
+	logs, err := h.audit.List(r.Context(), tenantID, limit, offset)
 	if err != nil {
-		httperror.SendErrorContext(r.Context(), w, "AUDIT_LIST_FAILED", err.Error(), http.StatusInternalServerError)
+		httperror.SendInternalError(w, r, "AUDIT_LIST_FAILED", err, http.StatusInternalServerError)
 		return
 	}
 	httperror.WriteJSON(w, http.StatusOK, logs)

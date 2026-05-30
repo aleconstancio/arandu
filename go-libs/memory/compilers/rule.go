@@ -39,7 +39,7 @@ func (c *RuleBasedCompiler) Compile(_ context.Context, segment memory.Segment) (
 		CreatedAt:    time.Now(),
 		AccessedAt:   time.Now(),
 		Source:       "rule_compiler",
-		Salience:     0.5,
+		Salience:     memory.DefaultSalience,
 	}, nil
 }
 

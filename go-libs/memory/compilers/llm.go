@@ -93,7 +93,7 @@ func (c *LLMCompiler) Compile(ctx context.Context, segment memory.Segment) (*mem
 			Callbacks: capsule.TypedFacts.Callbacks,
 		},
 		OpenLoops:  capsule.OpenLoops,
-		Salience:   0.8,
+		Salience:   memory.DefaultSalience,
 		CreatedAt:  time.Now(),
 		AccessedAt: time.Now(),
 	}

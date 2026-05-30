@@ -56,4 +56,5 @@ var (
 	_ PersonaSelector = (*StaticPersonaSelector)(nil)
 	_ Classifier      = (*StaticClassifier)(nil)
 	_ Generator       = (*StaticGenerator)(nil)
+	_ Learner         = (*DefaultLearner)(nil)
 )

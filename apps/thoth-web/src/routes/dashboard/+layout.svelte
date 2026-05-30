@@ -2,9 +2,12 @@
   import { onMount, onDestroy } from 'svelte';
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
-  import { DashboardShell, deriveOmnibarOptions, AuthGuard, createAuth, createOmnibar, Omnibar, RealtimeClient, type RealtimeStatus, type RealtimeEvent } from '@thoth/ui';
+  import { DashboardShell, deriveOmnibarOptions, AuthGuard, createAuth, createOmnibar, Omnibar, RealtimeClient, handleSSEEvent, type RealtimeStatus, type RealtimeEvent } from '@thoth/ui';
+  import { createAppI18n, useI18n } from '$lib/useI18n.svelte';
 
   const auth = createAuth();
+  const appI18n = createAppI18n();
+  const { t } = useI18n();
 
   let { children } = $props();
 
@@ -14,10 +17,11 @@
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
   onMount(() => {
-    rtClient = new RealtimeClient(`${API_URL}/api/v1/realtime/stream`, {
+    rtClient = new RealtimeClient({
+      url: `${API_URL}/api/v1/realtime/stream`,
       getToken: () => auth.token,
       onEvent: (event: RealtimeEvent) => {
-        console.log('[SSE]', event.type, event.data);
+        handleSSEEvent(event.type);
       },
       reconnectDelay: 1000,
       maxReconnectDelay: 30000,
@@ -98,7 +102,7 @@
       class="px-3 py-2 rounded-[--radius] border text-sm cursor-pointer transition-all mono"
       style="border-color: var(--border); background: oklch(1 0 0 / 0.02); color: var(--muted-foreground);"
     >
-      Sair
+      {t("common.sair")}
     </button>
   </div>
   <AuthGuard>

@@ -1,35 +1,18 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Card, Input, Button, Form, Badge, PageLoading, createApiClient, createAuth } from '@thoth/ui';
+  import { Card, Input, Button, Form, Badge, PageLoading } from '@thoth/ui';
   import { toast } from 'svelte-sonner';
+  import { useSocialEvents } from '$lib/composables/useSocialEvents.svelte';
 
-  const auth = createAuth();
-  const api = createApiClient({
-    baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8000',
-    getToken: () => auth.token,
-  });
+  const socialEvents = useSocialEvents();
 
-  let events = $state<any[]>([]);
-  let loading = $state(true);
+  onMount(() => socialEvents.load());
 
-  onMount(async () => {
-    try {
-      const data = await api.get<{events: any[]}>('/api/events');
-      events = data.events;
-    } catch (err) {
-      console.error('Failed to fetch events:', err);
-    } finally {
-      loading = false;
-    }
-  });
+  let activeEvent = $derived(socialEvents.events.find((e: any) => e.id === socialEvents.selectedId) || socialEvents.events[0]);
+  let activeIndex = $derived(socialEvents.events.findIndex((e: any) => e.id === socialEvents.selectedId));
 
-  let selectedId = $state(events[0]?.id);
-  let activeEvent = $derived(events.find(e => e.id === selectedId) || events[0]);
-  let activeIndex = $derived(events.findIndex(e => e.id === selectedId));
+  let processoIdInput = $state('');
 
-  let processoIdInput = $state(activeEvent?.processo_sugerido || '');
-
-  // Reset input when active event changes
   $effect(() => {
     if (activeEvent) {
       processoIdInput = activeEvent.processo_sugerido || '';
@@ -41,18 +24,8 @@
       toast.error('Número CNJ é obrigatório.');
       return;
     }
-    
     try {
-      await api.post('/api/events/promote', { event_id: selectedId, cnj: processoIdInput });
-      
-      const oldId = selectedId;
-      events = events.filter(e => e.id !== oldId);
-      
-      if (events.length > 0) {
-        selectedId = events[0].id;
-      } else {
-        selectedId = '';
-      }
+      await socialEvents.promote(socialEvents.selectedId, processoIdInput);
     } catch (err) {
       toast.error('Erro ao promover evento: ' + (err instanceof Error ? err.message : 'Erro desconhecido'));
     }
@@ -63,16 +36,16 @@
   // Keyboard navigation J (down) and K (up)
   onMount(() => {
     const handleKeys = (e: KeyboardEvent) => {
-      if (events.length === 0) return;
-      // Ensure we are not typing in the input
+      if (socialEvents.events.length === 0) return;
+
       if (document.activeElement?.tagName === 'INPUT') return;
 
       if (e.key === 'j') {
-        const nextIndex = (activeIndex + 1) % events.length;
-        selectedId = events[nextIndex].id;
+        const nextIndex = (activeIndex + 1) % socialEvents.events.length;
+        socialEvents.selectedId = socialEvents.events[nextIndex].id;
       } else if (e.key === 'k') {
-        const prevIndex = (activeIndex - 1 + events.length) % events.length;
-        selectedId = events[prevIndex].id;
+        const prevIndex = (activeIndex - 1 + socialEvents.events.length) % socialEvents.events.length;
+        socialEvents.selectedId = socialEvents.events[prevIndex].id;
       }
     };
     window.addEventListener('keydown', handleKeys);
@@ -80,9 +53,9 @@
   });
 </script>
 
-{#if loading}
+{#if socialEvents.loading}
   <PageLoading type="table" rows={6} />
-{:else if events.length === 0}
+{:else if socialEvents.events.length === 0}
   <div class="empty-container">
     <div class="empty-graphic">📥</div>
     <h2>Fila de Triagem Limpa</h2>
@@ -94,15 +67,15 @@
     <div class="queue-sidebar glass-panel">
       <div class="sidebar-header">
         <span class="mono text-gradient-violet">PANDING QUEUE</span>
-        <span class="badge mono">{events.length}</span>
+        <span class="badge mono">{socialEvents.events.length}</span>
       </div>
 
       <div class="queue-list">
-        {#each events as event}
-          {@const isActive = event.id === selectedId}
+        {#each socialEvents.events as event}
+          {@const isActive = event.id === socialEvents.selectedId}
           <button 
             class="queue-item glass-panel {isActive ? 'active' : ''}" 
-            onclick={() => selectedId = event.id}
+            onclick={() => socialEvents.selectedId = event.id}
           >
             <div class="item-meta">
               <span class="item-id mono">{event.id}</span>

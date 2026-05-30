@@ -115,6 +115,11 @@ func (a *Agent) Run(ctx context.Context, raw any) (*TurnResult, error) {
 		learning, err := a.Learner.Learn(ctx, result.Input, generated, result.Validation)
 		if err != nil { return nil, fmt.Errorf("agent: learn: %w", err) }
 		result.Learning = learning
+
+		// Process any memory ops from the learning result
+		if learning != nil && len(learning.MemoryOps) > 0 {
+			logger.DebugContext(ctx, "agent: memory ops pending", "count", len(learning.MemoryOps))
+		}
 	}
 
 	logger.InfoContext(ctx, "agent: run complete", "elapsed", time.Since(startTime))

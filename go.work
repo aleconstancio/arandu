@@ -21,5 +21,6 @@ use (
 	./go-libs/util/middleware/auth
 	./go-libs/util/sse
 	./go-libs/util/timeutil
+	./go-libs/util/tracing
 	./go-libs/worker
 )

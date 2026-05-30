@@ -6,6 +6,10 @@ package memory
 
 import "time"
 
+const (
+	DefaultSalience float64 = 0.7
+)
+
 // MemoryTier represents the lifecycle stage of a memory unit.
 type MemoryTier string
 

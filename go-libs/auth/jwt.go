@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"crypto/rsa"
 	"fmt"
 	"time"
 
@@ -46,6 +47,30 @@ func NewClaims(userID, tenantID, role string) Claims {
 func GenerateToken(claims Claims, secret []byte) (string, error) {
 	token := golangJwt.NewWithClaims(golangJwt.SigningMethodHS256, claims)
 	return token.SignedString(secret)
+}
+
+// GenerateRSA signs claims with RSA private key using RS256.
+func GenerateRSA(claims Claims, privateKey *rsa.PrivateKey) (string, error) {
+	token := golangJwt.NewWithClaims(golangJwt.SigningMethodRS256, claims)
+	return token.SignedString(privateKey)
+}
+
+// ValidateRSA validates a JWT signed with RS256 using the public key.
+func ValidateRSA(tokenString string, publicKey *rsa.PublicKey) (*Claims, error) {
+	token, err := golangJwt.ParseWithClaims(tokenString, &Claims{}, func(t *golangJwt.Token) (interface{}, error) {
+		if _, ok := t.Method.(*golangJwt.SigningMethodRSA); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
+		}
+		return publicKey, nil
+	}, golangJwt.WithLeeway(5*time.Second))
+	if err != nil {
+		return nil, err
+	}
+	claims, ok := token.Claims.(*Claims)
+	if !ok || !token.Valid {
+		return nil, fmt.Errorf("invalid token")
+	}
+	return claims, nil
 }
 
 // ValidateToken parses and validates a JWT string, returning the claims.

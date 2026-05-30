@@ -34,61 +34,6 @@ type Function = llmiface.Function
 // ToolResult — alias for llmiface.ToolResult.
 type ToolResult = llmiface.ToolResult
 
-// TypedFacts holds structured facts extracted from memory capsules.
-// Deprecated: use github.com/aleconstancio/thoth/go-libs/memory.TypedFacts instead.
-type TypedFacts struct {
-	Events    []string `json:"events,omitempty"`
-	Traits    []string `json:"traits,omitempty"`
-	Tensions  []string `json:"tensions,omitempty"`
-	Callbacks []string `json:"callbacks,omitempty"`
-}
-
-// MemoryCapsule represents a compressed memory unit from the fractal memory system.
-// Deprecated: use github.com/aleconstancio/thoth/go-libs/memory.MemoryUnit instead.
-type MemoryCapsule struct {
-	ID                 int64 `json:"id"`
-	Kind               string `json:"kind"`
-	EpisodeID          string `json:"episode_id"`
-	TimeSpan           string `json:"time_span"`
-	SourceStartRowID   int64 `json:"source_start_row_id"`
-	SourceEndRowID     int64 `json:"source_end_row_id"`
-	DayDate            string `json:"day_date"`
-	MainTopic          string `json:"main_topic"`
-	Participants       []string `json:"participants"`
-	KeyFacts           []string `json:"key_facts"`
-	UnresolvedQuestions []string `json:"unresolved_questions,omitempty"`
-	IsMerged           bool `json:"is_merged"`
-	SourceMessageCount int `json:"source_message_count,omitempty"`
-	Mood              string `json:"mood,omitempty"`
-	TypedFacts        *TypedFacts `json:"typed_facts,omitempty"`
-	Category          string `json:"category,omitempty"`
-	CreatedAt          time.Time `json:"created_at"`
-}
-
-// Normalize deduplicates and cleans up capsule fields.
-func (c *MemoryCapsule) Normalize() {
-	c.Participants = uniqueStrings(c.Participants)
-	c.KeyFacts = uniqueStrings(c.KeyFacts)
-	c.UnresolvedQuestions = uniqueStrings(c.UnresolvedQuestions)
-}
-
-// SearchBlob returns a concatenated string for keyword search.
-func (c *MemoryCapsule) SearchBlob() string {
-	var parts []string
-	parts = append(parts, c.MainTopic)
-	parts = append(parts, c.Participants...)
-	parts = append(parts, c.KeyFacts...)
-	return joinStrings(parts, " ")
-}
-
-// OpenLoop represents an unresolved thread or follow-up hint.
-type OpenLoop struct {
-	Label    string `json:"label"`
-	Status   string `json:"status"`
-	Owner    string `json:"owner"`
-	NextStep string `json:"next_step"`
-}
-
 // MessageDiagnostic holds Maze-specific LLM introspection data.
 // Separated from Message so consumers that don't need diagnostics
 // avoid the field overhead.
@@ -161,29 +106,4 @@ type OutboundMessage struct {
 type BotProfile struct {
 	DisplayName string `json:"display_name"`
 	AvatarURL   string `json:"avatar_url,omitempty"`
-}
-
-// Helper functions
-
-func uniqueStrings(s []string) []string {
-	seen := make(map[string]bool)
-	var result []string
-	for _, v := range s {
-		if !seen[v] {
-			seen[v] = true
-			result = append(result, v)
-		}
-	}
-	return result
-}
-
-func joinStrings(parts []string, sep string) string {
-	result := ""
-	for i, p := range parts {
-		if i > 0 {
-			result += sep
-		}
-		result += p
-	}
-	return result
 }

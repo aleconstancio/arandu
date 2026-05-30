@@ -1,43 +1,16 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Card, Badge, PageLoading, EmptyState, DataTable, createApiClient, createAuth, Tabs, TabsList, TabsTrigger, TabsContent } from '@thoth/ui';
-  import { toast } from 'svelte-sonner';
+  import { Card, Badge, PageLoading, EmptyState, DataTable, Tabs, TabsList, TabsTrigger, TabsContent } from '@thoth/ui';
+  import { useTriageData } from '$lib/composables/useTriageData.svelte';
 
-  const auth = createAuth();
-  const api = createApiClient({
-    baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8000',
-    getToken: () => auth.token,
-  });
-
-  let events = $state<any[]>([]);
-  let dossiers = $state<any[]>([]);
-  let auditLogs = $state<any[]>([]);
-  let loading = $state(true);
+  const triageData = useTriageData();
   let activeTab = $state('events');
 
-  async function loadData() {
-    loading = true;
-    try {
-      const [eventData, dossierData, auditData] = await Promise.all([
-        api.get<{ events: any[] }>('/api/events').catch(() => ({ events: [] })),
-        api.get<{ dossiers: any[] }>('/api/dossiers').catch(() => ({ dossiers: [] })),
-        api.get<{ logs: any[] }>('/api/audit/logs').catch(() => ({ logs: [] })),
-      ]);
-      events = eventData.events;
-      dossiers = dossierData.dossiers;
-      auditLogs = auditData.logs;
-    } catch (err) {
-      toast.error('Erro ao carregar dados de triagem.');
-    } finally {
-      loading = false;
-    }
-  }
+  onMount(() => triageData.load());
 
-  onMount(loadData);
-
-  let pendingItems = $derived(events.filter(e => e.status === 'pending'));
-  let correctionItems = $derived(auditLogs.filter(l => l.action === 'correction' || l.action === 'retry' || l.action === 'reject'));
-  let syncingDossiers = $derived(dossiers.filter(d => d.status_sync === 'pending' || d.status_sync === 'error'));
+  let pendingItems = $derived(triageData.events.filter((e: any) => e.status === 'pending'));
+  let correctionItems = $derived(triageData.auditLogs.filter((l: any) => l.action === 'correction' || l.action === 'retry' || l.action === 'reject'));
+  let syncingDossiers = $derived(triageData.dossiers.filter((d: any) => d.status_sync === 'pending' || d.status_sync === 'error'));
 
   let eventColumns = [
     { key: 'assunto', label: 'Assunto' },
@@ -88,7 +61,7 @@
     </div>
   </Card>
 
-  {#if loading}
+  {#if triageData.loading}
     <PageLoading type="table" rows={8} />
   {:else}
     <Tabs value={activeTab} onValueChange={(v: string) => activeTab = v}>

@@ -10,7 +10,10 @@ import (
 	"time"
 
 	"github.com/aleconstancio/thoth/go-libs/db"
+	"github.com/aleconstancio/thoth/go-libs/util/middleware/ratelimit"
 	"github.com/aleconstancio/thoth/go-libs/util/sse"
+	"github.com/aleconstancio/thoth/go-libs/util/tracing"
+	"github.com/aleconstancio/thoth/go-libs/worker"
 
 	"github.com/aleconstancio/thoth/apps/thoth-api/config"
 	appDB "github.com/aleconstancio/thoth/apps/thoth-api/db"
@@ -20,6 +23,9 @@ import (
 )
 
 func main() {
+	shutdownTracing := tracing.InitTracerProvider("thoth-api")
+	defer shutdownTracing()
+
 	cfg := config.Load()
 
 	database, err := appDB.Connect(cfg.DatabaseURL)
@@ -32,7 +38,9 @@ func main() {
 		log.Fatalf("database migrations: %v", err)
 	}
 
-	ctx := context.Background()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	if err := seed.Run(ctx, database, seed.Config{
 		AdminEmail:    cfg.AdminEmail,
 		AdminPassword: cfg.AdminPassword,
@@ -45,12 +53,23 @@ func main() {
 		sse.WithHeartbeat(25*time.Second),
 	)
 
+	limiter := ratelimit.New(100)
+	authRateLimiter := ratelimit.New(5)
+
+	cleanupWorker := worker.NewBackgroundWorker("rate-limiter-cleanup", 5*time.Minute, func(ctx context.Context) {
+		limiter.CleanupExpired()
+		authRateLimiter.CleanupExpired()
+	})
+	go cleanupWorker.Run(ctx)
+
 	srv := server.New(server.Config{
-		Port:        cfg.Port,
-		JWTSecret:   []byte(cfg.JWTSecret),
-		DB:          database,
-		Broker:      broker,
-		CORSOrigins: cfg.CORSOrigins,
+		Port:            cfg.Port,
+		JWTSecret:       []byte(cfg.JWTSecret),
+		DB:              database,
+		Broker:          broker,
+		CORSOrigins:     cfg.CORSOrigins,
+		RateLimiter:     limiter,
+		AuthRateLimiter: authRateLimiter,
 	})
 
 	go func() {
@@ -59,9 +78,11 @@ func main() {
 		<-sig
 
 		log.Println("shutting down...")
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		srv.Shutdown(ctx)
+		cancel()
+
+		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer shutdownCancel()
+		srv.Shutdown(shutdownCtx)
 	}()
 
 	log.Printf("listening on :%s", cfg.Port)

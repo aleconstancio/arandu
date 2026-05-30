@@ -2,22 +2,59 @@ package gateway
 
 import (
 	"time"
+
+	"github.com/aleconstancio/thoth/go-libs/memory"
 )
 
-// MemoryRepository defines data access for memory capsules.
+// MemoryRepository defines data access for memory units.
 type MemoryRepository interface {
-	GetActiveMemoryCapsulesByDate(dayDate string) ([]MemoryCapsule, error)
-	SearchPastCapsules(keywords []string, beforeDay string, limit int) ([]MemoryCapsule, error)
+	GetActiveMemoryCapsulesByDate(dayDate string) ([]memory.MemoryUnit, error)
+	SearchPastCapsules(keywords []string, beforeDay string, limit int) ([]memory.MemoryUnit, error)
+}
+
+// SaveMessageParams encapsulates the parameters for SaveMessage.
+type SaveMessageParams struct {
+	ExternalID        string
+	Author            string
+	AuthorID          string
+	Content           string
+	ChannelID         string
+	Category          string
+	IsBot             bool
+	Timestamp         time.Time
+	ReplyToID         string
+	Mentions          []string
+	Attachments       []string
+	Reactions         []string
+	InternalMonologue string
+	GroundingLedger   string
+}
+
+// LogBudgetEventParams encapsulates params for LogBudgetEvent.
+type LogBudgetEventParams struct {
+	TurnID       string
+	Reason       string
+	Model        string
+	TriggerType  string
+	InputTokens  int
+	OutputTokens int
+}
+
+// SavePendingTurnParams encapsulates params for SavePendingTurn.
+type SavePendingTurnParams struct {
+	ChannelID    string
+	MessageID    string
+	MessageRowID int64
+	Timestamp    time.Time
+	IsReactive   bool
+	LastError    string
 }
 
 // MessageRepository defines data access for chat messages.
 type MessageRepository interface {
 	GetMessagesByRowRange(channelID string, startExclusive, endInclusive int64) ([]Message, error)
 	GetLatestMessageByChannel(channelID string) (*Message, error)
-	SaveMessage(externalID, author, authorID, content, channelID, category string,
-		isBot bool, timestamp time.Time, replyToID string,
-		mentions, attachments, reactions []string,
-		internalMonologue, groundingLedger string) (int64, error)
+	SaveMessage(params SaveMessageParams) (int64, error)
 }
 
 // StateRepository defines data access for per-channel gateway state.
@@ -33,13 +70,12 @@ type ConfigRepository interface {
 
 // BudgetRepository defines data access for LLM cost/budget events.
 type BudgetRepository interface {
-	LogBudgetEvent(turnID, reason, model, triggerType string, inputTokens, outputTokens int) error
+	LogBudgetEvent(params LogBudgetEventParams) error
 }
 
 // TurnRepository defines data access for pending turns (backlog).
 type TurnRepository interface {
-	SavePendingTurn(channelID, messageID string, messageRowID int64,
-		timestamp time.Time, isReactive bool, lastError string) error
+	SavePendingTurn(params SavePendingTurnParams) error
 	GetPendingTurns(limit int) ([]PendingTurn, error)
 	DeletePendingTurn(id int64) error
 	UpdatePendingTurnStatus(id int64, status, lastError string) error

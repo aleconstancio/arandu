@@ -44,3 +44,6 @@ result-*
 # Go
 vendor/
 go.work.sum
+
+# Agent internal
+.opencode/

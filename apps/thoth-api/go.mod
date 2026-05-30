@@ -10,6 +10,8 @@ require (
 	github.com/aleconstancio/thoth/go-libs/util/middleware v0.0.0-00010101000000-000000000000
 	github.com/aleconstancio/thoth/go-libs/util/middleware/auth v0.0.0-00010101000000-000000000000
 	github.com/aleconstancio/thoth/go-libs/util/sse v0.0.0-00010101000000-000000000000
+	github.com/aleconstancio/thoth/go-libs/util/tracing v0.0.0-00010101000000-000000000000
+	github.com/aleconstancio/thoth/go-libs/worker v0.0.0
 	github.com/go-chi/chi/v5 v5.2.1
 	github.com/lib/pq v1.12.3
 )
@@ -29,4 +31,6 @@ replace (
 	github.com/aleconstancio/thoth/go-libs/util/middleware => ../../go-libs/util/middleware
 	github.com/aleconstancio/thoth/go-libs/util/middleware/auth => ../../go-libs/util/middleware/auth
 	github.com/aleconstancio/thoth/go-libs/util/sse => ../../go-libs/util/sse
+	github.com/aleconstancio/thoth/go-libs/util/tracing => ../../go-libs/util/tracing
+	github.com/aleconstancio/thoth/go-libs/worker => ../../go-libs/worker
 )
