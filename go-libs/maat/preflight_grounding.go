@@ -4,12 +4,21 @@ import (
 	"errors"
 )
 
-var (
-	ErrPreFlightMissingTrigger  = errors.New("preflight_grounding_failure:missing_trigger")
-	ErrPreFlightMissingTaxonomy = errors.New("preflight_grounding_failure:missing_taxonomy")
-	ErrPreFlightSecurityBlocked = errors.New("preflight_grounding_failure:security_blocked")
-	ErrPreFlightBudgetAdequacy  = errors.New("preflight_grounding_failure:insufficient_budget_headroom")
-)
+// ErrPreFlightMissingTrigger is returned when a required layer has zero tokens
+// in the assembled context or was truncated out of the budget.
+var ErrPreFlightMissingTrigger = errors.New("preflight_grounding_failure:missing_trigger")
+
+// ErrPreFlightMissingTaxonomy is returned when a required taxonomy layer
+// is absent from the assembled context.
+var ErrPreFlightMissingTaxonomy = errors.New("preflight_grounding_failure:missing_taxonomy")
+
+// ErrPreFlightSecurityBlocked is returned when the security gate (RegexGate)
+// detected prompt injection patterns in the context items.
+var ErrPreFlightSecurityBlocked = errors.New("preflight_grounding_failure:security_blocked")
+
+// ErrPreFlightBudgetAdequacy is returned when the remaining budget is negative,
+// meaning the assembled context exceeds the available token window.
+var ErrPreFlightBudgetAdequacy = errors.New("preflight_grounding_failure:insufficient_budget_headroom")
 
 // PreFlightConfig specifies which layers the preflight validator checks.
 type PreFlightConfig struct {

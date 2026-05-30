@@ -1,10 +1,14 @@
 package cors
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 )
+
+// ErrOriginNotAllowed is returned when a request origin is not in the allowed list.
+var ErrOriginNotAllowed = fmt.Errorf("cors: origin not allowed")
 
 type Options struct {
 	AllowedOrigins   []string
@@ -46,7 +50,9 @@ func Middleware(opts Options) func(http.Handler) http.Handler {
 				allowedOrigin = reqOrigin
 			}
 			if allowedOrigin == "" {
-				next.ServeHTTP(w, r)
+				http.Error(w,
+					fmt.Sprintf(`{"code":"CORS_DENIED","message":"Origin %q not allowed"}`, reqOrigin),
+					http.StatusForbidden)
 				return
 			}
 			w.Header().Set("Access-Control-Allow-Origin", allowedOrigin)

@@ -79,8 +79,8 @@ export type { ShortcutOptions } from './actions/shortcut.ts';
 // ── Utils ──
 export { createApiClient } from './utils/createApiClient.ts';
 export type { ApiClientOptions } from './utils/createApiClient.ts';
-export { RealtimeClient } from './utils/RealtimeClient.ts';
-export type { RealtimeStatus, RealtimeEvent, RealtimeOptions } from './utils/RealtimeClient.ts';
+export { RealtimeClient } from './utils/RealtimeClient.svelte.ts';
+export type { RealtimeStatus, RealtimeEvent, RealtimeOptions } from './utils/RealtimeClient.svelte.ts';
 
 // ── Data Layer ──
 export { createQuery } from './utils/createQuery.svelte.ts';

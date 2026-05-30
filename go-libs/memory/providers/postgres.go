@@ -74,8 +74,7 @@ func (p *PostgresProvider) EnsureSchema(ctx context.Context) error {
 				to_tsvector('%[2]s', coalesce(NEW.mood, '')) ||
 				to_tsvector('%[2]s', coalesce(NEW.category, '')) ||
 				to_tsvector('%[2]s', coalesce(array_to_string(NEW.participants, ' '), '')) ||
-				coalesce(jsonb_to_tsvector('%[2]s', NEW.typed_facts, '["all"]'), ''::tsvector) ||
-				to_tsvector('%[2]s', coalesce(array_to_string(jsonb_array_elements_text(NEW.open_loops), ' '), ''));
+				coalesce(jsonb_to_tsvector('%[2]s', NEW.typed_facts, '["all"]'), ''::tsvector);
 			RETURN NEW;
 		END;
 		$$ LANGUAGE plpgsql`, table, lang),
@@ -255,10 +254,14 @@ func scanMemoryUnits(rows *sql.Rows) ([]memory.MemoryUnit, error) {
 		u.Participants = participants
 		u.Tags = tags
 		if len(typedFactsJSON) > 0 {
-			json.Unmarshal(typedFactsJSON, &u.TypedFacts)
+			if err := json.Unmarshal(typedFactsJSON, &u.TypedFacts); err != nil {
+				return nil, fmt.Errorf("scan memory units: typed_facts: %w", err)
+			}
 		}
 		if len(openLoopsJSON) > 0 {
-			json.Unmarshal(openLoopsJSON, &u.OpenLoops)
+			if err := json.Unmarshal(openLoopsJSON, &u.OpenLoops); err != nil {
+				return nil, fmt.Errorf("scan memory units: open_loops: %w", err)
+			}
 		}
 		units = append(units, u)
 	}

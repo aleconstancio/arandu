@@ -1,9 +1,13 @@
 <script lang="ts">
-  import { Card, Input, Button, createAuth } from '@thoth/ui';
+  import { Card, Input, Button, createApiClient, createAuth } from '@thoth/ui';
   import { goto } from '$app/navigation';
   import { toast } from 'svelte-sonner';
 
   const auth = createAuth();
+  const api = createApiClient({
+    baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8080',
+    getToken: () => auth.token,
+  });
 
   let email = $state('');
   let password = $state('');
@@ -22,9 +26,8 @@
     loading = true;
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      const token = `tok_${crypto.randomUUID()}`;
-      auth.login(token);
+      const resp = await api.post<{ token: string }>('/api/auth/login', { email, password });
+      auth.login(resp.token);
       toast.success('Login successful.');
       goto('/dashboard');
     } catch (err) {

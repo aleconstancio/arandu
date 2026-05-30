@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -193,10 +194,18 @@ func scanSQLiteUnits(rows *sql.Rows) ([]memory.MemoryUnit, error) {
 		if t, err := time.Parse(time.RFC3339, accessedAt); err == nil {
 			u.AccessedAt = t
 		}
-		json.Unmarshal([]byte(participantsStr), &u.Participants)
-		json.Unmarshal([]byte(tagsStr), &u.Tags)
-		json.Unmarshal([]byte(typedFactsStr), &u.TypedFacts)
-		json.Unmarshal([]byte(openLoopsStr), &u.OpenLoops)
+		if err := json.Unmarshal([]byte(participantsStr), &u.Participants); err != nil {
+			slog.Warn("scan memory units: participants", "error", err)
+		}
+		if err := json.Unmarshal([]byte(tagsStr), &u.Tags); err != nil {
+			slog.Warn("scan memory units: tags", "error", err)
+		}
+		if err := json.Unmarshal([]byte(typedFactsStr), &u.TypedFacts); err != nil {
+			slog.Warn("scan memory units: typed_facts", "error", err)
+		}
+		if err := json.Unmarshal([]byte(openLoopsStr), &u.OpenLoops); err != nil {
+			slog.Warn("scan memory units: open_loops", "error", err)
+		}
 		units = append(units, u)
 	}
 	return units, rows.Err()

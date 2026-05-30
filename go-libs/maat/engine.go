@@ -27,7 +27,7 @@ func NewEngine(tokenizer TokenCounter) *Engine {
 	}
 	return &Engine{
 		Tokenizer:        tokenizer,
-		Deduplicator:     NewDeduplicator(0.85),
+		Deduplicator:     NewDeduplicator(DefaultJaccardThreshold),
 		Renderer:         &XMLRenderer{},
 		RendererRegistry: make(map[string]Renderer),
 		Logger:           slog.Default(),
@@ -71,19 +71,25 @@ func (e *Engine) selectRenderer(bp Blueprint) Renderer {
 	return e.Renderer
 }
 
+// DefaultModelContextWindow is the default token context window (128K for GPT-4o/Gemini 1.5).
+const DefaultModelContextWindow = 128000
+
+// DefaultResponseReserve is the default token budget reserved for LLM response output.
+const DefaultResponseReserve = 8000
+
 // AssembleOptions configures an assembly run.
 type AssembleOptions struct {
-	ModelContextWindow int // Default: 128000
-	ResponseReserve    int // Default: 8000
-	ExternalTokens     int // Tokens consumed outside Maat
+	ModelContextWindow int
+	ResponseReserve    int
+	ExternalTokens     int
 }
 
 func (o AssembleOptions) withDefaults() AssembleOptions {
 	if o.ModelContextWindow == 0 {
-		o.ModelContextWindow = 128000
+		o.ModelContextWindow = DefaultModelContextWindow
 	}
 	if o.ResponseReserve == 0 {
-		o.ResponseReserve = 8000
+		o.ResponseReserve = DefaultResponseReserve
 	}
 	return o
 }

@@ -9,9 +9,15 @@
     "dev:web": "bun --filter thoth-web dev",
     "dev:docs": "bun --filter thoth-docs dev",
     "build:all": "bun --filter \"*\" build",
-    "install:all": "bun install"
+    "install:all": "bun install",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome check --write .",
+    "check": "bun --filter thoth-web check && bun --filter thoth-docs check",
+    "test": "bun --filter \"*\" test"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.0.0",
     "@types/node": "^25.9.1"
   }
 }

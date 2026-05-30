@@ -22,9 +22,10 @@ type PersonaRepository interface {
 }
 
 // ResolvedPersona contains the final resolved identity and style components.
+// Overlays holds the active style modules in order of application (later overlays override earlier ones).
 type ResolvedPersona struct {
 	Identity      CoreIdentityProfile
-	Overlay       PersonaOverlay
+	Overlays      []PersonaOverlay
 	AdaptiveStyle map[string]any
 }
 
@@ -60,7 +61,7 @@ func (r *Resolver) Resolve(ctx context.Context, channelID, intent, mode string) 
 	}
 
 	personaID := strings.TrimSpace(policy.DefaultPersonaID)
-	if overrideID := strings.TrimSpace(policy.ManualOverridePersonaID); overrideID != "" {
+	if overrideID := r.firstNonEmptyString(policy.ManualOverridePersonaIDs); overrideID != "" {
 		personaID = overrideID
 	} else if strings.EqualFold(strings.TrimSpace(policy.SelectionMode), "intent_map") {
 		if mappedID := strings.TrimSpace(policy.IntentPersonaMap[intent]); mappedID != "" {
@@ -73,9 +74,9 @@ func (r *Resolver) Resolve(ctx context.Context, channelID, intent, mode string) 
 		personaID = strings.TrimSpace(policy.DefaultPersonaID)
 	}
 
-	overlay, err := r.repo.GetPersonaOverlay(personaID)
-	if err != nil || !overlay.IsEnabled || strings.TrimSpace(overlay.IdentityID) != identity.ID {
-		overlay = r.getDefaultOverlayForIdentity(identity.ID)
+	overlays := r.resolveOverlays(identity.ID, personaID, policy)
+	if len(overlays) == 0 {
+		overlays = []PersonaOverlay{r.getDefaultOverlayForIdentity(identity.ID)}
 	}
 
 	var adaptiveStyle map[string]any
@@ -83,28 +84,67 @@ func (r *Resolver) Resolve(ctx context.Context, channelID, intent, mode string) 
 	if err == nil {
 		now := time.Now()
 		for _, memory := range memories {
-			if memory.IdentityID == identity.ID && memory.PersonaID == overlay.ID {
-				if memory.ExpiresAt != nil && memory.ExpiresAt.Before(now) {
-					continue
+			for _, overlay := range overlays {
+				if memory.IdentityID == identity.ID && memory.PersonaID == overlay.ID {
+					if memory.ExpiresAt != nil && memory.ExpiresAt.Before(now) {
+						continue
+					}
+					adaptiveStyle = memory.AdaptiveStyle
+					break
 				}
-				adaptiveStyle = memory.AdaptiveStyle
-				break
 			}
 		}
 	}
 
 	return ResolvedPersona{
 		Identity:      identity,
-		Overlay:       overlay,
+		Overlays:      overlays,
 		AdaptiveStyle: adaptiveStyle,
 	}, nil
+}
+
+// resolveOverlays selects overlays based on policy configuration.
+// It handles multiple overlay resolution for stacking support.
+func (r *Resolver) resolveOverlays(identityID, personaID string, policy PersonaPolicy) []PersonaOverlay {
+	if policy.TeamMode && len(policy.DefaultPersonaIDs) > 0 {
+		overlays := make([]PersonaOverlay, 0, len(policy.DefaultPersonaIDs))
+		for _, pid := range policy.DefaultPersonaIDs {
+			o, err := r.repo.GetPersonaOverlay(pid)
+			if err == nil && o.IsEnabled && strings.TrimSpace(o.IdentityID) == identityID {
+				overlays = append(overlays, o)
+			}
+		}
+		return overlays
+	}
+
+	if len(policy.ManualOverridePersonaIDs) > 0 {
+		overlays := make([]PersonaOverlay, 0, len(policy.ManualOverridePersonaIDs))
+		for _, pid := range policy.ManualOverridePersonaIDs {
+			if !isAllowedPersona(pid, policy.AllowedPersonaIDs) {
+				continue
+			}
+			o, err := r.repo.GetPersonaOverlay(pid)
+			if err == nil && o.IsEnabled && strings.TrimSpace(o.IdentityID) == identityID {
+				overlays = append(overlays, o)
+			}
+		}
+		if len(overlays) > 0 {
+			return overlays
+		}
+	}
+
+	overlay, err := r.repo.GetPersonaOverlay(personaID)
+	if err != nil || !overlay.IsEnabled || strings.TrimSpace(overlay.IdentityID) != identityID {
+		return nil
+	}
+	return []PersonaOverlay{overlay}
 }
 
 func (r *Resolver) fallback(_ string) ResolvedPersona {
 	identity := DefaultCoreIdentityProfile()
 	return ResolvedPersona{
 		Identity: identity,
-		Overlay:  r.getDefaultOverlayForIdentity(identity.ID),
+		Overlays: []PersonaOverlay{r.getDefaultOverlayForIdentity(identity.ID)},
 	}
 }
 
@@ -145,12 +185,20 @@ func (r *Resolver) getDefaultOverlayForIdentity(identityID string) PersonaOverla
 }
 
 // BuildSystemPrompt constructs the final system prompt from the resolved persona.
+// Multiple overlays are concatenated in order, with later overlays overriding earlier styles.
 func (rp ResolvedPersona) BuildSystemPrompt() string {
 	var sb strings.Builder
 	sb.WriteString(rp.Identity.IdentityPrompt)
 	sb.WriteString("\n\n")
-	sb.WriteString("DIRETRIZ DE ESTILO: ")
-	sb.WriteString(rp.Overlay.StylePrompt)
+
+	for i, overlay := range rp.Overlays {
+		if i == 0 {
+			sb.WriteString("DIRETRIZ DE ESTILO: ")
+		} else {
+			sb.WriteString("\n\nMODULADOR DE ESTILO: ")
+		}
+		sb.WriteString(overlay.StylePrompt)
+	}
 
 	if len(rp.AdaptiveStyle) > 0 {
 		sb.WriteString("\n\nAJUSTE ADAPTATIVO:\n")
@@ -165,6 +213,15 @@ func (rp ResolvedPersona) BuildSystemPrompt() string {
 	}
 
 	return strings.TrimSpace(sb.String())
+}
+
+func (r *Resolver) firstNonEmptyString(strs []string) string {
+	for _, s := range strs {
+		if trimmed := strings.TrimSpace(s); trimmed != "" {
+			return trimmed
+		}
+	}
+	return ""
 }
 
 func isAllowedIdentity(identityID string, allowed []string) bool {

@@ -1,1 +1,0 @@
-export { default as component } from "../../../../src/routes/dashboard/context/+page.svelte";

@@ -9,6 +9,9 @@ import (
 
 var wordRe = regexp.MustCompile(`\b\w+\b`)
 
+// DefaultJaccardThreshold is the default similarity threshold for fuzzy deduplication.
+const DefaultJaccardThreshold = 0.85
+
 // Deduplicator removes duplicate context items across layers using a 3-tier
 // strategy: exact ID match, content hash, and Jaccard token similarity.
 type Deduplicator struct {
@@ -20,7 +23,7 @@ type Deduplicator struct {
 // NewDeduplicator creates a deduplicator with the given Jaccard threshold.
 func NewDeduplicator(threshold float64) *Deduplicator {
 	if threshold <= 0 || threshold > 1 {
-		threshold = 0.85
+		threshold = DefaultJaccardThreshold
 	}
 	return &Deduplicator{JaccardThreshold: threshold}
 }

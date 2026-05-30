@@ -12,6 +12,8 @@ var tagSanitizeRe = regexp.MustCompile(`[^a-zA-Z0-9_-]`)
 // XMLRenderer renders assembled context as XML-tagged sections with proper escaping.
 type XMLRenderer struct{}
 
+// RenderPreamble renders the preamble section as XML-tagged output with proper HTML escaping.
+// It includes role, audience, style, instructions, constraints, and grounding instructions.
 func (r *XMLRenderer) RenderPreamble(preamble Preamble, groundingInstructions string) string {
 	var b strings.Builder
 	b.WriteString("<PREAMBLE>\n")
@@ -49,6 +51,9 @@ func (r *XMLRenderer) RenderPreamble(preamble Preamble, groundingInstructions st
 	return b.String()
 }
 
+// RenderContext renders the allocated context items as XML-tagged layer sections.
+// It includes runtime budget metadata, per-layer token usage, truncation flags,
+// and HTML-escaped item content with anchor IDs.
 func (r *XMLRenderer) RenderContext(
 	items map[string][]ContextItem,
 	layers []Layer,

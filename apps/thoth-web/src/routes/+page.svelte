@@ -1,18 +1,18 @@
 <script lang="ts">
-  import { Card, Input, Button, createAuth } from '@thoth/ui';
+  import { Card, Input, Button, createApiClient, createAuth } from '@thoth/ui';
   import { goto } from '$app/navigation';
   import { toast } from 'svelte-sonner';
 
   const auth = createAuth();
+  const api = createApiClient({
+    baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+    getToken: () => auth.token,
+  });
 
   let email = $state('');
   let password = $state('');
   let error = $state('');
   let loading = $state(false);
-
-  function generateToken(): string {
-    return `tok_${crypto.randomUUID()}`;
-  }
 
   async function handleLogin(e: SubmitEvent) {
     e.preventDefault();
@@ -26,10 +26,9 @@
     loading = true;
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      const token = generateToken();
-      auth.login(token);
-      toast.success('Login realizado com sucesso.');
+      const resp = await api.post<{ token: string; user: { name: string }; tenant: { name: string } }>('/api/auth/login', { email, password });
+      auth.login(resp.token);
+      toast.success(`Bem-vindo, ${resp.user.name || resp.tenant.name}.`);
       goto('/dashboard/social');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Erro ao realizar login.';

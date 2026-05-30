@@ -1,6 +1,5 @@
 <script lang="ts">
   import { createAuth, type AuthStorage } from '../utils/createAuth.svelte.ts';
-  import Button from './Button.svelte';
 
   let {
     storage = undefined as AuthStorage | undefined,

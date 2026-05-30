@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"time"
 )
@@ -45,8 +46,8 @@ type Session struct {
 }
 
 // CreateUser inserts a new user.
-func (r *AuthRepository) CreateUser(id, email, passwordHash, name string) error {
-	_, err := r.db.Exec(
+func (r *AuthRepository) CreateUser(ctx context.Context, id, email, passwordHash, name string) error {
+	_, err := r.db.ExecContext(ctx,
 		`INSERT INTO users (id, email, password_hash, name) VALUES ($1, $2, $3, $4)`,
 		id, email, passwordHash, name,
 	)
@@ -54,9 +55,9 @@ func (r *AuthRepository) CreateUser(id, email, passwordHash, name string) error 
 }
 
 // GetUserByEmail looks up a user by email. Returns nil if not found.
-func (r *AuthRepository) GetUserByEmail(email string) (*User, error) {
+func (r *AuthRepository) GetUserByEmail(ctx context.Context, email string) (*User, error) {
 	u := &User{}
-	err := r.db.QueryRow(
+	err := r.db.QueryRowContext(ctx,
 		`SELECT id, email, password_hash, name, is_active, created_at FROM users WHERE email = $1`,
 		email,
 	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.IsActive, &u.CreatedAt)
@@ -70,9 +71,9 @@ func (r *AuthRepository) GetUserByEmail(email string) (*User, error) {
 }
 
 // GetUser looks up a user by ID.
-func (r *AuthRepository) GetUser(id string) (*User, error) {
+func (r *AuthRepository) GetUser(ctx context.Context, id string) (*User, error) {
 	u := &User{}
-	err := r.db.QueryRow(
+	err := r.db.QueryRowContext(ctx,
 		`SELECT id, email, password_hash, name, is_active, created_at FROM users WHERE id = $1`,
 		id,
 	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.IsActive, &u.CreatedAt)
@@ -86,8 +87,8 @@ func (r *AuthRepository) GetUser(id string) (*User, error) {
 }
 
 // CreateTenant inserts a new tenant.
-func (r *AuthRepository) CreateTenant(id, name, slug string) error {
-	_, err := r.db.Exec(
+func (r *AuthRepository) CreateTenant(ctx context.Context, id, name, slug string) error {
+	_, err := r.db.ExecContext(ctx,
 		`INSERT INTO tenants (id, name, slug) VALUES ($1, $2, $3)`,
 		id, name, slug,
 	)
@@ -95,9 +96,9 @@ func (r *AuthRepository) CreateTenant(id, name, slug string) error {
 }
 
 // GetTenantBySlug looks up a tenant by its slug.
-func (r *AuthRepository) GetTenantBySlug(slug string) (*Tenant, error) {
+func (r *AuthRepository) GetTenantBySlug(ctx context.Context, slug string) (*Tenant, error) {
 	t := &Tenant{}
-	err := r.db.QueryRow(
+	err := r.db.QueryRowContext(ctx,
 		`SELECT id, name, slug, created_at FROM tenants WHERE slug = $1`,
 		slug,
 	).Scan(&t.ID, &t.Name, &t.Slug, &t.CreatedAt)
@@ -111,8 +112,8 @@ func (r *AuthRepository) GetTenantBySlug(slug string) (*Tenant, error) {
 }
 
 // AddUserToTenant adds a user to a tenant with a role.
-func (r *AuthRepository) AddUserToTenant(userID, tenantID, role string) error {
-	_, err := r.db.Exec(
+func (r *AuthRepository) AddUserToTenant(ctx context.Context, userID, tenantID, role string) error {
+	_, err := r.db.ExecContext(ctx,
 		`INSERT INTO user_tenants (user_id, tenant_id, role) VALUES ($1, $2, $3)`,
 		userID, tenantID, role,
 	)
@@ -120,9 +121,9 @@ func (r *AuthRepository) AddUserToTenant(userID, tenantID, role string) error {
 }
 
 // UserInTenant returns the user's role in a tenant, or empty string if not a member.
-func (r *AuthRepository) UserInTenant(userID, tenantID string) (string, error) {
+func (r *AuthRepository) UserInTenant(ctx context.Context, userID, tenantID string) (string, error) {
 	var role string
-	err := r.db.QueryRow(
+	err := r.db.QueryRowContext(ctx,
 		`SELECT role FROM user_tenants WHERE user_id = $1 AND tenant_id = $2`,
 		userID, tenantID,
 	).Scan(&role)
@@ -136,8 +137,8 @@ func (r *AuthRepository) UserInTenant(userID, tenantID string) (string, error) {
 }
 
 // CreateSession inserts a new session.
-func (r *AuthRepository) CreateSession(id, userID, tenantID, token string, expiresAt time.Time) error {
-	_, err := r.db.Exec(
+func (r *AuthRepository) CreateSession(ctx context.Context, id, userID, tenantID, token string, expiresAt time.Time) error {
+	_, err := r.db.ExecContext(ctx,
 		`INSERT INTO sessions (id, user_id, tenant_id, token, expires_at) VALUES ($1, $2, $3, $4, $5)`,
 		id, userID, tenantID, token, expiresAt,
 	)
@@ -146,9 +147,9 @@ func (r *AuthRepository) CreateSession(id, userID, tenantID, token string, expir
 
 // GetSessionByToken looks up a session by token. Returns nil if not found
 // or expired.
-func (r *AuthRepository) GetSessionByToken(token string) (*Session, error) {
+func (r *AuthRepository) GetSessionByToken(ctx context.Context, token string) (*Session, error) {
 	s := &Session{}
-	err := r.db.QueryRow(
+	err := r.db.QueryRowContext(ctx,
 		`SELECT id, user_id, tenant_id, token, expires_at, created_at FROM sessions WHERE token = $1 AND expires_at > NOW()`,
 		token,
 	).Scan(&s.ID, &s.UserID, &s.TenantID, &s.Token, &s.ExpiresAt, &s.CreatedAt)
@@ -162,14 +163,14 @@ func (r *AuthRepository) GetSessionByToken(token string) (*Session, error) {
 }
 
 // DeleteSession removes a session (logout).
-func (r *AuthRepository) DeleteSession(token string) error {
-	_, err := r.db.Exec(`DELETE FROM sessions WHERE token = $1`, token)
+func (r *AuthRepository) DeleteSession(ctx context.Context, token string) error {
+	_, err := r.db.ExecContext(ctx, `DELETE FROM sessions WHERE token = $1`, token)
 	return err
 }
 
 // ListTenantsForUser returns all tenants a user belongs to.
-func (r *AuthRepository) ListTenantsForUser(userID string) ([]Tenant, error) {
-	rows, err := r.db.Query(
+func (r *AuthRepository) ListTenantsForUser(ctx context.Context, userID string) ([]Tenant, error) {
+	rows, err := r.db.QueryContext(ctx,
 		`SELECT t.id, t.name, t.slug, t.created_at FROM tenants t
 		 JOIN user_tenants ut ON ut.tenant_id = t.id
 		 WHERE ut.user_id = $1 ORDER BY t.name`,
@@ -189,4 +190,12 @@ func (r *AuthRepository) ListTenantsForUser(userID string) ([]Tenant, error) {
 		tenants = append(tenants, t)
 	}
 	return tenants, rows.Err()
+}
+
+func (r *AuthRepository) CleanupExpiredSessions(ctx context.Context) (int64, error) {
+	result, err := r.db.ExecContext(ctx, "DELETE FROM sessions WHERE expires_at < NOW()")
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }

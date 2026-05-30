@@ -116,7 +116,7 @@ func (g *Gateway) ExecuteWithTools(
 
 		if execErr != nil {
 				result = ToolResult{
-					Output:  mustMarshal(fmt.Sprintf("tool execution error: %s", execErr.Error())),
+					Output:  marshalOrError(fmt.Sprintf("tool execution error: %s", execErr.Error())),
 					IsError: true,
 				}
 			}

@@ -37,6 +37,7 @@ func NewClaims(userID, tenantID, role string) Claims {
 		RegisteredClaims: golangJwt.RegisteredClaims{
 			ExpiresAt: golangJwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
 			IssuedAt:  golangJwt.NewNumericDate(time.Now()),
+			NotBefore: golangJwt.NewNumericDate(time.Now()),
 		},
 	}
 }
@@ -55,7 +56,7 @@ func ValidateToken(tokenString string, secret []byte) (*Claims, error) {
 			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
 		}
 		return secret, nil
-	})
+	}, golangJwt.WithLeeway(5*time.Second))
 
 	if err != nil {
 		return nil, err

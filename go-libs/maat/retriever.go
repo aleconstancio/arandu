@@ -14,9 +14,17 @@ type StaticRetriever struct {
 	Items []ContextItem
 }
 
+// Retrieve returns the fixed set of context items. It ignores params and budgetHint
+// since the items are pre-defined. Satisfies the Retriever interface.
 func (r *StaticRetriever) Retrieve(_ context.Context, _ map[string]string, _ int) ([]ContextItem, error) {
 	return r.Items, nil
 }
+
+// DefaultTokensPerRow is the heuristic token count per database row used for budget-based LIMIT.
+const DefaultTokensPerRow = 50
+
+// DefaultMaxRows is the maximum rows any single retrieval query can return.
+const DefaultMaxRows = 500
 
 // PostgresRetriever executes a parameterized SQL query against a Postgres
 // connection to retrieve context items.
@@ -33,6 +41,9 @@ type PostgresRetriever struct {
 	Logger       *slog.Logger
 }
 
+// Retrieve executes the parameterized SQL query against the Postgres connection,
+// maps result columns to ContextItem fields, and returns them within the budget hint.
+// Satisfies the Retriever interface.
 func (r *PostgresRetriever) Retrieve(ctx context.Context, params map[string]string, budgetHint int) ([]ContextItem, error) {
 	logger := r.Logger
 	if logger == nil {
@@ -56,10 +67,9 @@ func (r *PostgresRetriever) Retrieve(ctx context.Context, params map[string]stri
 	// Add LIMIT if the query doesn't already have one.
 	query := r.Query
 	if !strings.Contains(strings.ToUpper(query), "LIMIT") && budgetHint > 0 {
-		// Rough heuristic: assume ~50 tokens per row, fetch enough rows.
-		maxRows := (budgetHint / 50) + 1
-		if maxRows > 500 {
-			maxRows = 500
+		maxRows := (budgetHint / DefaultTokensPerRow) + 1
+		if maxRows > DefaultMaxRows {
+			maxRows = DefaultMaxRows
 		}
 		query = fmt.Sprintf("%s LIMIT %d", query, maxRows)
 	}

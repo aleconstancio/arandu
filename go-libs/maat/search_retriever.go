@@ -17,6 +17,15 @@ type TextExtractor interface {
 	Extract(filePath string) (string, error)
 }
 
+// DefaultChunkWords is the default chunk size for text splitting (words per chunk).
+const DefaultChunkWords = 250
+
+// DefaultChunkOverlap is the default overlap between adjacent text chunks.
+const DefaultChunkOverlap = 50
+
+// DefaultTokenHeuristic is the estimated tokens-per-word ratio for budget limiting.
+const DefaultTokenHeuristic = 1.3
+
 // HibridoSearchRetriever implements hybrid BM25 + keyword snippet search on dossier files.
 type HibridoSearchRetriever struct {
 	DB        *sql.DB
@@ -75,6 +84,10 @@ type Snippet struct {
 	WordCount int
 }
 
+// Retrieve performs hybrid BM25 + keyword search on dossier files for the given processo_id.
+// It fetches indexed files, extracts text via TextExtractor, chunks content,
+// scores snippets using BM25, applies keyword boosts, and returns top items within budget.
+// Satisfies the Retriever interface.
 func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string]string, budgetHint int) ([]ContextItem, error) {
 	logger := r.Logger
 
@@ -150,7 +163,7 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 		}
 
 		// 5. Chunk extracted text into overlapping snippets
-		chunks := ChunkText(text, 250, 50) // ~250 words per chunk with 50 words overlap
+		chunks := ChunkText(text, DefaultChunkWords, DefaultChunkOverlap)
 		for i, chunk := range chunks {
 			snippets = append(snippets, Snippet{
 				FileID:    fileID,
@@ -189,8 +202,7 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 		}
 
 		formattedContent := fmt.Sprintf("[%s - Trecho %d]: %s", snip.FileName, snip.Index+1, snip.Content)
-		// Heuristic: ~1.3 tokens per word
-		tokens := int(float64(len(strings.Fields(formattedContent))) * 1.3)
+		tokens := int(float64(len(strings.Fields(formattedContent))) * DefaultTokenHeuristic)
 
 		if tokenSpent+tokens > budgetHint && budgetHint > 0 {
 			break // Budget limit reached

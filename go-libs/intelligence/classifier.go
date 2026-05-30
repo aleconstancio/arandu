@@ -26,17 +26,29 @@ func ClassifyDetailed(content string) Classification {
 	c := strings.ToLower(content)
 	tokens := Tokenize(c)
 
-	if (strings.HasPrefix(c, "<:") || strings.HasPrefix(c, "<a:")) && strings.HasSuffix(c, ">") && !strings.Contains(c, " ") {
-		return Classification{
-			Primary:    InternetCulture,
-			Categories: []Category{InternetCulture},
-			Scores:     map[Category]int{InternetCulture: 1},
-		}
+	if isDiscordEmoji(c) {
+		return emojiClassification()
 	}
 
+	scores := scoreAgainstPillars(c, tokens, pillars)
+	return buildClassification(c, content, scores)
+}
+
+func isDiscordEmoji(c string) bool {
+	return (strings.HasPrefix(c, "<:") || strings.HasPrefix(c, "<a:")) && strings.HasSuffix(c, ">") && !strings.Contains(c, " ")
+}
+
+func emojiClassification() Classification {
+	return Classification{
+		Primary:    InternetCulture,
+		Categories: []Category{InternetCulture},
+		Scores:     map[Category]int{InternetCulture: 1},
+	}
+}
+
+func scoreAgainstPillars(c string, tokens []string, kwds map[Category]weightedKeywords) map[Category]int {
 	scores := make(map[Category]int)
-	for cat, kwds := range pillars {
-		// Process Primaries (Weight 5)
+	for cat, kwds := range kwds {
 		for _, kw := range kwds.Primary {
 			if strings.Contains(c, kw) {
 				scores[cat] += 5
@@ -51,7 +63,6 @@ func ClassifyDetailed(content string) Classification {
 				}
 			}
 		}
-		// Process Secondaries (Weight 1)
 		for _, kw := range kwds.Secondary {
 			if strings.Contains(c, kw) {
 				scores[cat] += 1
@@ -67,12 +78,24 @@ func ClassifyDetailed(content string) Classification {
 			}
 		}
 	}
+	return scores
+}
 
-	// Filter by Threshold
+func buildClassification(c, raw string, scores map[Category]int) Classification {
 	for cat, score := range scores {
 		if score < 5 {
 			delete(scores, cat)
 		}
+	}
+	return finalizeClassification(Unknown, 0, c, raw, scores)
+}
+
+func finalizeClassification(bestCat Category, maxScore int, c, raw string, scores map[Category]int) Classification {
+	if bestCat == "" {
+		bestCat = Unknown
+	}
+	if maxScore == 0 {
+		maxScore = scores[bestCat]
 	}
 
 	if scores[Theology] > 0 || scores[Ontology] > 0 || scores[Spiritualism] > 0 {
@@ -89,7 +112,9 @@ func ClassifyDetailed(content string) Classification {
 		scores[Inquiry] += 2
 	}
 
-	bestCat, maxScore := resolvePrimaryCategory(scores)
+	if bestCat == Unknown {
+		bestCat, maxScore = resolvePrimaryCategory(scores)
+	}
 
 	if maxScore == 0 && len(c) < 15 {
 		if strings.Contains(c, "oi") || strings.Contains(c, "ola") || strings.Contains(c, "hey") {
@@ -138,7 +163,7 @@ func ClassifyDetailed(content string) Classification {
 		Primary:    bestCat,
 		Categories: deriveCategories(bestCat, scores),
 		Scores:     enrichScores(bestCat, scores),
-		Tone:       AnalyzeTone(c, content),
+		Tone:       AnalyzeTone(c, raw),
 	}
 }
 
@@ -300,4 +325,30 @@ func shouldSkipSupplementaryCategory(primary, candidate Category) bool {
 // IsStopword returns true if the token is a common word with low semantic value.
 func IsStopword(token string) bool {
 	return stopwords[token]
+}
+
+// defaultClassifier wraps the existing package-level functions in the Classifier interface.
+type defaultClassifier struct{}
+
+// DefaultClassifier returns the current behavior as a pre-configured Classifier instance.
+// This preserves backward compatibility — existing classification logic is unchanged.
+func DefaultClassifier() Classifier {
+	return defaultClassifier{}
+}
+
+// Classify returns the primary category for the given content.
+func (d defaultClassifier) Classify(content string) Classification {
+	return ClassifyDetailed(content)
+}
+
+// ClassifyDetailed returns the primary category, supplementary categories, and raw score data.
+func (d defaultClassifier) ClassifyDetailed(content string) DetailedClassification {
+	return ClassifyDetailed(content)
+}
+
+// Categories returns the default list of PT-BR categories.
+func (d defaultClassifier) Categories() []Category {
+	out := make([]Category, len(orderedCategories))
+	copy(out, orderedCategories)
+	return out
 }

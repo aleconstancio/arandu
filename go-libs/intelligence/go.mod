@@ -1,3 +1,3 @@
 module github.com/aleconstancio/thoth/go-libs/intelligence
 
-go 1.22
+go 1.24

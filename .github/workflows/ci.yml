@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-js:
+    name: Lint (JS/TS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install
+      - run: bun run lint
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install
+      - run: bun run check
+
+  test-js:
+    name: Test (JS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install
+      - run: bun run test
+
+  test-go:
+    name: Test (Go)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        module:
+          - go-libs/maat
+          - go-libs/util/env
+          - go-libs/util/idgen
+          - go-libs/util/ctxutil
+          - go-libs/util/brformat
+          - go-libs/util/timeutil
+          - go-libs/util/httperror
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Test ${{ matrix.module }}
+        working-directory: ${{ matrix.module }}
+        run: GOWORK=off go test ./...
+
+  lint-go:
+    name: Lint (Go)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - uses: golangci/golangci-lint-action@v6
+        with:
+          version: latest
+          working-directory: go-libs/maat
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    needs: [lint-js, typecheck, test-js, test-go, lint-go]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install
+      - run: bun run build:all
