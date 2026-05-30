@@ -8,6 +8,7 @@ import (
 	"math"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -377,12 +378,7 @@ func ScoreBM25(snippets []Snippet, query []string) {
 
 // SortByScore sorts snippets by score descending.
 func SortByScore(snippets []Snippet) {
-	// Simple bubble sort since total snippets per case dossier is very small (usually < 200)
-	for i := 0; i < len(snippets)-1; i++ {
-		for j := 0; j < len(snippets)-i-1; j++ {
-			if snippets[j].Score < snippets[j+1].Score {
-				snippets[j], snippets[j+1] = snippets[j+1], snippets[j]
-			}
-		}
-	}
+	sort.Slice(snippets, func(i, j int) bool {
+		return snippets[i].Score > snippets[j].Score
+	})
 }

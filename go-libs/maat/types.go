@@ -115,6 +115,8 @@ type TokenCounter interface {
 var (
 	_ Retriever     = (*StaticRetriever)(nil)
 	_ Retriever     = (*PostgresRetriever)(nil)
+	_ Retriever     = (*HibridoSearchRetriever)(nil)
+	_ Retriever     = (*MemoryRetriever)(nil)
 	_ Gate          = (*RegexGate)(nil)
 	_ Renderer      = (*XMLRenderer)(nil)
 	_ TokenCounter  = (*SimpleTokenCounter)(nil)
