@@ -5,7 +5,7 @@
 </script>
 
 <button
-  onclick={() => ctx.open.update((v) => !v)}
+  onclick={() => ctx.toggle()}
   class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-10
          flex h-8 w-4 items-center justify-center rounded-full
          bg-sidebar-border text-sidebar-foreground/50

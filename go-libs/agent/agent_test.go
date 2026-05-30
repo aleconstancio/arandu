@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -151,7 +152,7 @@ func TestAgentRunIngestError(t *testing.T) {
 		t.Fatal("expected error from ingest")
 	}
 	if !errors.Is(err, agent.Ingester.(*mockIngester).err) {
-		if !contains(err.Error(), "ingest") {
+		if !strings.Contains(err.Error(), "ingest") {
 			t.Errorf("error should mention ingest, got: %v", err)
 		}
 	}
@@ -167,7 +168,7 @@ func TestAgentRunClassifyError(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error from classify")
 	}
-	if !contains(err.Error(), "classify") {
+	if !strings.Contains(err.Error(), "classify") {
 		t.Errorf("error should mention classify, got: %v", err)
 	}
 }
@@ -247,15 +248,106 @@ func TestAgentRunTiming(t *testing.T) {
 	}
 }
 
-func contains(s, substr string) bool {
-	return len(s) >= len(substr) && (s == substr || len(s) > 0 && containsSubstr(s, substr))
+func TestAgentRunContextAssemblerError(t *testing.T) {
+	a := &Agent{
+		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
+		ContextAssembler: &mockAssembler{err: errors.New("assembly failed")},
+	}
+	_, err := a.Run(context.Background(), "test")
+	if err == nil {
+		t.Fatal("expected error for ContextAssembler failure")
+	}
+	if !strings.Contains(err.Error(), "retrieve") {
+		t.Errorf("error should mention retrieve, got: %v", err)
+	}
 }
 
-func containsSubstr(s, substr string) bool {
-	for i := 0; i <= len(s)-len(substr); i++ {
-		if s[i:i+len(substr)] == substr {
-			return true
-		}
+func TestAgentRunPersonaSelectorError(t *testing.T) {
+	a := &Agent{
+		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
+		Classifier:       &mockClassifier{result: &intelligence.Classification{}},
+		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: false}},
+		PersonaSelector:  &mockPersonaSelector{err: errors.New("persona failed")},
 	}
-	return false
+	_, err := a.Run(context.Background(), "test")
+	if err == nil {
+		t.Fatal("expected error for PersonaSelector failure")
+	}
+	if !strings.Contains(err.Error(), "persona") {
+		t.Errorf("error should mention persona, got: %v", err)
+	}
+}
+
+func TestAgentRunGaterError(t *testing.T) {
+	a := &Agent{
+		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
+		Classifier:       &mockClassifier{result: &intelligence.Classification{}},
+		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: false}},
+		PersonaSelector:  &mockPersonaSelector{result: &persona.ResolvedPersona{}},
+		Gater:            &mockGater{err: errors.New("gate failed")},
+	}
+	_, err := a.Run(context.Background(), "test")
+	if err == nil {
+		t.Fatal("expected error for Gater failure")
+	}
+	if !strings.Contains(err.Error(), "gate") {
+		t.Errorf("error should mention gate, got: %v", err)
+	}
+}
+
+func TestAgentRunGeneratorError(t *testing.T) {
+	a := &Agent{
+		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
+		Classifier:       &mockClassifier{result: &intelligence.Classification{}},
+		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: false}},
+		PersonaSelector:  &mockPersonaSelector{result: &persona.ResolvedPersona{}},
+		Gater:            &mockGater{result: &GaterResult{ShouldProceed: true}},
+		Generator:        &mockGenerator{err: errors.New("generate failed")},
+	}
+	_, err := a.Run(context.Background(), "test")
+	if err == nil {
+		t.Fatal("expected error for Generator failure")
+	}
+	if !strings.Contains(err.Error(), "generate") {
+		t.Errorf("error should mention generate, got: %v", err)
+	}
+}
+
+func TestAgentRunValidatorError(t *testing.T) {
+	a := &Agent{
+		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
+		Classifier:       &mockClassifier{result: &intelligence.Classification{}},
+		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: false}},
+		PersonaSelector:  &mockPersonaSelector{result: &persona.ResolvedPersona{}},
+		Gater:            &mockGater{result: &GaterResult{ShouldProceed: true}},
+		Generator:        &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}},
+		Validator:        &mockValidator{err: errors.New("validate failed")},
+	}
+	_, err := a.Run(context.Background(), "test")
+	if err == nil {
+		t.Fatal("expected error for Validator failure")
+	}
+	if !strings.Contains(err.Error(), "validate") {
+		t.Errorf("error should mention validate, got: %v", err)
+	}
+}
+
+func TestAgentRunLearnerError(t *testing.T) {
+	a := &Agent{
+		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
+		Classifier:       &mockClassifier{result: &intelligence.Classification{}},
+		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: false}},
+		PersonaSelector:  &mockPersonaSelector{result: &persona.ResolvedPersona{}},
+		Gater:            &mockGater{result: &GaterResult{ShouldProceed: true}},
+		Generator:        &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}},
+		Validator:        &mockValidator{result: &maat.GroundingResult{Valid: true}},
+		Learner:          &mockLearner{err: errors.New("learn failed")},
+	}
+	_, err := a.Run(context.Background(), "test")
+	if err == nil {
+		t.Fatal("expected error for Learner failure")
+	}
+	if !strings.Contains(err.Error(), "learn") {
+		t.Errorf("error should mention learn, got: %v", err)
+	}
 }

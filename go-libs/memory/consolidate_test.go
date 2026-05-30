@@ -27,6 +27,9 @@ func TestSalienceConsolidatorSingleUnit(t *testing.T) {
 	if result.ID != "mem-1" {
 		t.Errorf("ID = %q, want %q", result.ID, "mem-1")
 	}
+	if result.Content != "test" {
+		t.Errorf("Content = %q, want %q", result.Content, "test")
+	}
 }
 
 func TestSalienceConsolidatorPicksHighest(t *testing.T) {
@@ -42,6 +45,9 @@ func TestSalienceConsolidatorPicksHighest(t *testing.T) {
 	}
 	if result.ID != "high" {
 		t.Errorf("expected highest salience unit 'high', got %q", result.ID)
+	}
+	if result.Content != "high value" {
+		t.Errorf("expected content 'high value', got %q", result.Content)
 	}
 }
 
@@ -72,11 +78,20 @@ func TestSalienceConsolidatorMergesFacts(t *testing.T) {
 	if len(result.TypedFacts.Events) != 3 {
 		t.Errorf("expected 3 events, got %d: %v", len(result.TypedFacts.Events), result.TypedFacts.Events)
 	}
+	if result.TypedFacts.Events[0] != "event1" {
+		t.Errorf("expected event1 first, got %s", result.TypedFacts.Events[0])
+	}
 	if len(result.TypedFacts.Traits) != 2 {
 		t.Errorf("expected 2 traits, got %d", len(result.TypedFacts.Traits))
 	}
+	if result.TypedFacts.Traits[0] != "trait1" {
+		t.Errorf("expected trait1 first, got %s", result.TypedFacts.Traits[0])
+	}
 	if len(result.TypedFacts.Callbacks) != 1 {
 		t.Errorf("expected 1 callback, got %d", len(result.TypedFacts.Callbacks))
+	}
+	if result.TypedFacts.Callbacks[0] != "cb1" {
+		t.Errorf("expected cb1, got %s", result.TypedFacts.Callbacks[0])
 	}
 }
 
@@ -93,6 +108,14 @@ func TestSalienceConsolidatorMergesParticipants(t *testing.T) {
 	if len(result.Participants) != 3 {
 		t.Errorf("expected 3 unique participants, got %d: %v", len(result.Participants), result.Participants)
 	}
+	// Check specific participants
+	found := make(map[string]bool)
+	for _, p := range result.Participants {
+		found[p] = true
+	}
+	if !found["alice"] || !found["bob"] || !found["charlie"] {
+		t.Errorf("expected participants alice, bob, charlie, got %v", result.Participants)
+	}
 }
 
 func TestSalienceConsolidatorMergesTags(t *testing.T) {
@@ -107,6 +130,13 @@ func TestSalienceConsolidatorMergesTags(t *testing.T) {
 	}
 	if len(result.Tags) != 3 {
 		t.Errorf("expected 3 unique tags, got %d", len(result.Tags))
+	}
+	found := make(map[string]bool)
+	for _, tag := range result.Tags {
+		found[tag] = true
+	}
+	if !found["tag1"] || !found["tag2"] || !found["tag3"] {
+		t.Errorf("expected tags tag1, tag2, tag3, got %v", result.Tags)
 	}
 }
 
@@ -123,7 +153,7 @@ func TestSalienceConsolidatorEarliestTimestamp(t *testing.T) {
 		t.Fatalf("Consolidate() error: %v", err)
 	}
 	if !result.CreatedAt.Equal(earliest) {
-		t.Errorf("expected earliest timestamp, got %v", result.CreatedAt)
+		t.Errorf("expected earliest timestamp %v, got %v", earliest, result.CreatedAt)
 	}
 }
 
@@ -139,5 +169,8 @@ func TestSalienceConsolidatorDeduplicatesFacts(t *testing.T) {
 	}
 	if len(result.TypedFacts.Events) != 1 {
 		t.Errorf("expected deduped events, got %d", len(result.TypedFacts.Events))
+	}
+	if result.TypedFacts.Events[0] != "same" {
+		t.Errorf("expected 'same', got %s", result.TypedFacts.Events[0])
 	}
 }

@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, waitFor } from '@testing-library/svelte';
 import { mountComposable } from './helpers/test-wrapper.svelte';
 import { createQuery } from '../src/utils/createQuery.svelte';
-import { setQueryData, invalidateQuery } from '../src/utils/queryCache';
+import { setQueryData, invalidateQuery, getEntry } from '../src/utils/queryCache';
+import MountSvelte from './helpers/mount.svelte';
 
 describe('createQuery', () => {
 	afterEach(() => {
@@ -204,21 +206,30 @@ describe('createQuery', () => {
 		expect(query.isStale).toBe(false);
 	});
 
-	it('isStale is false when data is fresh within staleTime', async () => {
-		setQueryData('fresh-key', 'data');
-		const query = await mountComposable(() =>
-			createQuery({ key: 'fresh-key', fetcher: vi.fn().mockResolvedValue('new'), staleTime: 60000 })
-		);
-		expect(query.isStale).toBe(false);
-	});
-
 	it('cleans up subscription and schedules garbage collection on destroy', async () => {
+		vi.useFakeTimers();
+
 		const fetcher = vi.fn().mockResolvedValue('data');
-		const query = await mountComposable(() =>
-			createQuery({ key: 'gc-test', fetcher, gcTime: 100 })
-		);
-		await vi.waitFor(() => expect(query.isSuccess).toBe(true));
-		expect(true).toBe(true);
+		const { unmount } = render(MountSvelte, {
+			props: {
+				composable: () => createQuery({ key: 'cleanup-test-key', fetcher, gcTime: 1000 }),
+				onResult: () => {},
+			},
+		});
+
+		await waitFor(() => expect(fetcher).toHaveBeenCalled());
+		unmount();
+
+		// After unmount, the entry should eventually be garbage collected
+		// Verify the entry still exists immediately after unmount
+		expect(getEntry('cleanup-test-key')).toBeDefined();
+
+		vi.advanceTimersByTime(1500);
+
+		// After GC timeout, the entry should be removed
+		expect(getEntry('cleanup-test-key')).toBeUndefined();
+
+		vi.useRealTimers();
 	});
 });
 

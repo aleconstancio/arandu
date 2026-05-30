@@ -1,11 +1,7 @@
-import { createApiClient, createAuth } from '@thoth/ui';
+import { useApi } from './useApi.svelte';
 
 export function useTriageData() {
-  const auth = createAuth();
-  const api = createApiClient({
-    baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8000',
-    getToken: () => auth.token,
-  });
+  const { api } = useApi();
 
   let _events = $state<any[]>([]);
   let _dossiers = $state<any[]>([]);

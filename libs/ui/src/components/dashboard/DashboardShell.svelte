@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarTrigger } from '../sidebar/index.js';
+  import { SidebarProvider, Sidebar, SidebarLayout, SidebarTrigger } from '../sidebar/index.js';
   import { derivePageInfo } from '../../types.ts';
   import type { NavGroup } from '../../types.ts';
   import NavMenu from './NavMenu.svelte';
@@ -62,7 +62,7 @@
 
 <SidebarProvider defaultOpen collapsible="icon">
   <Sidebar>
-    <SidebarHeader>
+    <SidebarLayout position="header">
       {#if sidebarHeader}
         {@render sidebarHeader()}
       {:else if appName || brandIcon}
@@ -82,9 +82,9 @@
           </div>
         </div>
       {/if}
-    </SidebarHeader>
+    </SidebarLayout>
 
-    <SidebarContent>
+    <SidebarLayout position="content">
       {#if scopeLabel}
         <div class="rounded-[--radius] p-3 mb-4" style="background: var(--card); border: 1px solid var(--border)">
           <p class="mono text-[0.65rem] font-bold uppercase tracking-[0.1em]" style="color: var(--muted-foreground)">{scopeLabel}</p>
@@ -94,9 +94,9 @@
       {/if}
 
       <NavMenu groups={navigation} pathname={pagePath} />
-    </SidebarContent>
+    </SidebarLayout>
 
-    <SidebarFooter>
+    <SidebarLayout position="footer">
       {#if sidebarFooter}
         {@render sidebarFooter()}
       {:else}
@@ -107,7 +107,7 @@
           </RuleFootnote>
         {/if}
       {/if}
-    </SidebarFooter>
+    </SidebarLayout>
   </Sidebar>
 
   <div class="flex-1 flex flex-col min-w-0 h-screen">

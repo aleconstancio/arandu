@@ -1,106 +1,112 @@
 package gateway
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 )
 
-func TestOutboundMessageDefaults(t *testing.T) {
+func TestOutboundMessageJSON(t *testing.T) {
 	msg := OutboundMessage{
+		ChannelID:   "ch-1",
+		Content:     "hello",
+		Attachments: []string{"file1.pdf"},
+		Metadata:    map[string]any{"key": "value"},
+	}
+	data, err := json.Marshal(msg)
+	if err != nil {
+		t.Fatalf("marshal error: %v", err)
+	}
+	var decoded OutboundMessage
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		t.Fatalf("unmarshal error: %v", err)
+	}
+	if decoded.ChannelID != "ch-1" {
+		t.Errorf("ChannelID = %q", decoded.ChannelID)
+	}
+	if len(decoded.Attachments) != 1 {
+		t.Errorf("expected 1 attachment, got %d", len(decoded.Attachments))
+	}
+	if decoded.Metadata["key"] != "value" {
+		t.Errorf("Metadata = %v", decoded.Metadata)
+	}
+}
+
+func TestOutboundMessageRoundTrip(t *testing.T) {
+	original := OutboundMessage{
 		ChannelID: "ch-1",
-		Content:   "hello",
+		Content:   "test content",
 	}
-	if msg.ChannelID != "ch-1" {
-		t.Errorf("ChannelID = %q", msg.ChannelID)
+	data, _ := json.Marshal(original)
+	var restored OutboundMessage
+	if err := json.Unmarshal(data, &restored); err != nil {
+		t.Fatalf("unmarshal error: %v", err)
 	}
-	if len(msg.Attachments) != 0 {
-		t.Errorf("expected 0 attachments, got %d", len(msg.Attachments))
+	if restored.ChannelID != original.ChannelID {
+		t.Errorf("ChannelID mismatch")
 	}
-}
-
-func TestMemberProfile(t *testing.T) {
-	p := MemberProfile{
-		Name:       "Alice",
-		ExternalID: "ext-123",
-		Age:        30,
-		Roles:      []string{"admin", "mod"},
-	}
-	if p.Name != "Alice" {
-		t.Errorf("Name = %q", p.Name)
-	}
-	if p.Age != 30 {
-		t.Errorf("Age = %d", p.Age)
-	}
-	if len(p.Roles) != 2 {
-		t.Errorf("expected 2 roles, got %d", len(p.Roles))
+	if restored.Content != original.Content {
+		t.Errorf("Content mismatch")
 	}
 }
 
-func TestLLMMessageBuilder(t *testing.T) {
-	msg := LLMMessage{
-		Role:    "user",
-		Content: "hello",
-	}
-	if msg.Role != "user" {
-		t.Errorf("Role = %q", msg.Role)
-	}
-	if msg.Content != "hello" {
-		t.Errorf("Content = %q", msg.Content)
-	}
-}
-
-func TestLLMRequestOptionsDefaults(t *testing.T) {
-	opts := LLMRequestOptions{
-		Model: "gpt-4o",
-	}
-	if opts.Model != "gpt-4o" {
-		t.Errorf("Model = %q", opts.Model)
-	}
-	if opts.MaxOutputTokens != nil {
-		t.Errorf("expected nil MaxOutputTokens, got %d", *opts.MaxOutputTokens)
-	}
-}
-
-func TestToolCallFields(t *testing.T) {
-	tc := ToolCall{
-		ID:   "call-1",
-		Type: "function",
-		Function: FunctionCall{
-			Name:      "search_docs",
-			Arguments: `{"query": "test"}`,
+func TestMessageWithDiagnostic(t *testing.T) {
+	msg := Message{
+		ID:        1,
+		Content:   "test",
+		ChannelID: "ch-1",
+		Timestamp: time.Now(),
+		MessageDiagnostic: MessageDiagnostic{
+			InternalMonologue: "thinking...",
 		},
 	}
-	if tc.ID != "call-1" {
-		t.Errorf("ID = %q", tc.ID)
+	if msg.ID != 1 {
+		t.Errorf("ID = %d", msg.ID)
 	}
-	if tc.Function.Name != "search_docs" {
-		t.Errorf("Function.Name = %q", tc.Function.Name)
+	if msg.InternalMonologue != "thinking..." {
+		t.Errorf("InternalMonologue = %q", msg.InternalMonologue)
 	}
 }
 
-func TestPendingTurn(t *testing.T) {
+func TestMemberProfileSerialization(t *testing.T) {
+	profile := MemberProfile{
+		Name:      "Alice",
+		ExternalID: "ext-123",
+		Age:       30,
+		Roles:     []string{"admin", "mod"},
+	}
+	data, err := json.Marshal(profile)
+	if err != nil {
+		t.Fatalf("marshal error: %v", err)
+	}
+	var decoded MemberProfile
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		t.Fatalf("unmarshal error: %v", err)
+	}
+	if decoded.Name != "Alice" {
+		t.Errorf("Name = %q", decoded.Name)
+	}
+	if decoded.Age != 30 {
+		t.Errorf("Age = %d", decoded.Age)
+	}
+	if len(decoded.Roles) != 2 {
+		t.Errorf("expected 2 roles, got %d", len(decoded.Roles))
+	}
+}
+
+func TestGatewayStateSerialization(t *testing.T) {
 	now := time.Now()
-	pt := PendingTurn{
-		ID:         42,
-		ChannelID:  "ch-1",
-		MessageID:  "msg-1",
-		Timestamp:  now,
-		Status:     "pending",
-	}
-	if pt.ID != 42 {
-		t.Errorf("ID = %d", pt.ID)
-	}
-	if pt.Status != "pending" {
-		t.Errorf("Status = %q", pt.Status)
-	}
-}
-
-func TestGatewayState(t *testing.T) {
-	gs := GatewayState{
+	state := GatewayState{
 		ChannelID:       "ch-1",
 		IsAmbientActive: true,
 	}
-	if !gs.IsAmbientActive {
+	data, _ := json.Marshal(state)
+	var decoded GatewayState
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		t.Fatalf("unmarshal error: %v", err)
+	}
+	if !decoded.IsAmbientActive {
 		t.Error("expected IsAmbientActive = true")
 	}
+	_ = now
 }

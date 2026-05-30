@@ -1,55 +1,56 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Card, Input, Button, Form, Badge, PageLoading } from '@thoth/ui';
+  import { Badge, PageLoading } from '@thoth/ui';
   import { toast } from 'svelte-sonner';
   import { useSocialEvents } from '$lib/composables/useSocialEvents.svelte';
+  import DocumentViewer from '$lib/components/DocumentViewer.svelte';
+  import PromotionGate from '$lib/components/PromotionGate.svelte';
 
   const socialEvents = useSocialEvents();
 
   onMount(() => socialEvents.load());
 
-  let activeEvent = $derived(socialEvents.events.find((e: any) => e.id === socialEvents.selectedId) || socialEvents.events[0]);
-  let activeIndex = $derived(socialEvents.events.findIndex((e: any) => e.id === socialEvents.selectedId));
+  let selectedId = $state<string>();
 
-  let processoIdInput = $state('');
+  let activeEvent = $derived(socialEvents.events.find((e: any) => e.id === selectedId) || socialEvents.events[0]);
+  let activeIndex = $derived(socialEvents.events.findIndex((e: any) => e.id === selectedId));
 
-  $effect(() => {
-    if (activeEvent) {
-      processoIdInput = activeEvent.processo_sugerido || '';
-    }
-  });
-
-  async function handlePromote() {
+  async function handlePromote(processoIdInput: string) {
     if (!processoIdInput) {
       toast.error('Número CNJ é obrigatório.');
       return;
     }
     try {
-      await socialEvents.promote(socialEvents.selectedId, processoIdInput);
+      await socialEvents.promote(selectedId || socialEvents.events[0]?.id, processoIdInput);
+      if (socialEvents.events.length > 0) {
+        selectedId = socialEvents.events[0].id;
+      }
     } catch (err) {
       toast.error('Erro ao promover evento: ' + (err instanceof Error ? err.message : 'Erro desconhecido'));
     }
   }
 
-  let onSubmit = async () => { await handlePromote(); };
-
   // Keyboard navigation J (down) and K (up)
   onMount(() => {
     const handleKeys = (e: KeyboardEvent) => {
       if (socialEvents.events.length === 0) return;
-
       if (document.activeElement?.tagName === 'INPUT') return;
-
       if (e.key === 'j') {
         const nextIndex = (activeIndex + 1) % socialEvents.events.length;
-        socialEvents.selectedId = socialEvents.events[nextIndex].id;
+        selectedId = socialEvents.events[nextIndex].id;
       } else if (e.key === 'k') {
         const prevIndex = (activeIndex - 1 + socialEvents.events.length) % socialEvents.events.length;
-        socialEvents.selectedId = socialEvents.events[prevIndex].id;
+        selectedId = socialEvents.events[prevIndex].id;
       }
     };
     window.addEventListener('keydown', handleKeys);
     return () => window.removeEventListener('keydown', handleKeys);
+  });
+
+  $effect(() => {
+    if (socialEvents.events.length > 0 && !selectedId) {
+      selectedId = socialEvents.events[0].id;
+    }
   });
 </script>
 
@@ -72,10 +73,10 @@
 
       <div class="queue-list">
         {#each socialEvents.events as event}
-          {@const isActive = event.id === socialEvents.selectedId}
+          {@const isActive = event.id === selectedId}
           <button 
             class="queue-item glass-panel {isActive ? 'active' : ''}" 
-            onclick={() => socialEvents.selectedId = event.id}
+            onclick={() => selectedId = event.id}
           >
             <div class="item-meta">
               <span class="item-id mono">{event.id}</span>
@@ -96,72 +97,14 @@
     </div>
 
     <!-- Center Panel: Raw Legal Document Content -->
-    <div class="document-viewer glass-panel">
-      <div class="doc-header">
-        <span class="mono">RAW EMAIL CONTENTS</span>
-        <span class="mono text-secondary">ID: {activeEvent?.id}</span>
-      </div>
-
-      <div class="doc-paper">
-        <div class="doc-watermark">⚖️</div>
-        
-        <div class="doc-top border-gradient">
-          <h2 class="mono">PODER JUDICIÁRIO</h2>
-          <span class="doc-subhead mono">Tribunal de Justiça do Estado de São Paulo</span>
-        </div>
-
-        <div class="doc-meta">
-          <div class="doc-meta-row"><span class="mono">DE:</span> <span>{activeEvent?.remetente}</span></div>
-          <div class="doc-meta-row"><span class="mono">DATA:</span> <span>{new Date(activeEvent?.recebido_em).toLocaleString('pt-BR')}</span></div>
-          <div class="doc-meta-row"><span class="mono">ASSUNTO:</span> <span>{activeEvent?.assunto}</span></div>
-        </div>
-
-        <div class="doc-body font-serif">
-          <p>São Paulo, {new Date(activeEvent?.recebido_em).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
-          <p class="font-bold">DESPACHO / ATO ORDINATÓRIO:</p>
-          <div class="teor-block">
-            "{activeEvent?.teor}"
-          </div>
-          <p class="signature mono">Serventia Cível Central do TJSP</p>
-        </div>
-      </div>
-    </div>
+    {#if activeEvent}
+      <DocumentViewer event={activeEvent} />
+    {/if}
 
     <!-- Right Panel: Promotion Action Gate -->
-    <div class="action-sidebar glass-panel">
-      <div class="sidebar-header">
-        <span class="mono text-gradient-gold">PROMOTION GATE</span>
-      </div>
-
-      <div class="action-form">
-        <Form submitLabel="Confirmar e Promover a Dossiê" {onSubmit} successMessage="Evento promovido com sucesso!" errorMessage="Erro ao promover evento.">
-          <div class="form-section">
-            <span class="section-label mono">ASSOCIATE TARGET CNJ</span>
-            <Input name="processo-input" type="text" placeholder="0000000-00.2026.8.26.0000" label="Número CNJ do Processo" bind:value={processoIdInput} />
-          </div>
-        </Form>
-
-        <div class="confidence-breakdown glass-panel">
-          <span class="breakdown-label mono">AI EXTRACTION METRICS</span>
-          <div class="gauge-container">
-            <div class="gauge-track">
-              <div class="gauge-bar" style="width: {activeEvent?.confianca}%; background-color: {activeEvent?.confianca > 80 ? 'var(--info)' : 'var(--accent-gold)'}"></div>
-            </div>
-            <span class="gauge-number mono">{activeEvent?.confianca}%</span>
-          </div>
-          <p class="breakdown-desc">
-            {activeEvent?.confianca > 80 
-              ? 'Alta probabilidade de extração correta baseada no remetente e nos autos mencionados no e-mail.' 
-              : 'Extração inconclusiva. A verificação e o preenchimento manual do número do processo são obrigatórios.'}
-          </p>
-        </div>
-      </div>
-
-      <div class="triage-protocol-box glass-panel">
-        <h4 class="mono">TALOS PROTOCOL</h4>
-        <p>A promoção deste evento confirma a vinculação. O sistema criará imediatamente uma tarefa de extração cognitiva via Cogitum para computar os prazos fatais e os atos intimados.</p>
-      </div>
-    </div>
+    {#if activeEvent}
+      <PromotionGate event={activeEvent} onPromote={handlePromote} />
+    {/if}
   </div>
 {/if}
 
@@ -277,194 +220,6 @@
     font-size: 0.65rem;
     color: var(--muted-foreground);
     text-align: center;
-  }
-
-  .document-viewer {
-    display: flex;
-    flex-direction: column;
-    padding: 1.5rem;
-    overflow: hidden;
-  }
-
-  .doc-header {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.75rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--glass-border);
-    margin-bottom: 1.5rem;
-    color: var(--muted-foreground);
-  }
-
-  .doc-paper {
-    flex: 1;
-    background: #ffffff;
-    color: #1e293b;
-    border-radius: var(--radius-sm);
-    padding: 2.5rem;
-    overflow-y: auto;
-    position: relative;
-    box-shadow: var(--shadow-lg);
-  }
-
-  .doc-watermark {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 15rem;
-    opacity: 0.02;
-    pointer-events: none;
-    user-select: none;
-  }
-
-  .doc-top {
-    text-align: center;
-    padding-bottom: 1.5rem;
-    margin-bottom: 1.5rem;
-    border-bottom: 2px solid #0f172a;
-  }
-
-  .doc-top h2 {
-    font-size: 1.25rem;
-    font-weight: 700;
-    margin: 0;
-    letter-spacing: 0.05em;
-  }
-
-  .doc-subhead {
-    font-size: 0.75rem;
-    color: #475569;
-  }
-
-  .doc-meta {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: var(--radius-sm);
-    padding: 1rem;
-    margin-bottom: 2rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-
-  .doc-meta-row {
-    font-size: 0.75rem;
-    display: grid;
-    grid-template-columns: 80px 1fr;
-  }
-
-  .doc-meta-row span:first-child {
-    font-weight: 700;
-    color: #64748b;
-  }
-
-  .doc-body {
-    line-height: 1.75;
-    font-size: 0.9rem;
-  }
-
-  .teor-block {
-    background: #f1f5f9;
-    border-left: 3px solid #3b82f6;
-    padding: 1rem 1.25rem;
-    margin: 1.5rem 0;
-    font-style: italic;
-    color: #0f172a;
-  }
-
-  .signature {
-    text-align: right;
-    margin-top: 3rem;
-    font-size: 0.75rem;
-    color: #64748b;
-  }
-
-  .action-sidebar {
-    display: flex;
-    flex-direction: column;
-    padding: 1.25rem;
-  }
-
-  .action-form {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    margin-top: 1rem;
-  }
-
-  .section-label {
-    font-size: 0.65rem;
-    color: var(--muted-foreground);
-    letter-spacing: 0.05em;
-    display: block;
-    margin-bottom: 0.5rem;
-  }
-
-  .confidence-breakdown {
-    padding: 1rem;
-  }
-
-  .breakdown-label {
-    font-size: 0.65rem;
-    color: var(--muted-foreground);
-    letter-spacing: 0.05em;
-    display: block;
-    margin-bottom: 0.5rem;
-  }
-
-  .gauge-container {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 0.75rem;
-  }
-
-  .gauge-track {
-    flex: 1;
-    height: 6px;
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: var(--radius-full);
-    overflow: hidden;
-  }
-
-  .gauge-bar {
-    height: 100%;
-    border-radius: var(--radius-full);
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.15);
-  }
-
-  .gauge-number {
-    font-size: 0.9rem;
-    font-weight: 700;
-  }
-
-  .breakdown-desc {
-    font-size: 0.72rem;
-    color: var(--muted-foreground);
-    line-height: 1.4;
-    margin: 0;
-  }
-
-  .triage-protocol-box {
-    margin-top: auto;
-    padding: 1rem;
-    background: rgba(255, 255, 255, 0.01);
-  }
-
-  .triage-protocol-box h4 {
-    font-size: 0.7rem;
-    font-weight: 700;
-    margin: 0 0 0.35rem 0;
-    color: var(--accent-gold);
-    letter-spacing: 0.05em;
-  }
-
-  .triage-protocol-box p {
-    font-size: 0.7rem;
-    color: var(--muted-foreground);
-    line-height: 1.4;
-    margin: 0;
   }
 
   .empty-container {

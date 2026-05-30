@@ -16,6 +16,19 @@ describe("queryCache", () => {
 		vi.useRealTimers();
 	});
 
+	const sharedKeys = [
+		'nonexistent', 'fresh-key', 'existing-key', 'get-test',
+		'sub-key', 'notify-key', 'unsub-key', 'multi-key',
+		'fetch-key', 'notify-fetch', 'dedup-key',
+		'retry-success-key', 'retry-fail-key', 'no-retry-key', 'default-retry-key',
+		'inv-key', 'inv-notify', 'set-key', 'set-notify', 'set-create',
+		'remove-key',
+	];
+
+	beforeEach(() => {
+		sharedKeys.forEach(k => removeEntry(k));
+	});
+
 	describe("getEntry / getOrCreateEntry", () => {
 		it("getEntry returns undefined for missing key", () => {
 			expect(getEntry("nonexistent")).toBeUndefined();

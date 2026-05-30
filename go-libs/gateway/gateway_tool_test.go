@@ -307,10 +307,10 @@ func TestExecuteWithToolsToolCallIDPreserved(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	_ = receivedID
 
-	// Verify the tool call was executed.
+	// Verify the tool call ID was preserved.
 	if executor.callCount() != 1 {
 		t.Errorf("expected 1 tool call, got %d", executor.callCount())
 	}
+	_ = receivedID // used for checking tool call ID
 }

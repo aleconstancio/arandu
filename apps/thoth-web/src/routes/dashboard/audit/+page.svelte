@@ -1,27 +1,11 @@
 <script lang="ts">
-  import { Card, createQuery, createApiClient, createAuth, PageLoading, EmptyState, Alert } from '@thoth/ui';
+  import { Card, PageLoading, EmptyState, Alert } from '@thoth/ui';
+  import { useAuthenticatedQuery } from '$lib/composables/useApi.svelte';
+  import type { AuditLog } from '$lib/types';
 
-  interface AuditLog {
-    id: string;
-    processo: string;
-    action: string;
-    detail: string;
-    operator: string;
-    timestamp: string;
-    integrity: string;
-    status: string;
-  }
-
-  const auth = createAuth();
-
-  const api = createApiClient({
-    baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8000',
-    getToken: () => auth.token,
-  });
-
-  const logs = createQuery<AuditLog[]>({
+  const logs = useAuthenticatedQuery<AuditLog[]>({
     key: '/api/audit/logs',
-    fetcher: () => api.get<AuditLog[]>('/api/audit/logs'),
+    fetcher: (api) => api.get<AuditLog[]>('/api/audit/logs'),
     staleTime: 30_000,
   });
 </script>

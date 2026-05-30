@@ -1,37 +1,14 @@
 <script lang="ts">
-  import { Card, Button, MetricCard, Alert, Kbd, createQuery, createApiClient, PageLoading, EmptyState } from '@thoth/ui';
+  import { Card, Button, MetricCard, Alert, PageLoading, EmptyState } from '@thoth/ui';
   import { toast } from 'svelte-sonner';
+  import { useApi, useAuthenticatedQuery } from '$lib/composables/useApi.svelte';
+  import type { IngestionData } from '$lib/types';
 
-  interface EmailSource {
-    id: string;
-    address: string;
-    provider: string;
-    status: string;
-    last_success: string;
-    mode: string;
-    ownership: string;
-  }
+  const { api } = useApi();
 
-  interface IngestionMetrics {
-    pendingTriage: number;
-    eventsPerDay: number;
-    parseFailures: number;
-    avgLatency: string;
-  }
-
-  interface IngestionData {
-    sources: EmailSource[];
-    metrics: IngestionMetrics;
-    alerts: any[];
-  }
-
-  const api = createApiClient({
-    baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8000',
-  });
-
-  const data = createQuery<IngestionData>({
+  const data = useAuthenticatedQuery<IngestionData>({
     key: '/api/ingestion',
-    fetcher: () => api.get<IngestionData>('/api/ingestion'),
+    fetcher: (api) => api.get<IngestionData>('/api/ingestion'),
     staleTime: 30_000,
   });
 
@@ -202,32 +179,6 @@
     margin: 0.15rem 0 0 0;
   }
 
-  .sync-btn {
-    background: linear-gradient(135deg, var(--primary) 0%, oklch(from var(--primary) calc(l - 0.2) c h) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--foreground);
-    padding: 0.75rem 1.5rem;
-    border-radius: var(--radius-md);
-    font-weight: 600;
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: transform var(--duration-snappy), box-shadow var(--duration-snappy);
-  }
-
-  .sync-btn:hover:not(:disabled) {
-    box-shadow: 0 0 15px oklch(from var(--primary) l c h / 0.2);
-  }
-
-  .sync-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .spinner {
-    display: inline-block;
-    animation: rotate 1s linear infinite;
-  }
-
   .metrics-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -285,16 +236,6 @@
     font-weight: 700;
     letter-spacing: 0.05em;
     margin: 0;
-  }
-
-  .add-source-btn {
-    background: rgba(255, 255, 255, 0.02) !important;
-    border: 1px solid var(--glass-border);
-    padding: 0.35rem 0.75rem !important;
-    border-radius: var(--radius-sm) !important;
-    font-size: 0.75rem;
-    color: var(--muted-foreground);
-    cursor: pointer;
   }
 
   .sources-list {
@@ -448,10 +389,5 @@
     color: var(--muted-foreground);
     line-height: 1.4;
     margin: 0;
-  }
-
-  @keyframes rotate {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
   }
 </style>

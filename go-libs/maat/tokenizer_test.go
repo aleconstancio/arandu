@@ -7,22 +7,22 @@ import (
 func TestSimpleTokenCounterDefaultRatio(t *testing.T) {
 	c := &SimpleTokenCounter{}
 	tests := []struct {
-		name     string
-		text     string
-		min, max int
+		name  string
+		text  string
+		want  int
 	}{
-		{"empty", "", 0, 0},
-		{"single word", "hello", 1, 2},
-		{"two words", "hello world", 2, 3},
-		{"five words", "the quick brown fox jumps", 6, 7},
-		{"unicode", "olá mundo como vai", 4, 6},
+		{"empty", "", 0},
+		{"single word", "hello", 1},
+		{"two words", "hello world", 2},
+		{"five words", "the quick brown fox jumps", 6},
+		{"unicode", "olá mundo como vai", 5},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			count := c.Count(tt.text)
-			if count < tt.min || count > tt.max {
-				t.Errorf("Count(%q) = %d, expected between %d and %d", tt.text, count, tt.min, tt.max)
+			if count != tt.want {
+				t.Errorf("Count(%q) = %d, want %d", tt.text, count, tt.want)
 			}
 		})
 	}
@@ -30,7 +30,6 @@ func TestSimpleTokenCounterDefaultRatio(t *testing.T) {
 
 func TestSimpleTokenCounterCustomRatio(t *testing.T) {
 	c := &SimpleTokenCounter{Ratio: 2.0}
-	// 5 words × 2.0 = 10
 	if count := c.Count("one two three four five"); count != 10 {
 		t.Errorf("Count with ratio 2.0 = %d, want 10", count)
 	}
@@ -39,22 +38,21 @@ func TestSimpleTokenCounterCustomRatio(t *testing.T) {
 func TestSimpleTokenCounterZeroRatioUsesDefault(t *testing.T) {
 	c := &SimpleTokenCounter{Ratio: 0}
 	count := c.Count("hello world")
-	if count < 1 || count > 5 {
-		t.Errorf("Count with zero ratio = %d, expected between 1 and 5", count)
+	if count != 2 {
+		t.Errorf("Count with zero ratio = %d, want 2", count)
 	}
 }
 
 func TestSimpleTokenCounterNegativeRatioUsesDefault(t *testing.T) {
 	c := &SimpleTokenCounter{Ratio: -1}
 	count := c.Count("hello world")
-	if count < 1 || count > 5 {
-		t.Errorf("Count with negative ratio = %d, expected between 1 and 5", count)
+	if count != 2 {
+		t.Errorf("Count with negative ratio = %d, want 2", count)
 	}
 }
 
 func TestSimpleTokenCounterLongText(t *testing.T) {
 	c := &SimpleTokenCounter{}
-	// 17 words × 1.3 = 22.1 → 22
 	text := "this is a longer text with several words that should produce a reasonable token count estimate indeed"
 	count := c.Count(text)
 	if count != 22 {
@@ -66,7 +64,6 @@ func TestSimpleTokenCounterMultiLine(t *testing.T) {
 	c := &SimpleTokenCounter{}
 	text := "line one\nline two\nline three"
 	count := c.Count(text)
-	// 6 words × 1.3 = 7.8 → 7
 	if count != 7 {
 		t.Errorf("Count(multi-line) = %d, want 7", count)
 	}

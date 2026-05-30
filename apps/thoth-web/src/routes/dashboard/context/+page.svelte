@@ -1,33 +1,11 @@
 <script lang="ts">
-  import { Card, createQuery, createApiClient, createAuth, PageLoading, EmptyState, Alert } from '@thoth/ui';
+  import { Card, PageLoading, EmptyState, Alert } from '@thoth/ui';
+  import { useAuthenticatedQuery } from '$lib/composables/useApi.svelte';
+  import type { Dossier } from '$lib/types';
 
-  interface Dossier {
-    id: string;
-    processo_id: string;
-    modo_sincronizacao: string;
-    origem: string;
-    status_contexto: string;
-    status_sync: string;
-    recent_artifacts: Array<{ nome: string; categoria: string; status: string }>;
-    device: {
-      nome: string;
-      heartbeat: string;
-      last_sync: string;
-      health: string;
-      failure?: string;
-    };
-  }
-
-  const auth = createAuth();
-
-  const api = createApiClient({
-    baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8000',
-    getToken: () => auth.token,
-  });
-
-  const dossiers = createQuery<Dossier[]>({
+  const dossiers = useAuthenticatedQuery<Dossier[]>({
     key: '/api/dossiers',
-    fetcher: () => api.get<Dossier[]>('/api/dossiers'),
+    fetcher: (api) => api.get<Dossier[]>('/api/dossiers'),
     staleTime: 30_000,
   });
 </script>
