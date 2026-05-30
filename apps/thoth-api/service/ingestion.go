@@ -3,6 +3,9 @@ package service
 import (
 	"context"
 	"database/sql"
+	"time"
+
+	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
 )
 
 type IngestionService struct {
@@ -13,53 +16,104 @@ func NewIngestionService(db *sql.DB) *IngestionService {
 	return &IngestionService{db: db}
 }
 
-var mockIngestion = &IngestionData{
-	Sources: []EmailSource{
-		{
-			ID:          "SRC-001",
-			Address:     "ale.adv@thoth.adv.br",
-			Provider:    "gmail",
-			Status:      "connected",
-			LastSuccess: "2026-05-19T19:25:00Z",
-			Mode:        "push",
-			Ownership:   "individual",
-		},
-		{
-			ID:          "SRC-002",
-			Address:     "contato@bancada.adv.br",
-			Provider:    "outlook",
-			Status:      "error",
-			LastSuccess: "2026-05-18T10:00:00Z",
-			Mode:        "poll",
-			Ownership:   "compartilhada",
-		},
-	},
-	Metrics: IngestionMetrics{
-		PendingTriage: 12,
-		EventsPerDay:  47,
-		ParseFailures: 3,
-		AvgLatency:    "2.3s",
-	},
-	Alerts: []IngestionAlert{
-		{
-			ID:          "ALERT-001",
-			Severity:    "warning",
-			Title:       "Outlook rate limit detected",
-			Description: "Microsoft Graph API returned 429 Too Many Requests. Retry in 60s.",
-			Source:      "SRC-002",
-			CreatedAt:   "2026-05-19T18:30:00Z",
-		},
-		{
-			ID:          "ALERT-002",
-			Severity:    "info",
-			Title:       "New email source detected",
-			Description: "Unrecognized sender domain 'advocacia.xyz' — review allowlist.",
-			Source:      "system",
-			CreatedAt:   "2026-05-19T14:15:00Z",
-		},
-	},
+func (s *IngestionService) Get(ctx context.Context) (*IngestionData, error) {
+	tenantID := authmw.GetTenantID(ctx)
+	if tenantID == "" {
+		return nil, nil
+	}
+
+	sources, err := s.listSources(ctx, tenantID)
+	if err != nil {
+		return nil, err
+	}
+
+	alerts, err := s.listAlerts(ctx, tenantID)
+	if err != nil {
+		return nil, err
+	}
+
+	metrics, err := s.computeMetrics(ctx, tenantID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &IngestionData{
+		Sources: sources,
+		Metrics: metrics,
+		Alerts:  alerts,
+	}, nil
 }
 
-func (s *IngestionService) Get(ctx context.Context) (*IngestionData, error) {
-	return mockIngestion, nil
+func (s *IngestionService) listSources(ctx context.Context, tenantID string) ([]EmailSource, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT id, address, provider, status,
+		        COALESCE(last_success, created_at) AS last_success,
+		        mode, ownership
+		 FROM ingestion_sources
+		 WHERE tenant_id = $1
+		 ORDER BY created_at DESC`, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var sources []EmailSource
+	for rows.Next() {
+		var src EmailSource
+		var lastSuccess time.Time
+		err := rows.Scan(&src.ID, &src.Address, &src.Provider, &src.Status,
+			&lastSuccess, &src.Mode, &src.Ownership)
+		if err != nil {
+			return nil, err
+		}
+		src.LastSuccess = lastSuccess.Format(time.RFC3339)
+		sources = append(sources, src)
+	}
+	return sources, rows.Err()
+}
+
+func (s *IngestionService) listAlerts(ctx context.Context, tenantID string) ([]IngestionAlert, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT id, severity, title, description, source, created_at
+		 FROM ingestion_alerts
+		 WHERE tenant_id = $1
+		 ORDER BY created_at DESC
+		 LIMIT 20`, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var alerts []IngestionAlert
+	for rows.Next() {
+		var a IngestionAlert
+		var createdAt time.Time
+		err := rows.Scan(&a.ID, &a.Severity, &a.Title, &a.Description, &a.Source, &createdAt)
+		if err != nil {
+			return nil, err
+		}
+		a.CreatedAt = createdAt.Format(time.RFC3339)
+		alerts = append(alerts, a)
+	}
+	return alerts, rows.Err()
+}
+
+func (s *IngestionService) computeMetrics(ctx context.Context, tenantID string) (IngestionMetrics, error) {
+	var m IngestionMetrics
+
+	err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM events WHERE tenant_id = $1 AND status = 'pending'`, tenantID).Scan(&m.PendingTriage)
+	if err != nil {
+		return m, err
+	}
+
+	err = s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM events WHERE tenant_id = $1 AND recebido_em > NOW() - INTERVAL '24 hours'`, tenantID).Scan(&m.EventsPerDay)
+	if err != nil {
+		return m, err
+	}
+
+	m.ParseFailures = 0
+	m.AvgLatency = "< 1s"
+	return m, nil
 }
