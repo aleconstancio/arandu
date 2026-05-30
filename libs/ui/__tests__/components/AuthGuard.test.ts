@@ -1,14 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/svelte';
 import AuthGuard from '../../src/components/AuthGuard.svelte';
 
 describe('AuthGuard', () => {
-	it('renders without crashing', () => {
-		const storage = {
-			getToken: () => 'tok_test',
-			setToken: () => {},
-			clearToken: () => {},
-		};
+	it('renders without crashing when authenticated', () => {
+		const storage = { getToken: () => 'tok_test', setToken: vi.fn(), clearToken: vi.fn() };
 		const { container } = render(AuthGuard, {
 			storage,
 			slots: { children: 'Protected' },
