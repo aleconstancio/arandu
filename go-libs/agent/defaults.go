@@ -2,21 +2,26 @@ package agent
 
 import (
 	"context"
-	"github.com/aleconstancio/thoth/go-libs/gateway"
 	"github.com/aleconstancio/thoth/go-libs/intelligence"
-	"github.com/aleconstancio/thoth/go-libs/maat"
 	"github.com/aleconstancio/thoth/go-libs/persona"
 )
 
+// noOpGrounding satisfies GroundingResult for NoOpValidator.
+type noOpGrounding struct{}
+
+func (noOpGrounding) IsValid() bool            { return true }
+func (noOpGrounding) Anchors() []string        { return nil }
+func (noOpGrounding) MissingAnchors() []string { return nil }
+
 type NoOpValidator struct{}
 
-func (NoOpValidator) Validate(_ context.Context, _ *GatewayTurnResult, _ any) (*maat.GroundingResult, error) {
-	return &maat.GroundingResult{Valid: true}, nil
+func (NoOpValidator) Validate(_ context.Context, _ *GatewayTurnResult, _ AssembledContext) (GroundingResult, error) {
+	return noOpGrounding{}, nil
 }
 
 type PermissiveGater struct{}
 
-func (PermissiveGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona) (*GaterResult, error) {
+func (PermissiveGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ AssembledContext, _ *persona.ResolvedPersona) (*GaterResult, error) {
 	return &GaterResult{ShouldProceed: true}, nil
 }
 
@@ -40,14 +45,14 @@ type StaticGenerator struct {
 	GenerateFunc func(ctx context.Context, input *PipelineInput, persona *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
 }
 
-func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, _ *maat.AssembledContext, persona *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
+func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, _ AssembledContext, persona *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
 	return g.GenerateFunc(ctx, input, persona, gateResult)
 }
 
 // Compile-time interface compliance checks.
 var (
 	_ Validator       = (*NoOpValidator)(nil)
-	_ Gater            = (*PermissiveGater)(nil)
+	_ Gater           = (*PermissiveGater)(nil)
 	_ PersonaSelector = (*StaticPersonaSelector)(nil)
 	_ Classifier      = (*StaticClassifier)(nil)
 )

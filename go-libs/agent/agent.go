@@ -5,11 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"time"
-
-	"github.com/aleconstancio/thoth/go-libs/gateway"
-	"github.com/aleconstancio/thoth/go-libs/intelligence"
-	"github.com/aleconstancio/thoth/go-libs/maat"
-	"github.com/aleconstancio/thoth/go-libs/persona"
 )
 
 var (
@@ -67,12 +62,12 @@ func (a *Agent) Run(ctx context.Context, raw any) (*TurnResult, error) {
 	if a.ContextAssembler != nil {
 		assembled, err := a.ContextAssembler.Assemble(ctx, result.Input)
 		if err != nil { return nil, fmt.Errorf("agent: retrieve: %w", err) }
-		if assembled != nil && assembled.Blocked {
+		if assembled != nil && assembled.IsBlocked() {
 			result.Blocked = true
 			logger.WarnContext(ctx, "agent: assembly blocked")
 			return result, nil
 		}
-		result.Validation = &maat.GroundingResult{}
+		result.Assembled = assembled
 	}
 	select { case <-ctx.Done(): return nil, ErrPipelineCancelled; default: }
 
@@ -87,7 +82,7 @@ func (a *Agent) Run(ctx context.Context, raw any) (*TurnResult, error) {
 
 	// 5. GATE
 	if a.Gater != nil {
-		gateResult, err := a.Gater.ShouldProceed(ctx, result.Input, result.Validation, result.Persona)
+		gateResult, err := a.Gater.ShouldProceed(ctx, result.Input, result.Assembled, result.Persona)
 		if err != nil { return nil, fmt.Errorf("agent: gate: %w", err) }
 		result.Gate = gateResult
 		if !gateResult.ShouldProceed {
@@ -100,7 +95,7 @@ func (a *Agent) Run(ctx context.Context, raw any) (*TurnResult, error) {
 
 	// 6. GENERATE
 	if a.Generator == nil { return nil, ErrNoGenerator }
-	generated, err := a.Generator.Generate(ctx, result.Input, result.Validation, result.Persona, result.Gate)
+	generated, err := a.Generator.Generate(ctx, result.Input, result.Assembled, result.Persona, result.Gate)
 	if err != nil { return nil, fmt.Errorf("agent: generate: %w", err) }
 	result.Generated = generated
 	logger.InfoContext(ctx, "agent: generated", "reply_len", len(generated.ReplyText))
@@ -108,10 +103,10 @@ func (a *Agent) Run(ctx context.Context, raw any) (*TurnResult, error) {
 
 	// 7. VALIDATE
 	if a.Validator != nil {
-		grounding, err := a.Validator.Validate(ctx, generated, result.Validation)
+		grounding, err := a.Validator.Validate(ctx, generated, result.Assembled)
 		if err != nil { return nil, fmt.Errorf("agent: validate: %w", err) }
 		result.Validation = grounding
-		logger.DebugContext(ctx, "agent: validated", "valid", grounding.Valid, "anchors", len(grounding.AnchorsFound))
+		logger.DebugContext(ctx, "agent: validated", "valid", grounding.IsValid(), "anchors", len(grounding.Anchors()))
 	}
 	select { case <-ctx.Done(): return nil, ErrPipelineCancelled; default: }
 

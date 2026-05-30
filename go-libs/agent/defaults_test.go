@@ -13,7 +13,7 @@ func TestNoOpValidatorReturnsValid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Validate() error: %v", err)
 	}
-	if !result.Valid {
+	if !result.IsValid() {
 		t.Error("expected Valid=true from NoOpValidator")
 	}
 }

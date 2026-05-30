@@ -122,3 +122,15 @@ var (
 	_ TokenCounter  = (*SimpleTokenCounter)(nil)
 	_ TokenCounter  = (*TiktokenCounter)(nil)
 )
+
+// IsBlocked satisfies agent.AssembledContext.
+func (a *AssembledContext) IsBlocked() bool { return a.Blocked }
+
+// IsValid satisfies agent.GroundingResult.
+func (g *GroundingResult) IsValid() bool { return g.Valid }
+
+// Anchors satisfies agent.GroundingResult.
+func (g *GroundingResult) Anchors() []string { return g.AnchorsFound }
+
+// MissingAnchors satisfies agent.GroundingResult.
+func (g *GroundingResult) MissingAnchors() []string { return g.AnchorsMissing }
