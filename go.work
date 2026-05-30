@@ -1,4 +1,4 @@
-go 1.25.0
+go 1.26.2
 
 use (
 	./apps/thoth-api
@@ -15,6 +15,7 @@ use (
 	./go-libs/util/brformat
 	./go-libs/util/ctxutil
 	./go-libs/util/env
+	./go-libs/util/errors
 	./go-libs/util/httperror
 	./go-libs/util/idgen
 	./go-libs/util/middleware
