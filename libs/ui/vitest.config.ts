@@ -17,5 +17,9 @@ export default defineConfig({
     include: ['**/*.{test,spec}.{js,ts}'],
     globals: true,
     setupFiles: ['./src/test-setup.ts'],
+    coverage: {
+      include: ['src/**'],
+      exclude: ['src/test-setup.ts', 'src/test-utils.ts'],
+    },
   },
 });

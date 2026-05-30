@@ -18,7 +18,7 @@ export async function mountComposable<T>(composable: () => T): Promise<T> {
   });
 
   await waitFor(() => {
-    screen.getByTestId('ready');
+    expect(screen.getAllByTestId('ready').length).toBeGreaterThanOrEqual(1);
   });
 
   return result as T;

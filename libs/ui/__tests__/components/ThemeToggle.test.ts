@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
+import { render } from '@testing-library/svelte';
+import ThemeToggle from '../../src/components/ThemeToggle.svelte';
 
 describe('ThemeToggle', () => {
-	it('depends on mode-watcher which ships a .svelte file not processed by Vite in SSR (pre-existing)', () => {
-		// Same issue as AppProvider - mode-watcher's .svelte file can't be
-		// processed by Vite's SSR mode without additional configuration.
-		expect(true).toBe(true);
+	it('renders without crashing', () => {
+		const { container } = render(ThemeToggle);
+		expect(container).toBeInTheDocument();
 	});
 });

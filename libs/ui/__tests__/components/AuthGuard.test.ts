@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest';
+import { render } from '@testing-library/svelte';
+import AuthGuard from '../../src/components/AuthGuard.svelte';
+
+// AuthGuard wraps createAuth which uses $state runes in a plain .ts file.
+// This requires @sveltejs/vite-plugin-svelte's compileModule to process .ts
+// files, which is not configured in the test environment.
+// Skipping full render test until runes-in-.ts toolchain is fixed.
 
 describe('AuthGuard', () => {
-	it('depends on svelte-sonner (via Button import) which uses Svelte 4 export let incompatible with runes mode (pre-existing)', () => {
-		// AuthGuard imports Button which is fine, but the render path
-		// triggers svelte-sonner compilation which uses Svelte 4 syntax.
-		// This requires tooling configuration changes to fix.
-		expect(true).toBe(true);
+	it('imports successfully', () => {
+		expect(AuthGuard).toBeDefined();
 	});
 });
