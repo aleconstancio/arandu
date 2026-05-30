@@ -1,0 +1,70 @@
+package llmiface
+
+import (
+	"context"
+	"encoding/json"
+)
+
+// LLMClient defines the interface for LLM completion providers.
+type LLMClient interface {
+	Complete(ctx context.Context, messages []Message, stop []string, opts RequestOptions) (Completion, error)
+}
+
+// Message is a platform-agnostic chat message for LLM calls.
+type Message struct {
+	Role       string      `json:"role"`
+	Content    interface{} `json:"content"`
+	ToolCalls  []ToolCall  `json:"tool_calls,omitempty"`
+	ToolCallID string      `json:"tool_call_id,omitempty"`
+	Name       string      `json:"name,omitempty"`
+}
+
+// RequestOptions configures an LLM completion request.
+type RequestOptions struct {
+	Model            string           `json:"model"`
+	ResponseMimeType string           `json:"response_mime_type"`
+	ResponseSchema   interface{}      `json:"response_schema,omitempty"`
+	Temperature      *float64         `json:"temperature,omitempty"`
+	MaxOutputTokens  *int             `json:"max_output_tokens,omitempty"`
+	Tools            []ToolDefinition `json:"tools,omitempty"`
+	ToolChoice       interface{}      `json:"tool_choice,omitempty"`
+}
+
+// Completion is the result of an LLM completion call.
+type Completion struct {
+	Text         string     `json:"text"`
+	ToolCalls    []ToolCall `json:"tool_calls,omitempty"`
+	FinishReason string     `json:"finish_reason,omitempty"`
+}
+
+// ToolCall represents a tool invocation requested by the LLM.
+type ToolCall struct {
+	ID       string       `json:"id"`
+	Type     string       `json:"type"`
+	Function FunctionCall `json:"function"`
+}
+
+// FunctionCall holds the name and serialized arguments of a tool call.
+type FunctionCall struct {
+	Name      string `json:"name"`
+	Arguments string `json:"arguments"`
+}
+
+// ToolDefinition describes a tool available to the LLM.
+type ToolDefinition struct {
+	Type     string   `json:"type"`
+	Function Function `json:"function"`
+}
+
+// Function describes a callable function for tool definitions.
+type Function struct {
+	Name        string      `json:"name"`
+	Description string      `json:"description"`
+	Parameters  interface{} `json:"parameters"`
+}
+
+// ToolResult holds the output of a tool execution.
+type ToolResult struct {
+	Output  json.RawMessage `json:"output"`
+	IsError bool            `json:"is_error,omitempty"`
+}

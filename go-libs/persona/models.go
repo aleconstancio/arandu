@@ -5,6 +5,7 @@
 package persona
 
 import (
+	"context"
 	"time"
 )
 
@@ -68,25 +69,52 @@ type PersonaDeltaProposal struct {
 	ExpiresAt          *time.Time     `json:"expires_at,omitempty"`
 }
 
-// PersonaPolicy resolves the core identity and overlay for a channel.
+// SelectionStrategy controls how persona overlays are selected for a channel.
+type SelectionStrategy struct {
+	SelectionMode      string            `json:"selection_mode"`
+	AllowedIdentityIDs []string          `json:"allowed_identity_ids"`
+	AllowedPersonaIDs  []string          `json:"allowed_persona_ids"`
+	IntentPersonaMap   map[string]string `json:"intent_persona_map"`
+	ModePersonaMap     map[string]string `json:"mode_persona_map"`
+}
+
+// TeamConfig controls team-mode persona orchestration.
+type TeamConfig struct {
+	TeamMode         bool              `json:"team_mode"`
+	AgentIdentityMap map[string]string `json:"agent_identity_map,omitempty"`
+}
+
+// PersonaPolicy resolves the core identity and overlays for a channel.
 type PersonaPolicy struct {
 	ChannelID                string            `json:"channel_id"`
 	DefaultIdentityID        string            `json:"default_identity_id"`
 	DefaultPersonaID         string            `json:"default_persona_id"`
-	SelectionMode            string            `json:"selection_mode"`
-	AllowedIdentityIDs       []string          `json:"allowed_identity_ids"`
-	AllowedPersonaIDs        []string          `json:"allowed_persona_ids"`
-	IntentPersonaMap         map[string]string `json:"intent_persona_map"`
-	ModePersonaMap           map[string]string `json:"mode_persona_map"`
+	DefaultPersonaIDs        []string          `json:"default_persona_ids,omitempty"`
 	ManualOverrideIdentityID string            `json:"manual_override_identity_id"`
-	ManualOverridePersonaID  string            `json:"manual_override_persona_id"`
+	ManualOverridePersonaIDs []string          `json:"manual_override_persona_ids,omitempty"`
 	UpdatedAt                time.Time         `json:"updated_at"`
+	SelectionStrategy
+	TeamConfig
+}
+
+// TeamPersona represents an agent within a team deployment.
+type TeamPersona struct {
+	AgentName  string              `json:"agent_name"`
+	Department string              `json:"department"`
+	Identity   CoreIdentityProfile `json:"identity"`
+	Overlays   []PersonaOverlay    `json:"overlays"`
 }
 
 // PersonaStudioState is a convenience DTO for the operator UI.
 type PersonaStudioState struct {
 	ActiveIdentity   CoreIdentityProfile     `json:"active_identity"`
 	ActiveOverlay    PersonaOverlay          `json:"active_overlay"`
+	ActiveOverlays   []PersonaOverlay        `json:"active_overlays,omitempty"`
 	Policy           PersonaPolicy           `json:"policy"`
 	AdaptiveMemories []AdaptivePersonaMemory `json:"adaptive_memories"`
+}
+
+// OverlayProvider selects overlays at runtime based on conversation context.
+type OverlayProvider interface {
+	GetOverlays(ctx context.Context, channelID string, context map[string]any) ([]PersonaOverlay, error)
 }

@@ -1,11 +1,13 @@
-go 1.22
+go 1.24
 
 use (
 	./go-libs/agent
 	./go-libs/gateway
 	./go-libs/identity
 	./go-libs/intelligence
+	./go-libs/llmiface
 	./go-libs/maat
+	./go-libs/memory
 	./go-libs/persona
 	./go-libs/util/timeutil
 	./go-libs/util/env
@@ -13,4 +15,6 @@ use (
 	./go-libs/util/httperror
 	./go-libs/util/ctxutil
 	./go-libs/util/brformat
+	./go-libs/util/middleware
+	./go-libs/worker
 )

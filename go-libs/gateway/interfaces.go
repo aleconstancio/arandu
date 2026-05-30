@@ -7,34 +7,11 @@ package gateway
 import (
 	"context"
 
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/llmiface"
 )
 
-// GatewayRepository defines the data access layer for the gateway.
-// It composes focused repository interfaces following Interface Segregation.
-// Consumers that only need a subset can depend on the individual interfaces
-// (MemoryRepository, MessageRepository, ConfigRepository, etc.).
-type GatewayRepository interface {
-	MemoryRepository
-	MessageRepository
-	StateRepository
-	ConfigRepository
-	BudgetRepository
-	TurnRepository
-	ProfileRepository
-
-	// Persona repository (for resolver)
-	GetCoreIdentityProfile(id string) (persona.CoreIdentityProfile, error)
-	GetPersonaOverlay(id string) (persona.PersonaOverlay, error)
-	GetPersonaPolicy(channelID string) (persona.PersonaPolicy, error)
-	ListPersonaOverlays(identityID string) ([]persona.PersonaOverlay, error)
-	ListAdaptivePersonaMemories(channelID string) ([]persona.AdaptivePersonaMemory, error)
-}
-
-// LLMClient defines the interface for LLM completion providers.
-type LLMClient interface {
-	Complete(ctx context.Context, messages []LLMMessage, stop []string, opts LLMRequestOptions) (LLMCompletion, error)
-}
+// LLMClient — alias for llmiface.LLMClient.
+type LLMClient = llmiface.LLMClient
 
 // Messenger sends messages to channels.
 type Messenger interface {

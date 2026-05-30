@@ -1,10 +1,41 @@
+/*
+ * Copyright (c) 2026 Maze Project
+ * Licensed under the MIT License. See LICENSE in the project root for license information.
+ */
 package gateway
 
 import (
 	"time"
+
+	"github.com/aleconstancio/thoth/go-libs/llmiface"
 )
 
+// LLMMessage — alias for llmiface.Message.
+type LLMMessage = llmiface.Message
+
+// LLMRequestOptions — alias for llmiface.RequestOptions.
+type LLMRequestOptions = llmiface.RequestOptions
+
+// LLMCompletion — alias for llmiface.Completion.
+type LLMCompletion = llmiface.Completion
+
+// ToolCall — alias for llmiface.ToolCall.
+type ToolCall = llmiface.ToolCall
+
+// ToolDefinition — alias for llmiface.ToolDefinition.
+type ToolDefinition = llmiface.ToolDefinition
+
+// FunctionCall — alias for llmiface.FunctionCall.
+type FunctionCall = llmiface.FunctionCall
+
+// Function — alias for llmiface.Function.
+type Function = llmiface.Function
+
+// ToolResult — alias for llmiface.ToolResult.
+type ToolResult = llmiface.ToolResult
+
 // TypedFacts holds structured facts extracted from memory capsules.
+// Deprecated: use github.com/aleconstancio/thoth/go-libs/memory.TypedFacts instead.
 type TypedFacts struct {
 	Events    []string `json:"events,omitempty"`
 	Traits    []string `json:"traits,omitempty"`
@@ -13,6 +44,7 @@ type TypedFacts struct {
 }
 
 // MemoryCapsule represents a compressed memory unit from the fractal memory system.
+// Deprecated: use github.com/aleconstancio/thoth/go-libs/memory.MemoryUnit instead.
 type MemoryCapsule struct {
 	ID                 int64 `json:"id"`
 	Kind               string `json:"kind"`
@@ -57,31 +89,38 @@ type OpenLoop struct {
 	NextStep string `json:"next_step"`
 }
 
+// MessageDiagnostic holds Maze-specific LLM introspection data.
+// Separated from Message so consumers that don't need diagnostics
+// avoid the field overhead.
+type MessageDiagnostic struct {
+	InternalMonologue string `json:"internal_monologue,omitempty"`
+	GroundingLedger   string `json:"grounding_ledger,omitempty"`
+}
+
 // Message represents a chat message in working memory.
 type Message struct {
-	ID                 int64 `json:"id"`
-	DiscordID          string `json:"discord_id"`
-	Author             string `json:"author"`
-	AuthorID           string `json:"author_id"`
-	Content            string `json:"content"`
-	ChannelID          string `json:"channel_id"`
-	Category           string `json:"category"`
-	IsBot              bool `json:"is_bot"`
-	Timestamp          time.Time `json:"timestamp"`
-	ReplyToID          string `json:"reply_to_id"`
-	EpisodeID          string `json:"episode_id"`
-	Mentions           []string `json:"mentions"`
-	Attachments        []string `json:"attachments"`
-	Reactions          []string `json:"reactions"`
-	IsDeleted          bool `json:"is_deleted,omitempty"`
-	InternalMonologue  string `json:"internal_monologue,omitempty"`
-	GroundingLedger    string `json:"grounding_ledger,omitempty"`
+	ID          int64     `json:"id"`
+	ExternalID  string    `json:"external_id"`
+	Author      string    `json:"author"`
+	AuthorID    string    `json:"author_id"`
+	Content     string    `json:"content"`
+	ChannelID   string    `json:"channel_id"`
+	Category    string    `json:"category"`
+	IsBot       bool      `json:"is_bot"`
+	Timestamp   time.Time `json:"timestamp"`
+	ReplyToID   string    `json:"reply_to_id"`
+	EpisodeID   string    `json:"episode_id"`
+	Mentions    []string  `json:"mentions"`
+	Attachments []string  `json:"attachments"`
+	Reactions   []string  `json:"reactions"`
+	IsDeleted   bool      `json:"is_deleted,omitempty"`
+	MessageDiagnostic
 }
 
 // MemberProfile holds social intelligence data for a participant.
 type MemberProfile struct {
 	Name      string `json:"name"`
-	DiscordID string `json:"discord_id"`
+	ExternalID string `json:"external_id"`
 	Age       int `json:"age"`
 	Interests string `json:"interests"`
 	Religion  string `json:"religion"`
@@ -108,27 +147,6 @@ type PendingTurn struct {
 	IsReactive   bool `json:"is_reactive"`
 	Status       string `json:"status"`
 	LastError    string `json:"last_error,omitempty"`
-}
-
-// LLMMessage is a platform-agnostic chat message for LLM calls.
-type LLMMessage struct {
-	Role    string `json:"role"`
-	Content interface{} `json:"content"`
-}
-
-// LLMRequestOptions configures an LLM completion request.
-type LLMRequestOptions struct {
-	Model              string `json:"model"`
-	ResponseMimeType   string `json:"response_mime_type"`
-	ResponseSchema     interface{} `json:"response_schema,omitempty"`
-	Temperature        *float64 `json:"temperature,omitempty"`
-	MaxOutputTokens    *int `json:"max_output_tokens,omitempty"`
-}
-
-// LLMCompletion is the result of an LLM completion call.
-type LLMCompletion struct {
-	Text string `json:"text"`
-	// Additional fields can be added as needed
 }
 
 // GateResponse is the structured output from the ambient gate LLM.
@@ -163,6 +181,20 @@ type ReplyResponse struct {
 	ReplyText         string                 `json:"reply_text"`
 	SuggestedReactions []string              `json:"suggested_reactions"`
 	StanceUpdates     []string               `json:"stance_updates"`
+}
+
+// OutboundMessage is a platform-agnostic message envelope.
+type OutboundMessage struct {
+	ChannelID   string         `json:"channel_id"`
+	Content     string         `json:"content"`
+	Attachments []string       `json:"attachments,omitempty"`
+	Metadata    map[string]any `json:"metadata,omitempty"`
+}
+
+// BotProfile is the bot's display identity.
+type BotProfile struct {
+	DisplayName string `json:"display_name"`
+	AvatarURL   string `json:"avatar_url,omitempty"`
 }
 
 // Helper functions

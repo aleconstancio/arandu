@@ -122,26 +122,28 @@ func DefaultPersonaPolicy(channelID string) PersonaPolicy {
 		ChannelID:         channelID,
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaID:  DefaultPersonaID,
-		SelectionMode:     "intent_map",
-		AllowedIdentityIDs: []string{
-			DefaultCoreIdentityID,
-		},
-		AllowedPersonaIDs: []string{
-			DefaultPersonaID,
-			"analyst",
-			"teacher",
-			"mediator",
-		},
-		IntentPersonaMap: map[string]string{
-			"clarify":    "analyst",
-			"synthesize": "teacher",
-			"deescalate": "mediator",
-			"moderate":   "mediator",
-		},
-		ModePersonaMap: map[string]string{
-			"question":   "teacher",
-			"philosophy": "analyst",
-			"conflict":   "mediator",
+		SelectionStrategy: SelectionStrategy{
+			SelectionMode: "intent_map",
+			AllowedIdentityIDs: []string{
+				DefaultCoreIdentityID,
+			},
+			AllowedPersonaIDs: []string{
+				DefaultPersonaID,
+				"analyst",
+				"teacher",
+				"mediator",
+			},
+			IntentPersonaMap: map[string]string{
+				"clarify":    "analyst",
+				"synthesize": "teacher",
+				"deescalate": "mediator",
+				"moderate":   "mediator",
+			},
+			ModePersonaMap: map[string]string{
+				"question":   "teacher",
+				"philosophy": "analyst",
+				"conflict":   "mediator",
+			},
 		},
 	}
 }

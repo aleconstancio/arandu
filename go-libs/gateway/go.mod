@@ -1,10 +1,8 @@
 module github.com/aleconstancio/thoth/go-libs/gateway
 
-go 1.22
+go 1.24
 
-require (
-	github.com/aleconstancio/thoth/go-libs/intelligence v0.0.0
-	github.com/aleconstancio/thoth/go-libs/persona v0.0.0
-	google.golang.org/genai v1.56.0
-)
+require github.com/aleconstancio/thoth/go-libs/llmiface v0.0.0
+
+replace github.com/aleconstancio/thoth/go-libs/llmiface => ../llmiface
 

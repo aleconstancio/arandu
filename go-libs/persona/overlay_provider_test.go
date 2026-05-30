@@ -80,8 +80,10 @@ func TestOverlayProviderDefault(t *testing.T) {
 		ChannelID:         "ch-1",
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaID:  DefaultPersonaID,
-		AllowedIdentityIDs: []string{DefaultCoreIdentityID},
-		AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst"},
+		SelectionStrategy: SelectionStrategy{
+			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
+			AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst"},
+		},
 	}
 	p := &ChannelOverlayProvider{Repo: repo}
 
@@ -102,11 +104,13 @@ func TestOverlayProviderIntentMap(t *testing.T) {
 	repo.policies["ch-1"] = PersonaPolicy{
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaID:  DefaultPersonaID,
-		SelectionMode:     "intent_map",
-		AllowedIdentityIDs: []string{DefaultCoreIdentityID},
-		AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst", "teacher"},
-		IntentPersonaMap: map[string]string{
-			"clarify": "analyst",
+		SelectionStrategy: SelectionStrategy{
+			SelectionMode:     "intent_map",
+			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
+			AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst", "teacher"},
+			IntentPersonaMap: map[string]string{
+				"clarify": "analyst",
+			},
 		},
 	}
 	p := &ChannelOverlayProvider{Repo: repo}
@@ -125,10 +129,12 @@ func TestOverlayProviderModeMap(t *testing.T) {
 	repo.policies["ch-1"] = PersonaPolicy{
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaID:  DefaultPersonaID,
-		AllowedIdentityIDs: []string{DefaultCoreIdentityID},
-		AllowedPersonaIDs:  []string{DefaultPersonaID, "teacher"},
-		ModePersonaMap: map[string]string{
-			"question": "teacher",
+		SelectionStrategy: SelectionStrategy{
+			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
+			AllowedPersonaIDs:  []string{DefaultPersonaID, "teacher"},
+			ModePersonaMap: map[string]string{
+				"question": "teacher",
+			},
 		},
 	}
 	p := &ChannelOverlayProvider{Repo: repo}
@@ -147,9 +153,13 @@ func TestOverlayProviderTeamMode(t *testing.T) {
 	repo.policies["ch-1"] = PersonaPolicy{
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaIDs: []string{DefaultPersonaID, "analyst"},
-		AllowedIdentityIDs: []string{DefaultCoreIdentityID},
-		AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst", "teacher"},
-		TeamMode:          true,
+		SelectionStrategy: SelectionStrategy{
+			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
+			AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst", "teacher"},
+		},
+		TeamConfig: TeamConfig{
+			TeamMode: true,
+		},
 	}
 	p := &ChannelOverlayProvider{Repo: repo}
 
@@ -167,8 +177,10 @@ func TestOverlayProviderFallbackOnDisabledOverlay(t *testing.T) {
 	repo.policies["ch-1"] = PersonaPolicy{
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaID:  "nonexistent",
-		AllowedIdentityIDs: []string{DefaultCoreIdentityID},
-		AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst"},
+		SelectionStrategy: SelectionStrategy{
+			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
+			AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst"},
+		},
 	}
 	p := &ChannelOverlayProvider{Repo: repo}
 

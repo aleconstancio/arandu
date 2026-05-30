@@ -102,9 +102,11 @@ func TestResolverUsesPolicy(t *testing.T) {
 		ChannelID:         "test-channel",
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaID:  DefaultPersonaID,
-		SelectionMode:     "default",
-		AllowedIdentityIDs: []string{DefaultCoreIdentityID},
-		AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst"},
+		SelectionStrategy: SelectionStrategy{
+			SelectionMode:     "default",
+			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
+			AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst"},
+		},
 	}
 	r := NewResolver(repo)
 
@@ -130,11 +132,11 @@ func TestResolverIntentMapSelection(t *testing.T) {
 		ChannelID:         "test-channel",
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaID:  DefaultPersonaID,
-		SelectionMode:     "intent_map",
-		AllowedIdentityIDs: []string{DefaultCoreIdentityID},
-		AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst", "teacher"},
-		IntentPersonaMap: map[string]string{
-			"clarify": "analyst",
+		SelectionStrategy: SelectionStrategy{
+			SelectionMode:     "intent_map",
+			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
+			AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst", "teacher"},
+			IntentPersonaMap:   map[string]string{"clarify": "analyst"},
 		},
 	}
 	r := NewResolver(repo)
@@ -155,11 +157,11 @@ func TestResolverModeMapFallback(t *testing.T) {
 		ChannelID:         "test-channel",
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaID:  DefaultPersonaID,
-		SelectionMode:     "intent_map",
-		AllowedIdentityIDs: []string{DefaultCoreIdentityID},
-		AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst", "teacher"},
-		ModePersonaMap: map[string]string{
-			"question": "teacher",
+		SelectionStrategy: SelectionStrategy{
+			SelectionMode:     "intent_map",
+			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
+			AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst", "teacher"},
+			ModePersonaMap:     map[string]string{"question": "teacher"},
 		},
 	}
 	r := NewResolver(repo)
@@ -180,11 +182,13 @@ func TestResolverManualOverride(t *testing.T) {
 		ChannelID:                "test-channel",
 		DefaultIdentityID:        DefaultCoreIdentityID,
 		DefaultPersonaID:         DefaultPersonaID,
-		SelectionMode:            "default",
 		ManualOverrideIdentityID: ErisCoreIdentityID,
 		ManualOverridePersonaIDs: []string{"eris_default"},
-		AllowedIdentityIDs:       []string{DefaultCoreIdentityID, ErisCoreIdentityID},
-		AllowedPersonaIDs:        []string{DefaultPersonaID, "eris_default"},
+		SelectionStrategy: SelectionStrategy{
+			SelectionMode:      "default",
+			AllowedIdentityIDs: []string{DefaultCoreIdentityID, ErisCoreIdentityID},
+			AllowedPersonaIDs:  []string{DefaultPersonaID, "eris_default"},
+		},
 	}
 	r := NewResolver(repo)
 
@@ -207,10 +211,12 @@ func TestResolverTeamMode(t *testing.T) {
 		ChannelID:         "test-channel",
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaIDs: []string{DefaultPersonaID, "analyst"},
-		SelectionMode:     "default",
-		AllowedIdentityIDs: []string{DefaultCoreIdentityID},
-		AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst", "teacher"},
-		TeamMode:          true,
+		SelectionStrategy: SelectionStrategy{
+			SelectionMode:     "default",
+			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
+			AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst", "teacher"},
+		},
+		TeamConfig: TeamConfig{TeamMode: true},
 	}
 	r := NewResolver(repo)
 
@@ -234,8 +240,10 @@ func TestResolverDisabledIdentityFallsBack(t *testing.T) {
 		ChannelID:         "test-channel",
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaID:  DefaultPersonaID,
-		AllowedIdentityIDs: []string{DefaultCoreIdentityID},
-		AllowedPersonaIDs:  []string{DefaultPersonaID},
+		SelectionStrategy: SelectionStrategy{
+			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
+			AllowedPersonaIDs:  []string{DefaultPersonaID},
+		},
 	}
 	r := NewResolver(repo)
 
@@ -404,8 +412,10 @@ func TestResolverAdaptiveMemoryFiltering(t *testing.T) {
 		ChannelID:         "test-channel",
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaID:  DefaultPersonaID,
-		AllowedIdentityIDs: []string{DefaultCoreIdentityID},
-		AllowedPersonaIDs:  []string{DefaultPersonaID},
+		SelectionStrategy: SelectionStrategy{
+			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
+			AllowedPersonaIDs:  []string{DefaultPersonaID},
+		},
 	}
 	repo.memories["test-channel"] = []AdaptivePersonaMemory{
 		{

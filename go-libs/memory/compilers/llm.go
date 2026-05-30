@@ -6,22 +6,20 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/gateway"
+	"github.com/aleconstancio/thoth/go-libs/llmiface"
 	"github.com/aleconstancio/thoth/go-libs/memory"
 )
 
 // LLMCompiler implements memory.Compiler using an LLM client.
-// It uses the CapsuleSchema to produce structured memory units from observation segments.
 type LLMCompiler struct {
-	client    gateway.LLMClient
+	client    llmiface.LLMClient
 	model     string
 	systemP   string
 	Enforcer  *memory.SparsifyEnforcer
 }
 
 // NewLLMCompiler creates a compiler that uses the given LLM client.
-// If systemPrompt is empty, a default memory compilation prompt is used.
-func NewLLMCompiler(client gateway.LLMClient, model, systemPrompt string) *LLMCompiler {
+func NewLLMCompiler(client llmiface.LLMClient, model, systemPrompt string) *LLMCompiler {
 	if systemPrompt == "" {
 		systemPrompt = `You are a memory compilation assistant. Given raw conversation observations, extract a structured memory capsule. Focus on: main topic discussed, participants involved, emotional mood, key events and facts, interpersonal tensions or patterns, unresolved threads (open loops), and personality traits observed. Be concise and factual — one sentence per fact is sufficient.`
 	}
@@ -50,10 +48,10 @@ func (c *LLMCompiler) Compile(ctx context.Context, segment memory.Segment) (*mem
 		}
 	}
 
-	completion, err := c.client.Complete(ctx, []gateway.LLMMessage{
+	completion, err := c.client.Complete(ctx, []llmiface.Message{
 		{Role: "system", Content: c.systemP},
 		{Role: "user", Content: userPrompt},
-	}, nil, gateway.LLMRequestOptions{
+	}, nil, llmiface.RequestOptions{
 		Model:            c.model,
 		ResponseMimeType: "application/json",
 		ResponseSchema:   memory.CapsuleSchema,
