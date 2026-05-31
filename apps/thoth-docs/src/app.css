@@ -1,14 +1,19 @@
 @import "tailwindcss";
 @import "bindrunes/styles/global.css";
+@import "bindrunes/styles/themes/dracula.css";
 
-:root {
-  --background: oklch(0.05 0.01 290);
-  --foreground: oklch(0.95 0.01 290);
-  --card: oklch(1 0 0 / 0.06);
-  --primary: oklch(0.75 0.21 310);
-  --primary-foreground: oklch(0.15 0 0);
-  --border: oklch(1 0 0 / 0.08);
-  --muted: oklch(1 0 0 / 0.04);
-  --muted-foreground: oklch(0.55 0.03 280);
-  --radius: 0.625rem;
+@theme inline {
+  --font-sans: 'Outfit', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', 'IBM Plex Mono', 'Fira Code', monospace;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
