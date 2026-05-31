@@ -105,6 +105,22 @@ export { invalidateQuery, setQueryData } from './utils/queryCache.ts';
 export { createForm } from './utils/createForm.svelte.ts';
 export type { CreateFormOptions, FormState, InferSchemaType } from './utils/createForm.svelte.ts';
 
+// ── Wizard ──
+export { createWizard } from './utils/createWizard.svelte.ts';
+export type { WizardStep, WizardOptions } from './utils/createWizard.svelte.ts';
+
+// ── Sheet ──
+export { default as Sheet } from './components/Sheet.svelte';
+
+// ── Popover ──
+export { default as Popover } from './components/Popover.svelte';
+export { default as Popconfirm } from './components/Popconfirm.svelte';
+
+// ── Accordion ──
+export { default as Accordion } from './components/Accordion.svelte';
+export { default as AccordionItem } from './components/AccordionItem.svelte';
+export { getAccordionContext } from './components/Accordion.svelte';
+
 // ── i18n ──
 export { createI18n } from './utils/createI18n.svelte.ts';
 export type { Dict, I18nOptions, I18nResult, TFunction } from './utils/createI18n.svelte.ts';
@@ -122,6 +138,15 @@ export { LOCALE } from './utils/formatters.ts';
 // ── Theme ──
 export { createTheme } from './utils/createTheme.svelte.ts';
 export type { Theme } from './utils/createTheme.svelte.ts';
+export { createThemeBuilder } from './utils/createThemeBuilder.svelte.ts';
+export { extendTheme } from './utils/extendTheme.svelte.ts';
+
+// ── Toast ──
+export { createToast } from './utils/createToast.svelte.ts';
+
+// ── Table ──
+export { createTable } from './utils/createTable.svelte.ts';
+export type { Column, SortState, PaginationState, CreateTableOptions } from './utils/createTable.svelte.ts';
 
 // ── Omnibar ──
 export { default as Omnibar } from './components/Omnibar.svelte';

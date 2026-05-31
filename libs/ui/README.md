@@ -116,6 +116,9 @@ export default defineConfig({
 | `<DropdownMenu>` | Positioned menu with items |
 | `<Tooltip>` | Positionable tooltip — bits-ui wrapper |
 | `<Omnibar>` | Cmd+K command palette with search/categories |
+| `<Sheet>` | Side-panel overlay (left/right/top/bottom) |
+| `<Popover>` | Positioned popover with outside-click dismiss |
+| `<Popconfirm>` | Confirmation popover for destructive actions |
 
 ### Navigation & Data
 
@@ -126,6 +129,8 @@ export default defineConfig({
 | `<Pagination>` | Page nav with ellipsis, prev/next |
 | `<SectionHeader>` | Section title with optional action |
 | `<Breadcrumb>` | Navigation trail |
+| `<Accordion>` | Expandable content sections with single/multiple mode |
+| `<AccordionItem>` | Individual accordion panel with chevron indicator |
 
 ### Data Visualization
 
@@ -500,6 +505,106 @@ formatNumber(1500);              // "1.500"
 formatBytes(2048);               // "2 KB"
 ```
 
+---
+
+## Scaffold Composables
+
+### `createTable`
+
+Reactive DataTable state management: sorting, filtering, pagination, selection.
+
+```svelte
+<script lang="ts">
+  import { createTable } from "bindrunes";
+
+  const table = createTable({
+    data: users,
+    columns: [
+      { key: "name", label: "Name", sortable: true },
+      { key: "email", label: "Email", sortable: true },
+      { key: "status", label: "Status", filterable: true },
+    ],
+    initialState: {
+      sort: { key: "name", direction: "asc" },
+      pagination: { page: 1, pageSize: 20 },
+    },
+  });
+</script>
+
+<DataTable data={table.data} columns={table.columns} />
+```
+
+#### API
+
+```ts
+interface CreateTableOptions<T> {
+  data: T[] | (() => T[]);
+  columns: Column<T>[];
+  initialState?: { sort?: SortState; filters?: Record<string, string>; pagination?: Partial<PaginationState>; selected?: Set<string> };
+  getRowId?: (row: T) => string;
+}
+
+interface TableResult<T> {
+  readonly data: T[];           // current page
+  readonly allData: T[];        // all filtered/sorted
+  readonly totalRows: number;
+  readonly totalPages: number;
+  readonly page: number;
+  readonly sort: SortState | null;
+  sortColumn(key: string): void;
+  setFilter(key: string, value: string): void;
+  setPage(page: number): void;
+  toggleRow(id: string): void;
+  toggleAll(): void;
+  reset(): void;
+}
+```
+
+### `createWizard`
+
+Multi-step form wizard with per-step validation.
+
+```svelte
+<script lang="ts">
+  import { createWizard } from "bindrunes";
+  import { string, minLength, email, pipe } from "valibot";
+
+  const wizard = createWizard({
+    steps: [
+      { id: "personal", label: "Personal Info", schema: { name: pipe(string(), minLength(2)) } },
+      { id: "confirm", label: "Confirm" },
+    ],
+    onSubmit: async (values) => await api.post("/users", values),
+  });
+</script>
+
+<div class="flex gap-2 mb-4">
+  {#each wizard.steps as step}
+    <Badge variant={wizard.currentStep.id === step.id ? "primary" : "secondary"}>
+      {step.label}
+    </Badge>
+  {/each}
+</div>
+
+<Button onclick={wizard.isLastStep ? wizard.submit : wizard.next}>
+  {wizard.isLastStep ? "Submit" : "Next"}
+</Button>
+```
+
+### `createToast`
+
+Typed wrapper over svelte-sonner with action support.
+
+```ts
+import { createToast } from "bindrunes";
+
+const toast = createToast();
+
+toast.success("Saved!");
+toast.error("Failed", { action: { label: "Retry", onClick: retry } });
+toast.warning("Session expiring");
+```
+
 ### Actions
 
 ```ts
@@ -706,12 +811,17 @@ libs/ui/src/
 │   ├── DataChart.svelte               # Chart.js wrapper
 │   ├── FileUpload.svelte              # Drag-and-drop upload
 │   ├── RichTextEditor.svelte          # ProseMirror markdown editor
+│   ├── Sheet.svelte                   # Side-panel overlay
+│   ├── Popover.svelte                 # Positioned popover
+│   ├── Popconfirm.svelte              # Confirmation popover
+│   ├── Accordion.svelte               # Expandable sections
+│   ├── AccordionItem.svelte           # Individual accordion panel
 │   ├── dashboard/                      # DashboardShell, NavMenu
 │   └── sidebar/                        # SidebarProvider, Sidebar*, ...
 ├── i18n/
 │   └── pt-BR.ts                        # default pt-BR dictionary
 ├── styles/
-│   ├── global.css                      # base reset + preset + utilities
+│   ├── global.css                      # base reset + preset + utilities + reduced-motion
 │   ├── preset.css                      # @theme inline tokens
 │   ├── utilities.css                   # glass, gradients, animations
 │   └── themes/                         # theme preset CSS files
@@ -720,18 +830,28 @@ libs/ui/src/
 │       ├── martian.css
 │       ├── alchemy.css
 │       ├── druidic.css
-│       └── obsidian.css
+│       ├── obsidian.css
+│       └── contrast.css                # high-contrast accessibility theme
 └── utils/
     ├── createAuth.svelte.ts            # reactive auth
     ├── createForm.svelte.ts            # valibot form validation
     ├── createI18n.svelte.ts            # i18n composable
     ├── createTheme.svelte.ts           # runtime theme switching
+    ├── createThemeBuilder.svelte.ts    # OKLCH theme generation
+    ├── extendTheme.svelte.ts           # preset-aware theme extension
+    ├── createTable.svelte.ts           # reactive DataTable state
+    ├── createWizard.svelte.ts          # multi-step form wizard
+    ├── createToast.svelte.ts           # typed svelte-sonner wrapper
     ├── createMutation.svelte.ts        # mutation composable
     ├── createQuery.svelte.ts           # query composable
     ├── createApiClient.ts              # typed fetch wrapper
     ├── createEnv.ts                    # typed env vars
     ├── createStorage.ts                # typed localStorage wrapper
     ├── chartTheme.ts                   # CSS token reader for charts
+    ├── formatters.ts                   # pt-BR formatters
+    ├── queryCache.ts                   # module-level cache backend
+    └── RealtimeClient.svelte.ts        # SSE client
+```
     ├── formatters.ts                   # pt-BR formatters
     ├── queryCache.ts                   # module-level cache backend
     └── RealtimeClient.ts               # SSE client

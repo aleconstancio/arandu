@@ -15,6 +15,9 @@
       label: 'Main',
       items: [
         { title: 'Dashboard', to: '/dashboard', description: 'Overview', icon: '📊' },
+        { title: 'Users', to: '/dashboard/users', description: 'User management', icon: '👥' },
+        { title: 'Profile', to: '/dashboard/profile', description: 'Your profile', icon: '👤' },
+        { title: 'Onboarding', to: '/dashboard/onboarding', description: 'Setup wizard', icon: '🚀' },
         { title: 'Settings', to: '/dashboard/settings', description: 'App settings', icon: '⚙️' },
       ],
     },

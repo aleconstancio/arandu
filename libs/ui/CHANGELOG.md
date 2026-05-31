@@ -1,5 +1,19 @@
 # Changelog — bindrunes
 
+## v0.4.0 (2026-05-31)
+
+### Added
+- 3 composables: `createTable` (reactive DataTable state), `createWizard` (multi-step form wizard), `createToast` (typed svelte-sonner wrapper)
+- 4 components: Sheet/Drawer, Popover, Popconfirm, Accordion/AccordionItem
+- `createThemeBuilder` — generate full OKLCH theme from partial palette
+- `extendTheme` — inherit from preset and override specific tokens
+- High-contrast theme preset (`contrast`) for accessibility
+- `prefers-reduced-motion` support in global styles
+- Starter template enrichment: Users CRUD, Profile form, Onboarding wizard, Settings with theme switcher
+
+### Changed
+- Starter template now demonstrates createQuery, createMutation, createForm, createWizard, createToast, createTheme
+
 ## v0.3.0 (2026-05-31)
 
 ### Added

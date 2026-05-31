@@ -71,7 +71,7 @@ thoth/
 
 ## Frontend
 
-`bindrunes` is a full-scaffold design system — 55 components + 14 utilities — organized into layers:
+`bindrunes` is a full-scaffold design system — 60 components + 18 utilities — organized into layers:
 
 ### Components
 | Category | Components |
@@ -79,8 +79,8 @@ thoth/
 | Foundation | Button, Card, Input, Spinner, Skeleton, Badge, Progress, Kbd |
 | Forms | Form, Select, Switch, Checkbox, Label |
 | Feedback | Alert, StatusChip, MetricCard, EmptyState, ErrorBoundary, PageLoading, Suspense |
-| Overlays | Dialog, DropdownMenu, Tooltip, Omnibar |
-| Navigation | Tabs, DataTable, Pagination, SectionHeader |
+| Overlays | Dialog, DropdownMenu, Tooltip, Omnibar, Sheet, Popover, Popconfirm |
+| Navigation | Tabs, DataTable, Pagination, SectionHeader, Accordion |
 | Data | DataChart (Chart.js wrapper) |
 | Input | FileUpload (drag-and-drop), RichTextEditor (ProseMirror markdown) |
 | Dashboard | DashboardShell, NavMenu, Sidebar (13 components), ThemeToggle |
@@ -91,6 +91,7 @@ thoth/
 |------------|---------|
 | `createQuery` | Reactive data fetching with cache dedup, SWR, retry, polling, window focus refetch |
 | `createMutation` | Mutation lifecycle (idle → loading → success/error) with callbacks |
+| `createTable` | Reactive DataTable state: sorting, filtering, pagination, row selection |
 | `invalidateQuery` | Mark cache stale, trigger background refetch |
 | `setQueryData` | Direct cache injection for optimistic updates |
 
@@ -98,9 +99,13 @@ thoth/
 | Composable | Purpose |
 |------------|---------|
 | `createForm` | Typesafe valibot form validation with touched/dirty tracking |
+| `createWizard` | Multi-step form wizard with per-step validation |
+| `createToast` | Typed svelte-sonner wrapper with action support |
 | `createAuth` | Reactive token management with localStorage |
 | `createI18n` | Reactive locale switching with interpolation |
-| `createTheme` | Runtime theme switching with 6 built-in presets (Dracula, Akashic, Martian, Alchemy, Druidic, Obsidian) |
+| `createTheme` | Runtime theme switching with 7 built-in presets |
+| `createThemeBuilder` | Generate full OKLCH theme from partial palette |
+| `extendTheme` | Inherit from preset and override specific tokens |
 | `createApiClient` | Typed fetch wrapper with Bearer auth |
 | `createStorage` | Typed localStorage with prefix scoping |
 | `createEnv` | Typed env var accessor |
