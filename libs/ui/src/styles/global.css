@@ -1,8 +1,8 @@
 /* ══════════════════════════════════════════════════
- * @thoth/ui — Global Styles
+ * bindrunes — Global Styles
  *
  * Import this ONCE in your root layout or app.css:
- * @import "@thoth/ui/styles/global.css";
+ * @import "bindrunes/styles/global.css";
  *
  * Includes: preset (Tailwind token mapping), utilities
  * (glass-panel, text-gradients, animations), and base

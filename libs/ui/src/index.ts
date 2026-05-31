@@ -44,6 +44,16 @@ export { default as LazyLoad } from './components/LazyLoad.svelte';
 export { createAuth } from './utils/createAuth.svelte.ts';
 export type { AuthStorage } from './utils/createAuth.svelte.ts';
 
+// ── Data Visualization ──
+export { default as DataChart } from './components/DataChart.svelte';
+export { useChartTheme } from './utils/chartTheme.ts';
+
+// ── File Upload ──
+export { default as FileUpload } from './components/FileUpload.svelte';
+
+// ── Rich Text Editor ──
+export { default as RichTextEditor } from './components/RichTextEditor.svelte';
+
 // ── Dashboard Shell ──
 export { DashboardShell, NavMenu } from './components/dashboard/index.ts';
 export type { NavItem, NavGroup } from './components/dashboard/index.ts';
@@ -108,6 +118,10 @@ export {
   formatRelative, formatNumber, formatPercentage, formatBytes,
 } from './utils/formatters.ts';
 export { LOCALE } from './utils/formatters.ts';
+
+// ── Theme ──
+export { createTheme } from './utils/createTheme.svelte.ts';
+export type { Theme } from './utils/createTheme.svelte.ts';
 
 // ── Omnibar ──
 export { default as Omnibar } from './components/Omnibar.svelte';

@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../app.css';
-  import { AppProvider, ThemeToggle } from '@thoth/ui';
+  import { AppProvider, ThemeToggle } from 'bindrunes';
   import { categories, type ComponentCategory } from './components';
   import { Menu, X } from 'lucide-svelte';
 
@@ -31,7 +31,7 @@
       style="border-color: var(--border); background: var(--background);"
     >
       <div class="flex items-center justify-between mb-6">
-        <a href="/" class="text-lg font-bold">@thoth/ui</a>
+        <a href="/" class="text-lg font-bold">bindrunes</a>
         <button
           class="md:hidden p-1 rounded cursor-pointer"
           onclick={() => sidebarOpen = false}
@@ -76,7 +76,7 @@
         <button onclick={() => sidebarOpen = true} class="p-1 rounded cursor-pointer" style="color: var(--muted-foreground);">
           <Menu size={20} />
         </button>
-        <span class="font-semibold">@thoth/ui</span>
+        <span class="font-semibold">bindrunes</span>
       </div>
 
       <div class="p-4 md:p-8">

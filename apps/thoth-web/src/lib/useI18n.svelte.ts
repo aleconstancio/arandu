@@ -1,6 +1,6 @@
 import { getContext, setContext } from 'svelte';
-import { createI18n, ptBR } from '@thoth/ui';
-import type { I18nResult } from '@thoth/ui';
+import { createI18n, ptBR } from 'bindrunes';
+import type { I18nResult } from 'bindrunes';
 
 const I18N_KEY = Symbol('i18n');
 

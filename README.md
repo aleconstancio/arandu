@@ -50,7 +50,7 @@ thoth/
 │       ├── brformat/          Brazilian formatting + CNJ regex
 │       └── middleware/        HTTP middleware (CORS, security headers)
 │
-├── libs/ui/                   @thoth/ui - Svelte 5 component library
+├── libs/ui/                   bindrunes - Svelte 5 component library
 │
 └── apps/
     ├── thoth-web/             Dashboard SPA (SvelteKit)
@@ -71,7 +71,7 @@ thoth/
 
 ## Frontend
 
-`@thoth/ui` is a full-scaffold design system — 52 components + 12 utilities — organized into layers:
+`bindrunes` is a full-scaffold design system — 55 components + 14 utilities — organized into layers:
 
 ### Components
 | Category | Components |
@@ -81,6 +81,8 @@ thoth/
 | Feedback | Alert, StatusChip, MetricCard, EmptyState, ErrorBoundary, PageLoading, Suspense |
 | Overlays | Dialog, DropdownMenu, Tooltip, Omnibar |
 | Navigation | Tabs, DataTable, Pagination, SectionHeader |
+| Data | DataChart (Chart.js wrapper) |
+| Input | FileUpload (drag-and-drop), RichTextEditor (ProseMirror markdown) |
 | Dashboard | DashboardShell, NavMenu, Sidebar (13 components), ThemeToggle |
 | Auth | AppProvider, AuthGuard |
 
@@ -98,9 +100,11 @@ thoth/
 | `createForm` | Typesafe valibot form validation with touched/dirty tracking |
 | `createAuth` | Reactive token management with localStorage |
 | `createI18n` | Reactive locale switching with interpolation |
+| `createTheme` | Runtime theme switching with 6 built-in presets (Dracula, Akashic, Martian, Alchemy, Druidic, Obsidian) |
 | `createApiClient` | Typed fetch wrapper with Bearer auth |
 | `createStorage` | Typed localStorage with prefix scoping |
 | `createEnv` | Typed env var accessor |
+| `useChartTheme` | Read CSS tokens for Chart.js theming |
 | `RealtimeClient` | SSE client with reconnection + gap detection |
 
 Full API reference: [`libs/ui/README.md`](libs/ui/README.md)

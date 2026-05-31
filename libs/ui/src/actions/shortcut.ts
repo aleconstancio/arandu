@@ -13,7 +13,7 @@ export interface ShortcutOptions {
  *
  * Usage:
  * <script lang="ts">
- *   import { shortcut } from '@thoth/ui';
+ *   import { shortcut } from 'bindrunes';
  * </script>
  * <div use:shortcut={{ key: 'k', ctrl: true, callback: () => openSearch() }}>
  *

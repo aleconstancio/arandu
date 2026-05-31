@@ -1,13 +1,8 @@
 <script lang="ts">
-  import { Card, Input, Button, createApiClient, createAuth } from '@thoth/ui';
+  import { Card, Input, Button } from 'bindrunes';
+  import { api, auth } from '$lib/api';
   import { goto } from '$app/navigation';
   import { toast } from 'svelte-sonner';
-
-  const auth = createAuth();
-  const api = createApiClient({
-    baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:8080',
-    getToken: () => auth.token,
-  });
 
   let email = $state('');
   let password = $state('');
@@ -43,8 +38,8 @@
 <div class="flex min-h-screen items-center justify-center p-4">
   <Card variant="glass" class="!p-10 max-w-[420px] w-full">
     <div class="text-center mb-8">
-      <h1 class="text-2xl font-bold m-0">Welcome</h1>
-      <p class="text-muted-foreground text-sm mt-1">Sign in to your account</p>
+      <h1 class="text-2xl font-bold m-0" style="color: var(--foreground);">Welcome</h1>
+      <p class="text-sm mt-1" style="color: var(--muted-foreground);">Sign in to your account</p>
     </div>
 
     <form onsubmit={handleLogin} class="flex flex-col gap-5">

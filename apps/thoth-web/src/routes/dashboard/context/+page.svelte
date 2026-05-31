@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, PageLoading, EmptyState, Alert } from '@thoth/ui';
+  import { Card, PageLoading, EmptyState, Alert } from 'bindrunes';
   import { useAuthenticatedQuery } from '$lib/composables/useApi.svelte';
   import type { Dossier } from '$lib/types';
 
@@ -171,6 +171,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 1.5rem 2rem !important;
+    background: radial-gradient(circle at 10% 10%, oklch(from var(--primary) l c h / 0.05), transparent 75%), var(--glass-surface) !important;
   }
 
   .banner-left {
@@ -181,7 +182,13 @@
 
   .pulsing-brain {
     font-size: 2.25rem;
-    animation: float 4s ease-in-out infinite;
+    filter: drop-shadow(0 0 10px oklch(from var(--primary) l c h / 0.35));
+    animation: brain-pulse 4s ease-in-out infinite;
+  }
+
+  @keyframes brain-pulse {
+    0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 10px oklch(from var(--primary) l c h / 0.25)); }
+    50% { transform: translateY(-6px) scale(1.04); filter: drop-shadow(0 0 18px oklch(from var(--primary) l c h / 0.45)); }
   }
 
   .banner-title {
@@ -198,14 +205,15 @@
   }
 
   .status-shield {
-    background: rgba(255, 255, 255, 0.02) !important;
-    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.005) !important;
+    border: 1px solid var(--border) !important;
     padding: 0.5rem 1rem !important;
     border-radius: var(--radius-sm) !important;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     color: var(--accent-gold);
-    font-weight: 600;
-    letter-spacing: 0.05em;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    box-shadow: 0 0 8px oklch(from var(--accent-gold) l c h / 0.12);
   }
 
   .metrics-grid {
@@ -216,12 +224,24 @@
 
   .metric-box {
     padding: 1.5rem;
+    background: rgba(255, 255, 255, 0.005) !important;
+    transition: 
+      border-color var(--duration-fluid, 250ms), 
+      box-shadow var(--duration-fluid, 250ms), 
+      transform var(--duration-fluid, 250ms) !important;
+  }
+  .metric-box:hover {
+    transform: translateY(-2px);
+    box-shadow: 
+      0 12px 22px -8px oklch(from var(--primary) l c h / 0.08),
+      0 0 12px -3px oklch(from var(--primary) l c h / 0.04) !important;
+    border-color: oklch(from var(--primary) l c h / 0.18) !important;
   }
 
   .metric-label {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     color: var(--muted-foreground);
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
   }
 
   .metric-value {
@@ -232,7 +252,7 @@
   }
 
   .metric-trend {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     color: var(--muted-foreground);
     margin: 0;
   }
@@ -261,9 +281,9 @@
   }
 
   .section-header h3 {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
     margin: 0;
   }
 
@@ -273,11 +293,22 @@
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
+    padding-right: 0.25rem;
   }
 
   .dossier-card {
     padding: 1.5rem !important;
-    background: rgba(255, 255, 255, 0.01) !important;
+    background: rgba(255, 255, 255, 0.005) !important;
+    transition: 
+      border-color var(--duration-fluid, 250ms), 
+      box-shadow var(--duration-fluid, 250ms), 
+      transform var(--duration-fluid, 250ms) !important;
+  }
+  .dossier-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 
+      0 12px 24px -10px oklch(from var(--primary) l c h / 0.1),
+      0 0 12px -3px oklch(from var(--primary) l c h / 0.04) !important;
   }
 
   .dossier-header {
@@ -292,19 +323,21 @@
   .dossier-id {
     font-size: 0.65rem;
     color: var(--muted-foreground);
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
   }
 
   .dossier-process {
     font-size: 1.1rem;
-    margin: 0.2rem 0;
+    margin: 0.25rem 0;
     color: var(--foreground);
+    letter-spacing: 0.01em;
   }
 
   .dossier-meta {
     font-size: 0.7rem;
     color: var(--muted-foreground);
     margin: 0;
+    letter-spacing: 0.02em;
   }
 
   .pills-group {
@@ -313,11 +346,13 @@
   }
 
   .pill {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     padding: 0.15rem 0.5rem;
     border-radius: var(--radius-full);
     font-weight: 700;
     text-transform: uppercase;
+    letter-spacing: 0.08em;
+    box-shadow: 0 0 8px oklch(from currentColor l c h / 0.12);
   }
 
   .dossier-details-grid {
@@ -327,16 +362,16 @@
   }
 
   .box-title {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     color: var(--muted-foreground);
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
     margin-bottom: 0.75rem;
     font-weight: 700;
   }
 
   .artifacts-box, .device-box {
     padding: 1rem !important;
-    background: rgba(255, 255, 255, 0.01) !important;
+    background: rgba(255, 255, 255, 0.005) !important;
   }
 
   .artifacts-list {
@@ -349,26 +384,39 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0.5rem 0.75rem !important;
-    background: rgba(255, 255, 255, 0.02) !important;
+    padding: 0.65rem 0.85rem !important;
+    background: rgba(255, 255, 255, 0.01) !important;
+    border-left: 2px solid transparent !important;
+    transition: 
+      border-color var(--duration-fluid, 250ms), 
+      background-color var(--duration-fluid, 250ms), 
+      transform var(--duration-fluid, 250ms) !important;
+  }
+  .artifact-item:hover {
+    background-color: rgba(255, 255, 255, 0.02) !important;
+    border-left-color: var(--primary) !important;
+    transform: translateX(2px);
   }
 
   .art-name {
     font-size: 0.78rem;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--foreground);
     display: block;
+    letter-spacing: 0.01em;
   }
 
   .art-cat {
     font-size: 0.62rem;
     color: var(--muted-foreground);
+    letter-spacing: 0.02em;
   }
 
   .art-status {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     font-weight: 700;
     text-transform: uppercase;
+    letter-spacing: 0.08em;
   }
 
   .device-details {
@@ -386,6 +434,7 @@
   .detail-row span:first-child {
     font-weight: 700;
     color: var(--muted-foreground);
+    letter-spacing: 0.05em;
   }
 
   .detail-row span:last-child {
@@ -394,24 +443,28 @@
 
   .device-error-box {
     margin-top: 0.75rem;
-    background: rgba(239, 68, 68, 0.08);
-    border: 1px solid rgba(239, 68, 68, 0.15);
+    background: rgba(239, 68, 68, 0.06) !important;
+    border: 1px solid rgba(239, 68, 68, 0.12) !important;
     border-radius: var(--radius-sm);
     padding: 0.5rem 0.75rem;
     font-size: 0.68rem;
     color: var(--destructive);
-    line-height: 1.4;
+    line-height: 1.45;
+    letter-spacing: 0.02em;
+    box-shadow: 0 0 8px oklch(from var(--destructive) l c h / 0.08);
   }
 
   .device-success-box {
     margin-top: 0.75rem;
-    background: rgba(16, 185, 129, 0.08);
-    border: 1px solid rgba(16, 185, 129, 0.15);
+    background: rgba(16, 185, 129, 0.06) !important;
+    border: 1px solid rgba(16, 185, 129, 0.12) !important;
     border-radius: var(--radius-sm);
     padding: 0.5rem 0.75rem;
     font-size: 0.68rem;
     color: var(--success);
-    line-height: 1.4;
+    line-height: 1.45;
+    letter-spacing: 0.02em;
+    box-shadow: 0 0 8px oklch(from var(--success) l c h / 0.08);
   }
 
   .flex-col {
@@ -425,6 +478,7 @@
     flex: 1;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
   }
 
   .laws-list {
@@ -432,11 +486,20 @@
     flex-direction: column;
     gap: 1rem;
     margin-top: 0.5rem;
+    overflow-y: auto;
+    padding-right: 0.25rem;
   }
 
   .law-item {
-    padding: 1rem !important;
-    background: rgba(255, 255, 255, 0.01) !important;
+    padding: 1.25rem !important;
+    background: rgba(255, 255, 255, 0.005) !important;
+    transition: 
+      background-color var(--duration-fluid, 250ms), 
+      transform var(--duration-snappy, 150ms) !important;
+  }
+  .law-item:hover {
+    background-color: rgba(255, 255, 255, 0.015) !important;
+    transform: translateX(2px);
   }
 
   .law-num {
@@ -444,7 +507,8 @@
     font-weight: 700;
     color: var(--accent-gold);
     display: block;
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.35rem;
+    letter-spacing: 0.08em;
   }
 
   .law-text {
@@ -456,27 +520,22 @@
 
   .protocol-box {
     padding: 1.25rem;
-    background: rgba(138, 43, 226, 0.02);
-    border: 1px solid rgba(138, 43, 226, 0.1);
+    background: rgba(138, 43, 226, 0.01) !important;
+    border: 1px solid rgba(138, 43, 226, 0.12) !important;
   }
 
   .protocol-box h4 {
     font-size: 0.7rem;
     font-weight: 700;
-    margin: 0 0 0.35rem 0;
+    margin: 0 0 0.45rem 0;
     color: var(--primary);
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
   }
 
   .protocol-box p {
     font-size: 0.7rem;
     color: var(--muted-foreground);
-    line-height: 1.4;
+    line-height: 1.45;
     margin: 0;
-  }
-
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-8px); }
   }
 </style>

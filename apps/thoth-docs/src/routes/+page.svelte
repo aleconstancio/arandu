@@ -6,7 +6,7 @@
     Spinner, PageLoading, DataTable, Pagination, Tooltip, ErrorBoundary,
     DropdownMenu, createQuery, createMutation, createForm, createI18n,
     invalidateQuery, setQueryData
-  } from '@thoth/ui';
+  } from 'bindrunes';
   import { Github, Search, Globe, RefreshCw, UserPlus, Database } from 'lucide-svelte';
   import { string, email, minLength, pipe } from 'valibot';
 
@@ -72,11 +72,11 @@
   }
 </script>
 
-<svelte:head><title>@thoth/ui — Component Library</title></svelte:head>
+<svelte:head><title>bindrunes — Component Library</title></svelte:head>
 
 <div class="max-w-5xl mx-auto p-8">
   <header class="mb-12">
-    <h1 class="text-3xl font-bold" style="color: var(--foreground)">@thoth/ui</h1>
+    <h1 class="text-3xl font-bold" style="color: var(--foreground)">bindrunes</h1>
     <p class="text-sm mt-2" style="color: var(--muted-foreground)">52 components · 12 utilities · Svelte 5 + Tailwind v4 + bits-ui</p>
   </header>
 
@@ -524,6 +524,6 @@
   </div>
 
   <footer class="mt-16 py-8 border-t text-center text-xs" style="border-color: var(--border); color: var(--muted-foreground)">
-    @thoth/ui — MIT License
+    bindrunes — MIT License
   </footer>
 </div>

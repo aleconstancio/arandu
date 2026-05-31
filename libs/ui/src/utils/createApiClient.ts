@@ -3,7 +3,7 @@
  *
  * Usage:
  * <script lang="ts">
- *   import { createApiClient } from '@thoth/ui';
+ *   import { createApiClient } from 'bindrunes';
  *
  *   const api = createApiClient('/api/v1', {
  *     getToken: () => localStorage.getItem('token'),

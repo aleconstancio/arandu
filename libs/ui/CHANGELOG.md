@@ -1,4 +1,19 @@
-# Changelog — @thoth/ui
+# Changelog — bindrunes
+
+## v0.3.0 (2026-05-31)
+
+### Added
+- 3 new components: DataChart (Chart.js wrapper), FileUpload (drag-and-drop), RichTextEditor (ProseMirror markdown)
+- 6 theme presets: Dracula, Akashic, Martian, Alchemy, Druidic, Obsidian
+- `createTheme` composable for runtime theme switching with localStorage persistence
+- `useChartTheme` utility for reading CSS tokens in Chart.js datasets
+- Peer dependency: `chart.js` + `svelte-chartjs`
+- Dependencies: `prosemirror-*` packages for rich text editing
+
+### Changed
+- Package renamed from `@thoth/ui` to `bindrunes`
+- Starter template enriched with full token system, ambient backdrop, composables, and route patterns
+- thoth-web simplified to consume template patterns
 
 ## v0.2.1 (2026-05-30)
 

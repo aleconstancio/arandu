@@ -1,10 +1,10 @@
 /* ══════════════════════════════════════════════════
- * @thoth/ui — CSS Preset
+ * bindrunes — CSS Preset
  *
  * Import this file in your app.css to register all
- * @thoth/ui tokens as Tailwind v4 theme variables.
+ * bindrunes tokens as Tailwind v4 theme variables.
  *
- * Usage: @import "@thoth/ui/preset.css";
+ * Usage: @import "bindrunes/preset.css";
  * ══════════════════════════════════════════════════ */
 
 @theme inline {

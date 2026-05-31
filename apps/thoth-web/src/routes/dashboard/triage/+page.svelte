@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Card, Badge, PageLoading, EmptyState, DataTable, Tabs, TabsList, TabsTrigger, TabsContent } from '@thoth/ui';
+  import { Card, Badge, PageLoading, EmptyState, DataTable, Tabs, TabsList, TabsTrigger, TabsContent } from 'bindrunes';
   import { useTriageData } from '$lib/composables/useTriageData.svelte';
 
   const triageData = useTriageData();
@@ -125,6 +125,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 1.5rem 2rem !important;
+    background: radial-gradient(circle at 10% 10%, oklch(from var(--primary) l c h / 0.05), transparent 75%), var(--glass-surface) !important;
   }
 
   .header-left {
@@ -135,6 +136,13 @@
 
   .header-icon {
     font-size: 2.25rem;
+    filter: drop-shadow(0 0 8px oklch(from var(--primary) l c h / 0.3));
+    animation: bounce-subtle 4s infinite ease-in-out;
+  }
+
+  @keyframes bounce-subtle {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
   }
 
   .header-title {
@@ -160,6 +168,21 @@
     flex-direction: column;
     align-items: center;
     gap: 0.25rem;
+    padding: 0.65rem 1.25rem;
+    background: rgba(255, 255, 255, 0.005) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius-sm);
+    min-width: 100px;
+    transition: 
+      border-color var(--duration-fluid, 250ms), 
+      box-shadow var(--duration-fluid, 250ms), 
+      transform var(--duration-fluid, 250ms) !important;
+  }
+
+  .stat:hover {
+    transform: translateY(-2px);
+    border-color: oklch(from var(--primary) l c h / 0.18) !important;
+    box-shadow: 0 8px 16px -8px oklch(from var(--primary) l c h / 0.08) !important;
   }
 
   .stat-value {
@@ -169,9 +192,9 @@
   }
 
   .stat-label {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     color: var(--muted-foreground);
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
   }
 </style>

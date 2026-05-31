@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../app.css';
-  import { AppProvider, ErrorBoundary } from '@thoth/ui';
+  import { AppProvider, ErrorBoundary } from 'bindrunes';
   let { children } = $props();
 </script>
 
@@ -21,6 +21,8 @@
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    background: radial-gradient(circle at 50% 0%, oklch(from var(--primary) l 0.3 h / 0.05), transparent 70%);
+    background: var(--background);
+    position: relative;
+    overflow-x: hidden;
   }
 </style>

@@ -4,7 +4,7 @@
  *
  * Usage in .svelte.ts:
  * <script lang="ts">
- *   import { RealtimeClient, type RealtimeEvent } from '@thoth/ui';
+ *   import { RealtimeClient, type RealtimeEvent } from 'bindrunes';
  *
  *   const rt = new RealtimeClient('/api/v1/realtime/stream', {
  *     onEvent: (ev) => console.log(ev),

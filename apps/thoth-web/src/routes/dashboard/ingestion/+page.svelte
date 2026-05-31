@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, Button, MetricCard, Alert, PageLoading, EmptyState } from '@thoth/ui';
+  import { Card, Button, MetricCard, Alert, PageLoading, EmptyState } from 'bindrunes';
   import { toast } from 'svelte-sonner';
   import { useApi, useAuthenticatedQuery } from '$lib/composables/useApi.svelte';
   import type { IngestionData } from '$lib/types';
@@ -153,6 +153,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 1.5rem 2rem !important;
+    background: radial-gradient(circle at 10% 10%, oklch(from var(--primary) l c h / 0.05), transparent 75%), var(--glass-surface) !important;
   }
 
   .banner-left {
@@ -163,7 +164,13 @@
 
   .pulsing-radar {
     font-size: 2.25rem;
-    animation: pulse-glow 2s infinite ease-in-out;
+    filter: drop-shadow(0 0 10px oklch(from var(--primary) l c h / 0.45));
+    animation: radar-pulse 2s infinite ease-in-out;
+  }
+
+  @keyframes radar-pulse {
+    0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px oklch(from var(--primary) l c h / 0.35)); }
+    50% { transform: scale(1.1); filter: drop-shadow(0 0 20px oklch(from var(--primary) l c h / 0.55)); }
   }
 
   .banner-title {
@@ -187,12 +194,24 @@
 
   .metric-box {
     padding: 1.5rem;
+    background: rgba(255, 255, 255, 0.005) !important;
+    transition: 
+      border-color var(--duration-fluid, 250ms), 
+      box-shadow var(--duration-fluid, 250ms), 
+      transform var(--duration-fluid, 250ms) !important;
+  }
+  .metric-box:hover {
+    transform: translateY(-2px);
+    box-shadow: 
+      0 12px 22px -8px oklch(from var(--primary) l c h / 0.08),
+      0 0 12px -3px oklch(from var(--primary) l c h / 0.04) !important;
+    border-color: oklch(from var(--primary) l c h / 0.18) !important;
   }
 
   .metric-label {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     color: var(--muted-foreground);
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
   }
 
   .metric-value {
@@ -203,7 +222,7 @@
   }
 
   .metric-trend {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     color: var(--muted-foreground);
     margin: 0;
   }
@@ -220,6 +239,7 @@
     display: flex;
     flex-direction: column;
     padding: 1.5rem;
+    overflow: hidden;
   }
 
   .section-header {
@@ -232,9 +252,9 @@
   }
 
   .section-header h3 {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
     margin: 0;
   }
 
@@ -244,6 +264,7 @@
     display: flex;
     flex-direction: column;
     gap: 1rem;
+    padding-right: 0.25rem;
   }
 
   .source-card {
@@ -251,7 +272,18 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: rgba(255, 255, 255, 0.01) !important;
+    background: rgba(255, 255, 255, 0.005) !important;
+    border-left: 3px solid transparent !important;
+    transition: 
+      border-color var(--duration-fluid, 250ms), 
+      background-color var(--duration-fluid, 250ms), 
+      transform var(--duration-snappy, 150ms) !important;
+  }
+
+  .source-card:hover {
+    background-color: rgba(255, 255, 255, 0.015) !important;
+    border-left-color: var(--primary) !important;
+    transform: translateX(3px);
   }
 
   .source-info {
@@ -262,18 +294,21 @@
 
   .mailbox-icon {
     font-size: 1.75rem;
+    filter: drop-shadow(0 0 4px oklch(from var(--primary) l c h / 0.15));
   }
 
   .source-address {
     font-size: 0.95rem;
     font-weight: 600;
     margin: 0;
+    color: var(--foreground);
   }
 
   .source-meta {
     font-size: 0.65rem;
     color: var(--muted-foreground);
     margin: 0.2rem 0 0 0;
+    letter-spacing: 0.02em;
   }
 
   .source-status-group {
@@ -293,17 +328,20 @@
     width: 6px;
     height: 6px;
     border-radius: var(--radius-full);
+    box-shadow: 0 0 6px 1px var(--success);
   }
 
   .status-indicator .status-text {
     font-size: 0.65rem;
     color: var(--success);
     font-weight: 700;
+    letter-spacing: 0.08em;
   }
 
   .sync-date-stat {
     font-size: 0.65rem;
     color: var(--muted-foreground);
+    letter-spacing: 0.02em;
   }
 
   .flex-col {
@@ -317,6 +355,7 @@
     flex-direction: column;
     padding: 1.5rem;
     flex: 1;
+    overflow: hidden;
   }
 
   .alerts-list {
@@ -325,38 +364,50 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+    padding-right: 0.25rem;
   }
 
   .alert-item {
-    background: rgba(255, 255, 255, 0.01) !important;
+    background: rgba(255, 255, 255, 0.005) !important;
     padding: 1rem !important;
     border-radius: var(--radius-md) !important;
+    transition: 
+      background-color var(--duration-fluid, 250ms), 
+      transform var(--duration-snappy, 150ms) !important;
+  }
+
+  .alert-item:hover {
+    background-color: rgba(255, 255, 255, 0.015) !important;
+    transform: translateX(2px);
   }
 
   .alert-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.35rem;
   }
 
   .alert-title {
     font-size: 0.825rem;
     color: var(--foreground);
+    letter-spacing: 0.01em;
   }
 
   .alert-badge {
-    font-size: 0.6rem;
-    padding: 0.1rem 0.35rem;
+    font-size: 0.58rem;
+    padding: 0.1rem 0.4rem;
     border-radius: var(--radius-sm);
     font-weight: 700;
     text-transform: uppercase;
+    letter-spacing: 0.08em;
+    box-shadow: 0 0 8px oklch(from currentColor l c h / 0.12);
   }
 
   .alert-desc {
     font-size: 0.75rem;
     color: var(--muted-foreground);
-    line-height: 1.4;
+    line-height: 1.45;
     margin: 0;
   }
 
@@ -368,26 +419,27 @@
     border-top: 1px solid var(--glass-border);
     padding-top: 0.5rem;
     margin-top: 0.5rem;
+    letter-spacing: 0.02em;
   }
 
   .ingest-gate-protocol {
     padding: 1.25rem;
-    background: rgba(16, 185, 129, 0.02);
-    border: 1px solid rgba(16, 185, 129, 0.1);
+    background: rgba(16, 185, 129, 0.01) !important;
+    border: 1px solid rgba(16, 185, 129, 0.12) !important;
   }
 
   .ingest-gate-protocol h4 {
     font-size: 0.7rem;
     font-weight: 700;
-    margin: 0 0 0.35rem 0;
+    margin: 0 0 0.45rem 0;
     color: var(--success);
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
   }
 
   .ingest-gate-protocol p {
     font-size: 0.7rem;
     color: var(--muted-foreground);
-    line-height: 1.4;
+    line-height: 1.45;
     margin: 0;
   }
 </style>

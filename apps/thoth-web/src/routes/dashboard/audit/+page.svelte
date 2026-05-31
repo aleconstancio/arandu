@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, PageLoading, EmptyState, Alert } from '@thoth/ui';
+  import { Card, PageLoading, EmptyState, Alert } from 'bindrunes';
   import { useAuthenticatedQuery } from '$lib/composables/useApi.svelte';
   import type { AuditLog } from '$lib/types';
 
@@ -114,6 +114,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 1.5rem 2rem !important;
+    background: radial-gradient(circle at 10% 10%, oklch(from var(--primary) l c h / 0.05), transparent 75%), var(--glass-surface) !important;
   }
 
   .banner-left {
@@ -124,7 +125,13 @@
 
   .pulsing-ledger {
     font-size: 2.25rem;
-    animation: pulse-glow 2s infinite ease-in-out;
+    filter: drop-shadow(0 0 10px oklch(from var(--primary) l c h / 0.35));
+    animation: ledger-bounce 3s infinite ease-in-out;
+  }
+
+  @keyframes ledger-bounce {
+    0%, 100% { transform: scale(1) translateY(0); }
+    50% { transform: scale(1.05) translateY(-3px); }
   }
 
   .banner-title {
@@ -141,14 +148,15 @@
   }
 
   .integrity-badge {
-    background: rgba(255, 255, 255, 0.02) !important;
-    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.005) !important;
+    border: 1px solid var(--border) !important;
     padding: 0.5rem 1rem !important;
     border-radius: var(--radius-sm) !important;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     color: var(--success);
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
+    box-shadow: 0 0 8px oklch(from var(--success) l c h / 0.12);
   }
 
   .details-split {
@@ -176,9 +184,9 @@
   }
 
   .section-header h3 {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
     margin: 0;
   }
 
@@ -193,10 +201,18 @@
 
   .log-card {
     padding: 1.25rem !important;
-    background: rgba(255, 255, 255, 0.01) !important;
+    background: rgba(255, 255, 255, 0.005) !important;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+    transition: 
+      border-color var(--duration-fluid, 250ms), 
+      transform var(--duration-snappy, 150ms) !important;
+  }
+
+  .log-card:hover {
+    transform: translateY(-1px);
+    border-color: oklch(from var(--primary) l c h / 0.18) !important;
   }
 
   .log-top {
@@ -214,28 +230,34 @@
   .log-id {
     font-size: 0.65rem;
     color: var(--muted-foreground);
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
   }
 
   .log-action {
     font-size: 0.9rem;
     color: var(--foreground);
+    letter-spacing: 0.01em;
   }
 
   .log-process {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     color: var(--accent-cyan);
-    background: rgba(34, 211, 238, 0.08);
-    padding: 0.1rem 0.35rem;
+    background: rgba(34, 211, 238, 0.06) !important;
+    border: 1px solid rgba(34, 211, 238, 0.12) !important;
+    padding: 0.1rem 0.4rem;
     border-radius: var(--radius-sm);
+    letter-spacing: 0.02em;
+    box-shadow: 0 0 6px oklch(from var(--accent-cyan) l c h / 0.08);
   }
 
   .log-status-pill {
-    font-size: 0.6rem;
+    font-size: 0.62rem;
     font-weight: 700;
     text-transform: uppercase;
     padding: 0.15rem 0.5rem;
     border-radius: var(--radius-full);
+    letter-spacing: 0.08em;
+    box-shadow: 0 0 8px oklch(from currentColor l c h / 0.12);
   }
 
   .log-detail {
@@ -258,11 +280,14 @@
   .footer-left {
     display: flex;
     gap: 0.5rem;
+    letter-spacing: 0.02em;
   }
 
   .hash-signature {
     color: var(--accent-gold);
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-shadow: 0 0 8px oklch(from var(--accent-gold) l c h / 0.15);
   }
 
   .flex-col {
@@ -276,6 +301,7 @@
     flex: 1;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
   }
 
   .rules-list {
@@ -283,11 +309,21 @@
     flex-direction: column;
     gap: 1.25rem;
     margin-top: 0.5rem;
+    overflow-y: auto;
+    padding-right: 0.25rem;
   }
 
   .rule-item {
     padding: 1.25rem !important;
-    background: rgba(255, 255, 255, 0.01) !important;
+    background: rgba(255, 255, 255, 0.005) !important;
+    transition: 
+      background-color var(--duration-fluid, 250ms), 
+      transform var(--duration-snappy, 150ms) !important;
+  }
+
+  .rule-item:hover {
+    background-color: rgba(255, 255, 255, 0.015) !important;
+    transform: translateX(2px);
   }
 
   .rule-item .rule-title {
@@ -304,22 +340,22 @@
 
   .ledger-lockbox {
     padding: 1.25rem;
-    background: rgba(239, 68, 68, 0.02);
-    border: 1px solid rgba(239, 68, 68, 0.1);
+    background: rgba(239, 68, 68, 0.02) !important;
+    border: 1px solid rgba(239, 68, 68, 0.12) !important;
   }
 
   .ledger-lockbox h4 {
     font-size: 0.7rem;
     font-weight: 700;
-    margin: 0 0 0.35rem 0;
+    margin: 0 0 0.45rem 0;
     color: var(--destructive);
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
   }
 
   .ledger-lockbox p {
     font-size: 0.7rem;
     color: var(--muted-foreground);
-    line-height: 1.4;
+    line-height: 1.45;
     margin: 0;
   }
 </style>

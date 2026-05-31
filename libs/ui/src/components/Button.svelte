@@ -27,11 +27,11 @@
   } = $props();
 
   const vars: Record<Variant, string> = {
-    primary: 'bg-primary text-primary-foreground hover:opacity-90',
-    secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-    outline: 'border border-border bg-transparent hover:bg-accent',
-    ghost: 'bg-transparent hover:bg-accent',
-    destructive: 'bg-destructive text-destructive-foreground hover:opacity-90',
+    primary: 'thoth-btn thoth-btn-primary',
+    secondary: 'thoth-btn thoth-btn-secondary text-secondary-foreground',
+    outline: 'thoth-btn thoth-btn-outline border border-border text-foreground bg-transparent',
+    ghost: 'thoth-btn thoth-btn-ghost text-foreground bg-transparent hover:bg-accent',
+    destructive: 'thoth-btn thoth-btn-destructive',
   };
 
   const sz: Record<Size, string> = {
@@ -52,7 +52,7 @@
     data-loading={loading || undefined}
   >
     {#if loading}
-      <span class="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full" />
+      <span class="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full mr-1.5" />
     {/if}
     {@render children?.()}
   </a>
@@ -68,8 +68,64 @@
     data-loading={loading || undefined}
   >
     {#if loading}
-      <span class="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full" />
+      <span class="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full mr-1.5" />
     {/if}
     {@render children?.()}
   </BitsButton.Root>
 {/if}
+
+<style>
+  :global(.thoth-btn) {
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: 
+      border-color var(--duration-fluid, 250ms), 
+      box-shadow var(--duration-fluid, 250ms), 
+      transform var(--duration-snappy, 150ms), 
+      background-color var(--duration-snappy, 150ms) !important;
+  }
+  :global(.thoth-btn:hover) {
+    transform: translateY(-1px) !important;
+  }
+  :global(.thoth-btn:active) {
+    transform: translateY(0) scale(0.975) !important;
+  }
+  :global(.thoth-btn-primary) {
+    background: linear-gradient(135deg, var(--primary) 0%, oklch(from var(--primary) calc(l - 0.08) c h) 100%) !important;
+    color: var(--primary-foreground) !important;
+    box-shadow: 0 4px 12px -3px oklch(from var(--primary) l c h / 0.15);
+    border: 1px solid oklch(from var(--primary) l c h / 0.1) !important;
+  }
+  :global(.thoth-btn-primary:hover) {
+    box-shadow: 
+      0 6px 16px -3px oklch(from var(--primary) l c h / 0.25),
+      0 0 10px -2px oklch(from var(--primary) l c h / 0.15) !important;
+    opacity: 0.95 !important;
+  }
+  :global(.thoth-btn-secondary) {
+    background-color: var(--secondary) !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: 0 2px 6px -2px oklch(0 0 0 / 0.2);
+  }
+  :global(.thoth-btn-secondary:hover) {
+    background-color: oklch(from var(--secondary) l c h / 1.5) !important;
+    border-color: oklch(from var(--primary) l c h / 0.15) !important;
+  }
+  :global(.thoth-btn-outline:hover) {
+    border-color: oklch(from var(--primary) l c h / 0.22) !important;
+    background-color: oklch(from var(--primary) l c h / 0.03) !important;
+  }
+  :global(.thoth-btn-destructive) {
+    background: linear-gradient(135deg, var(--destructive) 0%, oklch(from var(--destructive) calc(l - 0.08) c h) 100%) !important;
+    color: var(--destructive-foreground) !important;
+    box-shadow: 0 4px 12px -3px oklch(from var(--destructive) l c h / 0.15);
+    border: 1px solid oklch(from var(--destructive) l c h / 0.1) !important;
+  }
+  :global(.thoth-btn-destructive:hover) {
+    box-shadow: 
+      0 6px 16px -3px oklch(from var(--destructive) l c h / 0.25),
+      0 0 10px -2px oklch(from var(--destructive) l c h / 0.1) !important;
+    opacity: 0.95 !important;
+  }
+</style>

@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════
- * @thoth/ui — Core Styles (preset + utilities bundled)
- * Usage: @import "@thoth/ui/core.css";
+ * bindrunes — Core Styles (preset + utilities bundled)
+ * Usage: @import "bindrunes/core.css";
  * ══════════════════════════════════════════════════ */
 
 @import "./preset.css";

@@ -19,7 +19,7 @@ const DEFAULT_STORAGE: AuthStorage = {
  *
  * Usage:
  * <script>
- *   import { createAuth } from '@thoth/ui';
+ *   import { createAuth } from 'bindrunes';
  *   const auth = createAuth({ storage: { getToken, setToken, clearToken } });
  * </script>
  *

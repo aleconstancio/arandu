@@ -97,6 +97,13 @@ libs/ui/src/
 4. Add showcase to `apps/thoth-docs`
 5. Write tests — plain TypeScript tests go in `libs/ui/__tests__/`
 
+### Adding a new theme preset
+
+1. Create `{name}.css` in `libs/ui/src/styles/themes/`
+2. Define all tokens under `[data-theme="{name}"]`
+3. Add to the themes list in `createTheme.svelte.ts`
+4. Add to docs and changelog
+
 ### Adding a new locale dictionary
 
 1. Create `libs/ui/src/i18n/{locale}.ts` exporting a `Dict`
@@ -110,6 +117,8 @@ libs/ui/src/
 - `lucide-svelte` — icons
 - `mode-watcher` — dark/light mode
 - `svelte-sonner` — toasts
+- `chart.js` + `svelte-chartjs` — data visualization (peer dep)
+- `prosemirror-*` — rich text editing (bundled)
 - `@microsoft/fetch-event-source` — SSE (optional)
 - `localforage` — IndexedDB (optional)
 
@@ -156,7 +165,7 @@ Use conventional commits. Examples:
 - `feat(ui): add createForm with valibot validation`
 - `feat(web): wire auth into login and dashboard`
 - `fix(ui): resolve stale-time check in createQuery`
-- `docs: add @thoth/ui README with API reference`
+- `docs: add bindrunes README with API reference`
 - `chore: update dependencies`
 
 ## License

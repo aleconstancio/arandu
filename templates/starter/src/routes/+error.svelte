@@ -1,19 +1,16 @@
 <script lang="ts">
-  import { Button, Card } from '@thoth/ui';
+  import { Button, Card } from 'bindrunes';
   import { page } from '$app/stores';
-
-  let status = $derived($page.status);
-  let message = $derived(
-    status === 404 ? 'Page not found.' : 'An unexpected error occurred.'
-  );
 </script>
 
 <div class="flex min-h-screen items-center justify-center p-4">
   <Card variant="glass" class="!p-10 max-w-[420px] w-full text-center">
-    <h1 class="text-4xl font-bold">{status}</h1>
-    <p class="text-muted-foreground mt-2">{message}</p>
-    <div class="mt-6">
-      <a href="/"><Button>Go Home</Button></a>
+    <div class="mb-6">
+      <h1 class="text-4xl font-bold m-0" style="color: var(--foreground);">Oops</h1>
+      <p class="text-sm mt-2" style="color: var(--muted-foreground);">
+        Something went wrong. {$page.error?.message || 'An unexpected error occurred.'}
+      </p>
     </div>
+    <Button href="/" variant="primary">Go Home</Button>
   </Card>
 </div>

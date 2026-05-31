@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Input, Form } from '@thoth/ui';
+  import { Input, Form } from 'bindrunes';
   import type { Event } from '$lib/types';
 
   let { event, onPromote }: { event: Event; onPromote: (cnj: string) => Promise<void> } = $props();
@@ -55,6 +55,7 @@
     display: flex;
     flex-direction: column;
     padding: 1.25rem;
+    height: 100%;
   }
 
   .sidebar-header {
@@ -67,36 +68,37 @@
   }
 
   .sidebar-header span {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
   }
 
   .action-form {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
-    margin-top: 1rem;
+    margin-top: 0.5rem;
   }
 
   .section-label {
     font-size: 0.65rem;
     color: var(--muted-foreground);
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
     display: block;
     margin-bottom: 0.5rem;
   }
 
   .confidence-breakdown {
-    padding: 1rem;
+    padding: 1.25rem !important;
+    background: radial-gradient(circle at 10% 10%, oklch(from var(--primary) l c h / 0.02), transparent 75%), rgba(255,255,255,0.01) !important;
   }
 
   .breakdown-label {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     color: var(--muted-foreground);
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
     display: block;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.75rem;
   }
 
   .gauge-container {
@@ -109,7 +111,7 @@
   .gauge-track {
     flex: 1;
     height: 6px;
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.04);
     border-radius: var(--radius-full);
     overflow: hidden;
   }
@@ -117,39 +119,46 @@
   .gauge-bar {
     height: 100%;
     border-radius: var(--radius-full);
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.15);
+    box-shadow: 0 0 10px -1px var(--bar-glow, var(--primary));
+    animation: bar-glow-pulse 2s infinite ease-in-out;
+  }
+
+  @keyframes bar-glow-pulse {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.25); }
   }
 
   .gauge-number {
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     font-weight: 700;
   }
 
   .breakdown-desc {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     color: var(--muted-foreground);
-    line-height: 1.4;
+    line-height: 1.45;
     margin: 0;
   }
 
   .triage-protocol-box {
     margin-top: auto;
-    padding: 1rem;
-    background: rgba(255, 255, 255, 0.01);
+    padding: 1.25rem !important;
+    background: rgba(245, 158, 11, 0.02) !important;
+    border: 1px solid rgba(245, 158, 11, 0.12) !important;
   }
 
   .triage-protocol-box h4 {
     font-size: 0.7rem;
     font-weight: 700;
-    margin: 0 0 0.35rem 0;
+    margin: 0 0 0.45rem 0;
     color: var(--accent-gold);
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
   }
 
   .triage-protocol-box p {
     font-size: 0.7rem;
     color: var(--muted-foreground);
-    line-height: 1.4;
+    line-height: 1.45;
     margin: 0;
   }
 </style>

@@ -25,8 +25,8 @@
   };
 </script>
 
-<div class="rounded-[--radius] border bg-card p-4 transition-all duration-[--duration-snappy]"
-  style="border-color: var(--border); border-top: 2px solid {borderTop[variant]};">
+<div class="metric-card rounded-[--radius] border bg-card p-4 transition-all duration-[--duration-fluid] hover:-translate-y-1"
+  style="--variant-color: {borderTop[variant]}; border-top: 2px solid {borderTop[variant]};">
   <p class="mono text-[0.65rem] font-medium text-muted-foreground uppercase tracking-[0.08em]">{label}</p>
   <p class="text-2xl font-bold text-foreground mt-1">{value}</p>
   {#if detail}
@@ -43,3 +43,16 @@
     <div class="mt-2">{@render children()}</div>
   {/if}
 </div>
+
+<style>
+  .metric-card {
+    border-color: var(--border);
+    background: radial-gradient(circle at 12% 12%, oklch(from var(--variant-color) l c h / 0.04), transparent 65%), var(--card);
+  }
+  .metric-card:hover {
+    border-color: oklch(from var(--variant-color) l c h / 0.22);
+    box-shadow: 
+      0 12px 20px -8px oklch(from var(--variant-color) l c h / 0.08),
+      0 0 15px -3px oklch(from var(--variant-color) l c h / 0.04);
+  }
+</style>

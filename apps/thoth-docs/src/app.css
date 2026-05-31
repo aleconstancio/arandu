@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@thoth/ui/styles/global.css";
+@import "bindrunes/styles/global.css";
 
 :root {
   --background: oklch(0.05 0.01 290);

@@ -1,10 +1,10 @@
-# @thoth/ui — Svelte 5 Component Library & Scaffold
+# bindrunes — Svelte 5 Component Library & Scaffold
 
 52 components · 12 utilities · Svelte 5 + Tailwind v4 + bits-ui + valibot
 
 ## Overview
 
-`@thoth/ui` is a design system and front-end scaffold for building B2B AI-agent dashboards. It provides a complete set of UI components and composable utilities that follow the `createX()` pattern using Svelte 5 runes ($state, $derived, $effect).
+`bindrunes` is a design system and front-end scaffold for building B2B AI-agent dashboards. It provides a complete set of UI components and composable utilities that follow the `createX()` pattern using Svelte 5 runes ($state, $derived, $effect).
 
 **Design:**
 - Dark-first, OKLCH color tokens with glassmorphism panels
@@ -21,7 +21,7 @@
 ## Installation
 
 ```bash
-bun add @thoth/ui
+bun add bindrunes
 ```
 
 ### Peer dependencies
@@ -37,7 +37,7 @@ In your `app.css`:
 
 ```css
 @import "tailwindcss";
-@import "@thoth/ui/styles/global.css";
+@import "bindrunes/styles/global.css";
 ```
 
 Map design tokens to your theme by reassigning CSS custom properties on `:root`.
@@ -59,7 +59,7 @@ export default defineConfig({
 <!-- src/routes/+layout.svelte -->
 <script lang="ts">
   import "../app.css";
-  import { AppProvider } from "@thoth/ui";
+  import { AppProvider } from "bindrunes";
   let { children } = $props();
 </script>
 
@@ -127,6 +127,24 @@ export default defineConfig({
 | `<SectionHeader>` | Section title with optional action |
 | `<Breadcrumb>` | Navigation trail |
 
+### Data Visualization
+
+| Component | Description |
+|-----------|-------------|
+| `<DataChart>` | Chart.js wrapper — line, bar, doughnut, radar, scatter. Peer dep: `chart.js` |
+
+### File Upload
+
+| Component | Description |
+|-----------|-------------|
+| `<FileUpload>` | Drag-and-drop with image preview, file list, validation, progress |
+
+### Rich Text
+
+| Component | Description |
+|-----------|-------------|
+| `<RichTextEditor>` | ProseMirror markdown editor with configurable toolbar |
+
 ### Dashboard Shell
 
 | Component | Description |
@@ -156,7 +174,7 @@ Reactive data fetching with caching, dedup, background refetch, retries.
 
 ```svelte
 <script lang="ts">
-  import { createQuery, createApiClient } from "@thoth/ui";
+  import { createQuery, createApiClient } from "bindrunes";
 
   const api = createApiClient({ baseUrl: "/api", getToken: () => localStorage.getItem("token") });
 
@@ -216,7 +234,7 @@ Reactive mutation with lifecycle callbacks.
 
 ```svelte
 <script lang="ts">
-  import { createMutation, invalidateQuery } from "@thoth/ui";
+  import { createMutation, invalidateQuery } from "bindrunes";
 
   const createUser = createMutation<User, { name: string; email: string }>({
     mutator: (vars) => api.post<User>("/users", vars),
@@ -260,7 +278,7 @@ interface MutationResult<TData, TVariables> {
 Mark a cache entry as stale, triggering refetch for all subscribers.
 
 ```ts
-import { invalidateQuery } from "@thoth/ui";
+import { invalidateQuery } from "bindrunes";
 invalidateQuery("/api/users");  // refetches all queries with this key
 ```
 
@@ -269,7 +287,7 @@ invalidateQuery("/api/users");  // refetches all queries with this key
 Directly inject data into cache (for optimistic updates).
 
 ```ts
-import { setQueryData } from "@thoth/ui";
+import { setQueryData } from "bindrunes";
 setQueryData("/api/users/1", { name: "Ale" });  // immediate UI update
 ```
 
@@ -283,7 +301,7 @@ Typesafe form state with valibot validation. $bindable-ready.
 
 ```svelte
 <script lang="ts">
-  import { createForm, Form, Input, Button } from "@thoth/ui";
+  import { createForm, Form, Input, Button } from "bindrunes";
   import { string, minLength, email } from "valibot";
 
   const form = createForm({
@@ -337,7 +355,7 @@ Reactive token management with localStorage persistence.
 
 ```svelte
 <script lang="ts">
-  import { createAuth, AuthGuard } from "@thoth/ui";
+  import { createAuth, AuthGuard } from "bindrunes";
   const auth = createAuth();
 </script>
 
@@ -381,8 +399,8 @@ Reactive locale switching with interpolation.
 
 ```svelte
 <script lang="ts">
-  import { createI18n } from "@thoth/ui";
-  import ptBR from "@thoth/ui/i18n/pt-BR";
+  import { createI18n } from "bindrunes";
+  import ptBR from "bindrunes/i18n/pt-BR";
 
   const t = createI18n({
     default: "pt-BR",
@@ -474,7 +492,7 @@ rt.disconnect();
 ### Formatters
 
 ```ts
-import { formatDate, formatRelative, formatNumber, formatBytes } from "@thoth/ui";
+import { formatDate, formatRelative, formatNumber, formatBytes } from "bindrunes";
 
 formatDate(new Date());           // "19/05/2026"
 formatRelative(new Date());      // "agora"
@@ -485,7 +503,7 @@ formatBytes(2048);               // "2 KB"
 ### Actions
 
 ```ts
-import { shortcut } from "@thoth/ui";
+import { shortcut } from "bindrunes";
 
 // use:shortcut={{ key: "k", meta: true, handler: () => openOmnibar() }}
 // use:shortcut={[{ key: "j", handler: next }, { key: "k", handler: prev }]}
@@ -493,9 +511,144 @@ import { shortcut } from "@thoth/ui";
 
 ---
 
+## Data Visualization
+
+### `DataChart`
+
+Chart.js wrapper with theme integration.
+
+```svelte
+<script lang="ts">
+  import { DataChart, useChartTheme } from "bindrunes";
+
+  const theme = useChartTheme();
+
+  const data = {
+    labels: ["Jan", "Feb", "Mar", "Apr"],
+    datasets: [{
+      label: "Users",
+      data: [12, 19, 3, 5],
+      borderColor: theme.primary,
+      backgroundColor: theme.primary + "33",
+    }],
+  };
+</script>
+
+<DataChart type="line" {data} class="h-[300px]" />
+```
+
+Supported types: `line`, `bar`, `doughnut`, `radar`, `scatter`.
+
+### `useChartTheme`
+
+Reads CSS custom properties for chart color theming:
+
+```ts
+const theme = useChartTheme();
+// { primary, accent, destructive, muted, background }
+```
+
+---
+
+## File Upload
+
+### `FileUpload`
+
+Drag-and-drop file upload with preview, validation, and progress.
+
+```svelte
+<script lang="ts">
+  import { FileUpload } from "bindrunes";
+
+  async function handleUpload(files: File[]) {
+    const form = new FormData();
+    files.forEach(f => form.append("files", f));
+    await fetch("/api/upload", { method: "POST", body: form });
+  }
+</script>
+
+<FileUpload
+  accept={["image/*", "application/pdf"]}
+  maxFiles={5}
+  maxSize={10 * 1024 * 1024}
+  onUpload={handleUpload}
+/>
+```
+
+Features: image thumbnails, per-file progress, type/size/count validation, keyboard accessible.
+
+---
+
+## Rich Text Editor
+
+### `RichTextEditor`
+
+ProseMirror-based markdown editor with configurable toolbar.
+
+```svelte
+<script lang="ts">
+  import { RichTextEditor } from "bindrunes";
+
+  let content = $state("# Hello\n\nStart writing...");
+</script>
+
+<RichTextEditor bind:value={content} />
+```
+
+Toolbar actions: `bold`, `italic`, `code`, `heading`, `list`, `quote`, `horizontalrule`, `undo`, `redo`.
+
+---
+
 ## Theming
 
-`@thoth/ui` uses CSS custom properties with `@property` registrations. Override by setting on `:root`:
+### Theme Presets
+
+`bindrunes` ships with 6 built-in theme presets:
+
+| Preset | Primary | Accent | Character |
+|--------|---------|--------|-----------|
+| `dracula` | Purple | Pink | Dark, moody, hacker |
+| `akashic` | Blue | Cyan | Deep knowledge, calm |
+| `martian` | Red | Orange | Warm, intense |
+| `alchemy` | Gold | Amber | Precious, refined |
+| `druidic` | Green | Teal | Natural, balanced |
+| `obsidian` | Slate | Neutral | Minimal, professional |
+
+Import a preset in your `app.css`:
+
+```css
+@import "bindrunes/styles/themes/dracula.css";
+```
+
+### Runtime Theme Switching
+
+```svelte
+<script lang="ts">
+  import { createTheme } from "bindrunes";
+
+  const theme = createTheme({ default: "dracula" });
+</script>
+
+{#each theme.themes as t}
+  <button onclick={() => theme.setTheme(t)}>{t}</button>
+{/each}
+```
+
+### Custom Themes
+
+Override tokens on `[data-theme="yourname"]`:
+
+```css
+[data-theme="custom"] {
+  --background: oklch(0.06 0.02 200);
+  --primary: oklch(0.70 0.15 200);
+  --accent: oklch(0.65 0.20 180);
+}
+```
+
+### Manual Token Override
+
+Override by setting on `:root`:
 
 ```css
 :root {
@@ -550,6 +703,9 @@ libs/ui/src/
 ├── actions/shortcut.ts                 # use:shortcut Svelte action
 ├── components/                         # Svelte components
 │   ├── Button.svelte, Card.svelte, ...
+│   ├── DataChart.svelte               # Chart.js wrapper
+│   ├── FileUpload.svelte              # Drag-and-drop upload
+│   ├── RichTextEditor.svelte          # ProseMirror markdown editor
 │   ├── dashboard/                      # DashboardShell, NavMenu
 │   └── sidebar/                        # SidebarProvider, Sidebar*, ...
 ├── i18n/
@@ -557,16 +713,25 @@ libs/ui/src/
 ├── styles/
 │   ├── global.css                      # base reset + preset + utilities
 │   ├── preset.css                      # @theme inline tokens
-│   └── utilities.css                   # glass, gradients, animations
+│   ├── utilities.css                   # glass, gradients, animations
+│   └── themes/                         # theme preset CSS files
+│       ├── dracula.css
+│       ├── akashic.css
+│       ├── martian.css
+│       ├── alchemy.css
+│       ├── druidic.css
+│       └── obsidian.css
 └── utils/
     ├── createAuth.svelte.ts            # reactive auth
     ├── createForm.svelte.ts            # valibot form validation
     ├── createI18n.svelte.ts            # i18n composable
+    ├── createTheme.svelte.ts           # runtime theme switching
     ├── createMutation.svelte.ts        # mutation composable
     ├── createQuery.svelte.ts           # query composable
     ├── createApiClient.ts              # typed fetch wrapper
     ├── createEnv.ts                    # typed env vars
     ├── createStorage.ts                # typed localStorage wrapper
+    ├── chartTheme.ts                   # CSS token reader for charts
     ├── formatters.ts                   # pt-BR formatters
     ├── queryCache.ts                   # module-level cache backend
     └── RealtimeClient.ts               # SSE client

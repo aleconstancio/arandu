@@ -1,4 +1,4 @@
-import { createI18n, ptBR } from '@thoth/ui';
+import { createI18n, ptBR } from 'bindrunes';
 
 export const i18n = createI18n({
   default: 'pt',

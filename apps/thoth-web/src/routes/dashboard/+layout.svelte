@@ -1,13 +1,9 @@
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte';
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
-  import { DashboardShell, deriveOmnibarOptions, AuthGuard, createAuth, createOmnibar, Omnibar, RealtimeClient, handleSSEEvent, type RealtimeStatus, type RealtimeEvent } from '@thoth/ui';
-  import { createAppI18n, useI18n } from '$lib/useI18n.svelte';
-
-  const auth = createAuth();
-  const appI18n = createAppI18n();
-  const { t } = useI18n();
+  import { DashboardShell, deriveOmnibarOptions, AuthGuard, createOmnibar, Omnibar, RealtimeClient, handleSSEEvent, type RealtimeStatus, type RealtimeEvent } from 'bindrunes';
+  import { auth } from '$lib/api';
+  import { onMount, onDestroy } from 'svelte';
 
   let { children } = $props();
 
@@ -91,18 +87,16 @@
       onclick={() => omnibar.open()}
       class="flex items-center gap-3 px-4 py-2 rounded-[--radius] border text-sm cursor-pointer transition-all"
       style="border-color: var(--border); background: oklch(1 0 0 / 0.02); color: var(--muted-foreground);"
-      onmouseenter={(e) => { e.currentTarget.style.boxShadow = '0 0 15px oklch(from var(--primary) l 0.3 h / 0.15)'; }}
-      onmouseleave={(e) => { e.currentTarget.style.boxShadow = 'none'; }}
     >
-      <span class="mono">Press ⌘K or Ctrl+K to search</span>
-      <kbd class="bg-muted border border-border px-1.5 py-0.5 rounded text-[0.7rem] font-mono">⌘K</kbd>
+      <span style="font-family: 'JetBrains Mono', monospace;">Press ⌘K or Ctrl+K to search</span>
+      <kbd class="px-1.5 py-0.5 rounded text-[0.7rem]" style="background: var(--muted); border: 1px solid var(--border); font-family: 'JetBrains Mono', monospace;">⌘K</kbd>
     </button>
     <button
       onclick={handleLogout}
-      class="px-3 py-2 rounded-[--radius] border text-sm cursor-pointer transition-all mono"
-      style="border-color: var(--border); background: oklch(1 0 0 / 0.02); color: var(--muted-foreground);"
+      class="px-3 py-2 rounded-[--radius] border text-sm cursor-pointer transition-all"
+      style="border-color: var(--border); background: oklch(1 0 0 / 0.02); color: var(--muted-foreground); font-family: 'JetBrains Mono', monospace;"
     >
-      {t("common.sair")}
+      Sair
     </button>
   </div>
   <AuthGuard>

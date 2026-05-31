@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Badge, PageLoading } from '@thoth/ui';
+  import { Badge, PageLoading } from 'bindrunes';
   import { toast } from 'svelte-sonner';
   import { useSocialEvents } from '$lib/composables/useSocialEvents.svelte';
   import DocumentViewer from '$lib/components/DocumentViewer.svelte';
@@ -161,20 +161,29 @@
   .queue-item {
     text-align: left;
     background: rgba(255, 255, 255, 0.01) !important;
-    padding: 0.85rem !important;
+    padding: 0.85rem 1rem !important;
     border-radius: var(--radius-md) !important;
+    border-left: 3px solid transparent !important;
     cursor: pointer;
-    transition: background var(--duration-snappy) !important;
+    transition: 
+      border-color var(--duration-fluid, 250ms), 
+      background-color var(--duration-fluid, 250ms), 
+      box-shadow var(--duration-fluid, 250ms), 
+      transform var(--duration-snappy, 150ms) !important;
   }
 
   .queue-item:hover {
     background: rgba(255, 255, 255, 0.03) !important;
+    transform: translateX(2px);
   }
 
   .queue-item.active {
     background: rgba(255, 255, 255, 0.05) !important;
-    border-color: var(--primary) !important;
-    box-shadow: 0 0 10px oklch(from var(--primary) l c h / 0.2) !important;
+    border-color: oklch(from var(--primary) l c h / 0.3) !important;
+    border-left: 3px solid var(--primary) !important;
+    box-shadow: 
+      0 10px 20px -8px oklch(from var(--primary) l c h / 0.12),
+      0 0 12px -3px oklch(from var(--primary) l c h / 0.06) !important;
   }
 
   .item-meta {
@@ -182,19 +191,20 @@
     justify-content: space-between;
     font-size: 0.65rem;
     color: var(--muted-foreground);
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.35rem;
   }
 
   .item-subject {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     font-weight: 600;
-    line-height: 1.35;
+    line-height: 1.4;
     color: var(--foreground);
     margin: 0;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    letter-spacing: 0.01em;
   }
 
   .item-confidence {
@@ -207,10 +217,13 @@
 
   .confidence-label {
     color: var(--muted-foreground);
+    letter-spacing: 0.02em;
   }
 
   .confidence-val {
     font-weight: 700;
+    letter-spacing: 0.02em;
+    text-shadow: 0 0 8px oklch(from currentColor l c h / 0.15);
   }
 
   .sidebar-footer {
@@ -220,6 +233,7 @@
     font-size: 0.65rem;
     color: var(--muted-foreground);
     text-align: center;
+    letter-spacing: 0.08em;
   }
 
   .empty-container {
