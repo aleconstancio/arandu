@@ -1,16 +1,19 @@
-import { createAuth } from './createAuth.svelte';
+type AuthLike = {
+  roles: string[];
+  permissions: string[];
+  hasRole: (role: string) => boolean;
+  hasAnyRole: (roles: string[]) => boolean;
+  hasPermission: (permission: string) => boolean;
+};
 
-export function hasRole(role: string): boolean {
-  const auth = createAuth();
-  return auth.roles.includes(role);
+export function hasRole(auth: AuthLike, role: string): boolean {
+  return auth.hasRole(role);
 }
 
-export function hasAnyRole(roles: string[]): boolean {
-  const auth = createAuth();
-  return roles.some(r => auth.roles.includes(r));
+export function hasAnyRole(auth: AuthLike, roles: string[]): boolean {
+  return auth.hasAnyRole(roles);
 }
 
-export function hasPermission(permission: string): boolean {
-  const auth = createAuth();
-  return auth.permissions.includes(permission) || auth.permissions.includes('*');
+export function hasPermission(auth: AuthLike, permission: string): boolean {
+  return auth.hasPermission(permission);
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ComponentType } from 'svelte';
   import { derivePageInfo } from '../../types.ts';
   import type { NavGroup } from '../../types.ts';
   import StatusChip from '../StatusChip.svelte';
@@ -8,7 +9,7 @@
 
   let {
     appName = '',
-    brandIcon = undefined as any,
+    brandIcon = undefined as string | ComponentType | undefined,
     navigation = [] as NavGroup[],
     pathname = undefined as string | undefined,
     headerPrefix = '',
@@ -22,7 +23,7 @@
     children,
   }: {
     appName?: string;
-    brandIcon?: any;
+    brandIcon?: string | ComponentType;
     navigation?: NavGroup[];
     headerPrefix?: string;
     defaultTitle?: string;

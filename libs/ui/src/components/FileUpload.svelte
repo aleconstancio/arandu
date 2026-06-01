@@ -135,6 +135,7 @@
           onclick={() => removeFile(i)}
           class="transition-colors"
           style="color: var(--muted-foreground); background: none; border: none; cursor: pointer; font-size: 1.2rem;"
+          aria-label="Remove file"
           onmouseenter={(e) => { e.currentTarget.style.color = 'var(--destructive)'; }}
           onmouseleave={(e) => { e.currentTarget.style.color = 'var(--muted-foreground)'; }}
         >

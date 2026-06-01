@@ -22,8 +22,8 @@
   });
 </script>
 
-<nav class="flex items-center gap-1" aria-label="Paginação">
-  <button disabled={currentPage <= 1} onclick={() => onPageChange?.(currentPage - 1)}
+<nav class="flex items-center gap-1" aria-label="Pagination">
+  <button disabled={currentPage <= 1} onclick={() => onPageChange?.(currentPage - 1)} aria-label="Previous page"
     class="inline-flex items-center justify-center h-8 w-8 rounded-[--radius] text-sm font-medium transition-colors cursor-pointer
            disabled:opacity-30 disabled:cursor-not-allowed hover:bg-muted"
     style="color: var(--muted-foreground)">
@@ -43,7 +43,7 @@
     {/if}
   {/each}
 
-  <button disabled={currentPage >= totalPages} onclick={() => onPageChange?.(currentPage + 1)}
+  <button disabled={currentPage >= totalPages} onclick={() => onPageChange?.(currentPage + 1)} aria-label="Next page"
     class="inline-flex items-center justify-center h-8 w-8 rounded-[--radius] text-sm font-medium transition-colors cursor-pointer
            disabled:opacity-30 disabled:cursor-not-allowed hover:bg-muted"
     style="color: var(--muted-foreground)">

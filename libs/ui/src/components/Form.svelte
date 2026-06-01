@@ -8,7 +8,7 @@
   let {
     t = undefined as TFunction | undefined,
     form = undefined as FormState<any> | undefined,
-    submitLabel = t?.('form.Form.submit') ?? 'Salvar',
+    submitLabel = t?.('form.Form.submit') ?? 'Submit',
     loading = false,
     disabled = false,
     onSubmit = undefined as ((e: SubmitEvent) => void | Promise<void>) | undefined,

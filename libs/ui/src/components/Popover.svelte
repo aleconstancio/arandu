@@ -46,7 +46,8 @@
 </script>
 
 <div class="relative inline-block">
-  <div bind:this={triggerEl} onclick={toggle} onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }}>
+  <div bind:this={triggerEl} onclick={toggle} onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }}
+    tabindex="0" role="button" aria-haspopup="true" aria-expanded={open}>
     {@render trigger?.()}
   </div>
 
@@ -55,7 +56,7 @@
       bind:this={popoverEl}
       class="absolute z-50 min-w-[200px] rounded-[--radius] p-3 shadow-lg {positionStyles[side]} {className}"
       style="background: var(--card); border: 1px solid var(--border);"
-      role="tooltip"
+      role="dialog"
       onkeydown={handleKeydown}
     >
       {@render children?.()}

@@ -22,7 +22,7 @@
     hoverable = true,
     striped = false,
     onRowClick = undefined as ((row: Record<string, any>, index: number) => void) | undefined,
-    emptyMessage = 'Nenhum resultado encontrado.',
+    emptyText = 'No results found.',
     selectedIndex = undefined as number | undefined,
     rowClass = undefined as ((row: Record<string, any>, index: number) => string) | undefined,
   } = $props();
@@ -56,7 +56,7 @@
     <tbody>
       {#if rows.length === 0}
         <tr>
-          <td colspan={columns.length} class="px-4 py-12 text-center text-sm" style="color: var(--muted-foreground)">{emptyMessage}</td>
+          <td colspan={columns.length} class="px-4 py-12 text-center text-sm" style="color: var(--muted-foreground)">{emptyText}</td>
         </tr>
       {:else}
         {#each rows as row, i}

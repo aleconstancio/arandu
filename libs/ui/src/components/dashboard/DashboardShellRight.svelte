@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ComponentType } from 'svelte';
   import { SidebarProvider, Sidebar, SidebarLayout, SidebarTrigger } from '../sidebar/index.js';
   import { derivePageInfo } from '../../types.ts';
   import type { NavGroup } from '../../types.ts';
@@ -10,7 +11,7 @@
   let {
     appName = '',
     appSubtitle = undefined as string | undefined,
-    brandIcon = undefined as any,
+    brandIcon = undefined as string | ComponentType | undefined,
     navigation = [] as NavGroup[],
     pathname = undefined as string | undefined,
     headerPrefix = '',
@@ -27,7 +28,7 @@
   }: {
     appName?: string;
     appSubtitle?: string;
-    brandIcon?: any;
+    brandIcon?: string | ComponentType;
     navigation?: NavGroup[];
     headerPrefix?: string;
     defaultTitle?: string;

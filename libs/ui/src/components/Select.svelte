@@ -8,7 +8,7 @@
     t = undefined as TFunction | undefined,
     value = $bindable(''),
     label = undefined as string | undefined,
-    placeholder = t?.('input.Select.placeholder') ?? 'Selecione...',
+    placeholder = t?.('input.Select.placeholder') ?? 'Select...',
     options = [] as Option[],
     disabled = false,
     required = false,

@@ -7,8 +7,8 @@
 
   let {
     t = undefined as TFunction | undefined,
-    fallbackTitle = t?.('error.ErrorBoundary.title') ?? 'Algo deu errado',
-    fallbackDescription = t?.('error.ErrorBoundary.description') ?? 'Ocorreu um erro inesperado. Tente recarregar a página.',
+    fallbackTitle = t?.('error.ErrorBoundary.title') ?? 'Something went wrong',
+    fallbackDescription = t?.('error.ErrorBoundary.description') ?? 'An unexpected error occurred.',
     showRetry = true,
     showHome = false,
     homeUrl = '/',

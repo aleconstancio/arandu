@@ -41,7 +41,7 @@ describe('DataTable', () => {
 	});
 
 	it('shows empty message when no rows', () => {
-		render(DataTable, { props: { columns, rows: [], emptyMessage: 'Nothing here' } });
+		render(DataTable, { props: { columns, rows: [], emptyText: 'Nothing here' } });
 		expect(screen.getByText('Nothing here')).toBeInTheDocument();
 	});
 

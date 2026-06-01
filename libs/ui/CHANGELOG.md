@@ -1,5 +1,22 @@
 # Changelog — bindrunes
 
+## v0.6.0 (2026-06-01)
+
+### Fixed
+- Sheet focus trap: focus is now trapped within the dialog when open
+- hasRole/hasPermission: no longer create new auth instances on every call
+- Popover: corrected ARIA role from tooltip to dialog
+- Added aria-labels to icon-only buttons (Sheet close, Pagination prev/next, FileUpload remove)
+- Removed hardcoded Portuguese from DataTable, Pagination, ThemeToggle, Select, Form, ErrorBoundary
+
+### Changed
+- createAuth: removed duplicate setToken method
+- DashboardShell* components: brandIcon prop typed as string | ComponentType instead of any
+- Deleted stale root-level Tabs component files (duplicates of tabs/ directory)
+
+### Added
+- Tests for createTable, createWizard, Sheet, Popover, Popconfirm, Accordion, FileUpload
+
 ## v0.5.0 (2026-06-01)
 
 ### Added

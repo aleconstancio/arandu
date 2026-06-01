@@ -1,6 +1,6 @@
 # bindrunes — Svelte 5 Component Library & Scaffold
 
-52 components · 12 utilities · Svelte 5 + Tailwind v4 + bits-ui + valibot
+56 components · 12 utilities · Svelte 5 + Tailwind v4 + bits-ui + valibot
 
 ## Overview
 
@@ -128,7 +128,6 @@ export default defineConfig({
 | `<DataTable>` | Sortable columns, pagination, row click, selection, striped |
 | `<Pagination>` | Page nav with ellipsis, prev/next |
 | `<SectionHeader>` | Section title with optional action |
-| `<Breadcrumb>` | Navigation trail |
 | `<Accordion>` | Expandable content sections with single/multiple mode |
 | `<AccordionItem>` | Individual accordion panel with chevron indicator |
 
@@ -160,6 +159,10 @@ export default defineConfig({
 | `<SidebarProvider>` | Context provider for sidebar state |
 | `<SidebarTrigger>` | Hamburger toggle |
 | `<SidebarRail>` | Edge handle for collapse |
+| `<DashboardShellRight>` | Sidebar on right for detail/chat panels |
+| `<DashboardShellTopnav>` | Top navigation bar, no sidebar |
+| `<DashboardShellSplit>` | Master-detail two-panel layout |
+| `<ThemeBuilder>` | Interactive theme editor with color pickers |
 
 ### Auth & Layout
 
@@ -605,13 +608,32 @@ toast.error("Failed", { action: { label: "Retry", onClick: retry } });
 toast.warning("Session expiring");
 ```
 
+### `createAccess`
+
+RBAC access control with role and permission checking.
+
+```ts
+import { createAccess } from "bindrunes";
+const access = createAccess();
+if (access.can({ roles: ['admin'] })) { ... }
+```
+
+### `hasRole` / `hasPermission`
+
+Standalone role and permission check utilities.
+
+```ts
+import { hasRole, hasPermission } from "bindrunes";
+if (hasRole(auth, 'admin')) { ... }
+```
+
 ### Actions
 
 ```ts
 import { shortcut } from "bindrunes";
 
-// use:shortcut={{ key: "k", meta: true, handler: () => openOmnibar() }}
-// use:shortcut={[{ key: "j", handler: next }, { key: "k", handler: prev }]}
+// use:shortcut={{ key: "k", ctrl: true, callback: () => openOmnibar() }}
+// use:shortcut={[{ key: "j", callback: next }, { key: "k", callback: prev }]}
 ```
 
 ---
@@ -851,10 +873,6 @@ libs/ui/src/
     ├── formatters.ts                   # pt-BR formatters
     ├── queryCache.ts                   # module-level cache backend
     └── RealtimeClient.svelte.ts        # SSE client
-```
-    ├── formatters.ts                   # pt-BR formatters
-    ├── queryCache.ts                   # module-level cache backend
-    └── RealtimeClient.ts               # SSE client
 ```
 
 ---

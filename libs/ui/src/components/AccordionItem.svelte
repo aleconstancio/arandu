@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getAccordionContext } from './Accordion.svelte';
+  import { getAccordionContext } from '../utils/accordionContext';
 
   let {
     value: itemId,

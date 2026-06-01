@@ -82,11 +82,6 @@ export function createAuth(options?: { storage?: AuthStorage; storageKey?: strin
     toast.info(t?.('auth.AuthGuard.loggedOut') ?? 'Sessão encerrada.');
   }
 
-  function setToken(newToken: string) {
-    token = newToken;
-    storage.setToken(newToken);
-  }
-
   function refreshToken(newToken: string) {
     token = newToken;
     storage.setToken(newToken);
@@ -128,7 +123,6 @@ export function createAuth(options?: { storage?: AuthStorage; storageKey?: strin
     get tenantId() { return tenantId; },
     login,
     logout,
-    setToken,
     refreshToken,
     setUser,
     hasRole,

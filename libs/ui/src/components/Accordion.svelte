@@ -7,10 +7,6 @@
     multiple: boolean;
   };
 
-  export function getAccordionContext(): AccordionContext {
-    return getContext('accordion');
-  }
-
   let {
     multiple = false,
     value = $bindable([] as string[]),

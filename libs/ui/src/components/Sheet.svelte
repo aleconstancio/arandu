@@ -1,5 +1,6 @@
 <script lang="ts">
   import { fly, fade } from 'svelte/transition';
+  import { onDestroy } from 'svelte';
 
   let {
     open = $bindable(false),
@@ -40,12 +41,53 @@
     bottom: 'w-full h-[300px] max-h-[80vh]',
   };
 
-  function close() {
-    open = false;
+  let previouslyFocused = $state<HTMLElement | null>(null);
+  let panelEl = $state<HTMLElement>();
+  let keydownHandler: ((e: KeyboardEvent) => void) | null = null;
+
+  function trapFocus(e: KeyboardEvent) {
+    if (e.key !== 'Tab' || !panelEl) return;
+    const focusable = panelEl.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
   }
 
-  function handleKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape') close();
+  $effect(() => {
+    if (open) {
+      previouslyFocused = document.activeElement as HTMLElement;
+      setTimeout(() => panelEl?.focus(), 50);
+      keydownHandler = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') close();
+        trapFocus(e);
+      };
+      document.addEventListener('keydown', keydownHandler);
+    } else {
+      if (keydownHandler) {
+        document.removeEventListener('keydown', keydownHandler);
+        keydownHandler = null;
+      }
+      previouslyFocused?.focus();
+    }
+  });
+
+  onDestroy(() => {
+    if (keydownHandler) {
+      document.removeEventListener('keydown', keydownHandler);
+    }
+  });
+
+  function close() {
+    open = false;
   }
 
   function handleBackdropClick() {
@@ -57,7 +99,6 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     class="fixed inset-0 z-50"
-    onkeydown={handleKeydown}
     transition:fade={{ duration: 200 }}
   >
     <!-- Backdrop -->
@@ -69,6 +110,8 @@
 
     <!-- Panel -->
     <div
+      bind:this={panelEl}
+      tabindex="-1"
       class="absolute {positionStyles[side]} {sizeStyles[side]} {className}"
       style="background: var(--background); border-color: var(--border); z-index: 1;"
       transition:fly={transitions[side]}
@@ -88,6 +131,7 @@
               onclick={close}
               class="p-1 rounded transition-colors"
               style="color: var(--muted-foreground);"
+              aria-label="Close"
               onmouseenter={(e) => { e.currentTarget.style.color = 'var(--foreground)'; }}
               onmouseleave={(e) => { e.currentTarget.style.color = 'var(--muted-foreground)'; }}
             >

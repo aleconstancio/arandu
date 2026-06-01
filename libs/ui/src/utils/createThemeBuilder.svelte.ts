@@ -33,7 +33,6 @@ export function createThemeBuilder(options: ThemeBuilderOptions) {
   const border = deriveFromPrimary(primary, -0.01, 0.04);
   const ring = primary;
   const glassSurface = `oklch(0 0 0 / 0.4)`;
-  const glassBorder = border;
 
   const tokens = {
     '--background': background,
@@ -54,7 +53,7 @@ export function createThemeBuilder(options: ThemeBuilderOptions) {
     '--input': deriveFromPrimary(primary, -0.02, 0.03),
     '--ring': ring,
     '--glass-surface': glassSurface,
-    '--glass-border': glassBorder,
+    '--glass-border': border,
     '--success': 'oklch(0.65 0.2 145)',
     '--warning': 'oklch(0.80 0.18 85)',
     '--radius': radius,

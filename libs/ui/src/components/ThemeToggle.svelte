@@ -11,7 +11,7 @@
 <Button
   {variant}
   onclick={toggleMode}
-  aria-label={$mode === 'dark' ? 'Modo Claro' : 'Modo Escuro'}
+  aria-label={$mode === 'dark' ? 'Light mode' : 'Dark mode'}
   class="relative"
 >
   <Sun
