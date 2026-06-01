@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"crypto/rand"
+	"crypto/rsa"
 	"testing"
 	"time"
 
@@ -77,5 +79,57 @@ func TestNewClaimsDefaultExpiry(t *testing.T) {
 	}
 	if claims.IssuedAt == nil {
 		t.Fatal("expected IssuedAt to be set")
+	}
+}
+
+func TestGenerateAndValidateRSA(t *testing.T) {
+	priv, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatalf("generate key: %v", err)
+	}
+
+	claims := NewClaims("user_rsa", "tenant_rsa", "editor")
+	token, err := GenerateRSA(claims, priv)
+	if err != nil {
+		t.Fatalf("GenerateRSA: %v", err)
+	}
+	if token == "" {
+		t.Fatal("expected non-empty token")
+	}
+
+	parsed, err := ValidateRSA(token, &priv.PublicKey)
+	if err != nil {
+		t.Fatalf("ValidateRSA: %v", err)
+	}
+	if parsed.UserID != "user_rsa" {
+		t.Errorf("UserID = %q, want %q", parsed.UserID, "user_rsa")
+	}
+	if parsed.TenantID != "tenant_rsa" {
+		t.Errorf("TenantID = %q, want %q", parsed.TenantID, "tenant_rsa")
+	}
+	if parsed.Role != "editor" {
+		t.Errorf("Role = %q, want %q", parsed.Role, "editor")
+	}
+}
+
+func TestValidateRSAWrongKey(t *testing.T) {
+	key1, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatalf("generate key1: %v", err)
+	}
+	key2, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatalf("generate key2: %v", err)
+	}
+
+	claims := NewClaims("u1", "t1", "admin")
+	token, err := GenerateRSA(claims, key1)
+	if err != nil {
+		t.Fatalf("GenerateRSA: %v", err)
+	}
+
+	_, err = ValidateRSA(token, &key2.PublicKey)
+	if err == nil {
+		t.Fatal("expected error validating with wrong public key")
 	}
 }

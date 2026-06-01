@@ -79,3 +79,60 @@ func TestGetTenantIDEmptyContext(t *testing.T) {
 		t.Errorf("expected empty, got %q", tid)
 	}
 }
+
+func TestGetRoleEmptyContext(t *testing.T) {
+	if role := GetRole(context.Background()); role != "" {
+		t.Errorf("expected empty, got %q", role)
+	}
+}
+
+func TestAuthExtractsRole(t *testing.T) {
+	secret := []byte("test-secret-32-chars-long-for-hmac!!")
+	claims := auth.NewClaims("user1", "tenant1", "admin")
+	token, err := auth.GenerateToken(claims, secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	handler := Auth(secret)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		role := GetRole(r.Context())
+		if role != "admin" {
+			t.Errorf("Role = %q, want %q", role, "admin")
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("GET", "/", nil)
+	r.Header.Set("Authorization", "Bearer "+token)
+	handler.ServeHTTP(w, r)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("status = %d, want 200", w.Code)
+	}
+}
+
+func TestAuthTokenFromQueryParam(t *testing.T) {
+	secret := []byte("test-secret-32-chars-long-for-hmac!!")
+	claims := auth.NewClaims("sse_user", "sse_tenant", "viewer")
+	token, err := auth.GenerateToken(claims, secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	handler := Auth(secret)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		uid := GetUserID(r.Context())
+		if uid != "sse_user" {
+			t.Errorf("UserID = %q, want %q", uid, "sse_user")
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("GET", "/stream?token="+token, nil)
+	handler.ServeHTTP(w, r)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("status = %d, want 200", w.Code)
+	}
+}

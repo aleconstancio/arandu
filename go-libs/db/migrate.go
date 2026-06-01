@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"path"
 	"regexp"
 	"sort"
 	"strings"
@@ -291,14 +292,14 @@ func readMigrations(fsys fs.FS, dir string) ([]Migration, error) {
 	var migrations []Migration
 	for _, v := range versions {
 		upFile := fileMap[v]
-		upBytes, err := fs.ReadFile(fsys, fmt.Sprintf("%s/%s", dir, upFile.entryName))
+		upBytes, err := fs.ReadFile(fsys, path.Join(dir, upFile.entryName))
 		if err != nil {
 			return nil, fmt.Errorf("read up migration %d: %w", v, err)
 		}
 
 		var downSQL string
 		if downFile, ok := downMap[v]; ok {
-			downBytes, err := fs.ReadFile(fsys, fmt.Sprintf("%s/%s", dir, downFile.entryName))
+			downBytes, err := fs.ReadFile(fsys, path.Join(dir, downFile.entryName))
 			if err != nil {
 				return nil, fmt.Errorf("read down migration %d: %w", v, err)
 			}

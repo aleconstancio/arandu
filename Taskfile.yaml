@@ -68,7 +68,7 @@ tasks:
   test:go:
     desc: Run Go tests per module (GOWORK=off)
     cmds:
-      - for dir in go-libs/maat go-libs/util/env go-libs/util/idgen go-libs/util/ctxutil go-libs/util/brformat go-libs/util/timeutil go-libs/util/httperror go-libs/agent go-libs/auth go-libs/db go-libs/gateway go-libs/identity go-libs/intelligence go-libs/llmiface go-libs/memory go-libs/persona go-libs/worker go-libs/llm/openrouter go-libs/llm/gemini go-libs/llm/shared apps/thoth-api apps/thoth-agentd; do echo "=== Testing $$dir ==="; (cd $$dir && GOWORK=off go test ./...) || exit 1; done
+      - for dir in go-libs/maat go-libs/util/env go-libs/util/idgen go-libs/util/ctxutil go-libs/util/brformat go-libs/util/timeutil go-libs/util/httperror go-libs/util/errors go-libs/util/sse go-libs/util/tracing go-libs/util/middleware/sentry go-libs/agent go-libs/auth go-libs/db go-libs/gateway go-libs/identity go-libs/intelligence go-libs/llmiface go-libs/memory go-libs/persona go-libs/worker go-libs/llm/openrouter go-libs/llm/gemini go-libs/llm/shared go-libs/testing/dbtest apps/thoth-api apps/thoth-agentd; do echo "=== Testing $$dir ==="; (cd $$dir && GOWORK=off go test ./...) || exit 1; done
 
   clean:
     desc: Clean build artifacts

@@ -35,6 +35,7 @@ func NewClaims(userID, tenantID, role string) Claims {
 	return Claims{
 		UserID:   userID,
 		TenantID: tenantID,
+		Role:     role,
 		RegisteredClaims: golangJwt.RegisteredClaims{
 			ExpiresAt: golangJwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
 			IssuedAt:  golangJwt.NewNumericDate(time.Now()),

@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -18,10 +19,19 @@ import (
 )
 
 const (
-	defaultBaseURL  = "https://generativelanguage.googleapis.com/v1beta"
-	defaultTimeout  = 30 * time.Second
-	generatePathFmt = "/models/%s:generateContent"
+	defaultBaseURL    = "https://generativelanguage.googleapis.com/v1beta"
+	defaultTimeout    = 60 * time.Second
+	generatePathFmt   = "/models/%s:generateContent"
+	maxRetries        = 3
+	initialBackoff    = 1 * time.Second
 )
+
+var defaultSafetySettings = []geminiSafetySetting{
+	{Category: "HARM_CATEGORY_HARASSMENT", Threshold: "BLOCK_MEDIUM_AND_ABOVE"},
+	{Category: "HARM_CATEGORY_HATE_SPEECH", Threshold: "BLOCK_MEDIUM_AND_ABOVE"},
+	{Category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", Threshold: "BLOCK_MEDIUM_AND_ABOVE"},
+	{Category: "HARM_CATEGORY_DANGEROUS_CONTENT", Threshold: "BLOCK_MEDIUM_AND_ABOVE"},
+}
 
 var _ llmiface.LLMClient = (*Client)(nil)
 
@@ -62,34 +72,60 @@ func (c *Client) doRequest(ctx context.Context, model string, reqBody geminiRequ
 		return llmiface.Completion{}, fmt.Errorf("marshal request: %w", err)
 	}
 
-	url := c.baseURL + fmt.Sprintf(generatePathFmt, model)
 	if model == "" {
 		return llmiface.Completion{}, fmt.Errorf("model is required")
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(bodyBytes))
-	if err != nil {
-		return llmiface.Completion{}, fmt.Errorf("create request: %w", err)
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("x-goog-api-key", c.apiKey)
+	url := c.baseURL + fmt.Sprintf(generatePathFmt, model)
 
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return llmiface.Completion{}, fmt.Errorf("http request: %w", err)
-	}
-	defer resp.Body.Close()
+	var lastErr error
+	for attempt := 0; attempt < maxRetries; attempt++ {
+		if attempt > 0 {
+			backoff := initialBackoff * (1 << uint(attempt-1))
+			c.logger.Debug("retrying gemini request", "attempt", attempt+1, "backoff", backoff)
+			select {
+			case <-ctx.Done():
+				return llmiface.Completion{}, ctx.Err()
+			case <-time.After(backoff):
+			}
+		}
 
-	if err := c.checkHTTPError(resp); err != nil {
-		return llmiface.Completion{}, err
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(bodyBytes))
+		if err != nil {
+			return llmiface.Completion{}, fmt.Errorf("create request: %w", err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("x-goog-api-key", c.apiKey)
+
+		resp, err := c.httpClient.Do(req)
+		if err != nil {
+			return llmiface.Completion{}, fmt.Errorf("http request: %w", err)
+		}
+
+		if err := c.checkHTTPError(resp); err != nil {
+			resp.Body.Close()
+			if errors.Is(err, shared.ErrRateLimited) || errors.Is(err, shared.ErrProviderUnavailable) {
+				lastErr = err
+				continue
+			}
+			return llmiface.Completion{}, err
+		}
+
+		var result geminiResponse
+		if decodeErr := json.NewDecoder(resp.Body).Decode(&result); decodeErr != nil {
+			resp.Body.Close()
+			return llmiface.Completion{}, fmt.Errorf("decode response: %w", decodeErr)
+		}
+		resp.Body.Close()
+
+		if result.PromptFeedback != nil && result.PromptFeedback.BlockReason != "" {
+			return llmiface.Completion{}, fmt.Errorf("content blocked: %s", result.PromptFeedback.BlockReason)
+		}
+
+		return c.toCompletion(result), nil
 	}
 
-	var result geminiResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return llmiface.Completion{}, fmt.Errorf("decode response: %w", err)
-	}
-
-	return c.toCompletion(result), nil
+	return llmiface.Completion{}, fmt.Errorf("request failed after %d retries: %w", maxRetries, lastErr)
 }
 
 func (c *Client) checkHTTPError(resp *http.Response) error {
@@ -112,24 +148,29 @@ func (c *Client) checkHTTPError(resp *http.Response) error {
 }
 
 func (c *Client) buildRequest(messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (geminiRequest, error) {
-	req := geminiRequest{
-		GenerationConfig: &geminiGenerationConfig{},
-	}
-
-	if len(stop) > 0 {
-		req.GenerationConfig.StopSequences = stop
-	}
+	genCfg := &geminiGenerationConfig{}
 	if opts.Temperature != nil {
-		req.GenerationConfig.Temperature = opts.Temperature
+		genCfg.Temperature = opts.Temperature
 	}
 	if opts.MaxOutputTokens != nil {
-		req.GenerationConfig.MaxOutputTokens = opts.MaxOutputTokens
+		genCfg.MaxOutputTokens = opts.MaxOutputTokens
+	} else {
+		maxTokens := 8192
+		genCfg.MaxOutputTokens = &maxTokens
 	}
 	if opts.ResponseMimeType != "" {
-		req.GenerationConfig.ResponseMimeType = opts.ResponseMimeType
+		genCfg.ResponseMimeType = opts.ResponseMimeType
 	}
 	if opts.ResponseSchema != nil {
-		req.GenerationConfig.ResponseSchema = opts.ResponseSchema
+		genCfg.ResponseSchema = opts.ResponseSchema
+	}
+	if len(stop) > 0 {
+		genCfg.StopSequences = stop
+	}
+
+	req := geminiRequest{
+		GenerationConfig: genCfg,
+		SafetySettings:   defaultSafetySettings,
 	}
 
 	// System message → systemInstruction
@@ -305,7 +346,13 @@ type geminiRequest struct {
 	SystemInstruction *geminiContent          `json:"systemInstruction,omitempty"`
 	Contents          []geminiContent         `json:"contents"`
 	Tools             []geminiTool            `json:"tools,omitempty"`
+	SafetySettings    []geminiSafetySetting   `json:"safetySettings,omitempty"`
 	GenerationConfig  *geminiGenerationConfig `json:"generationConfig,omitempty"`
+}
+
+type geminiSafetySetting struct {
+	Category  string `json:"category"`
+	Threshold string `json:"threshold"`
 }
 
 type geminiContent struct {
@@ -348,10 +395,22 @@ type geminiGenerationConfig struct {
 }
 
 type geminiResponse struct {
-	Candidates []geminiCandidate `json:"candidates"`
+	Candidates     []geminiCandidate  `json:"candidates"`
+	PromptFeedback *geminiPromptFeedback `json:"promptFeedback,omitempty"`
+}
+
+type geminiPromptFeedback struct {
+	BlockReason string `json:"blockReason"`
 }
 
 type geminiCandidate struct {
-	Content      *geminiContent `json:"content"`
-	FinishReason string         `json:"finishReason"`
+	Content       *geminiContent `json:"content"`
+	FinishReason  string         `json:"finishReason"`
+	SafetyRatings []geminiSafetyRating `json:"safetyRatings,omitempty"`
+}
+
+type geminiSafetyRating struct {
+	Category    string `json:"category"`
+	Probability string `json:"probability"`
+	Blocked     bool   `json:"blocked"`
 }

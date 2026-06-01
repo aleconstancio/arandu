@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/llm/shared/testutil"
+	"github.com/aleconstancio/thoth/go-libs/testing/vcr"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 )
 
@@ -18,12 +18,12 @@ var record = flag.Bool("record", false, "record new VCR cassettes")
 func newTestClient(t *testing.T) *Client {
 	t.Helper()
 
-	mode := testutil.ModeReplay
+	mode := vcr.ModeReplay
 	if *record {
-		mode = testutil.ModeRecord
+		mode = vcr.ModeRecord
 	}
 
-	recorder := testutil.NewRecorder(mode, "testdata/cassettes")
+	recorder := vcr.NewRecorder(mode, "testdata/cassettes")
 
 	return &Client{
 		baseURL: "https://openrouter.ai/api/v1",

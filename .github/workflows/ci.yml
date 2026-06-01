@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint-js:
     name: Lint (JS/TS)
@@ -38,6 +42,7 @@ jobs:
     name: Test (Go)
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         module:
           - go-libs/maat
@@ -47,6 +52,10 @@ jobs:
           - go-libs/util/brformat
           - go-libs/util/timeutil
           - go-libs/util/httperror
+          - go-libs/util/errors
+          - go-libs/util/sse
+          - go-libs/util/tracing
+          - go-libs/util/middleware/sentry
           - go-libs/agent
           - go-libs/auth
           - go-libs/db
@@ -60,6 +69,7 @@ jobs:
           - go-libs/llm/openrouter
           - go-libs/llm/gemini
           - go-libs/llm/shared
+          - go-libs/testing/dbtest
           - apps/thoth-api
           - apps/thoth-agentd
     steps:
@@ -67,9 +77,63 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.26"
+          cache: true
+          cache-dependency-path: "**/go.sum"
       - name: Test ${{ matrix.module }}
         working-directory: ${{ matrix.module }}
-        run: GOWORK=off go test -race ./...
+        run: GOWORK=off go test -race -coverprofile=coverage.out -covermode=atomic ./...
+      - name: Upload coverage
+        if: matrix.module != 'apps/thoth-api' && matrix.module != 'apps/thoth-agentd'
+        uses: codecov/codecov-action@v4
+        with:
+          files: ${{ matrix.module }}/coverage.out
+          flags: go-${{ matrix.module }}
+          fail_ci_if_error: false
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  test-go-integration:
+    name: Test (Go Integration)
+    runs-on: ubuntu-latest
+    needs: [test-go]
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: thoth_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    strategy:
+      fail-fast: false
+      matrix:
+        module:
+          - go-libs/db
+          - go-libs/memory
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: "**/go.sum"
+      - name: Integration test ${{ matrix.module }}
+        working-directory: ${{ matrix.module }}
+        run: GOWORK=off go test -race -tags=integration -coverprofile=coverage.out -covermode=atomic ./...
+        env:
+          DB_URL: postgres://test:test@localhost:5432/thoth_test?sslmode=disable
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          files: ${{ matrix.module }}/coverage.out
+          flags: go-integration-${{ matrix.module }}
+          fail_ci_if_error: false
+          token: ${{ secrets.CODECOV_TOKEN }}
 
   lint-go:
     name: Lint (Go)
@@ -79,6 +143,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.26"
+          cache: true
+          cache-dependency-path: "go-libs/**/go.sum"
       - uses: golangci/golangci-lint-action@v6
         with:
           version: latest
@@ -92,12 +158,45 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.26"
+          cache: true
+          cache-dependency-path: "**/go.sum"
       - name: Test OpenRouter (VCR)
         working-directory: go-libs/llm/openrouter
         run: GOWORK=off go test -tags=vcr ./...
       - name: Test Gemini (VCR)
         working-directory: go-libs/llm/gemini
         run: GOWORK=off go test -tags=vcr ./...
+
+  smoke-vico:
+    name: Smoke (Vico)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: thoth
+      - uses: actions/checkout@v4
+        with:
+          repository: aleconstancio/vico
+          path: vico
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: "vico/backend/go.sum"
+      - name: Wire replace directives
+        working-directory: vico/backend
+        run: |
+          for mod in $(grep -oP 'github\.com/aleconstancio/thoth/go-libs/\S+' go.mod | sed 's| //.*||' | sort -u); do
+            suffix="${mod#github.com/aleconstancio/thoth/}"
+            go mod edit -replace "${mod}=../thoth/${suffix}"
+          done
+      - name: Build
+        working-directory: vico/backend
+        run: go build ./...
+      - name: Vet
+        working-directory: vico/backend
+        run: go vet ./...
 
   build:
     name: Build
