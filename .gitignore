@@ -44,6 +44,10 @@ result-*
 # Go
 vendor/
 go.work.sum
+*.exe
+
+# Compiled binaries (should never be committed)
+thoth-agentd
 
 # Agent internal
 .opencode/
