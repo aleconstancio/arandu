@@ -3,24 +3,48 @@
 
   let {
     storage = undefined as AuthStorage | undefined,
-    redirectTo = '/login',
+    roles = [] as string[],
+    permissions = [] as string[],
+    requireAll = false,
+    fallback = '/login',
+    unauthorizedFallback = '/403',
     children,
   }: {
     storage?: AuthStorage;
-    redirectTo?: string;
+    roles?: string[];
+    permissions?: string[];
+    requireAll?: boolean;
+    fallback?: string;
+    unauthorizedFallback?: string;
     children?: import('svelte').Snippet;
   } = $props();
 
   const auth = createAuth({ storage });
 
-  // Redirect on mount if not authenticated
+  let accessGranted = $derived.by(() => {
+    if (!auth.isAuthenticated) return false;
+    if (roles.length === 0 && permissions.length === 0) return true;
+
+    const roleCheck = roles.length === 0 || (requireAll
+      ? auth.hasAllRequired(roles)
+      : auth.hasAnyRole(roles));
+
+    const permCheck = permissions.length === 0 || (requireAll
+      ? auth.hasAllRequired(permissions)
+      : auth.hasAnyPermission(permissions));
+
+    return roleCheck && permCheck;
+  });
+
   $effect(() => {
     if (!auth.isAuthenticated && typeof window !== 'undefined') {
-      window.location.href = redirectTo;
+      window.location.href = fallback;
+    } else if (!accessGranted && typeof window !== 'undefined') {
+      window.location.href = unauthorizedFallback;
     }
   });
 </script>
 
-{#if auth.isAuthenticated}
+{#if accessGranted}
   {@render children?.()}
 {/if}

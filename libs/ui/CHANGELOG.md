@@ -1,5 +1,18 @@
 # Changelog — bindrunes
 
+## v0.5.0 (2026-06-01)
+
+### Added
+- RBAC auth layer: `createAuth` with user/roles/permissions/tenantId, `hasRole`, `hasPermission`, `createAccess` composable
+- `AuthGuard` now accepts `roles`, `permissions`, and `requireAll` props
+- 3 new dashboard layout variants: `DashboardShellRight`, `DashboardShellTopnav`, `DashboardShellSplit`
+- `ThemeBuilder` visual editor with color pickers, 6 preset starters, live preview, and CSS export
+- `hexToOklch` / `oklchToHex` color conversion utilities
+
+### Changed
+- `createAuth` returns reactive `user`, `roles`, `permissions`, `tenantId` properties
+- `AuthGuard` supports unauthorized fallback route
+
 ## v0.4.0 (2026-05-31)
 
 ### Added

@@ -42,7 +42,9 @@ export { default as PageLoading } from './components/PageLoading.svelte';
 export { default as Suspense } from './components/Suspense.svelte';
 export { default as LazyLoad } from './components/LazyLoad.svelte';
 export { createAuth } from './utils/createAuth.svelte.ts';
-export type { AuthStorage } from './utils/createAuth.svelte.ts';
+export type { AuthStorage, User } from './utils/createAuth.svelte.ts';
+export { hasRole, hasAnyRole, hasPermission } from './utils/hasRole.svelte.ts';
+export { createAccess } from './utils/createAccess.svelte.ts';
 
 // ── Data Visualization ──
 export { default as DataChart } from './components/DataChart.svelte';
@@ -55,7 +57,7 @@ export { default as FileUpload } from './components/FileUpload.svelte';
 export { default as RichTextEditor } from './components/RichTextEditor.svelte';
 
 // ── Dashboard Shell ──
-export { DashboardShell, NavMenu } from './components/dashboard/index.ts';
+export { DashboardShell, DashboardShellRight, DashboardShellTopnav, DashboardShellSplit, NavMenu } from './components/dashboard/index.ts';
 export type { NavItem, NavGroup } from './components/dashboard/index.ts';
 export { derivePageInfo, deriveOmnibarOptions } from './components/dashboard/index.ts';
 
@@ -140,6 +142,8 @@ export { createTheme } from './utils/createTheme.svelte.ts';
 export type { Theme } from './utils/createTheme.svelte.ts';
 export { createThemeBuilder } from './utils/createThemeBuilder.svelte.ts';
 export { extendTheme } from './utils/extendTheme.svelte.ts';
+export { default as ThemeBuilder } from './components/ThemeBuilder.svelte';
+export { hexToOklch, oklchToHex } from './utils/colorConvert.ts';
 
 // ── Toast ──
 export { createToast } from './utils/createToast.svelte.ts';

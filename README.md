@@ -71,7 +71,7 @@ thoth/
 
 ## Frontend
 
-`bindrunes` is a full-scaffold design system — 60 components + 18 utilities — organized into layers:
+`bindrunes` is a full-scaffold design system — 65 components + 22 utilities — organized into layers:
 
 ### Components
 | Category | Components |
@@ -83,7 +83,7 @@ thoth/
 | Navigation | Tabs, DataTable, Pagination, SectionHeader, Accordion |
 | Data | DataChart (Chart.js wrapper) |
 | Input | FileUpload (drag-and-drop), RichTextEditor (ProseMirror markdown) |
-| Dashboard | DashboardShell, NavMenu, Sidebar (13 components), ThemeToggle |
+| Dashboard | DashboardShell, DashboardShellRight, DashboardShellTopnav, DashboardShellSplit, NavMenu, Sidebar (13 components), ThemeToggle, ThemeBuilder |
 | Auth | AppProvider, AuthGuard |
 
 ### Composables (Data Layer)
@@ -101,7 +101,8 @@ thoth/
 | `createForm` | Typesafe valibot form validation with touched/dirty tracking |
 | `createWizard` | Multi-step form wizard with per-step validation |
 | `createToast` | Typed svelte-sonner wrapper with action support |
-| `createAuth` | Reactive token management with localStorage |
+| `createAuth` | Reactive token management with user/roles/permissions/tenantId |
+| `createAccess` | RBAC access control with role/permission checking |
 | `createI18n` | Reactive locale switching with interpolation |
 | `createTheme` | Runtime theme switching with 7 built-in presets |
 | `createThemeBuilder` | Generate full OKLCH theme from partial palette |
