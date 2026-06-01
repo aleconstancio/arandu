@@ -2,6 +2,7 @@
   let {
     lines = 3,
     width = '100%' as string | string[],
+    class: className = '',
   } = $props();
 
   const widths: string[] = typeof width === 'string'
@@ -11,7 +12,7 @@
 
 {#each Array(lines) as _, i (i)}
   <div
-    class="animate-thoth-shimmer rounded-[--radius,0.625rem] bg-muted"
+    class="animate-thoth-shimmer rounded-[--radius,0.625rem] bg-muted {className}"
     style="width: {widths[i] ?? widths[widths.length - 1] ?? '100%'}; height: 1em; margin-bottom: 0.5em;"
   />
 {/each}

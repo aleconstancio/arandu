@@ -13,7 +13,7 @@
 
   let {
     columns = [] as Column[],
-    rows = [] as Record<string, any>[],
+    rows = [] as ReadonlyArray<Record<string, any>>,
     currentPage = 1,
     totalPages = 1,
     onPageChange = undefined as ((page: number) => void) | undefined,
@@ -21,10 +21,26 @@
     onSort = undefined as ((sort: SortState) => void) | undefined,
     hoverable = true,
     striped = false,
+    loading = false,
     onRowClick = undefined as ((row: Record<string, any>, index: number) => void) | undefined,
     emptyText = 'No results found.',
     selectedIndex = undefined as number | undefined,
     rowClass = undefined as ((row: Record<string, any>, index: number) => string) | undefined,
+  }: {
+    columns?: Column[];
+    rows?: ReadonlyArray<Record<string, any>>;
+    currentPage?: number;
+    totalPages?: number;
+    onPageChange?: (page: number) => void;
+    sort?: SortState;
+    onSort?: (sort: SortState) => void;
+    hoverable?: boolean;
+    striped?: boolean;
+    loading?: boolean;
+    onRowClick?: (row: Record<string, any>, index: number) => void;
+    emptyText?: string;
+    selectedIndex?: number;
+    rowClass?: (row: Record<string, any>, index: number) => string;
   } = $props();
 
   function toggleSort(key: string) {
@@ -32,10 +48,16 @@
     else if (sort.dir === 'asc') { onSort?.({ key, dir: 'desc' }); }
     else { onSort?.(null); }
   }
+
+  function getSkeletonWidth(i: number): string {
+    const widths = ['65%', '85%', '50%', '75%', '60%', '90%', '55%', '70%'];
+    return widths[i % widths.length];
+  }
 </script>
 
 <div class="w-full overflow-x-auto rounded-[--radius] border" style="border-color: var(--border)">
   <table class="w-full text-sm">
+    <caption class="sr-only">Data table</caption>
     <thead>
       <tr style="border-bottom: 1px solid var(--border); background: var(--muted)">
         {#each columns as col}
@@ -54,7 +76,17 @@
       </tr>
     </thead>
     <tbody>
-      {#if rows.length === 0}
+      {#if loading}
+        {#each { length: 5 } as _, i}
+          <tr style="border-bottom: 1px solid var(--border);">
+            {#each columns as col, j}
+              <td class="px-4 py-3">
+                <div class="animate-thoth-shimmer rounded-[--radius]" style="width: {getSkeletonWidth(j)}; height: 1em; background: var(--muted);"></div>
+              </td>
+            {/each}
+          </tr>
+        {/each}
+      {:else if rows.length === 0}
         <tr>
           <td colspan={columns.length} class="px-4 py-12 text-center text-sm" style="color: var(--muted-foreground)">{emptyText}</td>
         </tr>
@@ -88,3 +120,20 @@
     </div>
   {/if}
 </div>
+
+<style>
+  :global(.animate-thoth-shimmer) {
+    background: linear-gradient(
+      90deg,
+      var(--muted, oklch(1 0 0 / 0.04)) 25%,
+      var(--muted-foreground, oklch(0.55 0.03 280)) 50%,
+      var(--muted, oklch(1 0 0 / 0.04)) 75%
+    );
+    background-size: 200% 100%;
+    animation: data-thoth-shimmer 1.5s ease-in-out infinite;
+  }
+  @keyframes data-thoth-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+</style>

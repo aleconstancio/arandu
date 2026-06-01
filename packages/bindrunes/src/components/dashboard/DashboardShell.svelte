@@ -26,6 +26,9 @@
     headerPrefix = '',
     defaultTitle = 'Home',
     defaultDescription = '',
+    pageTitle = undefined as string | undefined,
+    pageDescription = undefined as string | undefined,
+    sidebarCollapsible = 'icon' as 'icon' | 'full',
     statusChipVariant = undefined as StatusVariant | undefined,
     statusChipLabel = undefined as string | undefined,
     statusChipDot = true,
@@ -39,6 +42,7 @@
     appSubtitle?: string;
     brandIcon?: string | ComponentType;
     navigation?: NavGroup[];
+    pathname?: string;
     scopeLabel?: string;
     scopeTitle?: string;
     scopeDescription?: string;
@@ -48,20 +52,45 @@
     headerPrefix?: string;
     defaultTitle?: string;
     defaultDescription?: string;
+    pageTitle?: string;
+    pageDescription?: string;
+    sidebarCollapsible?: 'icon' | 'full';
     statusChipVariant?: StatusVariant;
     statusChipLabel?: string;
     statusChipDot?: boolean;
     statusChipAnimate?: boolean;
     sidebarHeader?: import('svelte').Snippet;
     sidebarFooter?: import('svelte').Snippet;
+    headerActions?: import('svelte').Snippet;
     children?: import('svelte').Snippet;
   } = $props();
 
   let pagePath = $derived(pathname ?? (typeof window !== 'undefined' ? window.location.pathname : ''));
-  let pageInfo = $derived(derivePageInfo(pagePath, navigation, { title: defaultTitle, description: defaultDescription }));
+
+  let navMap = $derived.by(() => {
+    const map = new Map<string, { title: string; description: string }>();
+    for (const group of navigation) {
+      for (const item of group.items) {
+        map.set(item.match ?? item.to, { title: item.title, description: item.description });
+      }
+    }
+    return map;
+  });
+
+  let pageInfo = $derived.by(() => {
+    for (const [match, info] of navMap) {
+      if (pagePath.startsWith(match)) return info;
+    }
+    return { title: defaultTitle, description: defaultDescription };
+  });
+
+  let resolvedTitle = $derived(pageTitle ?? pageInfo.title);
+  let resolvedDescription = $derived(pageDescription ?? pageInfo.description);
+
+  let sidebarCollapsibleProp = $derived(sidebarCollapsible === 'full' ? 'none' as const : 'icon' as const);
 </script>
 
-<SidebarProvider defaultOpen collapsible="icon">
+<SidebarProvider defaultOpen collapsible={sidebarCollapsibleProp}>
   <Sidebar>
     <SidebarLayout position="header">
       {#if sidebarHeader}
@@ -113,7 +142,7 @@
 
   <div class="flex-1 flex flex-col min-w-0 h-screen">
     <header class="sticky top-0 z-20 shrink-0 transition-all duration-300"
-      style="background: oklch(from var(--background) l c h / 0.45); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border)">
+      style="background: oklch(from var(--background) l c h / 0.45); background: color-mix(in srgb, var(--background) 45%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border)">
       <div class="flex items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
         <div class="flex min-w-0 items-center gap-3">
           <SidebarTrigger />
@@ -121,9 +150,9 @@
             {#if headerPrefix}
               <p class="text-xs font-bold uppercase tracking-[0.24em]" style="color: var(--muted-foreground)">{headerPrefix}</p>
             {/if}
-            <h1 class="truncate text-xl font-semibold tracking-tight" style="color: var(--foreground)">{pageInfo.title}</h1>
-            {#if pageInfo.description}
-              <p class="hidden text-sm md:block" style="color: var(--muted-foreground)">{pageInfo.description}</p>
+            <h1 class="truncate text-xl font-semibold tracking-tight" style="color: var(--foreground)">{resolvedTitle}</h1>
+            {#if resolvedDescription}
+              <p class="hidden text-sm md:block" style="color: var(--muted-foreground)">{resolvedDescription}</p>
             {/if}
           </div>
         </div>

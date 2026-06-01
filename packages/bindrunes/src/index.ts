@@ -47,7 +47,7 @@ export { hasRole, hasAnyRole, hasPermission } from './utils/hasRole.svelte.ts';
 export { createAccess } from './utils/createAccess.svelte.ts';
 
 // ── Data Visualization ──
-export { default as DataChart } from './components/DataChart.svelte';
+// export { default as DataChart } from './components/DataChart.svelte'; // disabled — svelte-chartjs incompatible with Svelte 5
 export { useChartTheme } from './utils/chartTheme.ts';
 
 // ── File Upload ──

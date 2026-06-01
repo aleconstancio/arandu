@@ -1,24 +1,3 @@
-/**
- * Realtime SSE client with reconnection backoff, sequence gap detection,
- * and last-event-id persistence via localforage.
- *
- * Usage in .svelte.ts:
- * <script lang="ts">
- *   import { RealtimeClient, type RealtimeEvent } from 'bindrunes';
- *
- *   const rt = new RealtimeClient('/api/v1/realtime/stream', {
- *     onEvent: (ev) => console.log(ev),
- *     getToken: () => localStorage.getItem('token'),
- *   });
- *
- *   onMount(() => rt.connect());
- *   onDestroy(() => rt.disconnect());
- *
- *   // React to status: rt.status ($state)
- *   // React to gaps: rt.hasGap ($state)
- * </script>
- */
-
 export type RealtimeStatus = 'connected' | 'reconnecting' | 'degraded' | 'disconnected';
 
 export interface RealtimeEvent {
@@ -36,11 +15,13 @@ export interface RealtimeOptions {
   storageKey?: string;
   reconnectDelay?: number;
   maxReconnectDelay?: number;
+  gapDismissDelay?: number;
 }
 
 export class RealtimeClient {
   status = $state<RealtimeStatus>('disconnected');
   hasGap = $state<boolean>(false);
+  lastEvent = $state<RealtimeEvent | null>(null);
 
   private lastEventId: string | null = null;
   private lastSeq: number = -1;
@@ -117,13 +98,19 @@ export class RealtimeClient {
             }
 
             if (event.seq !== -1) this.lastSeq = event.seq;
+            this.lastEvent = event;
             onEvent?.(event);
           } catch { /* skip malformed messages */ }
         },
         onerror: (err) => {
-          this.options.onError?.(err instanceof Error ? err : new Error(String(err)));
+          const error = err instanceof Error ? err : new Error(String(err));
+          if (error.name === 'AbortError') {
+            this.status = 'disconnected';
+            return;
+          }
+          this.options.onError?.(error);
           this.status = 'degraded';
-          throw err; // triggers reconnect
+          throw err;
         },
         onclose: () => {
           this.status = 'disconnected';
@@ -151,7 +138,8 @@ export class RealtimeClient {
 
   private handleGap() {
     this.hasGap = true;
-    setTimeout(() => { this.hasGap = false; }, 5000);
+    const delay = this.options.gapDismissDelay ?? 5000;
+    setTimeout(() => { this.hasGap = false; }, delay);
   }
 
   private scheduleReconnect() {

@@ -6,10 +6,12 @@
   let {
     variant = 'outline' as 'icon' | 'outline',
   } = $props();
+
+  let buttonVariant = $derived(variant === 'icon' ? 'ghost' : variant);
 </script>
 
 <Button
-  {variant}
+  variant={buttonVariant}
   onclick={toggleMode}
   aria-label={$mode === 'dark' ? 'Light mode' : 'Dark mode'}
   class="relative"

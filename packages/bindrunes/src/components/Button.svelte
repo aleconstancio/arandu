@@ -13,6 +13,8 @@
     type = 'button' as string,
     href = undefined as string | undefined,
     onclick = undefined as ((e: MouseEvent) => void) | undefined,
+    class: className = '',
+    style = undefined as string | undefined,
     children,
   }: {
     variant?: Variant;
@@ -23,6 +25,8 @@
     type?: string;
     href?: string;
     onclick?: (e: MouseEvent) => void;
+    class?: string;
+    style?: string;
     children?: import('svelte').Snippet;
   } = $props();
 
@@ -44,10 +48,11 @@
 {#if href}
   <a
     {href}
+    {style}
     class="inline-flex items-center justify-center rounded-[--radius,0.625rem] font-medium
            transition-all duration-[--duration-snappy,150ms]
            disabled:pointer-events-none disabled:opacity-50
-           {vars[variant]} {sz[size]}"
+           {vars[variant]} {sz[size]} {className}"
     class:w-full={fullWidth}
     data-loading={loading || undefined}
   >
@@ -60,11 +65,12 @@
   <BitsButton.Root
     {type}
     {disabled}
+    {style}
     onclick={loading ? undefined : onclick}
     class="inline-flex items-center justify-center rounded-[--radius,0.625rem] font-medium
            transition-all duration-[--duration-snappy,150ms] cursor-pointer
            disabled:pointer-events-none disabled:opacity-50
-           {vars[variant]} {sz[size]} {fullWidth ? 'w-full' : ''}"
+           {vars[variant]} {sz[size]} {fullWidth ? 'w-full' : ''} {className}"
     data-loading={loading || undefined}
   >
     {#if loading}
