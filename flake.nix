@@ -6,15 +6,18 @@
   };
 
   outputs = { self, nixpkgs, ... } @ inputs: let
-    system = "x86_64-linux";
-    pkgs = nixpkgs.legacyPackages.${system};
+    systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
+    forAllSystems = f: builtins.foldl' (acc: system: acc // { ${system} = f system; }) {} systems;
+    pkgsFor = system: nixpkgs.legacyPackages.${system};
   in {
-    devShells.${system}.default = pkgs.mkShell {
-      buildInputs = with pkgs; [
-        bun
-        nodejs_20
-        go
-      ];
-    };
+    devShells = forAllSystems (system: {
+      default = (pkgsFor system).mkShell {
+        buildInputs = with pkgsFor system; [
+          bun
+          nodejs_20
+          go
+        ];
+      };
+    });
   };
 }

@@ -1,3 +1,6 @@
+// Package llmiface provides platform-agnostic interfaces for LLM interactions.
+// It defines the LLMClient interface, message types, tool definitions, and
+// a provider registry for dynamically selecting LLM backends.
 package llmiface
 
 import (
@@ -28,6 +31,7 @@ type RequestOptions struct {
 	MaxOutputTokens  *int             `json:"max_output_tokens,omitempty"`
 	Tools            []ToolDefinition `json:"tools,omitempty"`
 	ToolChoice       interface{}      `json:"tool_choice,omitempty"`
+	Stream           bool             `json:"stream,omitempty"`
 }
 
 // Completion is the result of an LLM completion call.

@@ -346,3 +346,67 @@ func TestAgentRunLearnerError(t *testing.T) {
 		t.Errorf("error should mention learn, got: %v", err)
 	}
 }
+
+func TestModularPipelineStages(t *testing.T) {
+	ing := &mockIngester{input: &PipelineInput{TurnID: "m1", Content: "modular test"}}
+	cls := &mockClassifier{result: "modularCategory"}
+	asm := &mockAssembler{result: &mockAssembledContext{blocked: false}}
+	sel := &mockPersonaSelector{result: "modularPersona"}
+	gat := &mockGater{result: &GaterResult{ShouldProceed: true}}
+	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "Modular Response"}}
+	val := &mockValidator{result: &noOpGroundingResult{}}
+	lrn := &mockLearner{result: &LearningResult{BudgetLogged: true}}
+
+	pipeline := NewPipeline(
+		WithStage(IngestStage(ing)),
+		WithStage(ClassifyStage(cls)),
+		WithStage(RetrieveStage(asm)),
+		WithStage(PersonaStage(sel)),
+		WithStage(GateStage(gat)),
+		WithStage(GenerateStage(gen)),
+		WithStage(ValidateStage(val)),
+		WithStage(LearnStage(lrn)),
+	)
+
+	result, err := pipeline.Run(context.Background(), "raw payload")
+	if err != nil {
+		t.Fatalf("Pipeline.Run() failed: %v", err)
+	}
+
+	if result.Input.TurnID != "m1" {
+		t.Errorf("expected input TurnID m1, got %q", result.Input.TurnID)
+	}
+	if result.Classification != "modularCategory" {
+		t.Errorf("expected classification modularCategory, got %v", result.Classification)
+	}
+	if result.Persona != "modularPersona" {
+		t.Errorf("expected persona modularPersona, got %v", result.Persona)
+	}
+	if result.Generated.ReplyText != "Modular Response" {
+		t.Errorf("expected reply 'Modular Response', got %q", result.Generated.ReplyText)
+	}
+}
+
+func TestDefaultIntelligenceClassifierAdapter(t *testing.T) {
+	input := &PipelineInput{
+		TurnID:  "adapt1",
+		Content: "Olá, bom dia! Gostaria de saber mais sobre ética e virtude.",
+	}
+
+	adapter := NewDefaultIntelligenceClassifier()
+	res, err := adapter.Classify(context.Background(), input)
+	if err != nil {
+		t.Fatalf("Classify failed: %v", err)
+	}
+
+	classification, ok := res.(interface{ ScoreStrings() map[string]int })
+	if !ok {
+		t.Fatalf("expected classification result to support ScoreStrings(), got %T", res)
+	}
+
+	scores := classification.ScoreStrings()
+	if len(scores) == 0 {
+		t.Errorf("expected scores to be populated for content")
+	}
+}
+

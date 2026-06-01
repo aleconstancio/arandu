@@ -1,3 +1,7 @@
+// Package agent provides the Thoth agent orchestration pipeline.
+// It defines an 8-stage pipeline (Ingest, Classify, Retrieve, PersonaSelect,
+// Gate, Generate, Validate, Learn) for processing inputs through LLM interactions
+// with configurable stages and metrics collection.
 package agent
 
 import (

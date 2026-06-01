@@ -1,0 +1,33 @@
+package session
+
+import (
+	"time"
+
+	"github.com/aleconstancio/thoth/go-libs/llmiface"
+)
+
+type Status string
+
+const (
+	StatusActive   Status = "active"
+	StatusCompleted Status = "completed"
+	StatusError    Status = "error"
+)
+
+type Session struct {
+	ID        string    `json:"id"`
+	TenantID  string    `json:"tenant_id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Turns     []Turn    `json:"turns"`
+	Status    Status    `json:"status"`
+}
+
+type Turn struct {
+	ID          string              `json:"id"`
+	Role        string              `json:"role"`
+	Content     string              `json:"content"`
+	ToolCalls   []llmiface.ToolCall   `json:"tool_calls,omitempty"`
+	ToolResults []llmiface.ToolResult `json:"tool_results,omitempty"`
+	Timestamp   time.Time           `json:"timestamp"`
+}

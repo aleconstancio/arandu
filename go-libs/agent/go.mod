@@ -1,6 +1,6 @@
 module github.com/aleconstancio/thoth/go-libs/agent
 
-go 1.24
+go 1.26.2
 
 require (
 	github.com/aleconstancio/thoth/go-libs/gateway v0.0.0

@@ -22,11 +22,29 @@ import (
 	"github.com/aleconstancio/thoth/apps/thoth-api/server"
 )
 
-func main() {
-	shutdownTracing := tracing.InitTracerProvider("thoth-api")
-	defer shutdownTracing()
+var (
+	Version = "dev"
+	Commit  = "unknown"
+	Date    = "unknown"
+)
 
+func main() {
 	cfg := config.Load()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	shutdownTracing, err := tracing.InitExporterFromEnv(ctx)
+	if err != nil {
+		log.Printf("[tracing] failed to init exporter: %v", err)
+	}
+	if shutdownTracing != nil {
+		defer func() {
+			if err := shutdownTracing(ctx); err != nil {
+				log.Printf("[tracing] shutdown error: %v", err)
+			}
+		}()
+	}
 
 	database, err := appDB.Connect(cfg.DatabaseURL)
 	if err != nil {
@@ -37,9 +55,6 @@ func main() {
 	if err := db.MigrateFromFS(database, migrations.FS, "."); err != nil {
 		log.Fatalf("database migrations: %v", err)
 	}
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
 
 	if err := seed.Run(ctx, database, seed.Config{
 		AdminEmail:    cfg.AdminEmail,

@@ -63,6 +63,9 @@ func NewEngineWithOptions(tokenizer TokenCounter, opts ...EngineOption) *Engine 
 
 // selectRenderer picks the renderer for a blueprint.
 func (e *Engine) selectRenderer(bp Blueprint) Renderer {
+	if e.RendererRegistry == nil {
+		return e.Renderer
+	}
 	if bp.RendererName != "" {
 		if r, ok := e.RendererRegistry[bp.RendererName]; ok {
 			return r

@@ -1,6 +1,6 @@
 module github.com/aleconstancio/thoth/go-libs/util/middleware/auth
 
-go 1.25.0
+go 1.26.2
 
 require github.com/aleconstancio/thoth/go-libs/auth v0.0.0
 

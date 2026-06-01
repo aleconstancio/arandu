@@ -1,3 +1,6 @@
+// Package gateway provides an LLM interaction gateway with tool-calling support.
+// It includes a Gateway struct for structured output and multi-round tool execution,
+// a type-safe FuncTool system, and a DefaultToolRegistry for tool management.
 package gateway
 
 import (

@@ -47,14 +47,29 @@ jobs:
           - go-libs/util/brformat
           - go-libs/util/timeutil
           - go-libs/util/httperror
+          - go-libs/agent
+          - go-libs/auth
+          - go-libs/db
+          - go-libs/gateway
+          - go-libs/identity
+          - go-libs/intelligence
+          - go-libs/llmiface
+          - go-libs/memory
+          - go-libs/persona
+          - go-libs/worker
+          - go-libs/llm/openrouter
+          - go-libs/llm/gemini
+          - go-libs/llm/shared
+          - apps/thoth-api
+          - apps/thoth-agentd
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.24"
+          go-version: "1.26"
       - name: Test ${{ matrix.module }}
         working-directory: ${{ matrix.module }}
-        run: GOWORK=off go test ./...
+        run: GOWORK=off go test -race ./...
 
   lint-go:
     name: Lint (Go)
@@ -63,16 +78,31 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.24"
+          go-version: "1.26"
       - uses: golangci/golangci-lint-action@v6
         with:
           version: latest
-          working-directory: go-libs/maat
+          working-directory: go-libs
+
+  test-go-vcr:
+    name: Test (Go VCR)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+      - name: Test OpenRouter (VCR)
+        working-directory: go-libs/llm/openrouter
+        run: GOWORK=off go test -tags=vcr ./...
+      - name: Test Gemini (VCR)
+        working-directory: go-libs/llm/gemini
+        run: GOWORK=off go test -tags=vcr ./...
 
   build:
     name: Build
     runs-on: ubuntu-latest
-    needs: [lint-js, typecheck, test-js, test-go, lint-go]
+    needs: [lint-js, typecheck, test-js, test-go, lint-go, test-go-vcr]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2

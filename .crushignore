@@ -1,0 +1,4 @@
+# Ignore generated code
+apps/thoth-api/db/gen/
+node_modules/
+.crush/

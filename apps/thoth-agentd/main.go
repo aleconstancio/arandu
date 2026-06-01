@@ -1,0 +1,154 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/aleconstancio/thoth/apps/thoth-agentd/config"
+	"github.com/aleconstancio/thoth/apps/thoth-agentd/server"
+	"github.com/aleconstancio/thoth/apps/thoth-agentd/service"
+	"github.com/aleconstancio/thoth/apps/thoth-agentd/session"
+	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	_ "github.com/aleconstancio/thoth/go-libs/llm/gemini"
+	_ "github.com/aleconstancio/thoth/go-libs/llm/openrouter"
+	"github.com/aleconstancio/thoth/go-libs/util/middleware/ratelimit"
+	"github.com/aleconstancio/thoth/go-libs/util/sse"
+	"github.com/aleconstancio/thoth/go-libs/util/tracing"
+	"github.com/aleconstancio/thoth/go-libs/worker"
+	"github.com/spf13/cobra"
+)
+
+var (
+	Version = "dev"
+	Commit  = "unknown"
+	Date    = "unknown"
+)
+
+func main() {
+	rootCmd := &cobra.Command{
+		Use:   "thoth-agentd",
+		Short: "Thoth Agent Daemon",
+		RunE:  runServer,
+	}
+	rootCmd.AddCommand(config.SchemaCommand())
+	if err := rootCmd.Execute(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func runServer(cmd *cobra.Command, args []string) error {
+	logger := slog.Default()
+
+	var cfg *config.AgentConfig
+	var err error
+
+	configPath := os.Getenv("THOTH_AGENT_CONFIG")
+	if configPath != "" {
+		cfg, err = config.Load(configPath)
+		if err != nil {
+			logger.Warn("failed to load config file, falling back to env", "path", configPath, "error", err)
+			cfg, err = config.LoadFromEnv()
+			if err != nil {
+				return err
+			}
+		}
+	} else {
+		cfg, err = config.LoadFromEnv()
+		if err != nil {
+			return err
+		}
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	shutdownTracing, err := tracing.InitExporterFromEnv(ctx)
+	if err != nil {
+		logger.Warn("failed to init tracing exporter", "error", err)
+	}
+	if shutdownTracing != nil {
+		defer func() {
+			if err := shutdownTracing(ctx); err != nil {
+				logger.Warn("tracing shutdown error", "error", err)
+			}
+		}()
+	}
+
+	broker := sse.NewSSEBroker(
+		sse.WithHistoryLimit(500),
+		sse.WithHeartbeat(25*time.Second),
+	)
+
+	providers := make(map[string]llmiface.LLMClient)
+	for name, providerCfg := range cfg.Providers {
+		providerCfg.Name = name
+		client, err := llmiface.NewProvider(providerCfg)
+		if err != nil {
+			logger.Warn("failed to initialize provider", "provider", name, "error", err)
+			continue
+		}
+		providers[name] = client
+		logger.Info("provider initialized", "name", name, "type", providerCfg.Type)
+	}
+
+	if len(providers) == 0 {
+		return fmt.Errorf("no providers configured. Set OPENROUTER_API_KEY or GEMINI_API_KEY")
+	}
+
+	sessionStore := session.NewMemoryStore()
+
+	agentSvc := service.NewAgentService(
+		sessionStore,
+		providers,
+		cfg.DefaultModel,
+		cfg.DefaultProvider,
+		logger,
+	)
+
+	limiter := ratelimit.New(100)
+
+	cleanupWorker := worker.NewBackgroundWorker("rate-limiter-cleanup", 5*time.Minute, func(ctx context.Context) {
+		limiter.CleanupExpired()
+	})
+	go cleanupWorker.Run(ctx)
+
+	srv := server.New(server.Config{
+		Port:        cfg.Port,
+		JWTSecret:   cfg.JWTSecret,
+		Broker:      broker,
+		RateLimiter: limiter,
+	}, agentSvc)
+
+	go func() {
+		sig := make(chan os.Signal, 1)
+		signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
+		<-sig
+
+		logger.Info("shutting down...")
+		cancel()
+
+		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer shutdownCancel()
+		srv.Shutdown(shutdownCtx)
+	}()
+
+	logger.Info("thoth-agentd starting",
+		"port", cfg.Port,
+		"providers", len(providers),
+		"default_model", cfg.DefaultModel,
+		"default_provider", cfg.DefaultProvider,
+	)
+
+	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		logger.Error("server error", "error", err)
+		return err
+	}
+	return nil
+}

@@ -1,0 +1,132 @@
+version: '3'
+
+vars:
+  GOWORK: '{{.ROOT_DIR}}/go.work'
+
+tasks:
+  build:
+    desc: Build all applications (JS + Go)
+    cmds:
+      - bun run build:all
+
+  install:
+    desc: Install JavaScript dependencies
+    cmds:
+      - bun install
+
+  lint:
+    desc: Run all linters
+    cmds:
+      - task: lint:js
+      - task: lint:go
+
+  lint:js:
+    desc: Lint JavaScript/TypeScript with Biome
+    cmds:
+      - biome check .
+
+  lint:go:
+    desc: Lint Go with golangci-lint
+    cmds:
+      - cd go-libs && go work vendor 2>/dev/null || true
+      - golangci-lint run ./...
+
+  format:
+    desc: Format all code
+    cmds:
+      - task: format:js
+      - task: format:go
+
+  format:js:
+    desc: Format JavaScript/TypeScript with Biome
+    cmds:
+      - biome check --write .
+
+  format:go:
+    desc: Format Go code
+    cmds:
+      - gofmt -w go-libs/
+      - goimports -w -local github.com/aleconstancio/thoth go-libs/
+
+  check:
+    desc: Run all checks (typecheck + vet)
+    cmds:
+      - bun run --filter "*" check 2>/dev/null || true
+      - cd go-libs && go vet ./...
+
+  test:
+    desc: Run all tests
+    cmds:
+      - task: test:js
+      - task: test:go
+
+  test:js:
+    desc: Run JavaScript tests
+    cmds:
+      - bun run --filter "*" test 2>/dev/null || true
+
+  test:go:
+    desc: Run Go tests per module (GOWORK=off)
+    cmds:
+      - for dir in go-libs/maat go-libs/util/env go-libs/util/idgen go-libs/util/ctxutil go-libs/util/brformat go-libs/util/timeutil go-libs/util/httperror go-libs/agent go-libs/auth go-libs/db go-libs/gateway go-libs/identity go-libs/intelligence go-libs/llmiface go-libs/memory go-libs/persona go-libs/worker go-libs/llm/openrouter go-libs/llm/gemini go-libs/llm/shared apps/thoth-api apps/thoth-agentd; do echo "=== Testing $$dir ==="; (cd $$dir && GOWORK=off go test ./...) || exit 1; done
+
+  clean:
+    desc: Clean build artifacts
+    cmds:
+      - rm -rf apps/thoth-web/.svelte-kit apps/thoth-web/build
+      - rm -rf apps/thoth-docs/.svelte-kit apps/thoth-docs/build
+      - rm -rf libs/ui/dist libs/ui/node_modules/.cache
+
+  dev:
+    desc: Start web development server
+    cmds:
+      - task: dev:web
+
+  dev:web:
+    desc: Start Thoth web app in dev mode
+    cmds:
+      - bun run dev:web
+
+  dev:docs:
+    desc: Start documentation site in dev mode
+    cmds:
+      - bun run dev:docs
+
+  vet:
+    desc: Run go vet on all Go modules
+    cmds:
+      - cd go-libs && go vet ./...
+
+  deps:
+    desc: Install all dependencies (Go + JS)
+    cmds:
+      - bun install
+      - go work sync
+
+  generate:
+    desc: Run code generation
+    cmds:
+      - task: sqlc
+
+  sqlc:
+    desc: Generate Go code from SQL queries
+    dir: apps/thoth-api
+    cmds:
+      - sqlc generate
+
+  schema:
+    desc: Generate JSON schema for agentd config
+    cmds:
+      - go run ./apps/thoth-agentd schema > schema.json
+
+  test:vcr:
+    desc: Run VCR tests (replay mode)
+    cmds:
+      - go test -tags=vcr ./go-libs/llm/openrouter/...
+      - go test -tags=vcr ./go-libs/llm/gemini/...
+
+  test:vcr:record:
+    desc: Record new VCR cassettes
+    cmds:
+      - go test -tags=vcr -record ./go-libs/llm/openrouter/...
+      - go test -tags=vcr -record ./go-libs/llm/gemini/...
