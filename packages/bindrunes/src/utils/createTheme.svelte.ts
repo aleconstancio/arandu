@@ -1,6 +1,6 @@
 import { createStorage } from './createStorage';
 
-const THEMES = ['dracula', 'akashic', 'martian', 'alchemy', 'druidic', 'obsidian'] as const;
+const THEMES = ['dracula', 'akashic', 'martian', 'alchemy', 'druidic', 'obsidian', 'contrast'] as const;
 export type Theme = (typeof THEMES)[number];
 
 export function createTheme(options?: { default?: Theme }) {

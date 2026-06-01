@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, SectionHeader, Button, DataTable, EmptyState, PageLoading, Alert, createQuery, createMutation, invalidateQuery, createToast } from 'bindrunes';
+  import { Card, SectionHeader, Button, DataTable, EmptyState, PageLoading, Alert, createQuery, createMutation, invalidateQuery, createToast } from '@thoth/bindrunes';
   import { api } from '$lib/api';
 
   type User = { id: string; name: string; email: string; role: string };

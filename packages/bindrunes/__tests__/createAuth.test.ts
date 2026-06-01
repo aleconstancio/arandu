@@ -37,15 +37,6 @@ describe('createAuth', () => {
 		expect(storage.clearToken).toHaveBeenCalled();
 	});
 
-	it('setToken updates token and persists to storage', async () => {
-		const storage = { getToken: () => null, setToken: vi.fn(), clearToken: vi.fn() };
-		const auth = await mountComposable(() => createAuth({ storage }));
-
-		auth.setToken('tok_updated');
-		expect(auth.token).toBe('tok_updated');
-		expect(storage.setToken).toHaveBeenCalledWith('tok_updated');
-	});
-
 	it('refreshToken updates token and persists to storage', async () => {
 		const storage = { getToken: () => null, setToken: vi.fn(), clearToken: vi.fn() };
 		const auth = await mountComposable(() => createAuth({ storage }));

@@ -10,7 +10,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
-    "bindrunes": "workspace:*",
+    "@thoth/bindrunes": "workspace:*",
     "@tailwindcss/vite": "^4.3.0",
     "@sveltejs/adapter-static": "^2.0.0",
     "@sveltejs/kit": "^2.57.0",

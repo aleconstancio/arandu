@@ -37,10 +37,15 @@
   });
 
   $effect(() => {
-    if (!auth.isAuthenticated && typeof window !== 'undefined') {
-      window.location.href = fallback;
-    } else if (!accessGranted && typeof window !== 'undefined') {
-      window.location.href = unauthorizedFallback;
+    if (typeof window === 'undefined') return;
+    if (!auth.isAuthenticated) {
+      if (window.location.pathname !== fallback) {
+        window.location.href = fallback;
+      }
+    } else if (!accessGranted) {
+      if (window.location.pathname !== unauthorizedFallback) {
+        window.location.href = unauthorizedFallback;
+      }
     }
   });
 </script>

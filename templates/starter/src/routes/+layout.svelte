@@ -1,7 +1,18 @@
 <script lang="ts">
   import '../app.css';
-  import { AppProvider, ErrorBoundary } from 'bindrunes';
+  import { AppProvider, ErrorBoundary } from '@thoth/bindrunes';
+  import { onNavigate } from '$app/navigation';
   let { children } = $props();
+
+  onNavigate((navigation) => {
+    if (!document.startViewTransition) return;
+    return new Promise((resolve) => {
+      document.startViewTransition(async () => {
+        resolve();
+        await navigation.complete;
+      });
+    });
+  });
 </script>
 
 <AppProvider>

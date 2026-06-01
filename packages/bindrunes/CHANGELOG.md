@@ -1,5 +1,25 @@
 # Changelog — bindrunes
 
+## v0.7.0 (2026-06-01)
+
+### Added
+- `Breadcrumb` component for multi-level navigation
+- `PageHeader` component with back button, breadcrumbs, and action slots
+- `FormField` component (Label + Input + error in one)
+- `Stepper` component for wizard/step progress
+- `ListPage` composite component (header + search + loading/error/empty + table)
+- `useHead` composable for per-page SEO meta tags
+- `useBreakpoint` composable for reactive responsive behavior
+- Register page, Forgot Password page in starter template
+- User detail page (`/dashboard/users/[id]`) with breadcrumbs and profile card
+- 404 page with dedicated UI in starter template
+- View transitions via SvelteKit `onNavigate` in starter layout
+- `onUnauthorized` callback in `createApiClient` for 401 handling
+
+### Fixed
+- AuthGuard: added redirect loop prevention
+- Login page: added links to register and forgot-password pages
+
 ## v0.6.0 (2026-06-01)
 
 ### Fixed

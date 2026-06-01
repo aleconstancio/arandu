@@ -18,13 +18,14 @@ export interface ApiClientOptions {
   baseUrl: string;
   getToken?: () => string | null;
   onError?: (error: Error, path: string) => void;
+  onUnauthorized?: () => void;
 }
 
 export function createApiClient<TBase extends Record<string, (...args: any[]) => Promise<any>> = {}>(
   options: ApiClientOptions,
   domainApis?: TBase
 ) {
-  const { baseUrl, getToken, onError } = options;
+  const { baseUrl, getToken, onError, onUnauthorized } = options;
 
   async function request<T>(path: string, method: string = 'GET', body?: any): Promise<T> {
     const headers = new Headers();
@@ -40,6 +41,11 @@ export function createApiClient<TBase extends Record<string, (...args: any[]) =>
       credentials: 'same-origin',
       body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
     });
+
+    if (response.status === 401) {
+      onUnauthorized?.();
+      throw new Error('Unauthorized');
+    }
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));

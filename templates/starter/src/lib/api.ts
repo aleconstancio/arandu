@@ -1,4 +1,4 @@
-import { createApiClient, createAuth } from 'bindrunes';
+import { createApiClient, createAuth } from '@thoth/bindrunes';
 
 export const auth = createAuth();
 export const api = createApiClient({

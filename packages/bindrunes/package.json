@@ -1,5 +1,5 @@
 {
-  "name": "bindrunes",
+  "name": "@thoth/bindrunes",
   "version": "0.2.1",
   "private": true,
   "type": "module",

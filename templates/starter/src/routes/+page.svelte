@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, Input, Button } from 'bindrunes';
+  import { Card, Input, Button } from '@thoth/bindrunes';
   import { api, auth } from '$lib/api';
   import { goto } from '$app/navigation';
   import { toast } from 'svelte-sonner';
@@ -64,5 +64,12 @@
         Sign In
       </Button>
     </form>
+
+    <p class="text-center text-sm mt-4" style="color: var(--muted-foreground);">
+      Don't have an account? <a href="/register" style="color: var(--primary);">Sign up</a>
+    </p>
+    <p class="text-center text-sm mt-2" style="color: var(--muted-foreground);">
+      <a href="/forgot-password" style="color: var(--primary);">Forgot password?</a>
+    </p>
   </Card>
 </div>
