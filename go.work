@@ -29,4 +29,6 @@ use (
 	./go-libs/util/timeutil
 	./go-libs/util/tracing
 	./go-libs/worker
+	./go-libs/testing/vcr
+	./go-libs/testing/dbtest
 )
