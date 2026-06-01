@@ -19,6 +19,7 @@ import (
 	_ "github.com/aleconstancio/thoth/go-libs/llm/gemini"
 	_ "github.com/aleconstancio/thoth/go-libs/llm/openrouter"
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/ratelimit"
+	middlewaresentry "github.com/aleconstancio/thoth/go-libs/util/middleware/sentry"
 	"github.com/aleconstancio/thoth/go-libs/util/sse"
 	"github.com/aleconstancio/thoth/go-libs/util/tracing"
 	"github.com/aleconstancio/thoth/go-libs/worker"
@@ -44,8 +45,6 @@ func main() {
 }
 
 func runServer(cmd *cobra.Command, args []string) error {
-	logger := slog.Default()
-
 	var cfg *config.AgentConfig
 	var err error
 
@@ -53,7 +52,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 	if configPath != "" {
 		cfg, err = config.Load(configPath)
 		if err != nil {
-			logger.Warn("failed to load config file, falling back to env", "path", configPath, "error", err)
+			slog.Default().Warn("failed to load config file, falling back to env", "path", configPath, "error", err)
 			cfg, err = config.LoadFromEnv()
 			if err != nil {
 				return err
@@ -66,17 +65,32 @@ func runServer(cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	if err := middlewaresentry.Init(middlewaresentry.Config{
+		DSN:         os.Getenv("SENTRY_DSN"),
+		Environment: os.Getenv("ENV"),
+		ServiceName: "thoth-agentd",
+	}); err != nil {
+		slog.Default().Warn("sentry init failed", "error", err)
+	}
+	defer middlewaresentry.Flush()
+
+	if cfg.Debug {
+		slog.SetDefault(slog.New(middlewaresentry.NewSlogErrorHandler(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))))
+	} else {
+		slog.SetDefault(slog.New(middlewaresentry.NewSlogErrorHandler(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))))
+	}
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
 	shutdownTracing, err := tracing.InitExporterFromEnv(ctx)
 	if err != nil {
-		logger.Warn("failed to init tracing exporter", "error", err)
+		slog.Default().Warn("failed to init tracing exporter", "error", err)
 	}
 	if shutdownTracing != nil {
 		defer func() {
 			if err := shutdownTracing(ctx); err != nil {
-				logger.Warn("tracing shutdown error", "error", err)
+				slog.Default().Warn("tracing shutdown error", "error", err)
 			}
 		}()
 	}
@@ -91,11 +105,11 @@ func runServer(cmd *cobra.Command, args []string) error {
 		providerCfg.Name = name
 		client, err := llmiface.NewProvider(providerCfg)
 		if err != nil {
-			logger.Warn("failed to initialize provider", "provider", name, "error", err)
+			slog.Default().Warn("failed to initialize provider", "provider", name, "error", err)
 			continue
 		}
 		providers[name] = client
-		logger.Info("provider initialized", "name", name, "type", providerCfg.Type)
+		slog.Default().Info("provider initialized", "name", name, "type", providerCfg.Type)
 	}
 
 	if len(providers) == 0 {
@@ -109,7 +123,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 		providers,
 		cfg.DefaultModel,
 		cfg.DefaultProvider,
-		logger,
+		slog.Default(),
 	)
 
 	limiter := ratelimit.New(100)
@@ -124,6 +138,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 		JWTSecret:   cfg.JWTSecret,
 		Broker:      broker,
 		RateLimiter: limiter,
+		CORSOrigins: cfg.CORSOrigins,
 	}, agentSvc)
 
 	go func() {
@@ -131,7 +146,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 		signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
 		<-sig
 
-		logger.Info("shutting down...")
+		slog.Default().Info("shutting down...")
 		cancel()
 
 		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -139,7 +154,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 		srv.Shutdown(shutdownCtx)
 	}()
 
-	logger.Info("thoth-agentd starting",
+	slog.Default().Info("thoth-agentd starting",
 		"port", cfg.Port,
 		"providers", len(providers),
 		"default_model", cfg.DefaultModel,
@@ -147,7 +162,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 	)
 
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		logger.Error("server error", "error", err)
+		slog.Default().Error("server error", "error", err)
 		return err
 	}
 	return nil

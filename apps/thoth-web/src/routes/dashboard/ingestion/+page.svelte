@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, Button, MetricCard, Alert, PageLoading, EmptyState } from 'bindrunes';
+  import { Card, Button, MetricCard, Alert, PageLoading, EmptyState } from '@thoth/bindrunes';
   import { toast } from 'svelte-sonner';
   import { useApi, useAuthenticatedQuery } from '$lib/composables/useApi.svelte';
   import type { IngestionData } from '$lib/types';

@@ -3,6 +3,7 @@ package config
 import (
 	"log"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -13,6 +14,8 @@ type Config struct {
 	AdminEmail     string
 	AdminPassword  string
 	CORSOrigins    []string
+	DBMaxOpenConns int
+	DBMaxIdleConns int
 }
 
 func Load() *Config {
@@ -34,8 +37,19 @@ func Load() *Config {
 		AdminEmail:     getEnv("ADMIN_EMAIL", "admin@thoth.local"),
 		AdminPassword:  requireEnv("ADMIN_PASSWORD", "a strong random password"),
 		CORSOrigins:    corsOrigins,
+		DBMaxOpenConns: getEnvInt("DB_MAX_OPEN_CONNS", 10),
+		DBMaxIdleConns: getEnvInt("DB_MAX_IDLE_CONNS", 5),
 	}
 	return cfg
+}
+
+func getEnvInt(key string, fallback int) int {
+	if v := os.Getenv(key); v != "" {
+		if i, err := strconv.Atoi(v); err == nil && i > 0 {
+			return i
+		}
+	}
+	return fallback
 }
 
 func getEnv(key, fallback string) string {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../app.css';
-  import { AppProvider, ThemeToggle } from 'bindrunes';
+  import { AppProvider, ThemeToggle } from '@thoth/@thoth/bindrunes';
   import { categories, components } from '$lib/data/components';
   import { Menu, X, BookOpen, Layers } from 'lucide-svelte';
 
@@ -14,7 +14,7 @@
 </script>
 
 <svelte:head>
-  <title>bindrunes — Documentation</title>
+  <title>@thoth/bindrunes — Documentation</title>
   <meta name="description" content="Svelte 5 component library & scaffold for B2B AI-agent dashboards" />
 </svelte:head>
 
@@ -32,7 +32,7 @@
       style="border-color: var(--border); background: var(--background);"
     >
       <div class="flex items-center justify-between mb-6">
-        <a href="/" class="text-lg font-bold" style="color: var(--foreground);">bindrunes</a>
+        <a href="/" class="text-lg font-bold" style="color: var(--foreground);">@thoth/bindrunes</a>
         <button class="md:hidden p-1 rounded cursor-pointer" onclick={() => sidebarOpen = false} style="color: var(--muted-foreground);">
           <X size={18} />
         </button>
@@ -89,7 +89,7 @@
         <button onclick={() => sidebarOpen = true} class="p-1 rounded cursor-pointer" style="color: var(--muted-foreground);">
           <Menu size={20} />
         </button>
-        <span class="font-semibold">bindrunes</span>
+        <span class="font-semibold">@thoth/bindrunes</span>
       </div>
 
       <div class="p-4 md:p-8 max-w-4xl">

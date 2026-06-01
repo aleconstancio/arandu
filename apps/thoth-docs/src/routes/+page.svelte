@@ -1,14 +1,14 @@
 <script lang="ts">
-  import { Button, Card, Badge } from 'bindrunes';
+  import { Button, Card, Badge } from '@thoth/@thoth/bindrunes';
   import { components, categories } from '$lib/data/components';
   import { ArrowRight, Palette, Layers, Zap } from 'lucide-svelte';
 </script>
 
-<svelte:head><title>bindrunes — Component Library & Scaffold</title></svelte:head>
+<svelte:head><title>@thoth/bindrunes — Component Library & Scaffold</title></svelte:head>
 
 <div class="space-y-12">
   <header class="space-y-4">
-    <h1 class="text-4xl font-bold tracking-tight" style="color: var(--foreground);">bindrunes</h1>
+    <h1 class="text-4xl font-bold tracking-tight" style="color: var(--foreground);">@thoth/bindrunes</h1>
     <p class="text-lg max-w-2xl" style="color: var(--muted-foreground);">
       A full-scaffold design system for building B2B AI-agent dashboards. 60 components, 18 composables, 7 theme presets.
     </p>
@@ -55,18 +55,18 @@
       <div class="space-y-4 text-sm" style="color: var(--muted-foreground);">
         <div>
           <p class="font-semibold mb-1" style="color: var(--foreground);">1. Install</p>
-          <code class="block px-3 py-2 rounded text-xs mono" style="background: var(--muted);">bun add bindrunes</code>
+          <code class="block px-3 py-2 rounded text-xs mono" style="background: var(--muted);">bun add @thoth/bindrunes</code>
         </div>
         <div>
           <p class="font-semibold mb-1" style="color: var(--foreground);">2. Add to app.css</p>
           <code class="block px-3 py-2 rounded text-xs mono whitespace-pre" style="background: var(--muted);">@import "tailwindcss";
-@import "bindrunes/styles/global.css";
-@import "bindrunes/styles/themes/dracula.css";</code>
+@import "@thoth/@thoth/bindrunes/styles/global.css";
+@import "@thoth/@thoth/bindrunes/styles/themes/dracula.css";</code>
         </div>
         <div>
           <p class="font-semibold mb-1" style="color: var(--foreground);">3. Wrap your app</p>
           <code class="block px-3 py-2 rounded text-xs mono whitespace-pre" style="background: var(--muted);">{`<script lang="ts">
-  import { AppProvider } from 'bindrunes';
+  import { AppProvider } from '@thoth/@thoth/bindrunes';
 </script>
 
 <AppProvider>

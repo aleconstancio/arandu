@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, PageLoading, EmptyState, Alert } from 'bindrunes';
+  import { Card, PageLoading, EmptyState, Alert } from '@thoth/bindrunes';
   import { useAuthenticatedQuery } from '$lib/composables/useApi.svelte';
   import type { AuditLog } from '$lib/types';
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Input, Form } from 'bindrunes';
+  import { Input, Form } from '@thoth/bindrunes';
   import type { Event } from '$lib/types';
 
   let { event, onPromote }: { event: Event; onPromote: (cnj: string) => Promise<void> } = $props();

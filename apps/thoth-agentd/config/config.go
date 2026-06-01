@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 )
@@ -26,6 +27,7 @@ type AgentConfig struct {
 	DefaultProvider string                         `json:"default_provider" jsonschema:"description=Default provider name,default=openrouter"`
 	MCP             map[string]MCPServerConfig     `json:"mcp,omitempty" jsonschema:"description=MCP server configurations"`
 	Debug           bool                           `json:"debug" jsonschema:"description=Enable debug logging,default=false"`
+	CORSOrigins     []string                       `json:"cors_origins,omitempty" jsonschema:"description=Allowed CORS origins"`
 }
 
 func Load(path string) (*AgentConfig, error) {
@@ -47,6 +49,18 @@ func LoadFromEnv() (*AgentConfig, error) {
 	cfg.DefaultModel = getEnv("THOTH_DEFAULT_MODEL", "openai/gpt-4o")
 	cfg.DefaultProvider = getEnv("THOTH_DEFAULT_PROVIDER", "openrouter")
 	cfg.Debug = os.Getenv("THOTH_DEBUG") == "true"
+
+	corsRaw := os.Getenv("CORS_ORIGINS")
+	if corsRaw != "" {
+		var origins []string
+		for _, origin := range strings.Split(corsRaw, ",") {
+			trimmed := strings.TrimSpace(origin)
+			if trimmed != "" {
+				origins = append(origins, trimmed)
+			}
+		}
+		cfg.CORSOrigins = origins
+	}
 
 	jwtSecret := os.Getenv("THOTH_JWT_SECRET")
 	if jwtSecret == "" {

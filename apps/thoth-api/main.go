@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/aleconstancio/thoth/go-libs/db"
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/ratelimit"
+	middlewaresentry "github.com/aleconstancio/thoth/go-libs/util/middleware/sentry"
 	"github.com/aleconstancio/thoth/go-libs/util/sse"
 	"github.com/aleconstancio/thoth/go-libs/util/tracing"
 	"github.com/aleconstancio/thoth/go-libs/worker"
@@ -31,36 +33,51 @@ var (
 func main() {
 	cfg := config.Load()
 
+	if err := middlewaresentry.Init(middlewaresentry.Config{
+		DSN:         os.Getenv("SENTRY_DSN"),
+		Environment: os.Getenv("ENV"),
+		ServiceName: "thoth-api",
+	}); err != nil {
+		log.Printf("sentry init failed: %v", err)
+	}
+	defer middlewaresentry.Flush()
+
+	slog.SetDefault(slog.New(middlewaresentry.NewSlogErrorHandler(
+		slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}),
+	)))
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
 	shutdownTracing, err := tracing.InitExporterFromEnv(ctx)
 	if err != nil {
-		log.Printf("[tracing] failed to init exporter: %v", err)
+		slog.Warn("tracing exporter init failed", "error", err)
 	}
 	if shutdownTracing != nil {
 		defer func() {
 			if err := shutdownTracing(ctx); err != nil {
-				log.Printf("[tracing] shutdown error: %v", err)
+				slog.Warn("tracing shutdown error", "error", err)
 			}
 		}()
 	}
 
-	database, err := appDB.Connect(cfg.DatabaseURL)
+	database, err := appDB.Connect(cfg.DatabaseURL, appDB.WithPool(cfg.DBMaxOpenConns, cfg.DBMaxIdleConns))
 	if err != nil {
-		log.Fatalf("database connection: %v", err)
+		slog.Error("database connection failed", "error", err)
+		os.Exit(1)
 	}
 	defer database.Close()
 
 	if err := db.MigrateFromFS(database, migrations.FS, "."); err != nil {
-		log.Fatalf("database migrations: %v", err)
+		slog.Error("database migrations failed", "error", err)
+		os.Exit(1)
 	}
 
 	if err := seed.Run(ctx, database, seed.Config{
 		AdminEmail:    cfg.AdminEmail,
 		AdminPassword: cfg.AdminPassword,
 	}); err != nil {
-		log.Printf("seed warning: %v", err)
+		slog.Warn("seed warning", "error", err)
 	}
 
 	broker := sse.NewSSEBroker(
@@ -92,7 +109,7 @@ func main() {
 		signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
 		<-sig
 
-		log.Println("shutting down...")
+		slog.Info("shutting down")
 		cancel()
 
 		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -100,8 +117,9 @@ func main() {
 		srv.Shutdown(shutdownCtx)
 	}()
 
-	log.Printf("listening on :%s", cfg.Port)
+	slog.Info("listening", "port", cfg.Port)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		log.Fatalf("server: %v", err)
+		slog.Error("server error", "error", err)
+		os.Exit(1)
 	}
 }

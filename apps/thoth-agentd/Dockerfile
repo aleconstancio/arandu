@@ -2,11 +2,11 @@ FROM golang:1.25-alpine AS builder
 
 WORKDIR /app
 
-COPY go.work go.work.sum ./
+COPY go.work* ./
 COPY apps/thoth-agentd/go.mod apps/thoth-agentd/go.sum apps/thoth-agentd/
 COPY go-libs/ go-libs/
 
-RUN cd apps/thoth-agentd && go mod download
+RUN cd apps/thoth-agentd && go mod download 2>/dev/null || true
 
 COPY . .
 

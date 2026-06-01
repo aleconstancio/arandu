@@ -120,12 +120,14 @@ thoth-agentd reads from a JSON config file (`thoth-agentd.json`) or environment 
 ```
 
 Environment variables:
-- `THOTH_JWT_SECRET` (required) — JWT signing key
+- `THOTH_JWT_SECRET` (required) — JWT signing key (must match JWT_SECRET in thoth-api)
 - `THOTH_AGENT_PORT` (default 8081) — HTTP listen port
 - `THOTH_DEFAULT_MODEL` (default openai/gpt-4o) — Default model
 - `THOTH_DEFAULT_PROVIDER` (default openrouter) — Default provider
 - `OPENROUTER_API_KEY` — OpenRouter API key
 - `GEMINI_API_KEY` — Google Gemini API key
+- `CORS_ORIGINS` — Comma-separated allowed CORS origins
+- `SENTRY_DSN` — Sentry DSN for error tracking
 
 ### API Endpoints
 
@@ -225,7 +227,7 @@ thoth/
 
 ## Frontend
 
-`bindrunes` is a full-scaffold design system — 65 components + 22 utilities — organized into layers:
+`@thoth/bindrunes` is a full-scaffold design system — 65 components + 22 utilities — organized into layers:
 
 ### Components
 | Category | Components |
@@ -336,6 +338,97 @@ Services: `postgres` (port 5432), `api` (port 8080), `agentd` (port 8081), `web`
 
 - **Maze** (`/home/ale/Projects/maze`) - Discord cognitive bot. Imports: gateway, identity, intelligence, persona, util/timeutil
 - **Vico** (`/home/ale/Projects/vico`) - Legal automation platform. Imports: maat, util/middleware
+
+## Railway Deployment
+
+Thoth consists of three services that can be deployed individually on Railway:
+
+### Services
+
+| Service | Port | Description | railway.json |
+|---------|------|-------------|-------------|
+| thoth-api | 8080 | CRUD REST API + auth + database | `apps/thoth-api/railway.json` |
+| thoth-agentd | 8081 | Agentic runtime (LLM, tools, MCP) | `apps/thoth-agentd/railway.json` |
+| thoth-web | 3000 | Svelte 5 dashboard | `apps/thoth-web/railway.json` |
+
+### Required Environment Variables
+
+Set these in Railway's dashboard for each service:
+
+#### thoth-api
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `JWT_SECRET` | Yes | — | Random 64+ char string for signing tokens |
+| `DATABASE_URL` | Yes | — | PostgreSQL connection string (Railway plugin auto-provides this) |
+| `ADMIN_PASSWORD` | Yes | — | Initial admin account password |
+| `ADMIN_EMAIL` | No | admin@thoth.local | Initial admin account email |
+| `CORS_ORIGINS` | No | — | Comma-separated allowed origins (e.g., https://your-domain.com) |
+| `DB_MAX_OPEN_CONNS` | No | 10 | Max database connections (Railway PG free tier: 10 max) |
+| `DB_MAX_IDLE_CONNS` | No | 5 | Max idle database connections |
+
+#### thoth-agentd
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `THOTH_JWT_SECRET` | Yes | — | Must match thoth-api's JWT_SECRET for token validation |
+| `OPENROUTER_API_KEY` | See note | — | Required if using OpenRouter as LLM provider |
+| `GEMINI_API_KEY` | See note | — | Required if using Google Gemini as LLM provider |
+| `THOTH_DEFAULT_MODEL` | No | openai/gpt-4o | Default model for agent calls |
+| `THOTH_DEFAULT_PROVIDER` | No | openrouter | Default provider name |
+| `CORS_ORIGINS` | No | — | Comma-separated allowed origins for agent API |
+| `SENTRY_DSN` | No | — | Sentry DSN for error tracking |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | No | — | OpenTelemetry OTLP gRPC endpoint |
+| `ENV` | No | — | Deployment environment (production, staging, etc.) |
+
+### PostgreSQL
+
+Railway provides a PostgreSQL plugin. It auto-injects the `DATABASE_URL` environment variable. The free tier supports up to 10 simultaneous connections — our default pool size is set to 10 (`DB_MAX_OPEN_CONNS=10`) to match.
+
+### Logging
+
+Both services output structured JSON logs to stdout. Railway captures and indexes these automatically. Use Railway's log viewer to filter by log level, service, or search terms.
+
+### Error Tracking
+
+Set `SENTRY_DSN` to enable automatic error reporting to Sentry. All `slog.Error` level messages are forwarded to Sentry. Panics are recovered and reported.
+
+### Observability
+
+If you have an OpenTelemetry-compatible backend (e.g., Grafana, Honeycomb, Datadog), set `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_SERVICE_NAME`. Traces sample at 10% by default (configurable via the code exporter).
+
+### Multi-Region / Replicas
+
+Current limitations when running multiple replicas:
+- **Rate limiting**: Per-instance (in-memory). Not distributed.
+- **SSE events**: Per-instance (in-memory broker). Events on one pod don't reach clients on another.
+- **Agent sessions**: In-memory in thoth-agentd. Lost on restart, not shared across replicas.
+
+For single-replica deployments, these are non-issues. For multi-replica, these features degrade gracefully (the agent still works; sessions are re-created on restart).
+
+### Deploying
+
+```bash
+# Install Railway CLI
+npm i -g @railway/cli
+
+# Login
+railway login
+
+# Link project
+railway link
+
+# Deploy individual services
+railway up --service thoth-api --dockerfile apps/thoth-api/Dockerfile
+railway up --service thoth-agentd --dockerfile apps/thoth-agentd/Dockerfile
+railway up --service thoth-web
+```
+
+Each service's `railway.json` file (in its respective `apps/*/` directory) configures the build and deploy settings. Railway auto-detects these when using the dashboard GitHub integration.
+
+### Secrets
+
+Never commit secrets to git. Use Railway's environment variable dashboard. A `.env.example` file at the project root documents all available variables with descriptions.
 
 ## License
 

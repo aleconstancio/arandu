@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { Card, SectionHeader, Badge } from 'bindrunes';
+  import { Card, SectionHeader, Badge } from '@thoth/@thoth/bindrunes';
 </script>
 
-<svelte:head><title>Architecture Guide — bindrunes</title></svelte:head>
+<svelte:head><title>Architecture Guide — @thoth/bindrunes</title></svelte:head>
 
 <div class="space-y-8">
   <header>
     <h1 class="text-3xl font-bold" style="color: var(--foreground);">Architecture Guide</h1>
-    <p class="text-sm mt-2" style="color: var(--muted-foreground);">How bindrunes structures data flow, state management, and component composition.</p>
+    <p class="text-sm mt-2" style="color: var(--muted-foreground);">How @thoth/bindrunes structures data flow, state management, and component composition.</p>
   </header>
 
   <!-- Data Flow -->
@@ -52,7 +52,7 @@
     <h2 class="text-xl font-semibold mb-4" style="color: var(--foreground);">Auth Pattern</h2>
     <Card variant="glass" class="p-6">
       <pre class="p-4 rounded text-xs overflow-x-auto mono" style="background: var(--muted); color: var(--foreground);"><code>{`// lib/api.ts — centralized auth + API
-import { createApiClient, createAuth } from 'bindrunes';
+import { createApiClient, createAuth } from '@thoth/@thoth/bindrunes';
 
 export const auth = createAuth();
 export const api = createApiClient({

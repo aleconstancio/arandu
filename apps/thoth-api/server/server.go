@@ -47,6 +47,7 @@ func New(cfg Config) *http.Server {
 	auditSvc := service.NewAuditService(auditRepo)
 
 	h := handler.New(handler.Config{
+		DB:               cfg.DB,
 		AuthService:      authSvc,
 		EventService:     eventSvc,
 		DossierService:   dossierSvc,

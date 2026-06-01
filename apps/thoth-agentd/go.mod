@@ -10,6 +10,7 @@ require (
 	github.com/aleconstancio/thoth/go-libs/util/idgen v0.0.0-00010101000000-000000000000
 	github.com/aleconstancio/thoth/go-libs/util/middleware v0.0.0
 	github.com/aleconstancio/thoth/go-libs/util/middleware/auth v0.0.0
+	github.com/aleconstancio/thoth/go-libs/util/middleware/sentry v0.0.0-00010101000000-000000000000
 	github.com/aleconstancio/thoth/go-libs/util/sse v0.0.0
 	github.com/aleconstancio/thoth/go-libs/util/tracing v0.0.0
 	github.com/aleconstancio/thoth/go-libs/worker v0.0.0
@@ -29,6 +30,7 @@ require (
 	github.com/buger/jsonparser v1.1.2 // indirect
 	github.com/cenkalti/backoff/v4 v4.3.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
+	github.com/getsentry/sentry-go v0.31.1 // indirect
 	github.com/go-logr/logr v1.4.3 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
@@ -71,6 +73,7 @@ replace (
 	github.com/aleconstancio/thoth/go-libs/util/idgen => ../../go-libs/util/idgen
 	github.com/aleconstancio/thoth/go-libs/util/middleware => ../../go-libs/util/middleware
 	github.com/aleconstancio/thoth/go-libs/util/middleware/auth => ../../go-libs/util/middleware/auth
+	github.com/aleconstancio/thoth/go-libs/util/middleware/sentry => ../../go-libs/util/middleware/sentry
 	github.com/aleconstancio/thoth/go-libs/util/sse => ../../go-libs/util/sse
 	github.com/aleconstancio/thoth/go-libs/util/tracing => ../../go-libs/util/tracing
 	github.com/aleconstancio/thoth/go-libs/worker => ../../go-libs/worker

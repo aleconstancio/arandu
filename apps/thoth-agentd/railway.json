@@ -1,0 +1,13 @@
+{
+  "$schema": "https://railway.app/railway.schema.json",
+  "build": {
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "apps/thoth-agentd/Dockerfile"
+  },
+  "deploy": {
+    "startCommand": "./thoth-agentd",
+    "healthcheckPath": "/health",
+    "healthcheckTimeout": 10,
+    "restartPolicyType": "always"
+  }
+}

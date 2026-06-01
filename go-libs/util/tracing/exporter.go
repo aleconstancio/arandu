@@ -83,7 +83,7 @@ func InitProvider(ctx context.Context, exporter sdktrace.SpanExporter, res *reso
 	tp := sdktrace.NewTracerProvider(
 		sdktrace.WithBatcher(exporter),
 		sdktrace.WithResource(res),
-		sdktrace.WithSampler(sdktrace.AlwaysSample()),
+		sdktrace.WithSampler(sdktrace.TraceIDRatioBased(0.1)),
 	)
 
 	otel.SetTracerProvider(tp)

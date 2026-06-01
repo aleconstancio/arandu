@@ -1,6 +1,6 @@
 @import "tailwindcss";
-@import "bindrunes/styles/global.css";
-@import "bindrunes/styles/themes/dracula.css";
+@import "@thoth/bindrunes/styles/global.css";
+@import "@thoth/bindrunes/styles/themes/dracula.css";
 
 @layer tokens.base {
   :root {

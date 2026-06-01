@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
-  import { Card, Button } from 'bindrunes';
+  import { Card, Button } from '@thoth/bindrunes';
 
   let status = $derived($page.status);
   let message = $derived($page.error?.message ?? '');
