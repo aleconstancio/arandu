@@ -2,8 +2,7 @@
   "name": "thoth-monorepo",
   "private": true,
   "workspaces": [
-    "apps/*",
-    "libs/*"
+    "apps/*"
   ],
   "scripts": {
     "dev:web": "bun --filter thoth-web dev",
