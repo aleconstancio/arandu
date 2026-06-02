@@ -55,6 +55,8 @@ jobs:
           - go-libs/util/errors
           - go-libs/util/sse
           - go-libs/util/tracing
+          - go-libs/util/middleware
+          - go-libs/util/middleware/auth
           - go-libs/util/middleware/sentry
           - go-libs/agent
           - go-libs/auth
@@ -70,8 +72,6 @@ jobs:
           - go-libs/llm/gemini
           - go-libs/llm/shared
           - go-libs/testing/dbtest
-          - apps/thoth-api
-          - apps/thoth-agentd
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -207,3 +207,19 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install
       - run: bun run build:all
+
+  build-go:
+    name: Build (Go)
+    runs-on: ubuntu-latest
+    needs: [test-go]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: "**/go.sum"
+      - name: Build and test apps
+        run: |
+          cd apps/thoth-api && go build ./... && go test -race ./...
+          cd ../thoth-agentd && go build ./... && go test -race ./...
