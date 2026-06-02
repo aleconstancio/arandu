@@ -3,7 +3,7 @@ module github.com/aleconstancio/thoth/go-libs/memory
 go 1.26.2
 
 require (
-	github.com/aleconstancio/thoth/go-libs/llmiface v0.0.0
+	github.com/aleconstancio/thoth/go-libs/llmiface v0.1.0
 	github.com/lib/pq v1.12.3
 	github.com/ory/dockertest/v3 v3.12.0
 )
@@ -43,5 +43,3 @@ require (
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 )
-
-replace github.com/aleconstancio/thoth/go-libs/llmiface => ../llmiface
