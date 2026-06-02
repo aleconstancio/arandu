@@ -208,7 +208,7 @@ thoth/
 │   ├── persona/           # Identity profiles + style overlays + resolver
 │   ├── worker/            # Event-driven worker pattern
 │   └── util/              # Shared utilities (SSE broker, tracing, middleware, etc.)
-├── libs/ui/               # bindrunes — Svelte 5 component library
+├── libs/ui/               # (extracted) bindrunes — Svelte 5 component library (see github.com/aleconstancio/bindrunes)
 ├── docs/                  # Design docs, architecture specs
 └── templates/starter/     # Starter project template
 ```
@@ -227,7 +227,7 @@ thoth/
 
 ## Frontend
 
-`@thoth/bindrunes` is a full-scaffold design system — 65 components + 22 utilities — organized into layers:
+`bindrunes` is a full-scaffold design system — 65 components + 22 utilities — organized into layers:
 
 ### Components
 | Category | Components |
@@ -269,7 +269,7 @@ thoth/
 | `useChartTheme` | Read CSS tokens for Chart.js theming |
 | `RealtimeClient` | SSE client with reconnection + gap detection |
 
-Full API reference: [`libs/ui/README.md`](libs/ui/README.md)
+Full API reference: [bindrunes README](https://github.com/aleconstancio/bindrunes/blob/main/README.md)
 
 ## Development
 
@@ -312,7 +312,7 @@ task test
 # Run tests for a specific module
 task test -- ./go-libs/agent/...
 
-# JS tests
+# JS tests (in bindrunes repo)
 cd libs/ui && npx vitest run
 ```
 
