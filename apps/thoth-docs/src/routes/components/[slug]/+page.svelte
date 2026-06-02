@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/stores';
-  import { Badge, Card, Button } from '@thoth/@thoth/bindrunes';
+  import { Badge, Card, Button } from 'bindrunes';
   import { getComponentBySlug, components } from '$lib/data/components';
   import { ArrowLeft, ArrowRight, Copy, Check } from 'lucide-svelte';
 
@@ -20,7 +20,7 @@
 </script>
 
 <svelte:head>
-  <title>{comp?.label ?? 'Not found'} — @thoth/bindrunes</title>
+  <title>{comp?.label ?? 'Not found'} — bindrunes</title>
 </svelte:head>
 
 {#if comp}

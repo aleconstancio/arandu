@@ -14,7 +14,7 @@ export const components: ComponentMeta[] = [
     label: 'Button',
     category: 'Foundation',
     description: '6 variants (primary/secondary/outline/ghost/destructive), 3 sizes, loading spinner, href support.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'variant', type: "'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive'", default: "'primary'", description: 'Button visual style' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Button size' },
@@ -49,7 +49,7 @@ export const components: ComponentMeta[] = [
     label: 'Card',
     category: 'Foundation',
     description: '4 variants (surface/glass/outlined/ghost), interactive mode, href link support.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'variant', type: "'surface' | 'glass' | 'outlined' | 'ghost'", default: "'surface'", description: 'Card visual style' },
       { name: 'interactive', type: 'boolean', default: 'false', description: 'Adds hover/active effects and cursor' },
@@ -71,7 +71,7 @@ export const components: ComponentMeta[] = [
     label: 'Input',
     category: 'Foundation',
     description: 'Text input with label, error/helper text, prefix/suffix slots. $bindable.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'label', type: 'string', description: 'Input label text' },
       { name: 'error', type: 'string', description: 'Error message displayed below input' },
@@ -92,7 +92,7 @@ export const components: ComponentMeta[] = [
     label: 'Badge',
     category: 'Foundation',
     description: '7 variants including success/warning/destructive.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'variant', type: "'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'destructive' | 'info'", default: "'default'", description: 'Badge color variant' },
     ],
@@ -112,7 +112,7 @@ export const components: ComponentMeta[] = [
     label: 'Alert',
     category: 'Feedback',
     description: 'Info/success/warning/destructive with icon, title, description, action.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'variant', type: "'info' | 'success' | 'warning' | 'destructive'", default: "'info'", description: 'Alert color variant' },
       { name: 'title', type: 'string', description: 'Alert title' },
@@ -133,7 +133,7 @@ export const components: ComponentMeta[] = [
     label: 'Dialog',
     category: 'Overlays',
     description: 'Modal dialog with overlay, animation, title, icon, and action buttons.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'open', type: 'boolean', description: 'Bind:open for two-way binding' },
       { name: 'title', type: 'string', description: 'Dialog title' },
@@ -163,7 +163,7 @@ export const components: ComponentMeta[] = [
     label: 'Sheet',
     category: 'Overlays',
     description: 'Side-panel overlay with fly transitions. Supports left/right/top/bottom.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'open', type: 'boolean', description: 'Bind:open for two-way binding' },
       { name: 'side', type: "'left' | 'right' | 'top' | 'bottom'", default: "'right'", description: 'Panel position' },
@@ -191,7 +191,7 @@ export const components: ComponentMeta[] = [
     label: 'Popover',
     category: 'Overlays',
     description: 'Positioned popover with outside-click and ESC dismiss.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'open', type: 'boolean', description: 'Bind:open for two-way binding' },
       { name: 'side', type: "'top' | 'right' | 'bottom' | 'left'", default: "'bottom'", description: 'Popover position' },
@@ -213,7 +213,7 @@ export const components: ComponentMeta[] = [
     label: 'Popconfirm',
     category: 'Overlays',
     description: 'Confirmation popover for destructive actions with confirm/cancel.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'title', type: 'string', default: "'Are you sure?'", description: 'Confirmation title' },
       { name: 'description', type: 'string', description: 'Additional description' },
@@ -242,7 +242,7 @@ export const components: ComponentMeta[] = [
     label: 'Accordion',
     category: 'Navigation',
     description: 'Expandable content sections with single/multiple mode and animated height.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'multiple', type: 'boolean', default: 'false', description: 'Allow multiple sections open' },
       { name: 'value', type: 'string[]', description: 'Bind:value for open sections' },
@@ -268,7 +268,7 @@ export const components: ComponentMeta[] = [
     label: 'Tabs',
     category: 'Navigation',
     description: 'Tabbed interface with Tabs, TabsList, TabsTrigger, TabsContent.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'value', type: 'string', description: 'Bind:value for active tab' },
     ],
@@ -295,7 +295,7 @@ export const components: ComponentMeta[] = [
     label: 'DataTable',
     category: 'Data',
     description: 'Sortable columns, pagination, row click, selection, striped rows.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'data', type: 'any[]', description: 'Row data array' },
       { name: 'columns', type: '{ key: string; label: string; sortable?: boolean }[]', description: 'Column definitions' },
@@ -325,7 +325,7 @@ export const components: ComponentMeta[] = [
     label: 'createQuery',
     category: 'Composables',
     description: 'Reactive data fetching with cache dedup, SWR, retry, polling, window focus refetch.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'key', type: 'string', description: 'Cache key for dedup' },
       { name: 'fetcher', type: '() => Promise<T>', description: 'Async fetch function' },
@@ -338,7 +338,7 @@ export const components: ComponentMeta[] = [
       {
         title: 'Basic usage',
         code: `<script lang="ts">
-  import { createQuery } from '@thoth/bindrunes';
+  import { createQuery } from 'bindrunes';
 
   const users = createQuery<User[]>({
     key: '/api/users',
@@ -362,7 +362,7 @@ export const components: ComponentMeta[] = [
     label: 'createMutation',
     category: 'Composables',
     description: 'Mutation lifecycle (idle → loading → success/error) with callbacks.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'mutator', type: '(vars: T) => Promise<R>', description: 'Async mutation function' },
       { name: 'onSuccess', type: '(data: R, vars: T) => void', description: 'Called on success' },
@@ -389,7 +389,7 @@ export const components: ComponentMeta[] = [
     label: 'createForm',
     category: 'Composables',
     description: 'Typesafe form state with valibot validation, touched/dirty tracking.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'schema', type: 'Record<string, BaseSchema>', description: 'Valibot schema per field' },
       { name: 'initialValues', type: 'Record<string, any>', description: 'Initial form values' },
@@ -399,7 +399,7 @@ export const components: ComponentMeta[] = [
       {
         title: 'Validated form',
         code: `<script lang="ts">
-  import { createForm, Form, Input, Button } from '@thoth/bindrunes';
+  import { createForm, Form, Input, Button } from 'bindrunes';
   import { string, email, minLength, pipe } from 'valibot';
 
   const form = createForm({
@@ -425,7 +425,7 @@ export const components: ComponentMeta[] = [
     label: 'createTable',
     category: 'Composables',
     description: 'Reactive DataTable state: sorting, filtering, pagination, row selection.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'data', type: 'T[] | (() => T[])', description: 'Row data source' },
       { name: 'columns', type: 'Column<T>[]', description: 'Column definitions' },
@@ -435,7 +435,7 @@ export const components: ComponentMeta[] = [
       {
         title: 'Reactive table state',
         code: `<script lang="ts">
-  import { createTable } from '@thoth/bindrunes';
+  import { createTable } from 'bindrunes';
 
   const table = createTable({
     data: users,
@@ -455,7 +455,7 @@ export const components: ComponentMeta[] = [
     label: 'createWizard',
     category: 'Composables',
     description: 'Multi-step form wizard with per-step validation, back/next, progress.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'steps', type: 'WizardStep[]', description: 'Step definitions with optional schemas' },
       { name: 'onSubmit', type: '(values) => Promise<void>', description: 'Final submit handler' },
@@ -464,7 +464,7 @@ export const components: ComponentMeta[] = [
       {
         title: '3-step wizard',
         code: `<script lang="ts">
-  import { createWizard } from '@thoth/bindrunes';
+  import { createWizard } from 'bindrunes';
 
   const wizard = createWizard({
     steps: [
@@ -486,7 +486,7 @@ export const components: ComponentMeta[] = [
     label: 'createToast',
     category: 'Composables',
     description: 'Typed svelte-sonner wrapper with success/error/warning/info and actions.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'defaultDuration', type: 'number', default: '4000', description: 'Default toast duration' },
     ],
@@ -506,7 +506,7 @@ toast.warning('Session expiring');`,
     label: 'createTheme',
     category: 'Composables',
     description: 'Runtime theme switching with 7 built-in presets and localStorage persistence.',
-    importPath: '@thoth/bindrunes',
+    importPath: 'bindrunes',
     props: [
       { name: 'default', type: 'Theme', default: "'dracula'", description: 'Initial theme' },
     ],
@@ -514,7 +514,7 @@ toast.warning('Session expiring');`,
       {
         title: 'Theme switcher',
         code: `<script lang="ts">
-  import { createTheme } from '@thoth/bindrunes';
+  import { createTheme } from 'bindrunes';
   const theme = createTheme({ default: 'dracula' });
 </script>
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, Input, Button } from '@thoth/bindrunes';
+  import { Card, Input, Button } from 'bindrunes';
   import { api } from '$lib/api';
   import { toast } from 'svelte-sonner';
 

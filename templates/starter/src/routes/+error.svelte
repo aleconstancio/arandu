@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/stores';
-  import { Button, Card } from '@thoth/bindrunes';
+  import { Button, Card } from 'bindrunes';
 
   let is404 = $derived($page.status === 404);
 </script>

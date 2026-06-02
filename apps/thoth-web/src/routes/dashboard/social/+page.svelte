@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Badge, PageLoading } from '@thoth/bindrunes';
+  import { Badge, PageLoading } from 'bindrunes';
   import { toast } from 'svelte-sonner';
   import { useSocialEvents } from '$lib/composables/useSocialEvents.svelte';
   import DocumentViewer from '$lib/components/DocumentViewer.svelte';

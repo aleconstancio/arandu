@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../app.css';
-  import { AppProvider, ErrorBoundary } from '@thoth/bindrunes';
+  import { AppProvider, ErrorBoundary } from 'bindrunes';
   let { children } = $props();
 </script>
 

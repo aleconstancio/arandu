@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
-  import { DashboardShell, AuthGuard, Omnibar, createOmnibar, deriveOmnibarOptions } from '@thoth/bindrunes';
+  import { DashboardShell, AuthGuard, Omnibar, createOmnibar, deriveOmnibarOptions } from 'bindrunes';
   import { auth } from '$lib/api';
   let { children } = $props();
 

@@ -1,3 +1,3 @@
-import { createTheme } from '@thoth/bindrunes';
+import { createTheme } from 'bindrunes';
 
 export const theme = createTheme({ default: 'dracula' });

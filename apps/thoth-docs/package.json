@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@thoth/bindrunes": "workspace:*"
+    "bindrunes": "^0.2.1"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.0",

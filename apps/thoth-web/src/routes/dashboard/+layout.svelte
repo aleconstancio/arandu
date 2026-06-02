@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
-  import { DashboardShell, deriveOmnibarOptions, AuthGuard, createOmnibar, Omnibar, RealtimeClient, handleSSEEvent, type RealtimeStatus, type RealtimeEvent } from '@thoth/bindrunes';
+  import { DashboardShell, deriveOmnibarOptions, AuthGuard, createOmnibar, Omnibar, RealtimeClient, handleSSEEvent, type RealtimeStatus, type RealtimeEvent } from 'bindrunes';
   import { auth } from '$lib/api';
   import { onMount, onDestroy } from 'svelte';
 

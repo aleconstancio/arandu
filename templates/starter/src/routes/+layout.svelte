@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../app.css';
-  import { AppProvider, ErrorBoundary } from '@thoth/bindrunes';
+  import { AppProvider, ErrorBoundary } from 'bindrunes';
   import { onNavigate } from '$app/navigation';
   let { children } = $props();
 

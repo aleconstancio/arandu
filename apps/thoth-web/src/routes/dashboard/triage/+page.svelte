@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Card, Badge, PageLoading, EmptyState, DataTable, Tabs, TabsList, TabsTrigger, TabsContent } from '@thoth/bindrunes';
+  import { Card, Badge, PageLoading, EmptyState, DataTable, Tabs, TabsList, TabsTrigger, TabsContent } from 'bindrunes';
   import { useTriageData } from '$lib/composables/useTriageData.svelte';
 
   const triageData = useTriageData();

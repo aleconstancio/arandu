@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, SectionHeader, Input, Button, createForm, createToast } from '@thoth/bindrunes';
+  import { Card, SectionHeader, Input, Button, createForm, createToast } from 'bindrunes';
   import { string, email, minLength, pipe } from 'valibot';
 
   const toast = createToast();

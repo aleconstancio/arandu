@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, SectionHeader, MetricCard } from '@thoth/bindrunes';
+  import { Card, SectionHeader, MetricCard } from 'bindrunes';
 </script>
 
 <div class="space-y-6">

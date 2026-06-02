@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/stores';
-  import { Card, PageHeader, PageLoading, Alert, Badge, Button, createQuery } from '@thoth/bindrunes';
+  import { Card, PageHeader, PageLoading, Alert, Badge, Button, createQuery } from 'bindrunes';
   import { api } from '$lib/api';
 
   let userId = $derived($page.params.id);
