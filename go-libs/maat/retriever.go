@@ -79,7 +79,27 @@ func (r *PostgresRetriever) Retrieve(ctx context.Context, params map[string]stri
 		"args", args,
 	)
 
-	rows, err := r.DB.QueryContext(ctx, query, args...)
+	var rows *sql.Rows
+	var err error
+
+	tenantID, hasTenant := params["tenant_id"]
+	if hasTenant && tenantID != "" {
+		tx, txErr := r.DB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+		if txErr != nil {
+			return nil, &Error{Op: "PostgresRetriever.Retrieve", Msg: "failed to start transaction", Err: txErr}
+		}
+		defer tx.Rollback()
+
+		_, setErr := tx.ExecContext(ctx, "SELECT set_config('app.current_tenant', $1, true)", tenantID)
+		if setErr != nil {
+			return nil, &Error{Op: "PostgresRetriever.Retrieve", Msg: "failed to set tenant config", Err: setErr}
+		}
+
+		rows, err = tx.QueryContext(ctx, query, args...)
+	} else {
+		rows, err = r.DB.QueryContext(ctx, query, args...)
+	}
+
 	if err != nil {
 		logger.Error("PostgresRetriever database query failed",
 			"error", err,
