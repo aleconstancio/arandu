@@ -103,10 +103,24 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 		"publicacao_id", pubID,
 	)
 
-	// 1. Get search keywords from the trigger publication's canonical identity
+	// 1. Start a transaction to establish current tenant context for RLS
+	tx, err := r.DB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, &Error{Op: "HibridoSearchRetriever.Retrieve", Msg: "failed to start transaction", Err: err}
+	}
+	defer tx.Rollback()
+
+	if tenantID != "" {
+		_, err = tx.ExecContext(ctx, "SELECT set_config('app.current_tenant', $1, true)", tenantID)
+		if err != nil {
+			return nil, &Error{Op: "HibridoSearchRetriever.Retrieve", Msg: "failed to set tenant context", Err: err}
+		}
+	}
+
+	// 2. Get search keywords from the trigger publication's canonical identity
 	var queryText string
 	if pubID != "" {
-		err := r.DB.QueryRowContext(ctx, `
+		err := tx.QueryRowContext(ctx, `
 			SELECT identidade_canonica FROM publicacoes WHERE id = $1 AND tenant_id = $2
 		`, pubID, tenantID).Scan(&queryText)
 		if err != nil {
@@ -116,15 +130,15 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 		}
 	}
 
-	// 2. Fetch case files
-	rows, err := r.DB.QueryContext(ctx, `
+	// 3. Fetch case files
+	rows, err := tx.QueryContext(ctx, `
 		SELECT a.id, a.caminho_local
 		FROM arquivos_indexados a
 		JOIN dossies_processuais d ON a.dossie_id = d.id
 		WHERE d.processo_id = $1 AND d.tenant_id = $2
 	`, processoID, tenantID)
 	if err != nil {
-		return nil, &Error{Op: "HibridoSearchRetriever.Retrieve", Msg: "failed querying archivos_indexados", Err: err}
+		return nil, &Error{Op: "HibridoSearchRetriever.Retrieve", Msg: "failed querying arquivos_indexados", Err: err}
 	}
 	defer rows.Close()
 
@@ -137,9 +151,9 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 			return nil, &Error{Op: "HibridoSearchRetriever.Retrieve", Msg: "failed scanning arquivos_indexados", Err: err}
 		}
 
-		// 3. Resolve actual local storage path for the file via Artefato table
+		// 4. Resolve actual local storage path for the file via Artefato table
 		var storagePath string
-		err := r.DB.QueryRowContext(ctx, `
+		err := tx.QueryRowContext(ctx, `
 			SELECT storage_path FROM artefatos
 			WHERE processo_id = $1 AND nome_original = $2 AND tenant_id = $3
 		`, processoID, filepath.Base(caminhoLocal), tenantID).Scan(&storagePath)
