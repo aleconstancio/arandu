@@ -191,7 +191,7 @@ thoth/
 │   ├── thoth-api/         # REST API server (chi router, JWT auth, RBAC, SSE)
 │   └── thoth-agentd/      # Agentic runtime daemon (agent pipeline + LLM gateway)
 ├── go-libs/
-│   ├── agent/             # 8-stage agent orchestration pipeline
+│   ├── agent/             # 7-stage agent orchestration pipeline + LearningDispatcher
 │   ├── auth/              # JWT + bcrypt password hashing
 │   ├── db/                # Database connectivity and test helpers
 │   ├── gateway/           # LLM gateway with tool-calling loop + FuncTool[T]
