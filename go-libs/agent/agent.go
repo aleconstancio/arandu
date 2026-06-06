@@ -9,7 +9,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"time"
 )
 
 var (
@@ -27,7 +26,6 @@ type Agent struct {
 	Generator        Generator
 	Validator        Validator
 	Logger           *slog.Logger
-	RecallFn         RecallFunc
 }
 
 func (a *Agent) log() *slog.Logger {
@@ -38,99 +36,34 @@ func (a *Agent) log() *slog.Logger {
 }
 
 // Run executes the full pipeline for a single turn.
+// It constructs a Pipeline from the Agent's configured stages and delegates execution.
 func (a *Agent) Run(ctx context.Context, raw any) (*TurnResult, error) {
-	startTime := time.Now()
-	result := &TurnResult{}
-	logger := a.log()
+	pipelineOpts := []PipelineOption{
+		WithLogger(a.log()),
+	}
 
-	select { case <-ctx.Done(): return nil, ErrPipelineCancelled; default: }
-
-	// 1. INGEST
 	if a.Ingester != nil {
-		input, err := a.Ingester.Ingest(ctx, raw)
-		if err != nil { return nil, fmt.Errorf("agent: ingest: %w", err) }
-		result.Input = input
-		logger.InfoContext(ctx, "agent: ingested", "turn_id", input.TurnID, "content_len", len(input.Content))
+		pipelineOpts = append(pipelineOpts, WithStage(IngestStage(a.Ingester)))
 	}
-	select { case <-ctx.Done(): return nil, ErrPipelineCancelled; default: }
-
-	// 2. CLASSIFY
 	if a.Classifier != nil {
-		classification, err := a.Classifier.Classify(ctx, result.Input)
-		if err != nil { return nil, fmt.Errorf("agent: classify: %w", err) }
-		result.Classification = classification
-		logger.DebugContext(ctx, "agent: classified", "done", true)
+		pipelineOpts = append(pipelineOpts, WithStage(ClassifyStage(a.Classifier)))
 	}
-	select { case <-ctx.Done(): return nil, ErrPipelineCancelled; default: }
-
-	// 3. RETRIEVE
 	if a.ContextAssembler != nil {
-		assembled, err := a.ContextAssembler.Assemble(ctx, result.Input)
-		if err != nil { return nil, fmt.Errorf("agent: retrieve: %w", err) }
-		if assembled != nil && assembled.IsBlocked() {
-			result.Blocked = true
-			logger.WarnContext(ctx, "agent: assembly blocked")
-			return result, nil
-		}
-		result.Assembled = assembled
+		pipelineOpts = append(pipelineOpts, WithStage(RetrieveStage(a.ContextAssembler)))
 	}
-
-	// 3b. RECALL (optional — feeds stored memories into context)
-	if a.RecallFn != nil && result.Input != nil {
-		channelID := result.Input.ChannelID
-		query := result.Input.Content
-		if channelID != "" && query != "" {
-			memories, err := a.RecallFn(ctx, channelID, query, 5)
-			if err != nil {
-				logger.WarnContext(ctx, "agent: recall failed", "error", err)
-			} else if len(memories) > 0 {
-				result.RecalledMemories = memories
-				logger.DebugContext(ctx, "agent: recalled memories", "count", len(memories))
-			}
-		}
-	}
-
-	select { case <-ctx.Done(): return nil, ErrPipelineCancelled; default: }
-
-	// 4. SELECT PERSONA
 	if a.PersonaSelector != nil {
-		p, err := a.PersonaSelector.Select(ctx, result.Input)
-		if err != nil { return nil, fmt.Errorf("agent: persona: %w", err) }
-		result.Persona = p
-		logger.DebugContext(ctx, "agent: persona selected", "done", true)
+		pipelineOpts = append(pipelineOpts, WithStage(PersonaStage(a.PersonaSelector)))
 	}
-	select { case <-ctx.Done(): return nil, ErrPipelineCancelled; default: }
-
-	// 5. GATE
 	if a.Gater != nil {
-		gateResult, err := a.Gater.ShouldProceed(ctx, result.Input, result.Assembled, result.Persona)
-		if err != nil { return nil, fmt.Errorf("agent: gate: %w", err) }
-		result.Gate = gateResult
-		if !gateResult.ShouldProceed {
-			result.Gated = true; result.GateReason = gateResult.Reason
-			logger.WarnContext(ctx, "agent: gated", "reason", gateResult.Reason)
-			return result, nil
-		}
+		pipelineOpts = append(pipelineOpts, WithStage(GateStage(a.Gater)))
 	}
-	select { case <-ctx.Done(): return nil, ErrPipelineCancelled; default: }
-
-	// 6. GENERATE
-	if a.Generator == nil { return nil, ErrNoGenerator }
-	generated, err := a.Generator.Generate(ctx, result.Input, result.Assembled, result.Persona, result.Gate)
-	if err != nil { return nil, fmt.Errorf("agent: generate: %w", err) }
-	result.Generated = generated
-	logger.InfoContext(ctx, "agent: generated", "reply_len", len(generated.ReplyText))
-	select { case <-ctx.Done(): return nil, ErrPipelineCancelled; default: }
-
-	// 7. VALIDATE
+	pipelineOpts = append(pipelineOpts, WithStage(GenerateStage(a.Generator)))
 	if a.Validator != nil {
-		grounding, err := a.Validator.Validate(ctx, generated, result.Assembled)
-		if err != nil { return nil, fmt.Errorf("agent: validate: %w", err) }
-		result.Validation = grounding
-		logger.DebugContext(ctx, "agent: validated", "valid", grounding.IsValid(), "anchors", len(grounding.Anchors()))
+		pipelineOpts = append(pipelineOpts, WithStage(ValidateStage(a.Validator)))
 	}
-	logger.InfoContext(ctx, "agent: run complete", "elapsed", time.Since(startTime))
-	return result, nil
+
+	pipeline := NewPipeline(pipelineOpts...)
+	return pipeline.Run(ctx, raw)
 }
 
 // Note on concurrency: Agent fields must not be mutated concurrently with Run.
@@ -182,11 +115,4 @@ func WithGenerator(g Generator) AgentOption {
 // WithValidator sets the validation stage.
 func WithValidator(v Validator) AgentOption {
 	return func(a *Agent) { a.Validator = v }
-}
-
-// WithRecallFunc sets a function that retrieves relevant memories for context assembly.
-// The function is called after context assembly with the channel ID and input content.
-// If not set, recall is skipped.
-func WithRecallFunc(fn RecallFunc) AgentOption {
-	return func(a *Agent) { a.RecallFn = fn }
 }

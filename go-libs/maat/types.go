@@ -123,14 +123,14 @@ var (
 	_ TokenCounter  = (*TiktokenCounter)(nil)
 )
 
-// IsBlocked satisfies agent.AssembledContext.
+// IsBlocked returns true if the context assembly was blocked by a gate.
 func (a *AssembledContext) IsBlocked() bool { return a.Blocked }
 
-// IsValid satisfies agent.GroundingResult.
+// IsValid returns true if the grounding validation passed.
 func (g *GroundingResult) IsValid() bool { return g.Valid }
 
-// Anchors satisfies agent.GroundingResult.
+// Anchors returns the anchors that were found in the output.
 func (g *GroundingResult) Anchors() []string { return g.AnchorsFound }
 
-// MissingAnchors satisfies agent.GroundingResult.
+// MissingAnchors returns the anchors that were required but not found.
 func (g *GroundingResult) MissingAnchors() []string { return g.AnchorsMissing }

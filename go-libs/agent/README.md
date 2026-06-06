@@ -1,11 +1,12 @@
 # agent — Unified Agentic Intelligence Handler
 
 Package `agent` (github.com/aleconstancio/thoth/go-libs/agent) orchestrates the
-full LLM agent pipeline with pluggable interfaces at every step.
+full LLM agent pipeline with pluggable stages and concrete types.
 
 **Pipeline**: ingest → classify → retrieve → select persona → gate → generate → validate
 
 Learning is handled separately via `LearningDispatcher` as a post-pipeline background process.
+Recall is handled by maat's `MemoryRetriever` as a context assembly layer.
 
 ## Usage
 
@@ -15,51 +16,92 @@ import "github.com/aleconstancio/thoth/go-libs/agent"
 // Using NewAgent with options:
 a := agent.NewAgent(
     agent.WithIngester(myIngester),
-    agent.WithClassifier(myClassifier),
-    agent.WithContextAssembler(myAssembler),
-    agent.WithPersonaSelector(myPersonaSelector),
+    agent.WithClassifier(myClassifier),      // returns intelligence.DetailedClassification
+    agent.WithContextAssembler(myAssembler),  // returns *maat.AssembledContext
+    agent.WithPersonaSelector(mySelector),   // returns *persona.ResolvedPersona
     agent.WithGater(myGater),
     agent.WithGenerator(myGenerator),
     agent.WithValidator(myValidator),
-    agent.WithRecallFunc(myRecallFunc),
 )
 
 result, err := a.Run(ctx, rawEvent)
 
-// Or via pipeline for advanced features (router, checkpointing, retry):
+// Or via pipeline for advanced features (router, checkpointing, retry, per-stage timeouts):
 p := agent.NewPipeline(
     agent.WithStage(agent.IngestStage(myIngester)),
     agent.WithStage(agent.ClassifyStage(myClassifier)),
     agent.WithStage(agent.RetrieveStage(myAssembler)),
-    agent.WithStage(agent.PersonaStage(myPersonaSelector)),
+    agent.WithStage(agent.PersonaStage(mySelector)),
     agent.WithStage(agent.GateStage(myGater)),
     agent.WithStage(agent.GenerateStage(myGenerator)),
     agent.WithStage(agent.ValidateStage(myValidator)),
+    agent.WithStageTimeout("generate", 60*time.Second),
+    agent.WithStageTimeout("retrieve", 5*time.Second),
 )
 result, err := p.Run(ctx, rawEvent)
 
 // Dispatch learning in background (non-blocking)
 dispatcher := agent.NewLearningDispatcher(executor, logger)
-dispatcher.Dispatch(ctx, result)
+dispatcher.Dispatch(ctx, *result.Learning)
 ```
 
 Each stage is optional — pass nil implementations or omit stages.
 
 ## Pipeline steps
 
-| Step | Interface | What it does |
-|---|---|---|
-| Ingest | Ingester | Raw event → PipelineInput |
-| Classify | Classifier | Content → categories + tone |
-| Retrieve | ContextAssembler | Gather + budget context (wraps maat) |
-| Select persona | PersonaSelector | Pick identity + overlay (wraps persona) |
-| Gate | Gater | Should I speak? (social or preflight) |
-| Generate | Generator | LLM call → reply (wraps gateway) |
-| Validate | Validator | Post-flight grounding check |
+| Step | Interface | Input | Output |
+|---|---|---|---|
+| Ingest | `Ingester` | `any` (raw event) | `*PipelineInput` |
+| Classify | `Classifier` | `*PipelineInput` | `intelligence.DetailedClassification` |
+| Retrieve | `ContextAssembler` | `*PipelineInput` | `*maat.AssembledContext` |
+| Select persona | `PersonaSelector` | `*PipelineInput` | `*persona.ResolvedPersona` |
+| Gate | `Gater` | input + context + persona | `*GaterResult` |
+| Generate | `Generator` | input + context + persona + gate | `*GatewayTurnResult` |
+| Validate | `Validator` | output + context | `*maat.GroundingResult` |
 
-Learning is handled separately via `LearningDispatcher` + `LearningExecutor` as a post-pipeline background process.
+## Memory Recall
+
+Recall is a maat concern, not a pipeline stage. Use `maat.MemoryRetriever` as a
+Blueprint layer in your context assembly strategy:
+
+```go
+import (
+    "github.com/aleconstancio/thoth/go-libs/maat"
+    "github.com/aleconstancio/thoth/go-libs/memory"
+)
+
+// Add memory as a retriever layer in your Blueprint
+bp.Layers = append(bp.Layers, maat.Layer{
+    Name:     "memory",
+    Priority: 50,
+    MaxTokens: 2000,
+    Retriever: &maat.MemoryRetriever{
+        Provider: memoryStore,
+        MaxItems: 10,
+    },
+})
+
+// Assemble context — memories are budgeted and deduplicated like any other context
+assembled, err := engine.Assemble(ctx, bp, params, opts)
+```
+
+Memories flow through maat's retrieval → dedup → allocate → gate → render pipeline
+alongside all other context sources.
 
 ## Advanced Pipeline Features
+
+### Per-Stage Timeouts
+
+Override the global 30s timeout for specific stages:
+
+```go
+p := agent.NewPipeline(
+    agent.WithStage(...),
+    agent.WithStageTimeout("generate", 60*time.Second),  // LLM calls need more time
+    agent.WithStageTimeout("retrieve", 5*time.Second),   // context assembly
+    agent.WithStageTimeout("classify", 500*time.Millisecond), // keyword matching
+)
+```
 
 ### Conditional Branching
 
@@ -68,17 +110,11 @@ Use a `Router` to skip or reorder stages based on pipeline state:
 ```go
 router := agent.NewStaticRouter(map[string]string{
     "classify": "generate",   // skip retrieve + persona for simple queries
-    "validate": "end",        // stop after validation, skip learn
+    "validate": "end",        // stop after validation
 })
 
 p := agent.NewPipeline(
-    agent.WithStage(agent.IngestStage(ing)),
-    agent.WithStage(agent.ClassifyStage(cls)),
-    agent.WithStage(agent.RetrieveStage(assembler)),
-    agent.WithStage(agent.PersonaStage(sel)),
-    agent.WithStage(agent.GateStage(gater)),
-    agent.WithStage(agent.GenerateStage(gen)),
-    agent.WithStage(agent.ValidateStage(val)),
+    agent.WithStage(...),
     agent.WithRouter(router),
 )
 ```
@@ -88,8 +124,6 @@ p := agent.NewPipeline(
 Save pipeline state after each stage for crash recovery:
 
 ```go
-checkpointer := myPostgresCheckpointer()
-
 p := agent.NewPipeline(
     agent.WithStage(...),
     agent.WithCheckpointer(checkpointer),
@@ -128,22 +162,6 @@ p := agent.NewPipeline(
 )
 ```
 
-Or use a channel for direct consumption:
-
-```go
-ce := agent.NewChannelEmitter(64)
-p := agent.NewPipeline(
-    agent.WithStage(...),
-    agent.WithEmitter(ce),
-)
-
-go func() {
-    for event := range ce.Events() {
-        fmt.Printf("stage %s: %s\n", event.Stage, event.Type)
-    }
-}()
-```
-
 ### Learning Dispatcher
 
 Dispatch learning asynchronously after the pipeline completes:
@@ -164,31 +182,9 @@ if err != nil {
 }
 
 // Non-blocking — learning runs in background
-dispatcher.Dispatch(ctx, result)
+// result.Learning is populated automatically by the pipeline
+dispatcher.Dispatch(ctx, *result.Learning)
 ```
-
-### Memory Recall
-
-Feed stored memories back into context assembly:
-
-```go
-agent := &agent.Agent{
-    // ...stages...
-    RecallFn: func(ctx context.Context, channelID, query string, limit int) ([]string, error) {
-        units, err := memoryStore.Recall(ctx, query, memory.RecallOptions{Limit: limit})
-        if err != nil {
-            return nil, err
-        }
-        summaries := make([]string, len(units))
-        for i, u := range units {
-            summaries[i] = u.Content
-        }
-        return summaries, nil
-    },
-}
-```
-
-Recalled memories are available in `TurnResult.RecalledMemories` after the pipeline runs.
 
 ### Combining Features
 
@@ -208,5 +204,6 @@ p := agent.NewPipeline(
         "generate": &agent.RetryPolicy{MaxAttempts: 3},
     }),
     agent.WithEmitter(emitter),
+    agent.WithStageTimeout("generate", 60*time.Second),
 )
 ```

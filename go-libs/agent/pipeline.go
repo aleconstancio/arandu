@@ -12,21 +12,23 @@ type PipelineOption func(*Pipeline)
 const maxPipelineIterations = 100
 
 type Pipeline struct {
-	stages       []Stage
-	stageIndex   map[string]int
-	logger       *slog.Logger
-	metrics      MetricsCollector
-	timeout      time.Duration
-	router       Router
-	checkpointer Checkpointer
-	emitter      StageEmitter
+	stages        []Stage
+	stageIndex    map[string]int
+	logger        *slog.Logger
+	metrics       MetricsCollector
+	timeout       time.Duration
+	stageTimeouts map[string]time.Duration
+	router        Router
+	checkpointer  Checkpointer
+	emitter       StageEmitter
 }
 
 func NewPipeline(opts ...PipelineOption) *Pipeline {
 	p := &Pipeline{
-		timeout:    30 * time.Second,
-		metrics:    NoopMetricsCollector{},
-		stageIndex: make(map[string]int),
+		timeout:       30 * time.Second,
+		stageTimeouts: make(map[string]time.Duration),
+		metrics:       NoopMetricsCollector{},
+		stageIndex:    make(map[string]int),
 	}
 	for _, opt := range opts {
 		opt(p)
@@ -46,6 +48,12 @@ func WithStage(s Stage) PipelineOption {
 func WithTimeout(d time.Duration) PipelineOption {
 	return func(p *Pipeline) {
 		p.timeout = d
+	}
+}
+
+func WithStageTimeout(stageName string, d time.Duration) PipelineOption {
+	return func(p *Pipeline) {
+		p.stageTimeouts[stageName] = d
 	}
 }
 
@@ -141,7 +149,9 @@ func (p *Pipeline) Run(ctx context.Context, raw any) (*TurnResult, error) {
 
 		pipeCtx := ctx
 		var cancel context.CancelFunc
-		if p.timeout > 0 {
+		if stageTimeout, ok := p.stageTimeouts[name]; ok {
+			pipeCtx, cancel = context.WithTimeout(ctx, stageTimeout)
+		} else if p.timeout > 0 {
 			pipeCtx, cancel = context.WithTimeout(ctx, p.timeout)
 		}
 
@@ -188,6 +198,16 @@ func (p *Pipeline) Run(ctx context.Context, raw any) (*TurnResult, error) {
 			}
 		}
 
+		if state.Gated {
+			p.log().InfoContext(ctx, "pipeline: gated", "stage", name, "reason", state.GateReason)
+			break
+		}
+
+		if state.Blocked {
+			p.log().InfoContext(ctx, "pipeline: blocked", "stage", name, "reason", state.BlockReason)
+			break
+		}
+
 		if p.router != nil {
 			target, err := p.router.Next(name, state)
 			if err != nil {
@@ -216,16 +236,43 @@ func (p *Pipeline) Run(ctx context.Context, raw any) (*TurnResult, error) {
 }
 
 // mapToTurnResult converts PipelineState to the existing TurnResult type.
+// It populates LearningResult from pipeline state so the learning dispatcher
+// has actionable data (classification, stance updates, persona adjustments).
 func mapToTurnResult(state *PipelineState) *TurnResult {
-	return &TurnResult{
+	result := &TurnResult{
 		Input:          state.Input,
-		Classification: state.Metrics["classification"],
+		Classification: state.Classification,
 		Assembled:      state.Context,
 		Persona:        state.Persona,
+		Gate:           state.GateResult,
 		Blocked:        state.Blocked,
-		Gated:          state.Blocked,
-		GateReason:     state.BlockReason,
+		Gated:          state.Gated,
+		GateReason:     state.GateReason,
 		Generated:      state.Generated,
-		Validation:     state.Grounding,
+		Validation:     state.Validation,
 	}
+
+	// Populate LearningResult from pipeline state.
+	// The generator's output contains stance updates and reasoning signals.
+	learning := &LearningResult{
+		ChannelID:      state.Input.GetChannelID(),
+		Classification: string(state.Classification.Primary),
+	}
+	if state.Generated != nil {
+		learning.StanceUpdates = state.Generated.StanceUpdates
+		if state.Generated.InternalMonologue != "" {
+			learning.LearningSummary = state.Generated.InternalMonologue
+		}
+	}
+	result.Learning = learning
+
+	return result
+}
+
+// GetChannelID safely returns the channel ID from PipelineInput, or empty string.
+func (p *PipelineInput) GetChannelID() string {
+	if p == nil {
+		return ""
+	}
+	return p.ChannelID
 }

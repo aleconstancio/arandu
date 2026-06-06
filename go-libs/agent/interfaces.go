@@ -1,41 +1,37 @@
 package agent
 
-import "context"
+import (
+	"context"
 
-type AssembledContext interface {
-	IsBlocked() bool
-}
-
-type GroundingResult interface {
-	IsValid() bool
-	Anchors() []string
-	MissingAnchors() []string
-}
+	"github.com/aleconstancio/thoth/go-libs/intelligence"
+	"github.com/aleconstancio/thoth/go-libs/maat"
+	"github.com/aleconstancio/thoth/go-libs/persona"
+)
 
 type Ingester interface {
 	Ingest(ctx context.Context, raw any) (*PipelineInput, error)
 }
 
 type Classifier interface {
-	Classify(ctx context.Context, input *PipelineInput) (any, error)
+	Classify(ctx context.Context, input *PipelineInput) (intelligence.DetailedClassification, error)
 }
 
 type ContextAssembler interface {
-	Assemble(ctx context.Context, input *PipelineInput) (AssembledContext, error)
+	Assemble(ctx context.Context, input *PipelineInput) (*maat.AssembledContext, error)
 }
 
 type PersonaSelector interface {
-	Select(ctx context.Context, input *PipelineInput) (any, error)
+	Select(ctx context.Context, input *PipelineInput) (*persona.ResolvedPersona, error)
 }
 
 type Gater interface {
-	ShouldProceed(ctx context.Context, input *PipelineInput, assembledCtx AssembledContext, persona any) (*GaterResult, error)
+	ShouldProceed(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *persona.ResolvedPersona) (*GaterResult, error)
 }
 
 type Generator interface {
-	Generate(ctx context.Context, input *PipelineInput, assembledCtx AssembledContext, persona any, gateResult *GaterResult) (*GatewayTurnResult, error)
+	Generate(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
 }
 
 type Validator interface {
-	Validate(ctx context.Context, output *GatewayTurnResult, assembledCtx AssembledContext) (GroundingResult, error)
+	Validate(ctx context.Context, output *GatewayTurnResult, assembledCtx *maat.AssembledContext) (*maat.GroundingResult, error)
 }

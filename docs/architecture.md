@@ -65,11 +65,9 @@ llmiface (foundation types)
   ↑
 gateway (uses llmiface, adds tool system + MCP)
   ↑
-agent (uses gateway, orchestrates pipeline)
+agent (uses gateway, intelligence, maat, persona — orchestrates pipeline)
   ↑
-maat (context engineering, independent but used by agent)
-  ↑
-pack (Domain Pack loader — composes persona, tool, blueprint, eval YAML)
+maat (context engineering, uses memory for MemoryRetriever)
 
 intelligence (independent classifier)
 persona (independent identity)
@@ -100,7 +98,7 @@ The learning system enables adaptive behavior by processing conversation outcome
 ```
 Agent Pipeline (Run)
   │
-  ├──→ TurnResult.LearningResult
+  ├──→ TurnResult.Learning (populated automatically by pipeline)
   │         │
   │         ▼
   │    LearningDispatcher.Dispatch()
@@ -122,9 +120,9 @@ Agent Pipeline (Run)
   │                   │
   │                   └── PersonaMemoryStore.Update()
   │
-  └──→ RecallFunc (feedback loop)
+  └──→ MemoryRetriever (maat layer)
             │
-            └── MemoryProvider.Recall() → context assembly
+            └── MemoryProvider.Recall() → context assembly via maat.Engine
 ```
 
 ### Key Components
@@ -134,23 +132,29 @@ Agent Pipeline (Run)
 | `LearningExecutor` | `agent` | Interface for processing learning results |
 | `DefaultLearningExecutor` | `learning` | Orchestrates memory, stance, persona adaptation |
 | `LearningDispatcher` | `agent` | Background goroutine launcher for learning |
-| `RecallFunc` | `agent` | Function type for retrieving memories |
+| `MemoryRetriever` | `maat` | Bridges memory into maat's context assembly as a Blueprint layer |
 | `SalienceConsolidator` | `memory` | Merges related memory units |
 | `TimeSegmenter` | `memory` | Groups observations by time windows |
 
 ### Data Flow
 
-1. **Pipeline produces `LearningResult`** — After generation, the agent captures stance updates, persona adjustments, and learning summary
+1. **Pipeline produces `LearningResult`** — After generation, the pipeline populates `TurnResult.Learning` with classification, stance updates, and learning summary from the generator output
 2. **Dispatcher sends to background** — `LearningDispatcher.Dispatch()` spawns a goroutine with detached context
 3. **Executor processes observations** — Converts `LearningResult` to `[]Observation`, runs through segment → compile → store pipeline
 4. **Stance extraction** — Observations with source "stance_update" become `StanceEvent` writes
 5. **Persona adaptation** — Observations with source "persona_adjust" update `AdaptivePersonaMemory`
 6. **Consolidation** — Background loop periodically merges related episodic memories by topic
-7. **Recall integration** — `RecallFunc` retrieves stored memories for context assembly (the feedback loop)
+7. **Recall integration** — `maat.MemoryRetriever` retrieves stored memories as a Blueprint layer in context assembly (the feedback loop)
 
 ### Consumer Wiring
 
 ```go
+import (
+    "github.com/aleconstancio/thoth/go-libs/maat"
+    "github.com/aleconstancio/thoth/go-libs/memory"
+    "github.com/aleconstancio/thoth/go-libs/learning"
+)
+
 // Create memory stack
 store := providers.NewInMemoryProvider() // or postgres.NewProvider(...)
 segmenter := &memory.TimeSegmenter{}
@@ -167,27 +171,35 @@ executor.StartConsolidation(1 * time.Hour)
 // Create dispatcher
 dispatcher := agent.NewLearningDispatcher(executor, logger)
 
-// Create agent with recall
-agent := agent.NewAgent(
-    llmClient,
-    agent.WithLearningDispatcher(dispatcher),
-    agent.WithRecallFunc(func(ctx context.Context, channelID, query string, limit int) ([]string, error) {
-        units, err := store.Recall(ctx, query, memory.RecallOptions{Limit: limit})
-        if err != nil {
-            return nil, err
-        }
-        summaries := make([]string, len(units))
-        for i, u := range units {
-            summaries[i] = u.Content
-        }
-        return summaries, nil
-    }),
+// Add memory as a maat Blueprint layer for recall
+bp.Layers = append(bp.Layers, maat.Layer{
+    Name:      "memory",
+    Priority:  50,
+    MaxTokens: 2000,
+    Retriever: &maat.MemoryRetriever{Provider: store, MaxItems: 10},
+})
+
+// Create pipeline — learning is populated automatically
+p := agent.NewPipeline(
+    agent.WithStage(agent.IngestStage(ing)),
+    agent.WithStage(agent.ClassifyStage(cls)),
+    agent.WithStage(agent.RetrieveStage(assembler)),
+    agent.WithStage(agent.PersonaStage(sel)),
+    agent.WithStage(agent.GateStage(gater)),
+    agent.WithStage(agent.GenerateStage(gen)),
+    agent.WithStage(agent.ValidateStage(val)),
 )
+
+result, err := p.Run(ctx, raw)
+// result.Learning is populated automatically
+
+// Dispatch learning in background
+dispatcher.Dispatch(ctx, *result.Learning)
 ```
 
 ### Module Boundaries
 
-- `agent` defines `LearningExecutor` interface and `RecallFunc` type (no dependency on memory/identity/persona)
+- `agent` defines `LearningExecutor` interface and depends on `intelligence`, `maat`, `persona` for concrete types
 - `learning` package implements `LearningExecutor` by composing memory, identity, persona
+- `maat.MemoryRetriever` bridges memory into context assembly — recall is a maat concern, not a pipeline stage
 - Consumer wires everything together at startup
-- This keeps `agent` as the leaf module with no new dependencies

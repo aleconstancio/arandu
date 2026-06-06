@@ -1,7 +1,10 @@
 package agent
 
 import (
+	"github.com/aleconstancio/thoth/go-libs/intelligence"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/go-libs/maat"
+	"github.com/aleconstancio/thoth/go-libs/persona"
 )
 
 // PipelineInput is the normalized input after ingestion.
@@ -15,24 +18,19 @@ type PipelineInput struct {
 }
 
 // ReasoningStep captures one step of the agent's internal reasoning.
-// This is the general-purpose replacement for Maze-specific introspection types.
-// Consumers that need domain-specific reasoning add it via a Generator overlay.
 type ReasoningStep struct {
 	Label   string `json:"label"`
 	Content string `json:"content"`
 }
 
 // ResponsePlan is the structured output of the Generator stage.
-// It replaces Maze's ReplyResponse / ReplyInternalMonologue with
-// a domain-neutral schema any agent can use. Consumers extend it
-// via Meta or their own Generator implementation.
 type ResponsePlan struct {
-	Reasoning  []ReasoningStep `json:"reasoning,omitempty"`
-	ResponseText string        `json:"response_text"`
-	ToolCalls  []llmiface.ToolCall `json:"tool_calls,omitempty"`
-	MemoryOps  []MemoryOp      `json:"memory_ops,omitempty"`
-	Citations  []string        `json:"citations,omitempty"`
-	Meta       map[string]any  `json:"meta,omitempty"`
+	Reasoning    []ReasoningStep      `json:"reasoning,omitempty"`
+	ResponseText string               `json:"response_text"`
+	ToolCalls    []llmiface.ToolCall  `json:"tool_calls,omitempty"`
+	MemoryOps    []MemoryOp           `json:"memory_ops,omitempty"`
+	Citations    []string             `json:"citations,omitempty"`
+	Meta         map[string]any       `json:"meta,omitempty"`
 }
 
 // MemoryOp describes a memory operation the agent wants to perform.
@@ -44,31 +42,27 @@ type MemoryOp struct {
 
 // TurnResult captures the full output of a pipeline run.
 type TurnResult struct {
-	Input            *PipelineInput   `json:"input"`
-	Classification   any              `json:"classification,omitempty"`
-	Persona          any              `json:"persona,omitempty"`
-	Gate             *GaterResult     `json:"gate,omitempty"`
-	Generated        *GatewayTurnResult `json:"generated,omitempty"`
-	Assembled        AssembledContext `json:"assembled,omitempty"`
-	Validation       GroundingResult  `json:"validation,omitempty"`
-	Learning         *LearningResult  `json:"learning,omitempty"`
-	RecalledMemories []string         `json:"recalled_memories,omitempty"`
-	Blocked          bool             `json:"blocked"`
-	Gated            bool             `json:"gated"`
-	GateReason       string           `json:"gate_reason,omitempty"`
+	Input            *PipelineInput                `json:"input"`
+	Classification   intelligence.DetailedClassification `json:"classification,omitempty"`
+	Persona          *persona.ResolvedPersona      `json:"persona,omitempty"`
+	Gate             *GaterResult                  `json:"gate,omitempty"`
+	Generated        *GatewayTurnResult            `json:"generated,omitempty"`
+	Assembled        *maat.AssembledContext         `json:"assembled,omitempty"`
+	Validation       *maat.GroundingResult         `json:"validation,omitempty"`
+	Learning         *LearningResult               `json:"learning,omitempty"`
+	Blocked          bool                          `json:"blocked"`
+	Gated            bool                          `json:"gated"`
+	GateReason       string                        `json:"gate_reason,omitempty"`
 }
 
 // GatewayTurnResult is the output of the Generator stage.
-// ResponsePlan contains the structured, domain-neutral reasoning.
-// The flat fields (ReplyText, etc.) remain for backward compatibility
-// — generators populate both.
 type GatewayTurnResult struct {
 	ReplyText          string                `json:"reply_text"`
 	SuggestedReactions []string              `json:"suggested_reactions,omitempty"`
 	InternalMonologue  string                `json:"internal_monologue,omitempty"`
 	GroundingLedger    []string              `json:"grounding_ledger,omitempty"`
 	StanceUpdates      []string              `json:"stance_updates,omitempty"`
-	LLMCompletion      llmiface.Completion `json:"llm_completion,omitempty"`
+	LLMCompletion      llmiface.Completion   `json:"llm_completion,omitempty"`
 	ResponsePlan       *ResponsePlan         `json:"response_plan,omitempty"`
 }
 

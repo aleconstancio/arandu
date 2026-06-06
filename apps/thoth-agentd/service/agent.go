@@ -15,6 +15,7 @@ import (
 	"github.com/aleconstancio/thoth/go-libs/agent"
 	"github.com/aleconstancio/thoth/go-libs/gateway"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/go-libs/persona"
 )
 
 type AgentService struct {
@@ -26,7 +27,6 @@ type AgentService struct {
 	mu              sync.RWMutex
 	tools           map[string]map[string]gateway.Tool // tenantID → toolName → tool
 	dispatcher      *agent.LearningDispatcher
-	recallFunc      agent.RecallFunc
 }
 
 func NewAgentService(
@@ -55,187 +55,162 @@ func (s *AgentService) WithLearningDispatcher(d *agent.LearningDispatcher) *Agen
 	return s
 }
 
-// WithRecallFunc sets the recall function for dynamic context assembly.
-func (s *AgentService) WithRecallFunc(fn agent.RecallFunc) *AgentService {
-	s.recallFunc = fn
-	return s
-}
-
 func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatRequest) (*ChatResponse, error) {
 	if req.Prompt == "" {
 		return nil, fmt.Errorf("prompt is required")
 	}
-
 	if tenantID == "" {
 		return nil, fmt.Errorf("tenant_id is required")
 	}
 
-	var sesh *session.Session
-	var err error
+	// 1. Get or create session
+	sesh, err := s.getOrCreateSession(ctx, tenantID, req.SessionID)
+	if err != nil {
+		return nil, fmt.Errorf("session: %w", err)
+	}
 
-	if req.SessionID != "" {
-		sesh, err = s.sessionStore.Get(ctx, tenantID, req.SessionID)
-		if err != nil {
-			sesh, err = s.sessionStore.Create(ctx, tenantID)
-			if err != nil {
-				return nil, fmt.Errorf("create session: %w", err)
-			}
-		}
-	} else {
-		sesh, err = s.sessionStore.Create(ctx, tenantID)
-		if err != nil {
-			return nil, fmt.Errorf("create session: %w", err)
+	// 2. Resolve provider and model
+	llm, modelID, err := s.resolveProvider(req)
+	if err != nil {
+		return nil, err
+	}
+
+	// 3. Build tool definitions from registered tools
+	tenantTools := s.getTenantTools(tenantID)
+	toolDefs := compileToolDefinitions(tenantTools)
+
+	// 4. Build session history for context
+	turns := make([]sessionTurn, 0, len(sesh.Turns))
+	for _, t := range sesh.Turns {
+		turns = append(turns, sessionTurn{Role: t.Role, Content: t.Content})
+	}
+
+	// 5. Create gateway and pipeline stages
+	gw := gateway.NewGateway(llm)
+	toolExec := &toolExecutorAdapter{agentSvc: s, tenantID: tenantID}
+
+	ingester := newChatIngester(turns, req)
+	classifier := agent.NewDefaultIntelligenceClassifier()
+	assembler := &simpleAssembler{systemPrompt: buildSystemPrompt()}
+	ps := &staticPersonaSelector{persona: &persona.ResolvedPersona{}}
+	gater := agent.PermissiveGater{}
+	generator := &gatewayGenerator{
+		gw:        gw,
+		model:     modelID,
+		toolExec:  toolExec,
+		toolDefs:  toolDefs,
+		maxRounds: 10,
+		logger:    s.logger,
+	}
+	validator := agent.NoOpValidator{}
+
+	// 6. Build and run pipeline
+	p := agent.NewPipeline(
+		agent.WithStage(agent.IngestStage(ingester)),
+		agent.WithStage(agent.ClassifyStage(classifier)),
+		agent.WithStage(agent.RetrieveStage(assembler)),
+		agent.WithStage(agent.PersonaStage(ps)),
+		agent.WithStage(agent.GateStage(gater)),
+		agent.WithStage(agent.GenerateStage(generator)),
+		agent.WithStage(agent.ValidateStage(validator)),
+		agent.WithLogger(s.logger),
+		agent.WithStageTimeout("generate", 60*time.Second),
+		agent.WithStageTimeout("retrieve", 5*time.Second),
+	)
+
+	result, err := p.Run(ctx, req)
+	if err != nil {
+		return nil, fmt.Errorf("pipeline: %w", err)
+	}
+
+	// 7. Extract response
+	replyText := ""
+	var toolResults []ToolCallResult
+	if result.Generated != nil {
+		replyText = result.Generated.ReplyText
+		for _, tc := range result.Generated.LLMCompletion.ToolCalls {
+			toolResults = append(toolResults, ToolCallResult{
+				Name:   tc.Function.Name,
+				Output: json.RawMessage(tc.Function.Arguments),
+			})
 		}
 	}
 
+	// 8. Persist turns
+	if err := s.persistTurns(ctx, sesh, tenantID, req.Prompt, replyText); err != nil {
+		s.logger.Error("failed to persist turns", "error", err)
+	}
+
+	// 9. Dispatch learning in background
+	if s.dispatcher != nil && result.Learning != nil {
+		s.dispatcher.Dispatch(ctx, *result.Learning)
+	}
+
+	return &ChatResponse{
+		SessionID: sesh.ID,
+		ReplyText: replyText,
+		ToolCalls: toolResults,
+	}, nil
+}
+
+// getOrCreateSession retrieves an existing session or creates a new one.
+func (s *AgentService) getOrCreateSession(ctx context.Context, tenantID, sessionID string) (*session.Session, error) {
+	if sessionID != "" {
+		sesh, err := s.sessionStore.Get(ctx, tenantID, sessionID)
+		if err == nil {
+			return sesh, nil
+		}
+	}
+	return s.sessionStore.Create(ctx, tenantID)
+}
+
+// resolveProvider selects the LLM client and model ID for a request.
+func (s *AgentService) resolveProvider(req ChatRequest) (llmiface.LLMClient, string, error) {
 	providerKey := req.Provider
 	if providerKey == "" {
 		providerKey = s.defaultProvider
 	}
-
 	llm, ok := s.providers[providerKey]
 	if !ok {
-		return nil, fmt.Errorf("unknown provider: %s", providerKey)
+		return nil, "", fmt.Errorf("unknown provider: %s", providerKey)
 	}
-
 	modelID := req.Model
 	if modelID == "" {
 		modelID = s.defaultModel
 	}
+	return llm, modelID, nil
+}
 
-	systemPrompt := s.buildSystemPrompt()
+// getTenantTools returns registered tools for a tenant.
+func (s *AgentService) getTenantTools(tenantID string) map[string]gateway.Tool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.tools[tenantID]
+}
 
-	// Enhance system prompt with recalled memories if available
-	if s.recallFunc != nil && req.ChannelID != "" {
-		if recalled, err := s.recallFunc(ctx, req.ChannelID, req.Prompt, 5); err == nil && len(recalled) > 0 {
-			systemPrompt += "\n\nRelevant context from past conversations:\n"
-			for _, r := range recalled {
-				systemPrompt += "- " + r + "\n"
-			}
-		}
-	}
-
-	messages := []llmiface.Message{
-		{Role: "system", Content: systemPrompt},
-	}
-
-	for _, turn := range sesh.Turns {
-		messages = append(messages, llmiface.Message{
-			Role:    turn.Role,
-			Content: turn.Content,
-		})
-	}
-
-	messages = append(messages, llmiface.Message{
-		Role:    "user",
-		Content: req.Prompt,
-	})
-
-	toolDefs := s.getToolDefinitions(tenantID)
-
-	requestOpts := llmiface.RequestOptions{
-		Model: modelID,
-		Tools: toolDefs,
-	}
-
-	maxRounds := 10
-	var completion llmiface.Completion
-	var toolResults []ToolCallResult
-
-	for round := 0; round < maxRounds; round++ {
-		if err := ctx.Err(); err != nil {
-			return nil, fmt.Errorf("context cancelled before LLM call: %w", err)
-		}
-
-		completion, err = llm.Complete(ctx, messages, nil, requestOpts)
-		if err != nil {
-			return nil, fmt.Errorf("LLM call failed (round %d): %w", round, err)
-		}
-
-		if len(completion.ToolCalls) == 0 {
-			break
-		}
-
-		messages = append(messages, llmiface.Message{
-			Role:      "assistant",
-			Content:   completion.Text,
-			ToolCalls: completion.ToolCalls,
-		})
-
-		for _, tc := range completion.ToolCalls {
-			if err := ctx.Err(); err != nil {
-				return nil, fmt.Errorf("context cancelled before tool execution: %w", err)
-			}
-
-			toolCtx, toolCancel := context.WithTimeout(ctx, 30*time.Second)
-			result, execErr := s.ExecuteTool(toolCtx, tenantID, tc)
-			toolCancel()
-
-			if execErr != nil {
-				result = llmiface.ToolResult{
-					Output:  json.RawMessage(fmt.Sprintf(`"tool execution error: %s"`, execErr.Error())),
-					IsError: true,
-				}
-			}
-
-			messages = append(messages, llmiface.Message{
-				Role:       "tool",
-				Content:    result.Output,
-				ToolCallID: tc.ID,
-			})
-
-			toolResults = append(toolResults, ToolCallResult{
-				Name:   tc.Function.Name,
-				Output: result.Output,
-				Error:  result.IsError,
-			})
-		}
-	}
-
-	if len(completion.ToolCalls) > 0 {
-		completion, err = llm.Complete(ctx, messages, nil, requestOpts)
-		if err != nil {
-			return nil, fmt.Errorf("LLM call failed after max rounds: %w", err)
-		}
-	}
-
+// persistTurns saves user and assistant turns to the session store.
+func (s *AgentService) persistTurns(ctx context.Context, sesh *session.Session, tenantID, prompt, reply string) error {
 	userTurn := session.Turn{
 		ID:        uuid.New().String(),
 		Role:      "user",
-		Content:   req.Prompt,
+		Content:   prompt,
 		Timestamp: time.Now(),
 	}
-	if err := s.sessionStore.AddTurn(ctx, sesh.TenantID, sesh.ID, userTurn); err != nil {
-		s.logger.Error("failed to persist user turn", "error", err)
+	if err := s.sessionStore.AddTurn(ctx, tenantID, sesh.ID, userTurn); err != nil {
+		return err
 	}
 
 	assistantTurn := session.Turn{
 		ID:        uuid.New().String(),
 		Role:      "assistant",
-		Content:   completion.Text,
-		ToolCalls: completion.ToolCalls,
+		Content:   reply,
 		Timestamp: time.Now(),
 	}
-	if err := s.sessionStore.AddTurn(ctx, sesh.TenantID, sesh.ID, assistantTurn); err != nil {
-		s.logger.Error("failed to persist assistant turn", "error", err)
-	}
-	if err := s.sessionStore.UpdateStatus(ctx, sesh.TenantID, sesh.ID, session.StatusCompleted); err != nil {
-		s.logger.Error("failed to update session status", "error", err)
+	if err := s.sessionStore.AddTurn(ctx, tenantID, sesh.ID, assistantTurn); err != nil {
+		return err
 	}
 
-	// Dispatch learning in background
-	if s.dispatcher != nil && req.ChannelID != "" {
-		learningResult := agent.LearningResult{
-			ChannelID: req.ChannelID,
-		}
-		s.dispatcher.Dispatch(ctx, learningResult)
-	}
-
-	return &ChatResponse{
-		SessionID: sesh.ID,
-		ReplyText: completion.Text,
-		ToolCalls: toolResults,
-	}, nil
+	return s.sessionStore.UpdateStatus(ctx, tenantID, sesh.ID, session.StatusCompleted)
 }
 
 func (s *AgentService) GetSession(ctx context.Context, tenantID, sessionID string) (*SessionInfo, error) {
@@ -321,29 +296,4 @@ func (s *AgentService) ExecuteTool(ctx context.Context, tenantID string, call ll
 		}, nil
 	}
 	return tool.Execute(ctx, json.RawMessage(call.Function.Arguments))
-}
-
-func (s *AgentService) buildSystemPrompt() string {
-	return `You are Thoth, a helpful AI assistant. You have access to tools that can help you answer questions. 
-Use tools when appropriate to provide accurate, grounded responses. 
-When you don't know something, be honest about it. 
-Always cite your sources when providing information from retrieved context.`
-}
-
-func (s *AgentService) getToolDefinitions(tenantID string) []llmiface.ToolDefinition {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	tenantTools := s.tools[tenantID]
-	defs := make([]llmiface.ToolDefinition, 0, len(tenantTools))
-	for _, tool := range tenantTools {
-		defs = append(defs, llmiface.ToolDefinition{
-			Type: "function",
-			Function: llmiface.Function{
-				Name:        tool.Name(),
-				Description: tool.Description(),
-				Parameters:  tool.Schema(),
-			},
-		})
-	}
-	return defs
 }

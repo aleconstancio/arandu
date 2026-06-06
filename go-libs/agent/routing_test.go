@@ -4,6 +4,9 @@ import (
 	"context"
 	"sync"
 	"testing"
+
+	"github.com/aleconstancio/thoth/go-libs/intelligence"
+	"github.com/aleconstancio/thoth/go-libs/maat"
 )
 
 func TestStaticRouterReturnsTransition(t *testing.T) {
@@ -67,9 +70,9 @@ func TestPipelineRouterSkipsStages(t *testing.T) {
 	var stagesRun []string
 	track := &trackingStage{name: "track", ran: &stagesRun}
 
-	cls := &mockClassifier{result: "test"}
+	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}}
 	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}}
-	val := &mockValidator{result: &noOpGroundingResult{}}
+	val := &mockValidator{result: &maat.GroundingResult{Valid: true}}
 
 	// Route: classify → skip retrieve+persona+gate → generate
 	router := NewStaticRouter(map[string]string{
@@ -100,7 +103,7 @@ func TestPipelineRouterSkipsStages(t *testing.T) {
 }
 
 func TestPipelineRouterEndShortCircuitsPipeline(t *testing.T) {
-	cls := &mockClassifier{result: "test"}
+	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}}
 	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}}
 
 	// Route: classify → end (skip everything after)
@@ -124,7 +127,7 @@ func TestPipelineRouterEndShortCircuitsPipeline(t *testing.T) {
 }
 
 func TestPipelineRouterUnknownTargetReturnsError(t *testing.T) {
-	cls := &mockClassifier{result: "test"}
+	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}}
 
 	router := NewStaticRouter(map[string]string{
 		"classify": "nonexistent_stage",
@@ -144,8 +147,8 @@ func TestPipelineRouterUnknownTargetReturnsError(t *testing.T) {
 
 func TestPipelineMaxIterationsGuard(t *testing.T) {
 	// Router that creates a cycle: classify → validate → classify
-	cls := &mockClassifier{result: "test"}
-	val := &mockValidator{result: &noOpGroundingResult{}}
+	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}}
+	val := &mockValidator{result: &maat.GroundingResult{Valid: true}}
 
 	router := NewStaticRouter(map[string]string{
 		"classify": "validate",
@@ -173,7 +176,7 @@ func TestPipelineEmitterEventsWithRouter(t *testing.T) {
 		mu.Unlock()
 	})
 
-	cls := &mockClassifier{result: "test"}
+	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}}
 	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}}
 
 	router := NewStaticRouter(map[string]string{
@@ -182,7 +185,7 @@ func TestPipelineEmitterEventsWithRouter(t *testing.T) {
 
 	p := NewPipeline(
 		WithStage(ClassifyStage(cls)),
-		WithStage(ValidateStage(&mockValidator{result: &noOpGroundingResult{}})),
+		WithStage(ValidateStage(&mockValidator{result: &maat.GroundingResult{Valid: true}})),
 		WithStage(GenerateStage(gen)),
 		WithRouter(router),
 		WithEmitter(emitter),

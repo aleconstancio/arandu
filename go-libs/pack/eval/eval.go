@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/aleconstancio/thoth/go-libs/agent"
+	"github.com/aleconstancio/thoth/go-libs/intelligence"
 	"github.com/aleconstancio/thoth/go-libs/maat"
 	"github.com/aleconstancio/thoth/go-libs/pack"
 	"github.com/aleconstancio/thoth/go-libs/persona"
@@ -113,9 +114,9 @@ func (r *StaticRunner) buildAgent(fix pack.Fixture) *agent.Agent {
 
 	return agent.NewAgent(
 		agent.WithIngester(&fakeIngester{}),
-		agent.WithClassifier(&fakeClassifier{result: classify}),
+		agent.WithClassifier(&fakeClassifier{result: intelligence.DetailedClassification{Primary: intelligence.Category(classify)}}),
 		agent.WithContextAssembler(assembler),
-		agent.WithPersonaSelector(&fakePersonaSelector{result: selected}),
+		agent.WithPersonaSelector(&fakePersonaSelector{result: &persona.ResolvedPersona{Identity: persona.CoreIdentityProfile{Name: selected}}}),
 		agent.WithGater(gater),
 		agent.WithGenerator(generator),
 		agent.WithValidator(validator),
@@ -254,7 +255,10 @@ func (r *StaticRunner) checkAssertions(turn *agent.TurnResult, fix pack.Fixture,
 
 	// overlay — selected persona/overlay must match.
 	if want, ok := fix.Expect["overlay"].(string); ok && want != "" {
-		personaVal, _ := turn.Persona.(string)
+		personaVal := ""
+		if turn.Persona != nil {
+			personaVal = turn.Persona.Identity.Name
+		}
 		parts := strings.SplitN(personaVal, "/", 2)
 		got := ""
 		if len(parts) == 2 {
@@ -269,7 +273,7 @@ func (r *StaticRunner) checkAssertions(turn *agent.TurnResult, fix pack.Fixture,
 
 	// classify — classifier result must match.
 	if want, ok := fix.Expect["classify"].(string); ok && want != "" {
-		got, _ := turn.Classification.(string)
+		got := string(turn.Classification.Primary)
 		if got != want {
 			res.Pass = false
 			res.Failures = append(res.Failures,
@@ -340,28 +344,24 @@ func (f *fakeIngester) Ingest(_ context.Context, raw any) (*agent.PipelineInput,
 }
 
 type fakeClassifier struct {
-	result any
+	result intelligence.DetailedClassification
 }
 
-func (f *fakeClassifier) Classify(_ context.Context, _ *agent.PipelineInput) (any, error) {
+func (f *fakeClassifier) Classify(_ context.Context, _ *agent.PipelineInput) (intelligence.DetailedClassification, error) {
 	return f.result, nil
 }
 
 type fakeAssembler struct{}
 
-func (f *fakeAssembler) Assemble(_ context.Context, _ *agent.PipelineInput) (agent.AssembledContext, error) {
-	return &fakeAssembled{}, nil
+func (f *fakeAssembler) Assemble(_ context.Context, _ *agent.PipelineInput) (*maat.AssembledContext, error) {
+	return &maat.AssembledContext{Blocked: false}, nil
 }
-
-type fakeAssembled struct{}
-
-func (f *fakeAssembled) IsBlocked() bool { return false }
 
 type fakePersonaSelector struct {
-	result any
+	result *persona.ResolvedPersona
 }
 
-func (f *fakePersonaSelector) Select(_ context.Context, _ *agent.PipelineInput) (any, error) {
+func (f *fakePersonaSelector) Select(_ context.Context, _ *agent.PipelineInput) (*persona.ResolvedPersona, error) {
 	return f.result, nil
 }
 
@@ -370,7 +370,7 @@ type fakeGater struct {
 	reason string
 }
 
-func (f *fakeGater) ShouldProceed(_ context.Context, _ *agent.PipelineInput, _ agent.AssembledContext, _ any) (*agent.GaterResult, error) {
+func (f *fakeGater) ShouldProceed(_ context.Context, _ *agent.PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona) (*agent.GaterResult, error) {
 	return &agent.GaterResult{ShouldProceed: f.allow, Reason: f.reason}, nil
 }
 
@@ -378,27 +378,20 @@ type fakeGenerator struct {
 	reply string
 }
 
-func (f *fakeGenerator) Generate(_ context.Context, _ *agent.PipelineInput, _ agent.AssembledContext, _ any, _ *agent.GaterResult) (*agent.GatewayTurnResult, error) {
+func (f *fakeGenerator) Generate(_ context.Context, _ *agent.PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona, _ *agent.GaterResult) (*agent.GatewayTurnResult, error) {
 	return &agent.GatewayTurnResult{ReplyText: f.reply}, nil
 }
 
-// groundingAdapter bridges maat.GroundingValidator to the agent.Validator
-// interface. The maat validator returns the GroundingResult type which
-// already implements agent.GroundingResult.
+// groundingAdapter bridges maat.GroundingValidator to the agent.Validator interface.
 type groundingAdapter struct {
 	v *maat.GroundingValidator
 }
 
-func (g *groundingAdapter) Validate(_ context.Context, out *agent.GatewayTurnResult, _ agent.AssembledContext) (agent.GroundingResult, error) {
+func (g *groundingAdapter) Validate(_ context.Context, out *agent.GatewayTurnResult, _ *maat.AssembledContext) (*maat.GroundingResult, error) {
 	return asPointer(g.v.Validate(context.Background(), out.ReplyText)), nil
 }
 
-// compile-time check that *maat.GroundingResult satisfies agent.GroundingResult
-var _ agent.GroundingResult = (*maat.GroundingResult)(nil)
-
-// AsPointer returns the GroundingResult as a pointer so it satisfies
-// the agent.GroundingResult interface (which expects pointer receivers).
-// This is a no-op at runtime; it exists for type adaptation.
+// AsPointer returns the GroundingResult as a pointer.
 func asPointer(r maat.GroundingResult) *maat.GroundingResult { return &r }
 
 // keep persona import live for future expansion

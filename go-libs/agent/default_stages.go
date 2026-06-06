@@ -1,3 +1,10 @@
+// Package agent provides pipeline stages for processing messages through
+// a series of transformations.
+//
+// State Contracts:
+// Each stage declares what PipelineState fields it reads and writes.
+// Stages must not read fields written by downstream stages.
+// Stages must not write fields read by upstream stages (except for intentional overrides).
 package agent
 
 import (
@@ -13,6 +20,12 @@ func IngestStage(ingester Ingester) Stage {
 
 func (s *ingestStage) Name() string { return "ingest" }
 
+// Run transforms raw input into structured PipelineInput and sets the TurnID.
+//
+// State contract:
+//
+//	Reads:  Metrics["raw"]
+//	Writes: Input, TurnID
 func (s *ingestStage) Run(ctx context.Context, state *PipelineState) error {
 	if s.ingester == nil {
 		return nil
@@ -38,6 +51,12 @@ func ClassifyStage(classifier Classifier) Stage {
 
 func (s *classifyStage) Name() string { return "classify" }
 
+// Run classifies the input and stores the classification result in state.
+//
+// State contract:
+//
+//	Reads:  Input
+//	Writes: Classification
 func (s *classifyStage) Run(ctx context.Context, state *PipelineState) error {
 	if s.classifier == nil {
 		return nil
@@ -46,10 +65,7 @@ func (s *classifyStage) Run(ctx context.Context, state *PipelineState) error {
 	if err != nil {
 		return fmt.Errorf("classify: %w", err)
 	}
-	if state.Metrics == nil {
-		state.Metrics = make(map[string]any)
-	}
-	state.Metrics["classification"] = classification
+	state.Classification = classification
 	return nil
 }
 
@@ -61,6 +77,12 @@ func RetrieveStage(assembler ContextAssembler) Stage {
 
 func (s *retrieveStage) Name() string { return "retrieve" }
 
+// Run assembles context from the input. If the context is blocked, sets Blocked flag.
+//
+// State contract:
+//
+//	Reads:  Input
+//	Writes: Context, Blocked
 func (s *retrieveStage) Run(ctx context.Context, state *PipelineState) error {
 	if s.assembler == nil {
 		return nil
@@ -85,15 +107,21 @@ func PersonaStage(selector PersonaSelector) Stage {
 
 func (s *personaStage) Name() string { return "persona" }
 
+// Run selects a persona based on the input.
+//
+// State contract:
+//
+//	Reads:  Input
+//	Writes: Persona
 func (s *personaStage) Run(ctx context.Context, state *PipelineState) error {
 	if s.selector == nil {
 		return nil
 	}
-	persona, err := s.selector.Select(ctx, state.Input)
+	p, err := s.selector.Select(ctx, state.Input)
 	if err != nil {
 		return fmt.Errorf("persona: %w", err)
 	}
-	state.Persona = persona
+	state.Persona = p
 	return nil
 }
 
@@ -105,6 +133,12 @@ func GateStage(gater Gater) Stage {
 
 func (s *gateStage) Name() string { return "gate" }
 
+// Run evaluates whether the pipeline should proceed based on input, context, and persona.
+//
+// State contract:
+//
+//	Reads:  Input, Context, Persona
+//	Writes: GateResult, Gated, GateReason
 func (s *gateStage) Run(ctx context.Context, state *PipelineState) error {
 	if s.gater == nil {
 		return nil
@@ -113,9 +147,10 @@ func (s *gateStage) Run(ctx context.Context, state *PipelineState) error {
 	if err != nil {
 		return fmt.Errorf("gate: %w", err)
 	}
+	state.GateResult = gateResult
 	if gateResult != nil && !gateResult.ShouldProceed {
-		state.Blocked = true
-		state.BlockReason = gateResult.Reason
+		state.Gated = true
+		state.GateReason = gateResult.Reason
 	}
 	return nil
 }
@@ -128,11 +163,17 @@ func GenerateStage(generator Generator) Stage {
 
 func (s *generateStage) Name() string { return "generate" }
 
+// Run generates a response using the input, context, persona, and gate result.
+//
+// State contract:
+//
+//	Reads:  Input, Context, Persona, GateResult
+//	Writes: Generated
 func (s *generateStage) Run(ctx context.Context, state *PipelineState) error {
 	if s.generator == nil {
-		return fmt.Errorf("generate: no generator configured")
+		return ErrNoGenerator
 	}
-	generated, err := s.generator.Generate(ctx, state.Input, state.Context, state.Persona, nil)
+	generated, err := s.generator.Generate(ctx, state.Input, state.Context, state.Persona, state.GateResult)
 	if err != nil {
 		return fmt.Errorf("generate: %w", err)
 	}
@@ -148,6 +189,12 @@ func ValidateStage(validator Validator) Stage {
 
 func (s *validateStage) Name() string { return "validate" }
 
+// Run validates the generated response against the context for grounding.
+//
+// State contract:
+//
+//	Reads:  Generated, Context
+//	Writes: Validation
 func (s *validateStage) Run(ctx context.Context, state *PipelineState) error {
 	if s.validator == nil {
 		return nil
@@ -156,6 +203,16 @@ func (s *validateStage) Run(ctx context.Context, state *PipelineState) error {
 	if err != nil {
 		return fmt.Errorf("validate: %w", err)
 	}
-	state.Grounding = grounding
+	state.Validation = grounding
 	return nil
 }
+
+var (
+	_ Stage = (*ingestStage)(nil)
+	_ Stage = (*classifyStage)(nil)
+	_ Stage = (*retrieveStage)(nil)
+	_ Stage = (*personaStage)(nil)
+	_ Stage = (*gateStage)(nil)
+	_ Stage = (*generateStage)(nil)
+	_ Stage = (*validateStage)(nil)
+)

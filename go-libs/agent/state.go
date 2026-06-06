@@ -1,19 +1,29 @@
 package agent
 
-import "time"
+import (
+	"time"
+
+	"github.com/aleconstancio/thoth/go-libs/intelligence"
+	"github.com/aleconstancio/thoth/go-libs/maat"
+	"github.com/aleconstancio/thoth/go-libs/persona"
+)
 
 type PipelineState struct {
-	TurnID       string
-	CheckpointID string
-	Input        *PipelineInput
-	Context      AssembledContext
-	Persona      any
-	Generated    *GatewayTurnResult
-	Grounding    GroundingResult
-	Blocked      bool
-	BlockReason  string
-	Audit        []StageAudit
-	Metrics      map[string]any
+	TurnID         string
+	CheckpointID   string
+	Input          *PipelineInput
+	Context        *maat.AssembledContext
+	Persona        *persona.ResolvedPersona
+	Generated      *GatewayTurnResult
+	GateResult     *GaterResult
+	Validation     *maat.GroundingResult
+	Classification intelligence.DetailedClassification
+	Blocked        bool
+	BlockReason    string
+	Gated          bool
+	GateReason     string
+	Audit          []StageAudit
+	Metrics        map[string]any
 }
 
 type StageAudit struct {

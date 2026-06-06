@@ -3,11 +3,18 @@ module github.com/aleconstancio/thoth/go-libs/agent
 go 1.26.2
 
 require (
-	github.com/aleconstancio/thoth/go-libs/gateway v0.1.0
-	github.com/aleconstancio/thoth/go-libs/identity v0.1.0
 	github.com/aleconstancio/thoth/go-libs/intelligence v0.1.0
 	github.com/aleconstancio/thoth/go-libs/llmiface v0.1.0
+	github.com/aleconstancio/thoth/go-libs/maat v0.1.0
 	github.com/aleconstancio/thoth/go-libs/persona v0.1.0
+)
+
+require (
+	github.com/aleconstancio/thoth/go-libs/memory v0.1.0 // indirect
+	github.com/dlclark/regexp2 v1.10.0 // indirect
+	github.com/google/uuid v1.6.0 // indirect
+	github.com/pkoukk/tiktoken-go v0.1.8 // indirect
+	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
 replace (
@@ -15,6 +22,7 @@ replace (
 	github.com/aleconstancio/thoth/go-libs/identity => ../identity
 	github.com/aleconstancio/thoth/go-libs/intelligence => ../intelligence
 	github.com/aleconstancio/thoth/go-libs/llmiface => ../llmiface
+	github.com/aleconstancio/thoth/go-libs/maat => ../maat
+	github.com/aleconstancio/thoth/go-libs/memory => ../memory
 	github.com/aleconstancio/thoth/go-libs/persona => ../persona
 )
-

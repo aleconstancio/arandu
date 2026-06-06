@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"log"
 	"log/slog"
@@ -28,6 +29,7 @@ import (
 	"github.com/aleconstancio/thoth/go-libs/util/sse"
 	"github.com/aleconstancio/thoth/go-libs/util/tracing"
 	"github.com/aleconstancio/thoth/go-libs/worker"
+	_ "github.com/lib/pq"
 	"github.com/spf13/cobra"
 )
 
@@ -129,15 +131,38 @@ func runServer(cmd *cobra.Command, args []string) error {
 
 	sessionStore := session.NewMemoryStore()
 
-	// Initialize memory stack for learning
-	memStore := memoryproviders.NewInMemoryProvider()
+	// Initialize memory stack for learning — prefer Postgres when DATABASE_URL is set
+	var memStore memory.MemoryProvider
+	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
+		db, err := sql.Open("postgres", dsn)
+		if err != nil {
+			return fmt.Errorf("failed to open database: %w", err)
+		}
+		defer db.Close()
+		if err := db.PingContext(ctx); err != nil {
+			return fmt.Errorf("failed to ping database: %w", err)
+		}
+		pg := &memoryproviders.PostgresProvider{DB: db}
+		if err := pg.EnsureSchema(ctx); err != nil {
+			return fmt.Errorf("failed to ensure memory schema: %w", err)
+		}
+		memStore = pg
+		slog.Default().Info("memory store: postgres")
+	} else {
+		memStore = memoryproviders.NewInMemoryProvider()
+		slog.Default().Info("memory store: in-memory (set DATABASE_URL for persistence)")
+	}
 	segmenter := &memory.TimeSegmenter{}
 	compiler := compilers.NewRuleBasedCompiler()
+
+	// In-memory stores for learning feedback
+	stanceStore := learning.NewInMemoryStanceStore()
+	personaStore := learning.NewInMemoryPersonaStore()
 
 	// Create learning executor with consolidation and eviction
 	executor := learning.NewDefaultLearningExecutor(
 		memStore, segmenter, compiler,
-		nil, nil, // stanceStore, personaStore — can be wired later
+		stanceStore, personaStore,
 		slog.Default(),
 	).WithConsolidator(&memory.SalienceConsolidator{}).
 		WithDecayStrategy(&memory.ExponentialDecay{})
@@ -148,27 +173,13 @@ func runServer(cmd *cobra.Command, args []string) error {
 	// Create learning dispatcher
 	dispatcher := agent.NewLearningDispatcher(executor, slog.Default())
 
-	// Create recall function for dynamic context
-	recallFn := func(ctx context.Context, channelID, query string, limit int) ([]string, error) {
-		units, err := memStore.Recall(ctx, query, memory.RecallOptions{Limit: limit})
-		if err != nil {
-			return nil, err
-		}
-		summaries := make([]string, len(units))
-		for i, u := range units {
-			summaries[i] = u.Content
-		}
-		return summaries, nil
-	}
-
 	agentSvc := service.NewAgentService(
 		sessionStore,
 		providers,
 		cfg.DefaultModel,
 		cfg.DefaultProvider,
 		slog.Default(),
-	).WithLearningDispatcher(dispatcher).
-		WithRecallFunc(recallFn)
+	).WithLearningDispatcher(dispatcher)
 
 	limiter := ratelimit.New(100)
 

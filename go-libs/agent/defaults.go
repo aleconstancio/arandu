@@ -3,50 +3,47 @@ package agent
 import (
 	"context"
 
+	"github.com/aleconstancio/thoth/go-libs/intelligence"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/go-libs/maat"
+	"github.com/aleconstancio/thoth/go-libs/persona"
 )
 
 type NoOpValidator struct{}
 
-func (NoOpValidator) Validate(_ context.Context, _ *GatewayTurnResult, _ AssembledContext) (GroundingResult, error) {
-	return &noOpGroundingResult{}, nil
+func (NoOpValidator) Validate(_ context.Context, _ *GatewayTurnResult, _ *maat.AssembledContext) (*maat.GroundingResult, error) {
+	return &maat.GroundingResult{Valid: true}, nil
 }
-
-type noOpGroundingResult struct{}
-
-func (r *noOpGroundingResult) IsValid() bool            { return true }
-func (r *noOpGroundingResult) Anchors() []string         { return nil }
-func (r *noOpGroundingResult) MissingAnchors() []string  { return nil }
 
 type PermissiveGater struct{}
 
-func (PermissiveGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ AssembledContext, _ any) (*GaterResult, error) {
+func (PermissiveGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona) (*GaterResult, error) {
 	return &GaterResult{ShouldProceed: true}, nil
 }
 
 type StaticPersonaSelector struct {
-	Persona any
+	Persona *persona.ResolvedPersona
 }
 
-func (s StaticPersonaSelector) Select(_ context.Context, _ *PipelineInput) (any, error) {
+func (s StaticPersonaSelector) Select(_ context.Context, _ *PipelineInput) (*persona.ResolvedPersona, error) {
 	return s.Persona, nil
 }
 
 type StaticClassifier struct {
-	Classification any
+	Classification intelligence.DetailedClassification
 }
 
-func (s StaticClassifier) Classify(_ context.Context, _ *PipelineInput) (any, error) {
+func (s StaticClassifier) Classify(_ context.Context, _ *PipelineInput) (intelligence.DetailedClassification, error) {
 	return s.Classification, nil
 }
 
 type StaticGenerator struct {
-	GenerateFunc func(ctx context.Context, input *PipelineInput, assembledCtx AssembledContext, persona any, gateResult *GaterResult) (*GatewayTurnResult, error)
+	GenerateFunc func(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
 }
 
-func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, assembledCtx AssembledContext, persona any, gateResult *GaterResult) (*GatewayTurnResult, error) {
+func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
 	if g.GenerateFunc != nil {
-		return g.GenerateFunc(ctx, input, assembledCtx, persona, gateResult)
+		return g.GenerateFunc(ctx, input, assembledCtx, p, gateResult)
 	}
 	return &GatewayTurnResult{
 		ReplyText: "static reply",

@@ -1,7 +1,7 @@
 # Thoth — Agent Laws
 
 ## Architecture
-Toolkit, not pipeline. 7-stage `agent.Agent` is a convenience; production deployments wire their own orchestration. Learning is out-of-band via `LearningDispatcher` + `LearningExecutor`.
+The 7-stage `agent.Agent` pipeline is the canonical runtime. All AI workloads flow through it. Recall lives in maat via `MemoryRetriever`. Learning is out-of-band via `LearningDispatcher` + `LearningExecutor`. Types are concrete (`intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*maat.AssembledContext`) — not `any`.
 
 ## Laws
 - Svelte 5 runes only — no legacy stores, no `export let`

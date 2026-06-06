@@ -3,6 +3,10 @@ package agent
 import (
 	"context"
 	"testing"
+
+	"github.com/aleconstancio/thoth/go-libs/intelligence"
+	"github.com/aleconstancio/thoth/go-libs/maat"
+	"github.com/aleconstancio/thoth/go-libs/persona"
 )
 
 func TestNoOpValidatorReturnsValid(t *testing.T) {
@@ -28,31 +32,33 @@ func TestPermissiveGaterAllowsAll(t *testing.T) {
 }
 
 func TestStaticPersonaSelectorReturnsConfigured(t *testing.T) {
-	s := StaticPersonaSelector{Persona: "test-persona"}
+	p := &persona.ResolvedPersona{Identity: persona.CoreIdentityProfile{Name: "test-persona"}}
+	s := StaticPersonaSelector{Persona: p}
 	result, err := s.Select(context.Background(), nil)
 	if err != nil {
 		t.Fatalf("Select() error: %v", err)
 	}
-	if result != "test-persona" {
-		t.Fatalf("expected 'test-persona', got %v", result)
+	if result.Identity.Name != "test-persona" {
+		t.Fatalf("expected 'test-persona', got %v", result.Identity.Name)
 	}
 }
 
 func TestStaticClassifierReturnsConfigured(t *testing.T) {
-	s := StaticClassifier{Classification: "test-category"}
+	c := intelligence.DetailedClassification{Primary: "test-category"}
+	s := StaticClassifier{Classification: c}
 	result, err := s.Classify(context.Background(), nil)
 	if err != nil {
 		t.Fatalf("Classify() error: %v", err)
 	}
-	if result != "test-category" {
-		t.Fatalf("expected 'test-category', got %v", result)
+	if result.Primary != "test-category" {
+		t.Fatalf("expected 'test-category', got %v", result.Primary)
 	}
 }
 
 func TestStaticGeneratorExecutesFunc(t *testing.T) {
 	called := false
 	g := StaticGenerator{
-		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ AssembledContext, p any, gateResult *GaterResult) (*GatewayTurnResult, error) {
+		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ *maat.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
 			called = true
 			return &GatewayTurnResult{ReplyText: "test"}, nil
 		},
@@ -71,7 +77,7 @@ func TestStaticGeneratorExecutesFunc(t *testing.T) {
 
 func TestStaticGeneratorReturnsError(t *testing.T) {
 	g := StaticGenerator{
-		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ AssembledContext, p any, g *GaterResult) (*GatewayTurnResult, error) {
+		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ *maat.AssembledContext, p *persona.ResolvedPersona, g *GaterResult) (*GatewayTurnResult, error) {
 			return nil, nil
 		},
 	}

@@ -18,9 +18,9 @@ func NewIntelligenceClassifier(c intelligence.Classifier) *IntelligenceClassifie
 }
 
 // Classify implements the agent.Classifier interface by matching incoming text content.
-func (ic *IntelligenceClassifier) Classify(_ context.Context, input *PipelineInput) (any, error) {
+func (ic *IntelligenceClassifier) Classify(_ context.Context, input *PipelineInput) (intelligence.DetailedClassification, error) {
 	if input == nil {
-		return intelligence.Classification{}, nil
+		return intelligence.DetailedClassification{}, nil
 	}
 	return ic.classifier.ClassifyDetailed(input.Content), nil
 }
@@ -35,9 +35,9 @@ func NewDefaultIntelligenceClassifier() Classifier {
 }
 
 // Classify implements the agent.Classifier interface using global pillars.
-func (DefaultIntelligenceClassifier) Classify(_ context.Context, input *PipelineInput) (any, error) {
+func (DefaultIntelligenceClassifier) Classify(_ context.Context, input *PipelineInput) (intelligence.DetailedClassification, error) {
 	if input == nil {
-		return intelligence.Classification{}, nil
+		return intelligence.DetailedClassification{}, nil
 	}
 	return intelligence.ClassifyDetailed(input.Content), nil
 }

@@ -9,8 +9,3 @@ import "context"
 type LearningExecutor interface {
 	Execute(ctx context.Context, result LearningResult)
 }
-
-// RecallFunc retrieves relevant memories for a channel and query.
-// Returns string summaries of recalled memories.
-// Nil-safe: if not set, recall is skipped.
-type RecallFunc func(ctx context.Context, channelID, query string, limit int) ([]string, error)

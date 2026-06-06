@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"testing"
 	"time"
+
+	"github.com/aleconstancio/thoth/go-libs/intelligence"
 )
 
 // memCheckpointer is a test in-memory checkpointer.
@@ -126,7 +128,7 @@ func TestPipelineStateClone(t *testing.T) {
 
 func TestPipelineCheckpointsAfterEachStage(t *testing.T) {
 	cp := newMemCheckpointer()
-	cls := &mockClassifier{result: "test"}
+	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}}
 	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}}
 
 	p := NewPipeline(
@@ -161,7 +163,7 @@ func TestPipelineCheckpointsAfterEachStage(t *testing.T) {
 
 func TestPipelineCheckpointErrorLoggedNotFatal(t *testing.T) {
 	cp := &errorCheckpointer{saveErr: fmt.Errorf("disk full")}
-	cls := &mockClassifier{result: "test"}
+	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}}
 	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}}
 
 	p := NewPipeline(
