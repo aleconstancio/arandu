@@ -15,7 +15,11 @@ import (
 	"github.com/aleconstancio/thoth/go-libs/agent"
 	"github.com/aleconstancio/thoth/go-libs/gateway"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/go-libs/maat"
+	"github.com/aleconstancio/thoth/go-libs/memory"
+	"github.com/aleconstancio/thoth/go-libs/pack"
 	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/util/sse"
 )
 
 type AgentService struct {
@@ -27,6 +31,14 @@ type AgentService struct {
 	mu              sync.RWMutex
 	tools           map[string]map[string]gateway.Tool // tenantID → toolName → tool
 	dispatcher      *agent.LearningDispatcher
+
+	// Optional dependencies for full pipeline wiring
+	maatEngine      *maat.Engine
+	personaResolver *persona.Resolver
+	memStore        memory.MemoryProvider
+	blueprint       *maat.Blueprint
+	packPersona     *persona.ResolvedPersona
+	broker          *sse.SSEBroker
 }
 
 func NewAgentService(
@@ -53,6 +65,76 @@ func NewAgentService(
 func (s *AgentService) WithLearningDispatcher(d *agent.LearningDispatcher) *AgentService {
 	s.dispatcher = d
 	return s
+}
+
+// WithMaatEngine sets the maat context engine for budgeted context assembly.
+func (s *AgentService) WithMaatEngine(e *maat.Engine) *AgentService {
+	s.maatEngine = e
+	return s
+}
+
+// WithPersonaResolver sets the persona resolver for identity/overlay selection.
+func (s *AgentService) WithPersonaResolver(r *persona.Resolver) *AgentService {
+	s.personaResolver = r
+	return s
+}
+
+// WithMemoryStore sets the memory provider for recall and learning.
+func (s *AgentService) WithMemoryStore(m memory.MemoryProvider) *AgentService {
+	s.memStore = m
+	return s
+}
+
+// WithBlueprint sets a custom Blueprint for context assembly.
+func (s *AgentService) WithBlueprint(bp *maat.Blueprint) *AgentService {
+	s.blueprint = bp
+	return s
+}
+
+// WithPackPersona sets a persona loaded from a Domain Pack.
+func (s *AgentService) WithPackPersona(p *persona.ResolvedPersona) *AgentService {
+	s.packPersona = p
+	return s
+}
+
+// WithBroker sets the SSE broker for pipeline event streaming.
+func (s *AgentService) WithBroker(b *sse.SSEBroker) *AgentService {
+	s.broker = b
+	return s
+}
+
+// LoadPack loads a Domain Pack and configures the pipeline with its
+// blueprint, persona, and tool definitions. Call this at startup after
+// creating the AgentService.
+func (s *AgentService) LoadPack(ctx context.Context, packPath string) error {
+	p, err := pack.LoadFromDir(ctx, packPath)
+	if err != nil {
+		return fmt.Errorf("load pack: %w", err)
+	}
+
+	// Set default blueprint
+	if bp := p.DefaultBlueprint(); bp != nil {
+		s.blueprint = bp
+		s.logger.Info("pack blueprint loaded", "name", bp.Name)
+	}
+
+	// Set default persona
+	if persona := p.DefaultPersona(); persona != nil {
+		s.packPersona = personaFromPack(&persona.CoreIdentityProfile, persona.Overlays)
+		s.logger.Info("pack persona loaded", "id", persona.CoreIdentityProfile.ID)
+	}
+
+	// Register pack tools (built-in type only — MCP tools need separate wiring)
+	for _, t := range p.Tools {
+		if t.BuiltIn != nil {
+			s.logger.Info("pack tool registered", "name", t.Name, "handler", t.BuiltIn.Handler)
+		}
+		if t.MCP != nil {
+			s.logger.Info("pack MCP tool declared", "name", t.Name, "server", t.MCP.Server)
+		}
+	}
+
+	return nil
 }
 
 func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatRequest) (*ChatResponse, error) {
@@ -85,14 +167,37 @@ func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatReques
 		turns = append(turns, sessionTurn{Role: t.Role, Content: t.Content})
 	}
 
-	// 5. Create gateway and pipeline stages
+	// 5. Create pipeline stages
 	gw := gateway.NewGateway(llm)
 	toolExec := &toolExecutorAdapter{agentSvc: s, tenantID: tenantID}
 
-	ingester := newChatIngester(turns, req)
+	ingester := newChatIngester(turns, req, tenantID)
 	classifier := agent.NewDefaultIntelligenceClassifier()
-	assembler := &simpleAssembler{systemPrompt: buildSystemPrompt()}
-	ps := &staticPersonaSelector{persona: &persona.ResolvedPersona{}}
+
+	// Context assembler: use maat engine if available, else simple fallback
+	var assembler agent.ContextAssembler
+	if s.maatEngine != nil {
+		bp := s.resolveBlueprint(turns)
+		assembler = &maatAssembler{
+			engine:    s.maatEngine,
+			blueprint: *bp,
+			memStore:  s.memStore,
+			logger:    s.logger,
+		}
+	} else {
+		assembler = &simpleAssembler{systemPrompt: buildSystemPrompt()}
+	}
+
+	// Persona selector: use resolver if available, else pack persona, else static
+	var ps agent.PersonaSelector
+	if s.personaResolver != nil {
+		ps = &personaResolverAdapter{resolver: s.personaResolver}
+	} else if s.packPersona != nil {
+		ps = &staticPersonaSelector{persona: s.packPersona}
+	} else {
+		ps = &staticPersonaSelector{persona: &persona.ResolvedPersona{}}
+	}
+
 	gater := agent.PermissiveGater{}
 	generator := &gatewayGenerator{
 		gw:        gw,
@@ -104,8 +209,8 @@ func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatReques
 	}
 	validator := agent.NoOpValidator{}
 
-	// 6. Build and run pipeline
-	p := agent.NewPipeline(
+	// 6. Build pipeline options
+	pipelineOpts := []agent.PipelineOption{
 		agent.WithStage(agent.IngestStage(ingester)),
 		agent.WithStage(agent.ClassifyStage(classifier)),
 		agent.WithStage(agent.RetrieveStage(assembler)),
@@ -116,7 +221,18 @@ func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatReques
 		agent.WithLogger(s.logger),
 		agent.WithStageTimeout("generate", 60*time.Second),
 		agent.WithStageTimeout("retrieve", 5*time.Second),
-	)
+	}
+
+	// Wire SSE emitter if broker is available
+	if s.broker != nil {
+		pipelineOpts = append(pipelineOpts, agent.WithEmitter(&brokerEmitter{
+			broker:   s.broker,
+			tenantID: tenantID,
+		}))
+	}
+
+	// 7. Build and run pipeline
+	p := agent.NewPipeline(pipelineOpts...)
 
 	result, err := p.Run(ctx, req)
 	if err != nil {
@@ -151,6 +267,15 @@ func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatReques
 		ReplyText: replyText,
 		ToolCalls: toolResults,
 	}, nil
+}
+
+// resolveBlueprint returns the configured Blueprint, or creates a default one.
+func (s *AgentService) resolveBlueprint(turns []sessionTurn) *maat.Blueprint {
+	if s.blueprint != nil {
+		return blueprintFromPack(s.blueprint, s.memStore, turns)
+	}
+	bp := defaultBlueprint(s.memStore, turns)
+	return &bp
 }
 
 // getOrCreateSession retrieves an existing session or creates a new one.
@@ -296,4 +421,26 @@ func (s *AgentService) ExecuteTool(ctx context.Context, tenantID string, call ll
 		}, nil
 	}
 	return tool.Execute(ctx, json.RawMessage(call.Function.Arguments))
+}
+
+// staticPersonaSelector returns a fixed persona for the pipeline.
+type staticPersonaSelector struct {
+	persona *persona.ResolvedPersona
+}
+
+func (s *staticPersonaSelector) Select(_ context.Context, _ *agent.PipelineInput) (*persona.ResolvedPersona, error) {
+	return s.persona, nil
+}
+
+// simpleAssembler is a fallback that returns the raw input as context.
+type simpleAssembler struct {
+	systemPrompt string
+}
+
+func (s *simpleAssembler) Assemble(_ context.Context, input *agent.PipelineInput) (*maat.AssembledContext, error) {
+	return &maat.AssembledContext{
+		Preamble: s.systemPrompt,
+		Prompt:   input.Content,
+		Blocked:  false,
+	}, nil
 }

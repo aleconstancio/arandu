@@ -21,9 +21,11 @@ import (
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 	_ "github.com/aleconstancio/thoth/go-libs/llm/gemini"
 	_ "github.com/aleconstancio/thoth/go-libs/llm/openrouter"
+	"github.com/aleconstancio/thoth/go-libs/maat"
 	"github.com/aleconstancio/thoth/go-libs/memory"
 	"github.com/aleconstancio/thoth/go-libs/memory/compilers"
 	memoryproviders "github.com/aleconstancio/thoth/go-libs/memory/providers"
+	"github.com/aleconstancio/thoth/go-libs/persona"
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/ratelimit"
 	middlewaresentry "github.com/aleconstancio/thoth/go-libs/util/middleware/sentry"
 	"github.com/aleconstancio/thoth/go-libs/util/sse"
@@ -173,13 +175,23 @@ func runServer(cmd *cobra.Command, args []string) error {
 	// Create learning dispatcher
 	dispatcher := agent.NewLearningDispatcher(executor, slog.Default())
 
+	// Create maat engine for budgeted context assembly
+	maatEngine := maat.NewEngine(nil) // uses SimpleTokenCounter (word-count heuristic)
+
+	// Create persona resolver (nil repo = uses fallback defaults)
+	personaResolver := persona.NewResolver(nil)
+
 	agentSvc := service.NewAgentService(
 		sessionStore,
 		providers,
 		cfg.DefaultModel,
 		cfg.DefaultProvider,
 		slog.Default(),
-	).WithLearningDispatcher(dispatcher)
+	).WithLearningDispatcher(dispatcher).
+		WithMaatEngine(maatEngine).
+		WithPersonaResolver(personaResolver).
+		WithMemoryStore(memStore).
+		WithBroker(broker)
 
 	limiter := ratelimit.New(100)
 
