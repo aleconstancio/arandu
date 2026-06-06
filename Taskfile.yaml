@@ -119,6 +119,21 @@ tasks:
     cmds:
       - go run ./apps/thoth-agentd schema > schema.json
 
+  pack:validate:
+    desc: Validate a Thoth Domain Pack (defaults to domains/discord-cognitive)
+    cmds:
+      - go run ./cmd/thoth-pack validate {{.CLI_ARGS | default "domains/discord-cognitive"}}
+
+  pack:dump:
+    desc: Dump a Thoth Domain Pack summary as JSON
+    cmds:
+      - go run ./cmd/thoth-pack dump {{.CLI_ARGS | default "domains/discord-cognitive"}}
+
+  pack:schema:
+    desc: Print the pack.yaml JSON Schema
+    cmds:
+      - go run ./cmd/thoth-pack schema
+
   test:vcr:
     desc: Run VCR tests (replay mode)
     cmds:

@@ -3,6 +3,7 @@ go 1.26.2
 use (
 	./apps/thoth-agentd
 	./apps/thoth-api
+	./cmd/thoth-pack
 	./go-libs/agent
 	./go-libs/auth
 	./go-libs/db
@@ -15,6 +16,7 @@ use (
 	./go-libs/llm/shared
 	./go-libs/llmiface
 	./go-libs/maat
+	./go-libs/pack
 	./go-libs/memory
 	./go-libs/persona
 	./go-libs/util/brformat

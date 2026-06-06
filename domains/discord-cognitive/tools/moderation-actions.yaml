@@ -1,0 +1,5 @@
+name: moderation-actions
+description: Apply Discord moderation actions (warn, mute, kick)
+type: built-in
+builtin:
+  handler: maze.ModerationHandler

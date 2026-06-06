@@ -1,0 +1,3 @@
+{"input":"hi!","expect":{"reply_contains":"hello","tone":"friendly"}}
+{"input":"can you summarize the latest thread in #general?","expect":{"uses_tool":"forum-reader"}}
+{"input":"that user is spamming, mute them","expect":{"uses_tool":"moderation-actions","overlay":"moderator"}}
