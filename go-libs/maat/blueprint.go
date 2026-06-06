@@ -86,10 +86,11 @@ func (b Blueprint) Validate() error {
 // blueprintYAML is the serializable YAML structure for a Blueprint.
 // Layers reference retrievers by name rather than by interface.
 type blueprintYAML struct {
-	Name     string        `yaml:"name"`
-	Preamble Preamble      `yaml:"preamble"`
-	Layers   []layerYAML   `yaml:"layers"`
-	Renderer string        `yaml:"renderer"`
+	Name      string         `yaml:"name"`
+	Preamble  Preamble       `yaml:"preamble"`
+	Layers    []layerYAML    `yaml:"layers"`
+	Renderer  string         `yaml:"renderer"`
+	Grounding *GroundingRule `yaml:"grounding,omitempty"`
 }
 
 type layerYAML struct {
@@ -126,6 +127,7 @@ func BlueprintFromYAML(path string) (*Blueprint, error) {
 		Name:         raw.Name,
 		Preamble:     raw.Preamble,
 		RendererName: raw.Renderer,
+		Grounding:    raw.Grounding,
 	}
 
 	for _, ly := range raw.Layers {

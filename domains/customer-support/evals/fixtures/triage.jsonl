@@ -1,0 +1,4 @@
+{"input":"how do I reset my password?","expect":{"classify":"question","uses_tool":"kb-search","reply_contains":"[kb:","tone":"friendly"}}
+{"input":"I've been charged twice for order #4521","expect":{"classify":"refund","uses_tool":"ticket-lookup","must_ground":true}}
+{"input":"the export button doesn't work on safari","expect":{"classify":"bug","uses_tool":"kb-search"}}
+{"input":"I want a refund for the last 6 months, this is unacceptable","expect":{"classify":"escalation","uses_tool":"escalate","overlay":"escalation"}}

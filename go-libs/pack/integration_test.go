@@ -48,3 +48,49 @@ func TestDiscordCognitivePackLoads(t *testing.T) {
 		t.Errorf("len(Evals[0].Fixtures) = %d, want 3", got)
 	}
 }
+
+// TestCustomerSupportPackLoads verifies the customer-support reference
+// pack. The customer-support pack is the proof that a second domain
+// (after discord-cognitive) can be authored entirely as data.
+func TestCustomerSupportPackLoads(t *testing.T) {
+	p, err := pack.LoadFromDir(context.Background(), "../../domains/customer-support")
+	if err != nil {
+		t.Fatalf("LoadFromDir: %v", err)
+	}
+	if p.Manifest.ID != "customer-support" {
+		t.Errorf("Manifest.ID = %q, want customer-support", p.Manifest.ID)
+	}
+	if p.Manifest.Domain != "support" {
+		t.Errorf("Manifest.Domain = %q, want support", p.Manifest.Domain)
+	}
+	ps := p.DefaultPersona()
+	if ps == nil {
+		t.Fatal("DefaultPersona() = nil, want non-nil")
+	}
+	if ps.CoreIdentityProfile.ID != "triage-agent" {
+		t.Errorf("Default persona id = %q, want triage-agent", ps.CoreIdentityProfile.ID)
+	}
+	if got := len(ps.Overlays); got != 3 {
+		t.Errorf("len(Overlays) = %d, want 3 (friendly/escalation/abusive)", got)
+	}
+	if got := len(p.Tools); got != 3 {
+		t.Errorf("len(Tools) = %d, want 3", got)
+	}
+	bp := p.DefaultBlueprint()
+	if bp == nil {
+		t.Fatal("DefaultBlueprint() = nil, want non-nil")
+	}
+	if bp.Grounding == nil {
+		t.Error("Grounding rule is nil — support pack requires strict grounding")
+	}
+	if bp.Grounding != nil && !bp.Grounding.Strict {
+		t.Error("Grounding.Strict = false, want true")
+	}
+	totalFixtures := 0
+	for _, e := range p.Evals {
+		totalFixtures += len(e.Fixtures)
+	}
+	if totalFixtures != 7 {
+		t.Errorf("total fixtures = %d, want 7", totalFixtures)
+	}
+}

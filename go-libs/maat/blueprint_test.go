@@ -174,3 +174,61 @@ func TestBlueprintFromYAMLInvalidYAML(t *testing.T) {
 		t.Fatal("expected error for invalid YAML")
 	}
 }
+
+func TestBlueprintFromYAMLWithGrounding(t *testing.T) {
+	yamlContent := `
+name: support-triage
+renderer: simple
+preamble:
+  role: support agent
+  audience: customers
+  style: warm
+  instructions:
+    - be helpful
+  constraints:
+    - cite sources
+layers:
+  - name: system
+    priority: 100
+    max_tokens: 500
+    min_tokens: 100
+    usage: system
+    is_knowledge: false
+grounding:
+  required_anchors:
+    - "[kb:"
+    - "[ticket:"
+  anchor_format: "\\[(?:kb|ticket):[^]]+\\]"
+  min_anchors: 1
+  strict: true
+`
+
+	tmpFile, err := os.CreateTemp("", "maat-blueprint-grounding-*.yaml")
+	if err != nil {
+		t.Fatalf("failed to create temp file: %v", err)
+	}
+	defer os.Remove(tmpFile.Name())
+
+	if _, err := tmpFile.WriteString(yamlContent); err != nil {
+		t.Fatalf("failed to write temp file: %v", err)
+	}
+	tmpFile.Close()
+
+	bp, err := BlueprintFromYAML(tmpFile.Name())
+	if err != nil {
+		t.Fatalf("BlueprintFromYAML: %v", err)
+	}
+
+	if bp.Grounding == nil {
+		t.Fatal("Grounding = nil, want non-nil")
+	}
+	if !bp.Grounding.Strict {
+		t.Errorf("Grounding.Strict = false, want true")
+	}
+	if got := len(bp.Grounding.RequiredAnchors); got != 2 {
+		t.Errorf("len(RequiredAnchors) = %d, want 2", got)
+	}
+	if bp.Grounding.MinAnchors != 1 {
+		t.Errorf("MinAnchors = %d, want 1", bp.Grounding.MinAnchors)
+	}
+}
