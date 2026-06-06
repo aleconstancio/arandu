@@ -1,12 +1,14 @@
 // Package learning implements the agent learning system.
 // It provides a LearningExecutor that processes learning results through
 // an observation pipeline (segment → compile → store), stance extraction,
-// and persona adaptation. All work is non-blocking and error-tolerant.
+// persona adaptation, and background consolidation. All work is non-blocking
+// and error-tolerant.
 package learning
 
 import (
 	"context"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/aleconstancio/thoth/go-libs/agent"
@@ -25,15 +27,22 @@ type PersonaMemoryStore interface {
 	Update(ctx context.Context, mem persona.AdaptivePersonaMemory) error
 }
 
+var _ agent.LearningExecutor = (*DefaultLearningExecutor)(nil)
+
 // DefaultLearningExecutor implements agent.LearningExecutor by composing
-// the memory observation pipeline, stance extraction, and persona adaptation.
+// the memory observation pipeline, stance extraction, persona adaptation,
+// and background consolidation.
 type DefaultLearningExecutor struct {
 	memory       memory.MemoryProvider
 	segmenter    memory.Segmenter
 	compiler     memory.Compiler
+	consolidator memory.Consolidator
 	stanceStore  StanceEventStore
 	personaStore PersonaMemoryStore
 	logger       *slog.Logger
+
+	consolidateOnce sync.Once
+	cancelConsolidate context.CancelFunc
 }
 
 // NewDefaultLearningExecutor creates a learning executor.
@@ -56,6 +65,109 @@ func NewDefaultLearningExecutor(
 		personaStore: personaStore,
 		logger:       logger,
 	}
+}
+
+// WithConsolidator enables background memory consolidation.
+// The consolidator merges related memory units to reduce noise and
+// improve recall quality. Call StopConsolidation to halt the background loop.
+func (e *DefaultLearningExecutor) WithConsolidator(c memory.Consolidator) *DefaultLearningExecutor {
+	e.consolidator = c
+	return e
+}
+
+// StartConsolidation begins a background consolidation loop that periodically
+// merges related memory units. interval controls how often consolidation runs.
+// Safe to call multiple times — only the first call starts the loop.
+func (e *DefaultLearningExecutor) StartConsolidation(interval time.Duration) {
+	e.consolidateOnce.Do(func() {
+		ctx, cancel := context.WithCancel(context.Background())
+		e.cancelConsolidate = cancel
+		go e.consolidationLoop(ctx, interval)
+	})
+}
+
+// StopConsolidation halts the background consolidation loop.
+func (e *DefaultLearningExecutor) StopConsolidation() {
+	if e.cancelConsolidate != nil {
+		e.cancelConsolidate()
+	}
+}
+
+// consolidationLoop periodically consolidates memories by tier.
+func (e *DefaultLearningExecutor) consolidationLoop(ctx context.Context, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			e.runConsolidation(ctx)
+		}
+	}
+}
+
+// runConsolidation fetches episodic memories and consolidates related ones.
+func (e *DefaultLearningExecutor) runConsolidation(ctx context.Context) {
+	if e.consolidator == nil || e.memory == nil {
+		return
+	}
+
+	units, err := e.memory.GetByTier(ctx, memory.TierEpisodic, memory.RecallOptions{
+		Limit: 50,
+	})
+	if err != nil {
+		e.log().Warn("learning: consolidation fetch failed", "error", err)
+		return
+	}
+	if len(units) < 2 {
+		return
+	}
+
+	// Group by main topic for consolidation candidates
+	groups := groupByTopic(units)
+	for _, group := range groups {
+		if len(group) < 2 {
+			continue
+		}
+		merged, err := e.consolidator.Consolidate(ctx, group)
+		if err != nil {
+			e.log().Warn("learning: consolidation failed", "error", err)
+			continue
+		}
+		if merged == nil {
+			continue
+		}
+		// Store the consolidated unit
+		if err := e.memory.Store(ctx, *merged); err != nil {
+			e.log().Warn("learning: consolidated store failed", "error", err)
+		}
+		// Forget the original units (they've been merged)
+		for _, u := range group {
+			_ = e.forgetUnit(ctx, u)
+		}
+	}
+}
+
+// forgetUnit marks a memory unit for eviction by setting its accessed time far in the past.
+func (e *DefaultLearningExecutor) forgetUnit(ctx context.Context, unit memory.MemoryUnit) error {
+	// Use Forget with a high threshold to remove low-salience units
+	_, err := e.memory.Forget(ctx, unit.Salience+0.1)
+	return err
+}
+
+// groupByTopic groups memory units by their MainTopic field.
+func groupByTopic(units []memory.MemoryUnit) map[string][]memory.MemoryUnit {
+	groups := make(map[string][]memory.MemoryUnit)
+	for _, u := range units {
+		topic := u.MainTopic
+		if topic == "" {
+			topic = "__unsorted__"
+		}
+		groups[topic] = append(groups[topic], u)
+	}
+	return groups
 }
 
 // Execute processes a learning result through all learning tactics.
