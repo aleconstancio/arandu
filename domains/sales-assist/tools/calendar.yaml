@@ -1,0 +1,5 @@
+name: calendar
+description: Look up available meeting slots on the rep's calendar
+type: built-in
+builtin:
+  handler: sales.CalendarHandler

@@ -94,3 +94,41 @@ func TestCustomerSupportPackLoads(t *testing.T) {
 		t.Errorf("total fixtures = %d, want 7", totalFixtures)
 	}
 }
+
+// TestSalesAssistPackLoads verifies the sales-assist reference pack.
+// Three reference packs now exist (discord-cognitive, customer-support,
+// sales-assist) — this is the third, proving the contract is repeatable
+// across verticals that share no domain code.
+func TestSalesAssistPackLoads(t *testing.T) {
+	p, err := pack.LoadFromDir(context.Background(), "../../domains/sales-assist")
+	if err != nil {
+		t.Fatalf("LoadFromDir: %v", err)
+	}
+	if p.Manifest.ID != "sales-assist" {
+		t.Errorf("Manifest.ID = %q, want sales-assist", p.Manifest.ID)
+	}
+	if p.Manifest.Domain != "sales" {
+		t.Errorf("Manifest.Domain = %q, want sales", p.Manifest.Domain)
+	}
+	ps := p.DefaultPersona()
+	if ps == nil || ps.CoreIdentityProfile.ID != "rep" {
+		t.Errorf("Default persona = %+v, want id=rep", ps)
+	}
+	if got := len(ps.Overlays); got != 3 {
+		t.Errorf("len(Overlays) = %d, want 3 (warm/objection/ready)", got)
+	}
+	if got := len(p.Tools); got != 3 {
+		t.Errorf("len(Tools) = %d, want 3", got)
+	}
+	bp := p.DefaultBlueprint()
+	if bp == nil || bp.Grounding == nil || !bp.Grounding.Strict {
+		t.Errorf("expected strict grounding, got %+v", bp)
+	}
+	totalFixtures := 0
+	for _, e := range p.Evals {
+		totalFixtures += len(e.Fixtures)
+	}
+	if totalFixtures != 9 {
+		t.Errorf("total fixtures = %d, want 9", totalFixtures)
+	}
+}

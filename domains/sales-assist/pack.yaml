@@ -1,0 +1,25 @@
+id: sales-assist
+version: 0.1.0
+domain: sales
+description: Sales reply drafter — outbound + inbound email and chat. Grounded in CRM, never invents pricing.
+maintainer: aleconstancio
+
+personas:
+  - file: personas/rep.yaml
+    default: true
+
+tools:
+  - file: tools/crm-lookup.yaml
+  - file: tools/pricing-lookup.yaml
+  - file: tools/calendar.yaml
+
+blueprints:
+  - file: blueprints/maat/sales.yaml
+    default: true
+
+prompts:
+  - file: prompts/system-base.md
+
+evals:
+  - file: evals/fixtures/cold-reply.jsonl
+  - file: evals/fixtures/pricing-safety.jsonl
