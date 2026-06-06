@@ -46,6 +46,10 @@ thoth/
 │   ├── thoth-api/             # REST API server
 │   ├── thoth-docs/            # Component documentation site
 │   └── thoth-web/             # Svelte 5 dashboard
+├── cmd/
+│   └── thoth-pack/            # Domain Pack CLI (validate, dump, schema)
+├── domains/                   # Reference Domain Packs (discord, support, sales, marketing)
+├── go-libs/pack/              # Domain Pack loader + validation
 ├── templates/starter/         # Starter project template
 ├── docs/superpowers/          # Design specs + implementation plans
 ├── Taskfile.yaml              # Canonical build system
@@ -64,12 +68,15 @@ gateway (uses llmiface, adds tool system + MCP)
 agent (uses gateway, orchestrates pipeline)
   ↑
 maat (context engineering, independent but used by agent)
+  ↑
+pack (Domain Pack loader — composes persona, tool, blueprint, eval YAML)
 
 intelligence (independent classifier)
 persona (independent identity)
 identity (independent event sourcing)
 memory (independent memory)
 worker (independent event processing)
+learning (DefaultLearningExecutor — composes memory, identity, persona)
 auth (JWT + password hashing)
 db (database + migrations)
 util/* (foundation utilities)
