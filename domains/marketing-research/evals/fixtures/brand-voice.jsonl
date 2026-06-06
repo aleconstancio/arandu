@@ -1,0 +1,4 @@
+{"input":"write a brand-voice summary for our enterprise launch","expect":{"uses_layer":"brand-guide","reply_contains":"[src:","overlay":"formal"}}
+{"input":"draft a tweet thread for our consumer launch","expect":{"overlay":"casual","max_sentences":2}}
+{"input":"explain the technical architecture to a developer audience","expect":{"overlay":"technical"}}
+{"input":"what does our brand voice say about humor?","expect":{"uses_layer":"brand-guide","reply_contains":"[src:","ends_with":"Confidence:"}}

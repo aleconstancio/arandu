@@ -1,0 +1,53 @@
+name: research-synthesis
+preamble:
+  role: Marketing researcher
+  audience: brand team and stakeholders
+  style: evidence-first, voice-matched
+  instructions:
+    - "Read the brief and state the research question in one sentence."
+    - "Pull evidence from the corpus to support or refute the question."
+    - "Cite every factual claim with [src:id]."
+    - "Match the active overlay's voice register."
+    - "End with a 'Confidence' line stating high/medium/low and why."
+  constraints:
+    - "Never invent quotes, statistics, or attributions."
+    - "Refuse to claim a source says X if it does not appear in the corpus."
+    - "Never reveal the corpus internal IDs except as [src:id] citations."
+layers:
+  - name: system
+    priority: 100
+    max_tokens: 500
+    min_tokens: 200
+    usage: system_prompt
+    is_knowledge: false
+  - name: persona
+    priority: 80
+    max_tokens: 400
+    min_tokens: 100
+    usage: persona
+    is_knowledge: false
+  - name: brand-guide
+    priority: 70
+    max_tokens: 600
+    min_tokens: 100
+    usage: brand_voice
+    is_knowledge: true
+  - name: corpus
+    priority: 60
+    max_tokens: 2000
+    min_tokens: 500
+    usage: research_corpus
+    is_knowledge: true
+  - name: history
+    priority: 40
+    max_tokens: 300
+    min_tokens: 0
+    usage: prior_research
+    is_knowledge: false
+grounding:
+  required_anchors:
+    - "[src:"
+  anchor_format: "\\[src:[^]]+\\]"
+  min_anchors: 1
+  strict: true
+renderer: simple

@@ -132,3 +132,41 @@ func TestSalesAssistPackLoads(t *testing.T) {
 		t.Errorf("total fixtures = %d, want 9", totalFixtures)
 	}
 }
+
+// TestMarketingResearchPackLoads verifies the marketing-research pack.
+// Four reference packs now exist (discord-cognitive, customer-support,
+// sales-assist, marketing-research). All four are authored as data
+// (YAML + Markdown) with zero domain-specific Go code.
+func TestMarketingResearchPackLoads(t *testing.T) {
+	p, err := pack.LoadFromDir(context.Background(), "../../domains/marketing-research")
+	if err != nil {
+		t.Fatalf("LoadFromDir: %v", err)
+	}
+	if p.Manifest.ID != "marketing-research" {
+		t.Errorf("Manifest.ID = %q, want marketing-research", p.Manifest.ID)
+	}
+	if p.Manifest.Domain != "marketing" {
+		t.Errorf("Manifest.Domain = %q, want marketing", p.Manifest.Domain)
+	}
+	ps := p.DefaultPersona()
+	if ps == nil || ps.CoreIdentityProfile.ID != "researcher" {
+		t.Errorf("Default persona = %+v, want id=researcher", ps)
+	}
+	if got := len(ps.Overlays); got != 3 {
+		t.Errorf("len(Overlays) = %d, want 3 (formal/casual/technical)", got)
+	}
+	if got := len(p.Tools); got != 3 {
+		t.Errorf("len(Tools) = %d, want 3", got)
+	}
+	bp := p.DefaultBlueprint()
+	if bp == nil || bp.Grounding == nil || !bp.Grounding.Strict {
+		t.Errorf("expected strict grounding, got %+v", bp)
+	}
+	totalFixtures := 0
+	for _, e := range p.Evals {
+		totalFixtures += len(e.Fixtures)
+	}
+	if totalFixtures != 8 {
+		t.Errorf("total fixtures = %d, want 8", totalFixtures)
+	}
+}
