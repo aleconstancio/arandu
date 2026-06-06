@@ -42,6 +42,13 @@ type Client struct {
 	logger     *slog.Logger
 }
 
+func (c *Client) log() *slog.Logger {
+	if c.logger != nil {
+		return c.logger
+	}
+	return slog.Default()
+}
+
 func NewClient(cfg llmiface.ProviderConfig) (llmiface.LLMClient, error) {
 	baseURL := cfg.BaseURL
 	if baseURL == "" {
@@ -82,7 +89,7 @@ func (c *Client) doRequest(ctx context.Context, model string, reqBody geminiRequ
 	for attempt := 0; attempt < maxRetries; attempt++ {
 		if attempt > 0 {
 			backoff := initialBackoff * (1 << uint(attempt-1))
-			c.logger.Debug("retrying gemini request", "attempt", attempt+1, "backoff", backoff)
+			c.log().Debug("retrying gemini request", "attempt", attempt+1, "backoff", backoff)
 			select {
 			case <-ctx.Done():
 				return llmiface.Completion{}, ctx.Err()
