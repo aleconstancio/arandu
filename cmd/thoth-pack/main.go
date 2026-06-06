@@ -2,6 +2,9 @@
 //
 //   thoth-pack validate <dir>   load a pack, report any errors
 //   thoth-pack dump <dir>       print a structured summary of the pack
+//   thoth-pack eval <dir>      run a pack's eval fixtures through the
+//                              static eval harness; prints a pass/fail
+//                              report and exits non-zero on any failure
 //   thoth-pack schema           print the pack.yaml JSON Schema
 package main
 
@@ -14,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/aleconstancio/thoth/go-libs/maat"
+	evalpkg "github.com/aleconstancio/thoth/go-libs/pack/eval"
 	"github.com/aleconstancio/thoth/go-libs/pack"
 	"github.com/aleconstancio/thoth/go-libs/persona"
 )
@@ -23,12 +27,14 @@ const usage = `thoth-pack — Thoth Domain Pack CLI
 Usage:
   thoth-pack validate <dir>   Load and validate a pack
   thoth-pack dump <dir>       Print a structured summary
+  thoth-pack eval <dir>       Run a pack's eval fixtures (static harness)
   thoth-pack schema           Print the pack.yaml JSON Schema
   thoth-pack -h | --help      Show this help
 
 Examples:
   thoth-pack validate domains/discord-cognitive
-  thoth-pack dump domains/discord-cognitive
+  thoth-pack eval    domains/customer-support
+  thoth-pack dump    domains/discord-cognitive
 `
 
 func main() {
@@ -46,6 +52,11 @@ func main() {
 		}
 	case "dump":
 		if err := runDump(os.Args[2:]); err != nil {
+			fmt.Fprintf(os.Stderr, "thoth-pack: %v\n", err)
+			os.Exit(1)
+		}
+	case "eval":
+		if err := runEval(os.Args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "thoth-pack: %v\n", err)
 			os.Exit(1)
 		}
@@ -131,6 +142,37 @@ func runDump(args []string) error {
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
 	return enc.Encode(out)
+}
+
+func runEval(args []string) error {
+	dir, err := requireDir(args)
+	if err != nil {
+		return err
+	}
+	p, err := pack.LoadFromDir(context.Background(), dir)
+	if err != nil {
+		return err
+	}
+	report, err := evalpkg.RunAll(context.Background(), p)
+	if err != nil {
+		return err
+	}
+	for _, r := range report.Results {
+		marker := "✓"
+		if !r.Pass {
+			marker = "✗"
+		}
+		fmt.Printf("%s %s[%d] %s\n", marker, r.EvalName, r.Index, r.Input)
+		for _, f := range r.Failures {
+			fmt.Printf("    %s\n", f)
+		}
+	}
+	fmt.Printf("\n%s@%s: %d/%d passed (%d failed)\n",
+		report.PackID, "v?", report.Passed, report.Total, report.Failed)
+	if report.Failed > 0 {
+		return fmt.Errorf("%d fixture(s) failed", report.Failed)
+	}
+	return nil
 }
 
 func runSchema() error {
