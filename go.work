@@ -17,6 +17,7 @@ use (
 	./go-libs/llmiface
 	./go-libs/maat
 	./go-libs/pack
+	./go-libs/pack/eval
 	./go-libs/memory
 	./go-libs/persona
 	./go-libs/util/brformat

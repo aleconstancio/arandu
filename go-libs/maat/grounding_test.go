@@ -1,6 +1,7 @@
 package maat
 
 import (
+	"context"
 	"testing"
 )
 
@@ -184,4 +185,53 @@ func TestNewGroundingValidatorBuildsIDMap(t *testing.T) {
 	if len(v.AvailableIDs["b"]) != 1 {
 		t.Errorf("expected 1 ID for layer 'b', got %d", len(v.AvailableIDs["b"]))
 	}
+}
+
+// TestGroundingValidator_NonCapturingLayerSkipsAnchors pins the
+// contract documented on GroundingValidator.Validate: the regex must
+// produce two capturing groups, one for the layer and one for the id.
+// Using `(?:...)` (non-capturing) silently skips every anchor and the
+// validator reports no required layers as found. This is the bug we
+// hit in the customer-support / sales-assist / marketing-research
+// reference packs before the eval harness surfaced it.
+func TestGroundingValidator_NonCapturingLayerSkipsAnchors(t *testing.T) {
+	items := map[string][]ContextItem{
+		"kb": {{ID: "42"}},
+	}
+	// (?:kb|ticket) is the WRONG form — non-capturing alternation.
+	rule := GroundingRule{
+		RequiredAnchors: []string{"kb"},
+		AnchorFormat:    `\[(?:kb|ticket):{id}\]`,
+	}
+	v := NewGroundingValidator(rule, items)
+	res := v.Validate(context.Background(), "[kb:42] hello")
+	if res.IsValid() {
+		t.Errorf("non-capturing layer should fail validation; got valid with anchors %v", res.Anchors())
+	}
+	if !contains(res.MissingAnchors(), "required:kb") {
+		t.Errorf("expected required:kb in missing anchors, got %v", res.MissingAnchors())
+	}
+
+	// The correct form using {layer} placeholder.
+	ruleGood := GroundingRule{
+		RequiredAnchors: []string{"kb"},
+		AnchorFormat:    `\[{layer}:{id}\]`,
+	}
+	vGood := NewGroundingValidator(ruleGood, items)
+	resGood := vGood.Validate(context.Background(), "[kb:42] hello")
+	if !resGood.IsValid() {
+		t.Errorf("{layer}/{id} form should validate; got missing %v", resGood.MissingAnchors())
+	}
+	if len(resGood.Anchors()) != 1 || resGood.Anchors()[0] != "source:kb:42" {
+		t.Errorf("expected anchor [source:kb:42], got %v", resGood.Anchors())
+	}
+}
+
+func contains(xs []string, want string) bool {
+	for _, x := range xs {
+		if x == want {
+			return true
+		}
+	}
+	return false
 }

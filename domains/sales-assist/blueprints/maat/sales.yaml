@@ -46,9 +46,9 @@ layers:
     is_knowledge: false
 grounding:
   required_anchors:
-    - "[crm:"
-    - "[pricing:"
-  anchor_format: "\\[(?:crm|pricing):[^]]+\\]"
+    - "crm"
+    - "pricing"
+  anchor_format: "\\[{layer}:{id}\\]"
   min_anchors: 1
   strict: true
 renderer: simple
