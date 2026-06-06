@@ -46,9 +46,9 @@ layers:
     is_knowledge: false
 grounding:
   required_anchors:
-    - "[kb:"
-    - "[ticket:"
-  anchor_format: "\\[(?:kb|ticket):[^]]+\\]"
+    - "kb"
+    - "ticket"
+  anchor_format: "\\[{layer}:{id}\\]"
   min_anchors: 1
   strict: true
 renderer: simple

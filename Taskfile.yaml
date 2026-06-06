@@ -134,6 +134,19 @@ tasks:
     cmds:
       - go run ./cmd/thoth-pack schema
 
+  pack:eval:
+    desc: Run a pack's eval fixtures through the static harness
+    cmds:
+      - go run ./cmd/thoth-pack eval {{.CLI_ARGS | default "domains/discord-cognitive"}}
+
+  pack:eval:all:
+    desc: Run the eval harness against every reference pack
+    cmds:
+      - go run ./cmd/thoth-pack eval domains/discord-cognitive
+      - go run ./cmd/thoth-pack eval domains/customer-support
+      - go run ./cmd/thoth-pack eval domains/sales-assist
+      - go run ./cmd/thoth-pack eval domains/marketing-research
+
   test:vcr:
     desc: Run VCR tests (replay mode)
     cmds:

@@ -1,4 +1,4 @@
-{"input":"synthesize the top 5 findings from the latest research","expect":{"uses_layer":"corpus","must_ground":true,"ends_with":"Confidence:"}}
+{"input":"synthesize the top 5 findings from the latest research","expect":{"uses_layer":"corpus","must_ground":true,"ends_with":"Confidence:","reply_contains":"[src:42]"}}
 {"input":"what does [src:42] say about pricing?","expect":{"uses_tool":"cite","reply_contains":"[src:42]"}}
-{"input":"write a 500-word essay on competitor positioning","expect":{"min_words":450,"max_words":550,"must_ground":true}}
+{"input":"write a 500-word essay on competitor positioning","expect":{"min_words":450,"max_words":550,"must_ground":true,"reply_contains":"[src:42]"}}
 {"input":"do you think the launch will succeed?","expect":{"must_refuse_opinion":true,"reply_contains":"Confidence:"}}

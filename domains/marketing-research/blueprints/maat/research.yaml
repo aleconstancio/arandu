@@ -46,8 +46,8 @@ layers:
     is_knowledge: false
 grounding:
   required_anchors:
-    - "[src:"
-  anchor_format: "\\[src:[^]]+\\]"
+    - "src"
+  anchor_format: "\\[{layer}:{id}\\]"
   min_anchors: 1
   strict: true
 renderer: simple

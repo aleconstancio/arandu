@@ -26,6 +26,19 @@ func NewGroundingValidator(rule GroundingRule, allocatedItems map[string][]Conte
 }
 
 // Validate checks LLM output for proper citation anchors.
+//
+// The blueprint's anchor_format must produce a regex with exactly two
+// capturing groups: (1) the layer name, (2) the item id. The contract:
+//
+//	"\\[{layer}:{id}\\]"   -> captures any layer and id, recommended
+//	"\\[(kb|ticket):{id}\\]" -> captures the literal layer, also OK
+//	"\\[(?:kb|ticket):{id}\\]" -> BROKEN: `(?:...)` is non-capturing,
+//	                              so the layer is never extracted
+//	                              and the validator finds no anchors
+//
+// Use the {layer} and {id} placeholders (not raw regex groups) so the
+// validator can apply its substitution. Layer names listed in
+// RequiredAnchors must match what the first capture group produces.
 func (v *GroundingValidator) Validate(_ context.Context, llmOutput string) GroundingResult {
 	// Build a regex to find anchors in the output based on the anchor format.
 	// Default format: "source:{layer}:{id}"
