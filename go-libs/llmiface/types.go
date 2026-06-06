@@ -11,6 +11,15 @@ import (
 // LLMClient defines the interface for LLM completion providers.
 type LLMClient interface {
 	Complete(ctx context.Context, messages []Message, stop []string, opts RequestOptions) (Completion, error)
+	CompleteStream(ctx context.Context, messages []Message, stop []string, opts RequestOptions) (<-chan StreamChunk, error)
+}
+
+// StreamChunk represents a single chunk from a streaming LLM response.
+type StreamChunk struct {
+	Delta        string     `json:"delta,omitempty"`
+	ToolCalls    []ToolCall `json:"tool_calls,omitempty"`
+	FinishReason string     `json:"finish_reason,omitempty"`
+	Err          error      `json:"-"`
 }
 
 // Message is a platform-agnostic chat message for LLM calls.

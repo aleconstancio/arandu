@@ -8,6 +8,7 @@ import (
 type ChatRequest struct {
 	Prompt    string `json:"prompt"`
 	SessionID string `json:"session_id,omitempty"`
+	ChannelID string `json:"channel_id,omitempty"`
 	Model     string `json:"model,omitempty"`
 	Provider  string `json:"provider,omitempty"`
 }

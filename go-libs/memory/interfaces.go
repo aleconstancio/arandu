@@ -14,6 +14,7 @@ type MemoryProvider interface {
 	Store(ctx context.Context, unit MemoryUnit) error
 	Recall(ctx context.Context, query string, opts RecallOptions) ([]MemoryUnit, error)
 	GetByTier(ctx context.Context, tier MemoryTier, opts RecallOptions) ([]MemoryUnit, error)
+	DeleteByID(ctx context.Context, id string) error
 	Forget(ctx context.Context, threshold float64) (int, error)
 	Count(ctx context.Context) (int64, error)
 }

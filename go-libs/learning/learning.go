@@ -31,18 +31,22 @@ var _ agent.LearningExecutor = (*DefaultLearningExecutor)(nil)
 
 // DefaultLearningExecutor implements agent.LearningExecutor by composing
 // the memory observation pipeline, stance extraction, persona adaptation,
-// and background consolidation.
+// background consolidation, and decay-driven eviction.
 type DefaultLearningExecutor struct {
 	memory       memory.MemoryProvider
 	segmenter    memory.Segmenter
 	compiler     memory.Compiler
 	consolidator memory.Consolidator
+	decay        memory.DecayStrategy
 	stanceStore  StanceEventStore
 	personaStore PersonaMemoryStore
+	metrics      agent.LearningMetrics
 	logger       *slog.Logger
 
-	consolidateOnce sync.Once
+	consolidateOnce   sync.Once
 	cancelConsolidate context.CancelFunc
+	evictOnce         sync.Once
+	cancelEvict       context.CancelFunc
 }
 
 // NewDefaultLearningExecutor creates a learning executor.
@@ -75,6 +79,19 @@ func (e *DefaultLearningExecutor) WithConsolidator(c memory.Consolidator) *Defau
 	return e
 }
 
+// WithDecayStrategy enables decay-driven eviction of old memories.
+// Units that fail ShouldEvict() are removed from storage.
+func (e *DefaultLearningExecutor) WithDecayStrategy(d memory.DecayStrategy) *DefaultLearningExecutor {
+	e.decay = d
+	return e
+}
+
+// WithMetrics enables metrics collection for learning operations.
+func (e *DefaultLearningExecutor) WithMetrics(m agent.LearningMetrics) *DefaultLearningExecutor {
+	e.metrics = m
+	return e
+}
+
 // StartConsolidation begins a background consolidation loop that periodically
 // merges related memory units. interval controls how often consolidation runs.
 // Safe to call multiple times — only the first call starts the loop.
@@ -90,6 +107,73 @@ func (e *DefaultLearningExecutor) StartConsolidation(interval time.Duration) {
 func (e *DefaultLearningExecutor) StopConsolidation() {
 	if e.cancelConsolidate != nil {
 		e.cancelConsolidate()
+	}
+}
+
+// StartEviction begins a background eviction loop that periodically removes
+// old memories based on the decay strategy. Safe to call multiple times.
+func (e *DefaultLearningExecutor) StartEviction(interval time.Duration) {
+	e.evictOnce.Do(func() {
+		ctx, cancel := context.WithCancel(context.Background())
+		e.cancelEvict = cancel
+		go e.evictionLoop(ctx, interval)
+	})
+}
+
+// StopEviction halts the background eviction loop.
+func (e *DefaultLearningExecutor) StopEviction() {
+	if e.cancelEvict != nil {
+		e.cancelEvict()
+	}
+}
+
+// evictionLoop periodically evicts decayed memories.
+func (e *DefaultLearningExecutor) evictionLoop(ctx context.Context, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			e.runEviction(ctx)
+		}
+	}
+}
+
+// runEviction iterates episodic and semantic units, evicting those that
+// should be removed according to the decay strategy.
+func (e *DefaultLearningExecutor) runEviction(ctx context.Context) {
+	if e.decay == nil || e.memory == nil {
+		return
+	}
+
+	start := time.Now()
+	now := time.Now()
+	tiers := []memory.MemoryTier{memory.TierEpisodic, memory.TierSemantic}
+
+	evicted := 0
+	for _, tier := range tiers {
+		units, err := e.memory.GetByTier(ctx, tier, memory.RecallOptions{Limit: 100})
+		if err != nil {
+			e.log().Warn("learning: eviction fetch failed", "tier", tier, "error", err)
+			continue
+		}
+
+		for _, u := range units {
+			if e.decay.ShouldEvict(u, now) {
+				if err := e.memory.DeleteByID(ctx, u.ID); err != nil {
+					e.log().Warn("learning: eviction delete failed", "id", u.ID, "error", err)
+				} else {
+					evicted++
+				}
+			}
+		}
+	}
+
+	if e.metrics != nil {
+		e.metrics.RecordEviction(evicted, time.Since(start))
 	}
 }
 
@@ -114,6 +198,8 @@ func (e *DefaultLearningExecutor) runConsolidation(ctx context.Context) {
 		return
 	}
 
+	start := time.Now()
+
 	units, err := e.memory.GetByTier(ctx, memory.TierEpisodic, memory.RecallOptions{
 		Limit: 50,
 	})
@@ -125,6 +211,7 @@ func (e *DefaultLearningExecutor) runConsolidation(ctx context.Context) {
 		return
 	}
 
+	consolidated := 0
 	// Group by main topic for consolidation candidates
 	groups := groupByTopic(units)
 	for _, group := range groups {
@@ -147,14 +234,17 @@ func (e *DefaultLearningExecutor) runConsolidation(ctx context.Context) {
 		for _, u := range group {
 			_ = e.forgetUnit(ctx, u)
 		}
+		consolidated++
+	}
+
+	if e.metrics != nil {
+		e.metrics.RecordConsolidation(consolidated, time.Since(start))
 	}
 }
 
-// forgetUnit marks a memory unit for eviction by setting its accessed time far in the past.
+// forgetUnit removes a specific memory unit by ID.
 func (e *DefaultLearningExecutor) forgetUnit(ctx context.Context, unit memory.MemoryUnit) error {
-	// Use Forget with a high threshold to remove low-salience units
-	_, err := e.memory.Forget(ctx, unit.Salience+0.1)
-	return err
+	return e.memory.DeleteByID(ctx, unit.ID)
 }
 
 // groupByTopic groups memory units by their MainTopic field.
@@ -179,8 +269,16 @@ func (e *DefaultLearningExecutor) Execute(ctx context.Context, result agent.Lear
 	}
 
 	e.runPipeline(ctx, observations)
-	e.extractStances(ctx, observations)
-	e.adaptPersona(ctx, observations)
+
+	stanceCount := e.extractStances(ctx, observations)
+	if e.metrics != nil {
+		e.metrics.RecordStanceExtraction(stanceCount)
+	}
+
+	personaCount := e.adaptPersona(ctx, observations)
+	if e.metrics != nil {
+		e.metrics.RecordPersonaUpdate(personaCount)
+	}
 }
 
 func (e *DefaultLearningExecutor) log() *slog.Logger {

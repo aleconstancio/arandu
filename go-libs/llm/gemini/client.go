@@ -73,6 +73,125 @@ func (c *Client) Complete(ctx context.Context, messages []llmiface.Message, stop
 	return c.doRequest(ctx, opts.Model, reqBody)
 }
 
+func (c *Client) CompleteStream(ctx context.Context, messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (<-chan llmiface.StreamChunk, error) {
+	reqBody, err := c.buildRequest(messages, stop, opts)
+	if err != nil {
+		return nil, fmt.Errorf("build request: %w", err)
+	}
+
+	bodyBytes, err := json.Marshal(reqBody)
+	if err != nil {
+		return nil, fmt.Errorf("marshal request: %w", err)
+	}
+
+	model := opts.Model
+	if model == "" {
+		return nil, fmt.Errorf("model is required")
+	}
+
+	url := c.baseURL + fmt.Sprintf("/models/%s:streamGenerateContent?alt=sse", model)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(bodyBytes))
+	if err != nil {
+		return nil, fmt.Errorf("create request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-goog-api-key", c.apiKey)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("http request: %w", err)
+	}
+
+	if err := c.checkHTTPError(resp); err != nil {
+		resp.Body.Close()
+		return nil, err
+	}
+
+	ch := make(chan llmiface.StreamChunk, 64)
+	go func() {
+		defer resp.Body.Close()
+		defer close(ch)
+
+		buf := make([]byte, 0, 4096)
+		tmp := make([]byte, 1024)
+
+		for {
+			n, readErr := resp.Body.Read(tmp)
+			if n > 0 {
+				buf = append(buf, tmp[:n]...)
+				// Process complete SSE events
+				for {
+					idx := bytes.Index(buf, []byte("\n\n"))
+					if idx < 0 {
+						break
+					}
+					event := buf[:idx]
+					buf = buf[idx+2:]
+
+					if len(event) == 0 {
+						continue
+					}
+
+					// Extract data field
+					lines := bytes.Split(event, []byte("\n"))
+					for _, line := range lines {
+						if bytes.HasPrefix(line, []byte("data: ")) {
+							data := bytes.TrimPrefix(line, []byte("data: "))
+							if bytes.Equal(data, []byte("[DONE]")) {
+								return
+							}
+
+							var geminiResp geminiResponse
+							if err := json.Unmarshal(data, &geminiResp); err != nil {
+								c.log().Warn("failed to parse SSE chunk", "error", err)
+								continue
+							}
+
+							sc := llmiface.StreamChunk{}
+							if len(geminiResp.Candidates) > 0 {
+								candidate := geminiResp.Candidates[0]
+								if candidate.FinishReason != "" {
+									sc.FinishReason = strings.ToLower(candidate.FinishReason)
+								}
+								if candidate.Content != nil {
+									for _, part := range candidate.Content.Parts {
+										if part.Text != "" {
+											sc.Delta += part.Text
+										}
+										if part.FunctionCall != nil {
+											argsJSON, _ := json.Marshal(part.FunctionCall.Args)
+											sc.ToolCalls = append(sc.ToolCalls, llmiface.ToolCall{
+												ID:   fmt.Sprintf("%s#%d", part.FunctionCall.Name, len(sc.ToolCalls)),
+												Type: "function",
+												Function: llmiface.FunctionCall{
+													Name:      part.FunctionCall.Name,
+													Arguments: string(argsJSON),
+												},
+											})
+										}
+									}
+								}
+							}
+
+							select {
+							case ch <- sc:
+							case <-ctx.Done():
+								return
+							}
+						}
+					}
+				}
+			}
+			if readErr != nil {
+				break
+			}
+		}
+	}()
+
+	return ch, nil
+}
+
 func (c *Client) doRequest(ctx context.Context, model string, reqBody geminiRequest) (llmiface.Completion, error) {
 	bodyBytes, err := json.Marshal(reqBody)
 	if err != nil {
@@ -324,6 +443,7 @@ func (c *Client) toCompletion(resp geminiResponse) llmiface.Completion {
 		return comp
 	}
 
+	var funcCallIdx int
 	for _, part := range candidate.Content.Parts {
 		if part.Text != "" {
 			comp.Text += part.Text
@@ -334,13 +454,14 @@ func (c *Client) toCompletion(resp geminiResponse) llmiface.Completion {
 				argsJSON = []byte("{}")
 			}
 			comp.ToolCalls = append(comp.ToolCalls, llmiface.ToolCall{
-				ID:   part.FunctionCall.Name,
+				ID:   fmt.Sprintf("%s#%d", part.FunctionCall.Name, funcCallIdx),
 				Type: "function",
 				Function: llmiface.FunctionCall{
 					Name:      part.FunctionCall.Name,
 					Arguments: string(argsJSON),
 				},
 			})
+			funcCallIdx++
 		}
 	}
 

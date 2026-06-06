@@ -9,11 +9,13 @@ import (
 )
 
 // adaptPersona updates persona memory from persona adjustment observations.
-func (e *DefaultLearningExecutor) adaptPersona(ctx context.Context, observations []memory.Observation) {
+// Returns the number of persona updates performed.
+func (e *DefaultLearningExecutor) adaptPersona(ctx context.Context, observations []memory.Observation) int {
 	if e.personaStore == nil {
-		return
+		return 0
 	}
 
+	count := 0
 	for _, obs := range observations {
 		if obs.Kind != memory.ObsFeedback {
 			continue
@@ -48,6 +50,9 @@ func (e *DefaultLearningExecutor) adaptPersona(ctx context.Context, observations
 
 		if err := e.personaStore.Update(ctx, mem); err != nil {
 			e.log().Warn("learning: persona update failed", "error", err)
+		} else {
+			count++
 		}
 	}
+	return count
 }

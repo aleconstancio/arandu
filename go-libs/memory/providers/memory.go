@@ -110,6 +110,19 @@ func (p *InMemoryProvider) Count(_ context.Context) (int64, error) {
 	return int64(len(p.units)), nil
 }
 
+// DeleteByID removes a single memory unit by its ID.
+func (p *InMemoryProvider) DeleteByID(_ context.Context, id string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for i, u := range p.units {
+		if u.ID == id {
+			p.units = append(p.units[:i], p.units[i+1:]...)
+			return nil
+		}
+	}
+	return nil
+}
+
 // Ensure InMemoryProvider implements MemoryProvider.
 var _ memory.MemoryProvider = (*InMemoryProvider)(nil)
 

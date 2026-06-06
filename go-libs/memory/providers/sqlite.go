@@ -150,6 +150,12 @@ func (p *SQLiteProvider) Count(ctx context.Context) (int64, error) {
 	return count, err
 }
 
+func (p *SQLiteProvider) DeleteByID(ctx context.Context, id string) error {
+	query := fmt.Sprintf("DELETE FROM %s WHERE id = ?", p.table())
+	_, err := p.DB.ExecContext(ctx, query, id)
+	return err
+}
+
 func toSQLiteArray(s []string) string {
 	if len(s) == 0 {
 		return "[]"

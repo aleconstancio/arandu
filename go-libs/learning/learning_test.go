@@ -260,6 +260,7 @@ func (m *mockMemoryProvider) GetByTier(_ context.Context, _ memory.MemoryTier, _
 	return nil, nil
 }
 
+func (m *mockMemoryProvider) DeleteByID(_ context.Context, _ string) error { return nil }
 func (m *mockMemoryProvider) Forget(_ context.Context, _ float64) (int, error) { return 0, nil }
 func (m *mockMemoryProvider) Count(_ context.Context) (int64, error)          { return 0, nil }
 
@@ -329,6 +330,7 @@ func (f *failingMemoryProvider) Recall(_ context.Context, _ string, _ memory.Rec
 func (f *failingMemoryProvider) GetByTier(_ context.Context, _ memory.MemoryTier, _ memory.RecallOptions) ([]memory.MemoryUnit, error) {
 	return nil, f.err
 }
+func (f *failingMemoryProvider) DeleteByID(_ context.Context, _ string) error { return f.err }
 func (f *failingMemoryProvider) Forget(_ context.Context, _ float64) (int, error) { return 0, f.err }
 func (f *failingMemoryProvider) Count(_ context.Context) (int64, error)          { return 0, f.err }
 

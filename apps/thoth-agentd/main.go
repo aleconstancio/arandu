@@ -15,9 +15,14 @@ import (
 	"github.com/aleconstancio/thoth/apps/thoth-agentd/server"
 	"github.com/aleconstancio/thoth/apps/thoth-agentd/service"
 	"github.com/aleconstancio/thoth/apps/thoth-agentd/session"
+	"github.com/aleconstancio/thoth/go-libs/agent"
+	"github.com/aleconstancio/thoth/go-libs/learning"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 	_ "github.com/aleconstancio/thoth/go-libs/llm/gemini"
 	_ "github.com/aleconstancio/thoth/go-libs/llm/openrouter"
+	"github.com/aleconstancio/thoth/go-libs/memory"
+	"github.com/aleconstancio/thoth/go-libs/memory/compilers"
+	memoryproviders "github.com/aleconstancio/thoth/go-libs/memory/providers"
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/ratelimit"
 	middlewaresentry "github.com/aleconstancio/thoth/go-libs/util/middleware/sentry"
 	"github.com/aleconstancio/thoth/go-libs/util/sse"
@@ -57,6 +62,12 @@ func runServer(cmd *cobra.Command, args []string) error {
 			if err != nil {
 				return err
 			}
+		} else {
+			jwtSecret := os.Getenv("THOTH_JWT_SECRET")
+			if jwtSecret == "" {
+				return fmt.Errorf("THOTH_JWT_SECRET environment variable is required")
+			}
+			cfg.JWTSecret = []byte(jwtSecret)
 		}
 	} else {
 		cfg, err = config.LoadFromEnv()
@@ -118,13 +129,46 @@ func runServer(cmd *cobra.Command, args []string) error {
 
 	sessionStore := session.NewMemoryStore()
 
+	// Initialize memory stack for learning
+	memStore := memoryproviders.NewInMemoryProvider()
+	segmenter := &memory.TimeSegmenter{}
+	compiler := compilers.NewRuleBasedCompiler()
+
+	// Create learning executor with consolidation and eviction
+	executor := learning.NewDefaultLearningExecutor(
+		memStore, segmenter, compiler,
+		nil, nil, // stanceStore, personaStore — can be wired later
+		slog.Default(),
+	).WithConsolidator(&memory.SalienceConsolidator{}).
+		WithDecayStrategy(&memory.ExponentialDecay{})
+
+	executor.StartConsolidation(6 * time.Hour)
+	executor.StartEviction(24 * time.Hour)
+
+	// Create learning dispatcher
+	dispatcher := agent.NewLearningDispatcher(executor, slog.Default())
+
+	// Create recall function for dynamic context
+	recallFn := func(ctx context.Context, channelID, query string, limit int) ([]string, error) {
+		units, err := memStore.Recall(ctx, query, memory.RecallOptions{Limit: limit})
+		if err != nil {
+			return nil, err
+		}
+		summaries := make([]string, len(units))
+		for i, u := range units {
+			summaries[i] = u.Content
+		}
+		return summaries, nil
+	}
+
 	agentSvc := service.NewAgentService(
 		sessionStore,
 		providers,
 		cfg.DefaultModel,
 		cfg.DefaultProvider,
 		slog.Default(),
-	)
+	).WithLearningDispatcher(dispatcher).
+		WithRecallFunc(recallFn)
 
 	limiter := ratelimit.New(100)
 

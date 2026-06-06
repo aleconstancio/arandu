@@ -9,11 +9,13 @@ import (
 )
 
 // extractStances derives StanceEvents from stance observations.
-func (e *DefaultLearningExecutor) extractStances(ctx context.Context, observations []memory.Observation) {
+// Returns the number of stance events extracted.
+func (e *DefaultLearningExecutor) extractStances(ctx context.Context, observations []memory.Observation) int {
 	if e.stanceStore == nil {
-		return
+		return 0
 	}
 
+	count := 0
 	for _, obs := range observations {
 		if obs.Kind != memory.ObsStance {
 			continue
@@ -40,8 +42,11 @@ func (e *DefaultLearningExecutor) extractStances(ctx context.Context, observatio
 
 		if err := e.stanceStore.Append(ctx, event); err != nil {
 			e.log().Warn("learning: stance append failed", "error", err)
+		} else {
+			count++
 		}
 	}
+	return count
 }
 
 // extractTopic derives a topic key from an observation.

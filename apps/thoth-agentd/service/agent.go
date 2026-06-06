@@ -12,9 +12,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/aleconstancio/thoth/apps/thoth-agentd/session"
+	"github.com/aleconstancio/thoth/go-libs/agent"
 	"github.com/aleconstancio/thoth/go-libs/gateway"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
-	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
 )
 
 type AgentService struct {
@@ -24,7 +24,9 @@ type AgentService struct {
 	defaultProvider string
 	logger          *slog.Logger
 	mu              sync.RWMutex
-	tools           map[string]gateway.Tool
+	tools           map[string]map[string]gateway.Tool // tenantID → toolName → tool
+	dispatcher      *agent.LearningDispatcher
+	recallFunc      agent.RecallFunc
 }
 
 func NewAgentService(
@@ -43,22 +45,33 @@ func NewAgentService(
 		defaultModel:    defaultModel,
 		defaultProvider: defaultProvider,
 		logger:          logger,
-		tools:           make(map[string]gateway.Tool),
+		tools:           make(map[string]map[string]gateway.Tool),
 	}
 }
 
-func (s *AgentService) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, error) {
+// WithLearningDispatcher sets the learning dispatcher for post-chat learning.
+func (s *AgentService) WithLearningDispatcher(d *agent.LearningDispatcher) *AgentService {
+	s.dispatcher = d
+	return s
+}
+
+// WithRecallFunc sets the recall function for dynamic context assembly.
+func (s *AgentService) WithRecallFunc(fn agent.RecallFunc) *AgentService {
+	s.recallFunc = fn
+	return s
+}
+
+func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatRequest) (*ChatResponse, error) {
 	if req.Prompt == "" {
 		return nil, fmt.Errorf("prompt is required")
 	}
 
+	if tenantID == "" {
+		return nil, fmt.Errorf("tenant_id is required")
+	}
+
 	var sesh *session.Session
 	var err error
-
-	tenantID := authmw.GetTenantID(ctx)
-	if tenantID == "" {
-		return nil, fmt.Errorf("tenant_id not found in context")
-	}
 
 	if req.SessionID != "" {
 		sesh, err = s.sessionStore.Get(ctx, tenantID, req.SessionID)
@@ -92,6 +105,16 @@ func (s *AgentService) Chat(ctx context.Context, req ChatRequest) (*ChatResponse
 
 	systemPrompt := s.buildSystemPrompt()
 
+	// Enhance system prompt with recalled memories if available
+	if s.recallFunc != nil && req.ChannelID != "" {
+		if recalled, err := s.recallFunc(ctx, req.ChannelID, req.Prompt, 5); err == nil && len(recalled) > 0 {
+			systemPrompt += "\n\nRelevant context from past conversations:\n"
+			for _, r := range recalled {
+				systemPrompt += "- " + r + "\n"
+			}
+		}
+	}
+
 	messages := []llmiface.Message{
 		{Role: "system", Content: systemPrompt},
 	}
@@ -108,7 +131,7 @@ func (s *AgentService) Chat(ctx context.Context, req ChatRequest) (*ChatResponse
 		Content: req.Prompt,
 	})
 
-	toolDefs := s.getToolDefinitions()
+	toolDefs := s.getToolDefinitions(tenantID)
 
 	requestOpts := llmiface.RequestOptions{
 		Model: modelID,
@@ -145,7 +168,7 @@ func (s *AgentService) Chat(ctx context.Context, req ChatRequest) (*ChatResponse
 			}
 
 			toolCtx, toolCancel := context.WithTimeout(ctx, 30*time.Second)
-			result, execErr := s.ExecuteTool(toolCtx, tc)
+			result, execErr := s.ExecuteTool(toolCtx, tenantID, tc)
 			toolCancel()
 
 			if execErr != nil {
@@ -186,13 +209,6 @@ func (s *AgentService) Chat(ctx context.Context, req ChatRequest) (*ChatResponse
 		s.logger.Error("failed to persist user turn", "error", err)
 	}
 
-	if err != nil {
-		if e := s.sessionStore.UpdateStatus(ctx, sesh.TenantID, sesh.ID, session.StatusError); e != nil {
-			s.logger.Error("failed to update session status to error", "error", e)
-		}
-		return nil, fmt.Errorf("execute with tools: %w", err)
-	}
-
 	assistantTurn := session.Turn{
 		ID:        uuid.New().String(),
 		Role:      "assistant",
@@ -205,6 +221,14 @@ func (s *AgentService) Chat(ctx context.Context, req ChatRequest) (*ChatResponse
 	}
 	if err := s.sessionStore.UpdateStatus(ctx, sesh.TenantID, sesh.ID, session.StatusCompleted); err != nil {
 		s.logger.Error("failed to update session status", "error", err)
+	}
+
+	// Dispatch learning in background
+	if s.dispatcher != nil && req.ChannelID != "" {
+		learningResult := agent.LearningResult{
+			ChannelID: req.ChannelID,
+		}
+		s.dispatcher.Dispatch(ctx, learningResult)
 	}
 
 	return &ChatResponse{
@@ -246,27 +270,33 @@ func (s *AgentService) ListSessions(ctx context.Context, tenantID string) ([]Ses
 	return infos, nil
 }
 
-func (s *AgentService) RegisterTool(tool gateway.Tool) {
+func (s *AgentService) RegisterTool(tenantID string, tool gateway.Tool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.tools[tool.Name()] = tool
+	if s.tools[tenantID] == nil {
+		s.tools[tenantID] = make(map[string]gateway.Tool)
+	}
+	s.tools[tenantID][tool.Name()] = tool
 }
 
-func (s *AgentService) UnregisterTool(name string) bool {
+func (s *AgentService) UnregisterTool(tenantID, name string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ok := s.tools[name]; ok {
-		delete(s.tools, name)
-		return true
+	if tenantTools, ok := s.tools[tenantID]; ok {
+		if _, ok := tenantTools[name]; ok {
+			delete(tenantTools, name)
+			return true
+		}
 	}
 	return false
 }
 
-func (s *AgentService) ListTools() []llmiface.ToolDefinition {
+func (s *AgentService) ListTools(tenantID string) []llmiface.ToolDefinition {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	defs := make([]llmiface.ToolDefinition, 0, len(s.tools))
-	for _, tool := range s.tools {
+	tenantTools := s.tools[tenantID]
+	defs := make([]llmiface.ToolDefinition, 0, len(tenantTools))
+	for _, tool := range tenantTools {
 		defs = append(defs, llmiface.ToolDefinition{
 			Type: "function",
 			Function: llmiface.Function{
@@ -279,9 +309,10 @@ func (s *AgentService) ListTools() []llmiface.ToolDefinition {
 	return defs
 }
 
-func (s *AgentService) ExecuteTool(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error) {
+func (s *AgentService) ExecuteTool(ctx context.Context, tenantID string, call llmiface.ToolCall) (llmiface.ToolResult, error) {
 	s.mu.RLock()
-	tool, ok := s.tools[call.Function.Name]
+	tenantTools := s.tools[tenantID]
+	tool, ok := tenantTools[call.Function.Name]
 	s.mu.RUnlock()
 	if !ok {
 		return llmiface.ToolResult{
@@ -299,11 +330,12 @@ When you don't know something, be honest about it.
 Always cite your sources when providing information from retrieved context.`
 }
 
-func (s *AgentService) getToolDefinitions() []llmiface.ToolDefinition {
+func (s *AgentService) getToolDefinitions(tenantID string) []llmiface.ToolDefinition {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	defs := make([]llmiface.ToolDefinition, 0, len(s.tools))
-	for _, tool := range s.tools {
+	tenantTools := s.tools[tenantID]
+	defs := make([]llmiface.ToolDefinition, 0, len(tenantTools))
+	for _, tool := range tenantTools {
 		defs = append(defs, llmiface.ToolDefinition{
 			Type: "function",
 			Function: llmiface.Function{
@@ -315,5 +347,3 @@ func (s *AgentService) getToolDefinitions() []llmiface.ToolDefinition {
 	}
 	return defs
 }
-
-var _ gateway.ToolExecutor = (*AgentService)(nil)

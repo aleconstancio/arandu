@@ -67,9 +67,90 @@ func (c *Client) Complete(ctx context.Context, messages []llmiface.Message, stop
 	}
 
 	if opts.Stream {
-		return c.completeStream(ctx, reqBody)
+		return c.completeSync(ctx, reqBody)
 	}
 	return c.completeSync(ctx, reqBody)
+}
+
+func (c *Client) CompleteStream(ctx context.Context, messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (<-chan llmiface.StreamChunk, error) {
+	reqBody, err := c.buildRequest(messages, stop, opts)
+	if err != nil {
+		return nil, fmt.Errorf("build request: %w", err)
+	}
+	reqBody.Stream = true
+
+	bodyBytes, err := json.Marshal(reqBody)
+	if err != nil {
+		return nil, fmt.Errorf("marshal request: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+completionsPath, bytes.NewReader(bodyBytes))
+	if err != nil {
+		return nil, fmt.Errorf("create request: %w", err)
+	}
+	c.setHeaders(req)
+	req.Header.Set("Accept", "text/event-stream")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("http request: %w", err)
+	}
+
+	if err := c.checkHTTPError(resp); err != nil {
+		resp.Body.Close()
+		return nil, err
+	}
+
+	ch := make(chan llmiface.StreamChunk, 64)
+	go func() {
+		defer resp.Body.Close()
+		defer close(ch)
+
+		scanner := bufio.NewScanner(resp.Body)
+		for scanner.Scan() {
+			line := scanner.Text()
+			if line == "" || strings.HasPrefix(line, ":") {
+				continue
+			}
+			if !strings.HasPrefix(line, "data: ") {
+				continue
+			}
+			data := strings.TrimPrefix(line, "data: ")
+			if data == "[DONE]" {
+				return
+			}
+
+			var chunk openaiChatChunk
+			if err := json.Unmarshal([]byte(data), &chunk); err != nil {
+				c.logger.Warn("failed to parse SSE chunk", "data", data, "error", err)
+				continue
+			}
+
+			for _, choice := range chunk.Choices {
+				sc := llmiface.StreamChunk{}
+				if choice.Delta.Content != "" {
+					sc.Delta = choice.Delta.Content
+				}
+				if choice.FinishReason != nil {
+					sc.FinishReason = *choice.FinishReason
+				}
+				if len(choice.Delta.ToolCalls) > 0 {
+					sc.ToolCalls = convertChunkToolCalls(choice.Delta.ToolCalls)
+				}
+				select {
+				case ch <- sc:
+				case <-ctx.Done():
+					return
+				}
+			}
+		}
+
+		if err := scanner.Err(); err != nil {
+			ch <- llmiface.StreamChunk{Err: fmt.Errorf("read SSE stream: %w", err)}
+		}
+	}()
+
+	return ch, nil
 }
 
 func (c *Client) completeSync(ctx context.Context, reqBody openaiChatRequest) (llmiface.Completion, error) {
@@ -329,6 +410,21 @@ func convertToolCalls(tcs []openaiToolCall) []llmiface.ToolCall {
 				Arguments: tc.Function.Arguments,
 			},
 		}
+	}
+	return result
+}
+
+func convertChunkToolCalls(tcs []openaiChunkTC) []llmiface.ToolCall {
+	result := make([]llmiface.ToolCall, 0, len(tcs))
+	for _, tc := range tcs {
+		result = append(result, llmiface.ToolCall{
+			ID:   tc.ID,
+			Type: tc.Type,
+			Function: llmiface.FunctionCall{
+				Name:      tc.Function.Name,
+				Arguments: tc.Function.Arguments,
+			},
+		})
 	}
 	return result
 }

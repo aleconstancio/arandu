@@ -190,6 +190,10 @@ func (m *mockMemoryProvider) Forget(_ context.Context, threshold float64) (int, 
 	return 0, nil
 }
 
+func (m *mockMemoryProvider) DeleteByID(_ context.Context, id string) error {
+	return nil
+}
+
 func (m *mockMemoryProvider) Count(_ context.Context) (int64, error) {
 	return int64(len(m.units)), nil
 }

@@ -3,10 +3,13 @@ module github.com/aleconstancio/thoth/apps/thoth-agentd
 go 1.26.2
 
 require (
+	github.com/aleconstancio/thoth/go-libs/agent v0.3.0
 	github.com/aleconstancio/thoth/go-libs/gateway v0.0.0
+	github.com/aleconstancio/thoth/go-libs/learning v0.0.0
 	github.com/aleconstancio/thoth/go-libs/llm/gemini v0.0.0
 	github.com/aleconstancio/thoth/go-libs/llm/openrouter v0.0.0
-	github.com/aleconstancio/thoth/go-libs/llmiface v0.0.0
+	github.com/aleconstancio/thoth/go-libs/llmiface v0.1.0
+	github.com/aleconstancio/thoth/go-libs/memory v0.1.0
 	github.com/aleconstancio/thoth/go-libs/util/idgen v0.0.0-00010101000000-000000000000
 	github.com/aleconstancio/thoth/go-libs/util/middleware v0.0.0
 	github.com/aleconstancio/thoth/go-libs/util/middleware/auth v0.0.0
@@ -22,10 +25,10 @@ require (
 )
 
 require (
-	github.com/aleconstancio/thoth/go-libs/auth v0.0.0 // indirect
-	github.com/aleconstancio/thoth/go-libs/llm/shared v0.0.0 // indirect
-	github.com/aleconstancio/thoth/go-libs/memory v0.0.0 // indirect
-	github.com/aleconstancio/thoth/go-libs/util/httperror v0.0.0-00010101000000-000000000000 // indirect
+	github.com/aleconstancio/thoth/go-libs/auth v0.1.0 // indirect
+	github.com/aleconstancio/thoth/go-libs/llm/shared v0.1.0 // indirect
+	github.com/aleconstancio/thoth/go-libs/memory v0.1.0 // indirect
+	github.com/aleconstancio/thoth/go-libs/util/httperror v0.1.0 // indirect
 	github.com/bahlo/generic-list-go v0.2.0 // indirect
 	github.com/buger/jsonparser v1.1.2 // indirect
 	github.com/cenkalti/backoff/v4 v4.3.0 // indirect
@@ -62,6 +65,7 @@ replace (
 	github.com/aleconstancio/thoth/go-libs/gateway => ../../go-libs/gateway
 	github.com/aleconstancio/thoth/go-libs/identity => ../../go-libs/identity
 	github.com/aleconstancio/thoth/go-libs/intelligence => ../../go-libs/intelligence
+	github.com/aleconstancio/thoth/go-libs/learning => ../../go-libs/learning
 	github.com/aleconstancio/thoth/go-libs/llm/gemini => ../../go-libs/llm/gemini
 	github.com/aleconstancio/thoth/go-libs/llm/openrouter => ../../go-libs/llm/openrouter
 	github.com/aleconstancio/thoth/go-libs/llm/shared => ../../go-libs/llm/shared
