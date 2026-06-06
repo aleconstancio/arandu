@@ -72,15 +72,6 @@ func (m *mockValidator) Validate(_ context.Context, _ *GatewayTurnResult, _ Asse
 	return m.result, m.err
 }
 
-type mockLearner struct {
-	result *LearningResult
-	err    error
-}
-
-func (m *mockLearner) Learn(_ context.Context, _ *PipelineInput, _ *GatewayTurnResult, _ GroundingResult) (*LearningResult, error) {
-	return m.result, m.err
-}
-
 // Mock context types
 type mockAssembledContext struct {
 	blocked bool
@@ -98,7 +89,6 @@ func TestAgentRunFullPipeline(t *testing.T) {
 		Gater:            &mockGater{result: &GaterResult{ShouldProceed: true}},
 		Generator:        &mockGenerator{result: &GatewayTurnResult{ReplyText: "Hello there!"}},
 		Validator:        &mockValidator{result: &noOpGroundingResult{}},
-		Learner:          &mockLearner{result: &LearningResult{BudgetLogged: true}},
 	}
 
 	result, err := agent.Run(context.Background(), "raw message")
@@ -110,9 +100,6 @@ func TestAgentRunFullPipeline(t *testing.T) {
 	}
 	if result.Generated.ReplyText != "Hello there!" {
 		t.Errorf("generated.ReplyText = %q, want %q", result.Generated.ReplyText, "Hello there!")
-	}
-	if !result.Learning.BudgetLogged {
-		t.Error("expected budget to be logged")
 	}
 }
 
@@ -327,26 +314,6 @@ func TestAgentRunValidatorError(t *testing.T) {
 	}
 }
 
-func TestAgentRunLearnerError(t *testing.T) {
-	a := &Agent{
-		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
-		Classifier:       &mockClassifier{result: "test"},
-		ContextAssembler: &mockAssembler{result: &mockAssembledContext{blocked: false}},
-		PersonaSelector:  &mockPersonaSelector{result: "thoth"},
-		Gater:            &mockGater{result: &GaterResult{ShouldProceed: true}},
-		Generator:        &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}},
-		Validator:        &mockValidator{result: &noOpGroundingResult{}},
-		Learner:          &mockLearner{err: errors.New("learn failed")},
-	}
-	_, err := a.Run(context.Background(), "test")
-	if err == nil {
-		t.Fatal("expected error for Learner failure")
-	}
-	if !strings.Contains(err.Error(), "learn") {
-		t.Errorf("error should mention learn, got: %v", err)
-	}
-}
-
 func TestModularPipelineStages(t *testing.T) {
 	ing := &mockIngester{input: &PipelineInput{TurnID: "m1", Content: "modular test"}}
 	cls := &mockClassifier{result: "modularCategory"}
@@ -355,7 +322,6 @@ func TestModularPipelineStages(t *testing.T) {
 	gat := &mockGater{result: &GaterResult{ShouldProceed: true}}
 	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "Modular Response"}}
 	val := &mockValidator{result: &noOpGroundingResult{}}
-	lrn := &mockLearner{result: &LearningResult{BudgetLogged: true}}
 
 	pipeline := NewPipeline(
 		WithStage(IngestStage(ing)),
@@ -365,7 +331,6 @@ func TestModularPipelineStages(t *testing.T) {
 		WithStage(GateStage(gat)),
 		WithStage(GenerateStage(gen)),
 		WithStage(ValidateStage(val)),
-		WithStage(LearnStage(lrn)),
 	)
 
 	result, err := pipeline.Run(context.Background(), "raw payload")
@@ -384,6 +349,147 @@ func TestModularPipelineStages(t *testing.T) {
 	}
 	if result.Generated.ReplyText != "Modular Response" {
 		t.Errorf("expected reply 'Modular Response', got %q", result.Generated.ReplyText)
+	}
+}
+
+func TestAgentRunWithRecall(t *testing.T) {
+	var capturedQuery string
+	var capturedLimit int
+	recallFn := func(_ context.Context, channelID, query string, limit int) ([]string, error) {
+		capturedQuery = query
+		capturedLimit = limit
+		return []string{"memory1", "memory2"}, nil
+	}
+
+	agent := &Agent{
+		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1", Content: "test query", ChannelID: "ch1"}},
+		Classifier:       &mockClassifier{result: "test"},
+		ContextAssembler: &mockAssembler{result: &mockAssembledContext{blocked: false}},
+		PersonaSelector:  &mockPersonaSelector{result: "thoth"},
+		Gater:            &mockGater{result: &GaterResult{ShouldProceed: true}},
+		Generator:        &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}},
+		Validator:        &mockValidator{result: &noOpGroundingResult{}},
+		RecallFn:         recallFn,
+	}
+
+	result, err := agent.Run(context.Background(), "msg")
+	if err != nil {
+		t.Fatalf("Run() error: %v", err)
+	}
+	if capturedQuery != "test query" {
+		t.Errorf("recall query = %q, want %q", capturedQuery, "test query")
+	}
+	if capturedLimit != 5 {
+		t.Errorf("recall limit = %d, want 5", capturedLimit)
+	}
+	if len(result.RecalledMemories) != 2 {
+		t.Fatalf("expected 2 recalled memories, got %d", len(result.RecalledMemories))
+	}
+	if result.RecalledMemories[0] != "memory1" {
+		t.Errorf("recalled memory[0] = %q, want %q", result.RecalledMemories[0], "memory1")
+	}
+	if result.RecalledMemories[1] != "memory2" {
+		t.Errorf("recalled memory[1] = %q, want %q", result.RecalledMemories[1], "memory2")
+	}
+}
+
+func TestAgentRunWithRecallError(t *testing.T) {
+	recallFn := func(_ context.Context, _, _ string, _ int) ([]string, error) {
+		return nil, errors.New("recall failed")
+	}
+
+	agent := &Agent{
+		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1", Content: "q", ChannelID: "ch1"}},
+		ContextAssembler: &mockAssembler{result: &mockAssembledContext{blocked: false}},
+		Generator:        &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}},
+		RecallFn:         recallFn,
+	}
+
+	result, err := agent.Run(context.Background(), "msg")
+	if err != nil {
+		t.Fatalf("Run() error: %v", err)
+	}
+	if result.RecalledMemories != nil {
+		t.Error("expected nil recalled memories on error")
+	}
+}
+
+func TestAgentRunWithoutRecall(t *testing.T) {
+	agent := &Agent{
+		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1", Content: "q"}},
+		ContextAssembler: &mockAssembler{result: &mockAssembledContext{blocked: false}},
+		Generator:        &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}},
+	}
+
+	result, err := agent.Run(context.Background(), "msg")
+	if err != nil {
+		t.Fatalf("Run() error: %v", err)
+	}
+	if result.RecalledMemories != nil {
+		t.Error("expected nil recalled memories when no RecallFn set")
+	}
+}
+
+func TestAgentRunRecallSkippedForEmptyChannel(t *testing.T) {
+	var called bool
+	recallFn := func(_ context.Context, _, _ string, _ int) ([]string, error) {
+		called = true
+		return []string{"mem"}, nil
+	}
+
+	agent := &Agent{
+		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1", Content: "q", ChannelID: ""}},
+		ContextAssembler: &mockAssembler{result: &mockAssembledContext{blocked: false}},
+		Generator:        &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}},
+		RecallFn:         recallFn,
+	}
+
+	result, err := agent.Run(context.Background(), "msg")
+	if err != nil {
+		t.Fatalf("Run() error: %v", err)
+	}
+	if called {
+		t.Error("recall should not be called when channelID is empty")
+	}
+	if result.RecalledMemories != nil {
+		t.Error("expected nil recalled memories when channel is empty")
+	}
+}
+
+func TestAgentRunRecallSkippedForEmptyContent(t *testing.T) {
+	var called bool
+	recallFn := func(_ context.Context, _, _ string, _ int) ([]string, error) {
+		called = true
+		return []string{"mem"}, nil
+	}
+
+	agent := &Agent{
+		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1", Content: "", ChannelID: "ch1"}},
+		ContextAssembler: &mockAssembler{result: &mockAssembledContext{blocked: false}},
+		Generator:        &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}},
+		RecallFn:         recallFn,
+	}
+
+	result, err := agent.Run(context.Background(), "msg")
+	if err != nil {
+		t.Fatalf("Run() error: %v", err)
+	}
+	if called {
+		t.Error("recall should not be called when content is empty")
+	}
+	if result.RecalledMemories != nil {
+		t.Error("expected nil recalled memories when content is empty")
+	}
+}
+
+func TestNewAgent(t *testing.T) {
+	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}}
+	a := NewAgent(
+		WithGenerator(gen),
+	)
+
+	if a.Generator != gen {
+		t.Error("expected generator to be set")
 	}
 }
 

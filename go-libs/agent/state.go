@@ -3,17 +3,17 @@ package agent
 import "time"
 
 type PipelineState struct {
-	TurnID      string
-	Input       *PipelineInput
-	Context     AssembledContext
-	Persona     any
-	Generated   *GatewayTurnResult
-	Grounding   GroundingResult
-	MemoryOps   []MemoryOp
-	Blocked     bool
-	BlockReason string
-	Audit       []StageAudit
-	Metrics     map[string]any
+	TurnID       string
+	CheckpointID string
+	Input        *PipelineInput
+	Context      AssembledContext
+	Persona      any
+	Generated    *GatewayTurnResult
+	Grounding    GroundingResult
+	Blocked      bool
+	BlockReason  string
+	Audit        []StageAudit
+	Metrics      map[string]any
 }
 
 type StageAudit struct {
@@ -29,4 +29,17 @@ func (s *PipelineState) StageAuditFor(name string) *StageAudit {
 		}
 	}
 	return nil
+}
+
+func (s *PipelineState) Clone() *PipelineState {
+	cp := *s
+	cp.Audit = make([]StageAudit, len(s.Audit))
+	copy(cp.Audit, s.Audit)
+	if s.Metrics != nil {
+		cp.Metrics = make(map[string]any, len(s.Metrics))
+		for k, v := range s.Metrics {
+			cp.Metrics[k] = v
+		}
+	}
+	return &cp
 }

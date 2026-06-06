@@ -9,20 +9,30 @@ import (
 
 type PipelineOption func(*Pipeline)
 
+const maxPipelineIterations = 100
+
 type Pipeline struct {
-	stages  []Stage
-	logger  *slog.Logger
-	metrics MetricsCollector
-	timeout time.Duration
+	stages       []Stage
+	stageIndex   map[string]int
+	logger       *slog.Logger
+	metrics      MetricsCollector
+	timeout      time.Duration
+	router       Router
+	checkpointer Checkpointer
+	emitter      StageEmitter
 }
 
 func NewPipeline(opts ...PipelineOption) *Pipeline {
 	p := &Pipeline{
-		timeout: 30 * time.Second,
-		metrics: NoopMetricsCollector{},
+		timeout:    30 * time.Second,
+		metrics:    NoopMetricsCollector{},
+		stageIndex: make(map[string]int),
 	}
 	for _, opt := range opts {
 		opt(p)
+	}
+	for i, s := range p.stages {
+		p.stageIndex[s.Name()] = i
 	}
 	return p
 }
@@ -51,6 +61,42 @@ func WithMetrics(m MetricsCollector) PipelineOption {
 	}
 }
 
+func WithRouter(r Router) PipelineOption {
+	return func(p *Pipeline) {
+		p.router = r
+	}
+}
+
+func WithCheckpointer(cp Checkpointer) PipelineOption {
+	return func(p *Pipeline) {
+		p.checkpointer = cp
+	}
+}
+
+func WithRetryStages(stages RetryStages) PipelineOption {
+	return func(p *Pipeline) {
+		wrapped := make([]Stage, 0, len(p.stages))
+		for _, s := range p.stages {
+			if policy, ok := stages[s.Name()]; ok {
+				wrapped = append(wrapped, &retryStage{inner: s, policy: policy})
+			} else {
+				wrapped = append(wrapped, s)
+			}
+		}
+		p.stages = wrapped
+		p.stageIndex = make(map[string]int, len(p.stages))
+		for i, s := range p.stages {
+			p.stageIndex[s.Name()] = i
+		}
+	}
+}
+
+func WithEmitter(e StageEmitter) PipelineOption {
+	return func(p *Pipeline) {
+		p.emitter = e
+	}
+}
+
 func (p *Pipeline) log() *slog.Logger {
 	if p.logger != nil {
 		return p.logger
@@ -67,7 +113,15 @@ func (p *Pipeline) Run(ctx context.Context, raw any) (*TurnResult, error) {
 
 	p.log().InfoContext(ctx, "pipeline: starting", "stage_count", len(p.stages))
 
-	for _, stage := range p.stages {
+	currentIdx := 0
+	iterations := 0
+	for currentIdx < len(p.stages) {
+		iterations++
+		if iterations > maxPipelineIterations {
+			return mapToTurnResult(state), fmt.Errorf("pipeline: exceeded %d iterations, possible router loop", maxPipelineIterations)
+		}
+
+		stage := p.stages[currentIdx]
 		stageStart := time.Now()
 		name := stage.Name()
 
@@ -77,25 +131,83 @@ func (p *Pipeline) Run(ctx context.Context, raw any) (*TurnResult, error) {
 		default:
 		}
 
+		if p.emitter != nil {
+			p.emitter.Emit(StageEvent{
+				TurnID: state.TurnID,
+				Stage:  name,
+				Type:   StageEventStarted,
+			})
+		}
+
 		pipeCtx := ctx
+		var cancel context.CancelFunc
 		if p.timeout > 0 {
-			var cancel context.CancelFunc
 			pipeCtx, cancel = context.WithTimeout(ctx, p.timeout)
-			defer cancel()
 		}
 
 		if err := stage.Run(pipeCtx, state); err != nil {
+			if cancel != nil {
+				cancel()
+			}
 			duration := time.Since(stageStart)
 			state.Audit = append(state.Audit, StageAudit{Stage: name, Duration: duration, Error: err})
 			p.metrics.RecordStage(name, duration)
 			p.log().ErrorContext(ctx, "pipeline: stage failed", "stage", name, "duration", duration, "error", err)
+			if p.emitter != nil {
+				p.emitter.Emit(StageEvent{
+					TurnID: state.TurnID,
+					Stage:  name,
+					Type:   StageEventFailed,
+					Error:  err.Error(),
+				})
+			}
 			return mapToTurnResult(state), fmt.Errorf("pipeline stage %q: %w", name, err)
+		}
+
+		if cancel != nil {
+			cancel()
 		}
 
 		duration := time.Since(stageStart)
 		state.Audit = append(state.Audit, StageAudit{Stage: name, Duration: duration})
 		p.metrics.RecordStage(name, duration)
 		p.log().DebugContext(ctx, "pipeline: stage complete", "stage", name, "duration", duration)
+
+		if p.emitter != nil {
+			p.emitter.Emit(StageEvent{
+				TurnID:   state.TurnID,
+				Stage:    name,
+				Type:     StageEventCompleted,
+				Duration: duration,
+			})
+		}
+
+		if p.checkpointer != nil {
+			if _, err := p.checkpointer.Save(ctx, state); err != nil {
+				p.log().ErrorContext(ctx, "pipeline: checkpoint failed", "stage", name, "error", err)
+			}
+		}
+
+		if p.router != nil {
+			target, err := p.router.Next(name, state)
+			if err != nil {
+				return mapToTurnResult(state), fmt.Errorf("pipeline router after %q: %w", name, err)
+			}
+			if target == "end" {
+				p.log().InfoContext(ctx, "pipeline: router signaled end", "after_stage", name)
+				break
+			}
+			if target != "" {
+				idx, ok := p.stageIndex[target]
+				if !ok {
+					return mapToTurnResult(state), fmt.Errorf("pipeline: router target %q not found in stages", target)
+				}
+				currentIdx = idx
+				continue
+			}
+		}
+
+		currentIdx++
 	}
 
 	p.metrics.RecordTurn(time.Since(startTime), nil)
@@ -115,13 +227,5 @@ func mapToTurnResult(state *PipelineState) *TurnResult {
 		GateReason:     state.BlockReason,
 		Generated:      state.Generated,
 		Validation:     state.Grounding,
-		Learning:       toLearningResult(state.MemoryOps),
 	}
-}
-
-func toLearningResult(ops []MemoryOp) *LearningResult {
-	if len(ops) == 0 {
-		return nil
-	}
-	return &LearningResult{MemoryOps: ops}
 }

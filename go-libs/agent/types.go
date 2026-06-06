@@ -44,17 +44,18 @@ type MemoryOp struct {
 
 // TurnResult captures the full output of a pipeline run.
 type TurnResult struct {
-	Input          *PipelineInput   `json:"input"`
-	Classification any              `json:"classification,omitempty"`
-	Persona        any              `json:"persona,omitempty"`
-	Gate           *GaterResult     `json:"gate,omitempty"`
-	Generated      *GatewayTurnResult `json:"generated,omitempty"`
-	Assembled      AssembledContext `json:"assembled,omitempty"`
-	Validation     GroundingResult  `json:"validation,omitempty"`
-	Learning       *LearningResult  `json:"learning,omitempty"`
-	Blocked        bool             `json:"blocked"`
-	Gated          bool             `json:"gated"`
-	GateReason     string           `json:"gate_reason,omitempty"`
+	Input            *PipelineInput   `json:"input"`
+	Classification   any              `json:"classification,omitempty"`
+	Persona          any              `json:"persona,omitempty"`
+	Gate             *GaterResult     `json:"gate,omitempty"`
+	Generated        *GatewayTurnResult `json:"generated,omitempty"`
+	Assembled        AssembledContext `json:"assembled,omitempty"`
+	Validation       GroundingResult  `json:"validation,omitempty"`
+	Learning         *LearningResult  `json:"learning,omitempty"`
+	RecalledMemories []string         `json:"recalled_memories,omitempty"`
+	Blocked          bool             `json:"blocked"`
+	Gated            bool             `json:"gated"`
+	GateReason       string           `json:"gate_reason,omitempty"`
 }
 
 // GatewayTurnResult is the output of the Generator stage.
@@ -73,7 +74,7 @@ type GatewayTurnResult struct {
 
 type LearningResult struct {
 	BudgetLogged    bool              `json:"budget_logged"`
-	MemoryOps       []MemoryOp        `json:"memory_ops,omitempty"`
+	ChannelID       string            `json:"channel_id,omitempty"`
 	StanceUpdates   []string          `json:"stance_updates,omitempty"`
 	PersonaAdjust   map[string]string `json:"persona_adjust,omitempty"`
 	Classification  string            `json:"classification,omitempty"`

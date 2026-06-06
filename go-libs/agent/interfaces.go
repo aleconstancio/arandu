@@ -39,7 +39,3 @@ type Generator interface {
 type Validator interface {
 	Validate(ctx context.Context, output *GatewayTurnResult, assembledCtx AssembledContext) (GroundingResult, error)
 }
-
-type Learner interface {
-	Learn(ctx context.Context, input *PipelineInput, output *GatewayTurnResult, grounding GroundingResult) (*LearningResult, error)
-}

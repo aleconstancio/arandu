@@ -159,25 +159,3 @@ func (s *validateStage) Run(ctx context.Context, state *PipelineState) error {
 	state.Grounding = grounding
 	return nil
 }
-
-type learnStage struct{ learner Learner }
-
-func LearnStage(learner Learner) Stage {
-	return &learnStage{learner: learner}
-}
-
-func (s *learnStage) Name() string { return "learn" }
-
-func (s *learnStage) Run(ctx context.Context, state *PipelineState) error {
-	if s.learner == nil {
-		return nil
-	}
-	learning, err := s.learner.Learn(ctx, state.Input, state.Generated, state.Grounding)
-	if err != nil {
-		return fmt.Errorf("learn: %w", err)
-	}
-	if learning != nil {
-		state.MemoryOps = learning.MemoryOps
-	}
-	return nil
-}

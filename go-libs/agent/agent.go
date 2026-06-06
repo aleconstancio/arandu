@@ -1,7 +1,8 @@
 // Package agent provides the Thoth agent orchestration pipeline.
-// It defines an 8-stage pipeline (Ingest, Classify, Retrieve, PersonaSelect,
-// Gate, Generate, Validate, Learn) for processing inputs through LLM interactions
-// with configurable stages and metrics collection.
+// It defines a 7-stage pipeline (Ingest, Classify, Retrieve, PersonaSelect,
+// Gate, Generate, Validate) for processing inputs through LLM interactions
+// with configurable stages and metrics collection. Learning is handled
+// separately via LearningDispatcher as a post-pipeline background process.
 package agent
 
 import (
@@ -25,8 +26,8 @@ type Agent struct {
 	Gater            Gater
 	Generator        Generator
 	Validator        Validator
-	Learner          Learner
 	Logger           *slog.Logger
+	RecallFn         RecallFunc
 }
 
 func (a *Agent) log() *slog.Logger {
@@ -73,6 +74,22 @@ func (a *Agent) Run(ctx context.Context, raw any) (*TurnResult, error) {
 		}
 		result.Assembled = assembled
 	}
+
+	// 3b. RECALL (optional — feeds stored memories into context)
+	if a.RecallFn != nil && result.Input != nil {
+		channelID := result.Input.ChannelID
+		query := result.Input.Content
+		if channelID != "" && query != "" {
+			memories, err := a.RecallFn(ctx, channelID, query, 5)
+			if err != nil {
+				logger.WarnContext(ctx, "agent: recall failed", "error", err)
+			} else if len(memories) > 0 {
+				result.RecalledMemories = memories
+				logger.DebugContext(ctx, "agent: recalled memories", "count", len(memories))
+			}
+		}
+	}
+
 	select { case <-ctx.Done(): return nil, ErrPipelineCancelled; default: }
 
 	// 4. SELECT PERSONA
@@ -112,23 +129,64 @@ func (a *Agent) Run(ctx context.Context, raw any) (*TurnResult, error) {
 		result.Validation = grounding
 		logger.DebugContext(ctx, "agent: validated", "valid", grounding.IsValid(), "anchors", len(grounding.Anchors()))
 	}
-	select { case <-ctx.Done(): return nil, ErrPipelineCancelled; default: }
-
-	// 8. LEARN
-	if a.Learner != nil {
-		learning, err := a.Learner.Learn(ctx, result.Input, generated, result.Validation)
-		if err != nil { return nil, fmt.Errorf("agent: learn: %w", err) }
-		result.Learning = learning
-
-		// Process any memory ops from the learning result
-		if learning != nil && len(learning.MemoryOps) > 0 {
-			logger.DebugContext(ctx, "agent: memory ops pending", "count", len(learning.MemoryOps))
-		}
-	}
-
 	logger.InfoContext(ctx, "agent: run complete", "elapsed", time.Since(startTime))
 	return result, nil
 }
 
 // Note on concurrency: Agent fields must not be mutated concurrently with Run.
 // Run itself is safe to call from multiple goroutines once the Agent is configured.
+
+// AgentOption configures an Agent.
+type AgentOption func(*Agent)
+
+// NewAgent creates an Agent with the given options.
+// Fields not set via options default to nil (skipped in pipeline).
+func NewAgent(opts ...AgentOption) *Agent {
+	a := &Agent{}
+	for _, opt := range opts {
+		opt(a)
+	}
+	return a
+}
+
+// WithIngester sets the ingestion stage.
+func WithIngester(i Ingester) AgentOption {
+	return func(a *Agent) { a.Ingester = i }
+}
+
+// WithClassifier sets the classification stage.
+func WithClassifier(c Classifier) AgentOption {
+	return func(a *Agent) { a.Classifier = c }
+}
+
+// WithContextAssembler sets the context assembly stage.
+func WithContextAssembler(ca ContextAssembler) AgentOption {
+	return func(a *Agent) { a.ContextAssembler = ca }
+}
+
+// WithPersonaSelector sets the persona selection stage.
+func WithPersonaSelector(ps PersonaSelector) AgentOption {
+	return func(a *Agent) { a.PersonaSelector = ps }
+}
+
+// WithGater sets the gating stage.
+func WithGater(g Gater) AgentOption {
+	return func(a *Agent) { a.Gater = g }
+}
+
+// WithGenerator sets the generation stage.
+func WithGenerator(g Generator) AgentOption {
+	return func(a *Agent) { a.Generator = g }
+}
+
+// WithValidator sets the validation stage.
+func WithValidator(v Validator) AgentOption {
+	return func(a *Agent) { a.Validator = v }
+}
+
+// WithRecallFunc sets a function that retrieves relevant memories for context assembly.
+// The function is called after context assembly with the channel ID and input content.
+// If not set, recall is skipped.
+func WithRecallFunc(fn RecallFunc) AgentOption {
+	return func(a *Agent) { a.RecallFn = fn }
+}

@@ -9,6 +9,7 @@ use (
 	./go-libs/gateway
 	./go-libs/identity
 	./go-libs/intelligence
+	./go-libs/learning
 	./go-libs/llm/gemini
 	./go-libs/llm/openrouter
 	./go-libs/llm/shared
