@@ -205,9 +205,13 @@ thoth/
 │   ├── llmiface/          # Platform-agnostic LLM client interface + provider registry
 │   ├── maat/              # Context engineering engine (MMU - 6-phase assembly)
 │   ├── memory/            # Episodic/semantic memory management
+│   ├── pack/              # Domain Pack loader (persona + tool + blueprint + eval)
 │   ├── persona/           # Identity profiles + style overlays + resolver
 │   ├── worker/            # Event-driven worker pattern
 │   └── util/              # Shared utilities (SSE broker, tracing, middleware, etc.)
+├── cmd/
+│   └── thoth-pack/        # Domain Pack CLI (validate, dump, schema)
+├── domains/               # Reference Domain Packs — discord-cognitive, customer-support, sales-assist, marketing-research
 ├── libs/ui/               # (extracted) bindrunes — Svelte 5 component library (see github.com/aleconstancio/bindrunes)
 ├── docs/                  # Design docs, architecture specs
 └── templates/starter/     # Starter project template
@@ -217,11 +221,12 @@ thoth/
 
 | Library | Import Path | Description |
 |---------|-------------|-------------|
-| `agent` | `thoth/go-libs/agent` | Agentic pipeline orchestrator (ingest -> classify -> retrieve -> gate -> generate -> validate -> learn) |
+| `agent` | `thoth/go-libs/agent` | Agentic pipeline orchestrator (ingest -> classify -> retrieve -> gate -> generate -> validate; learning is out-of-band via `LearningDispatcher` + `LearningExecutor`) |
 | `gateway` | `thoth/go-libs/gateway` | `GatewayRepository`, `LLMClient`, `Messenger` interfaces + types |
 | `identity` | `thoth/go-libs/identity` | Event-sourced `StanceEvent` projection -> `ParticipantProjection` |
 | `intelligence` | `thoth/go-libs/intelligence` | `ClassifyDetailed()` + `AnalyzeTone()` - zero-dependency classification |
 | `maat` | `thoth/go-libs/maat` | Budgeted context assembly: retrieve -> dedup -> allocate -> gate -> render |
+| `pack` | `thoth/go-libs/pack` | Domain Pack loader — packs bundle personas, tools, blueprints, prompts, and evals as data (YAML + Markdown) so a new vertical ships without Go code |
 | `persona` | `thoth/go-libs/persona` | Identity profiles, style overlays, adaptive memory, `Resolver` |
 | `util/*` | `thoth/go-libs/util/*` | Shared utilities (timezone, env, ID gen, HTTP errors, middleware) |
 
