@@ -16,10 +16,12 @@ use (
 	./go-libs/llm/shared
 	./go-libs/llmiface
 	./go-libs/maat
+	./go-libs/memory
 	./go-libs/pack
 	./go-libs/pack/eval
-	./go-libs/memory
 	./go-libs/persona
+	./go-libs/testing/dbtest
+	./go-libs/testing/vcr
 	./go-libs/util/brformat
 	./go-libs/util/ctxutil
 	./go-libs/util/env
@@ -32,7 +34,6 @@ use (
 	./go-libs/util/sse
 	./go-libs/util/timeutil
 	./go-libs/util/tracing
+	./go-libs/video
 	./go-libs/worker
-	./go-libs/testing/vcr
-	./go-libs/testing/dbtest
 )
