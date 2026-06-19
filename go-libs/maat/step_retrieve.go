@@ -1,0 +1,44 @@
+package maat
+
+import (
+	"context"
+	"fmt"
+	"time"
+)
+
+// RetrieveStep retrieves context items for each layer.
+type RetrieveStep struct {
+	RetrieverTimeout time.Duration
+}
+
+func (s *RetrieveStep) Name() string { return "retrieve" }
+
+func (s *RetrieveStep) Run(ctx context.Context, state *AssemblyState) error {
+	timeout := s.RetrieverTimeout
+	if timeout == 0 {
+		timeout = 30 * time.Second
+	}
+
+	state.Retrieved = make(map[string][]ContextItem, len(state.Blueprint.Layers))
+	for _, layer := range state.Blueprint.Layers {
+		if layer.Retriever == nil {
+			state.Retrieved[layer.Name] = nil
+			continue
+		}
+
+		retrieveCtx, cancel := context.WithTimeout(ctx, timeout)
+		items, err := layer.Retriever.Retrieve(retrieveCtx, state.Params, layer.MaxTokens)
+		cancel()
+
+		if err != nil {
+			if retrieveCtx.Err() == context.DeadlineExceeded {
+				state.Retrieved[layer.Name] = nil
+				continue
+			}
+			return &Error{Op: "RetrieveStep.Run", Msg: fmt.Sprintf("retrieve layer %q", layer.Name), Err: err}
+		}
+
+		state.Retrieved[layer.Name] = items
+	}
+	return nil
+}

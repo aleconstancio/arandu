@@ -1,0 +1,51 @@
+package maat
+
+import "context"
+
+// AssemblyStep is a single step in the context assembly pipeline.
+type AssemblyStep interface {
+	Name() string
+	Run(ctx context.Context, state *AssemblyState) error
+}
+
+// AssemblyState holds the mutable state passed between pipeline steps.
+type AssemblyState struct {
+	Blueprint    Blueprint
+	Params       map[string]string
+	Retrieved    map[string][]ContextItem
+	Deduped      map[string][]ContextItem
+	Allocated    map[string][]ContextItem
+	TokenUsage   map[string]int
+	Truncated    []string
+	BudgetReport BudgetReport
+	GateResults  []GateResult
+	Blocked      bool
+	AuditID      string
+	Prompt       string
+	Preamble     string
+}
+
+// StepChain runs a sequence of assembly steps.
+type StepChain struct {
+	steps []AssemblyStep
+}
+
+// NewStepChain creates a new step chain.
+func NewStepChain(steps ...AssemblyStep) *StepChain {
+	return &StepChain{steps: steps}
+}
+
+// Run executes all steps in sequence.
+func (c *StepChain) Run(ctx context.Context, state *AssemblyState) error {
+	for _, step := range c.steps {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
+		}
+		if err := step.Run(ctx, state); err != nil {
+			return &Error{Op: "StepChain.Run", Msg: "step " + step.Name() + " failed", Err: err}
+		}
+	}
+	return nil
+}
