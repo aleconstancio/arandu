@@ -36,5 +36,12 @@ func LGPDProfile() []AnonymizeRule {
 // VicoProfile returns Vico-specific compliance rules (LGPD + extended patterns).
 func VicoProfile() []AnonymizeRule {
 	rules := DefaultRules()
+
+	// Add CPF pattern (Brazilian tax ID: XXX.XXX.XXX-XX)
+	rules = append(rules, AnonymizeRule{
+		Category: PIICategory("cpf"),
+		Pattern:  regexp.MustCompile(`\d{3}\.\d{3}\.\d{3}-\d{2}`),
+	})
+
 	return rules
 }
