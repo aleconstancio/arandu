@@ -12,9 +12,11 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/aleconstancio/thoth/apps/thoth-agentd/config"
 	"github.com/aleconstancio/thoth/go-libs/session"
 	"github.com/aleconstancio/thoth/go-libs/agent"
 	"github.com/aleconstancio/thoth/go-libs/gateway"
+	"github.com/aleconstancio/thoth/go-libs/gateway/mcp"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 	"github.com/aleconstancio/thoth/go-libs/maat"
 	"github.com/aleconstancio/thoth/go-libs/memory"
@@ -41,6 +43,7 @@ type AgentService struct {
 	packPersona     *persona.ResolvedPersona
 	broker          *sse.SSEBroker
 	maxTurns        int
+	mcpRegistry     *mcp.MCPRegistry
 }
 
 func NewAgentService(
@@ -111,6 +114,12 @@ func (s *AgentService) WithMaxTurns(n int) *AgentService {
 	return s
 }
 
+// WithMCPRegistry sets the MCP registry for external tool discovery.
+func (s *AgentService) WithMCPRegistry(r *mcp.MCPRegistry) *AgentService {
+	s.mcpRegistry = r
+	return s
+}
+
 // ListProviders returns the names of configured LLM providers.
 func (s *AgentService) ListProviders() []string {
 	names := make([]string, 0, len(s.providers))
@@ -141,15 +150,49 @@ func (s *AgentService) LoadPack(ctx context.Context, packPath string) error {
 		s.logger.Info("pack persona loaded", "id", persona.CoreIdentityProfile.ID)
 	}
 
-	// Register pack tools (built-in type only — MCP tools need separate wiring)
-	for _, t := range p.Tools {
-		if t.BuiltIn != nil {
-			s.logger.Info("pack tool registered", "name", t.Name, "handler", t.BuiltIn.Handler)
+		// Register pack tools (built-in type only — MCP tools need separate wiring)
+		for _, t := range p.Tools {
+			if t.BuiltIn != nil {
+				s.logger.Info("pack tool registered", "name", t.Name, "handler", t.BuiltIn.Handler)
+			}
+			if t.MCP != nil {
+				s.logger.Info("pack MCP tool declared", "name", t.Name, "server", t.MCP.Server)
+			}
 		}
-		if t.MCP != nil {
-			// TODO: Wire MCP tool registration when MCP adapter is integrated
-			s.logger.Info("pack MCP tool declared", "name", t.Name, "server", t.MCP.Server)
+
+	return nil
+}
+
+// LoadMCP connects to configured MCP servers and registers their tools.
+// Call this at startup after creating the AgentService and setting the registry.
+func (s *AgentService) LoadMCP(ctx context.Context, servers map[string]config.MCPServerConfig) error {
+	if s.mcpRegistry == nil {
+		s.logger.Info("MCP registry not set, skipping MCP tool loading")
+		return nil
+	}
+
+	for name, srv := range servers {
+		adapter, err := mcp.NewMCPAdapter(mcp.ServerConfig{
+			Name:    srv.Name,
+			Type:    srv.Type,
+			Command: srv.Command,
+			URL:     srv.URL,
+			Timeout: time.Duration(srv.Timeout) * time.Second,
+			Env:     srv.Env,
+		})
+		if err != nil {
+			s.logger.Error("failed to create MCP adapter", "name", name, "error", err)
+			continue
 		}
+
+		if err := adapter.Connect(ctx); err != nil {
+			s.logger.Error("failed to connect MCP server", "name", name, "error", err)
+			continue
+		}
+
+		s.mcpRegistry.AddAdapter(name, adapter)
+		tools := adapter.ListTools()
+		s.logger.Info("MCP server connected", "name", name, "tools", len(tools))
 	}
 
 	return nil
@@ -178,6 +221,9 @@ func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatReques
 	// 3. Build tool definitions from registered tools
 	tenantTools := s.getTenantTools(tenantID)
 	toolDefs := compileToolDefinitions(tenantTools)
+	if s.mcpRegistry != nil {
+		toolDefs = append(toolDefs, s.mcpRegistry.ListAllTools()...)
+	}
 
 	// 4. Build session history for context
 	turns := make([]sessionTurn, 0, len(sesh.Turns))
@@ -448,6 +494,15 @@ func (s *AgentService) ListTools(tenantID string) []llmiface.ToolDefinition {
 }
 
 func (s *AgentService) ExecuteTool(ctx context.Context, tenantID string, call llmiface.ToolCall) (llmiface.ToolResult, error) {
+	// Check MCP registry first
+	if s.mcpRegistry != nil {
+		for _, tool := range s.mcpRegistry.ListAllTools() {
+			if tool.Function.Name == call.Function.Name {
+				return s.mcpRegistry.ExecuteTool(ctx, call)
+			}
+		}
+	}
+
 	s.mu.RLock()
 	tenantTools := s.tools[tenantID]
 	tool, ok := tenantTools[call.Function.Name]

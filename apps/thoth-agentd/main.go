@@ -17,6 +17,7 @@ import (
 	"github.com/aleconstancio/thoth/apps/thoth-agentd/service"
 	"github.com/aleconstancio/thoth/go-libs/session"
 	"github.com/aleconstancio/thoth/go-libs/agent"
+	"github.com/aleconstancio/thoth/go-libs/gateway/mcp"
 	"github.com/aleconstancio/thoth/go-libs/health"
 	"github.com/aleconstancio/thoth/go-libs/learning"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
@@ -200,6 +201,15 @@ func runServer(cmd *cobra.Command, args []string) error {
 		WithMemoryStore(memStore).
 		WithBroker(broker).
 		WithMaxTurns(cfg.MaxTurns)
+
+	// Wire MCP servers
+	mcpRegistry := mcp.NewMCPRegistry()
+	agentSvc = agentSvc.WithMCPRegistry(mcpRegistry)
+	if len(cfg.MCP) > 0 {
+		if err := agentSvc.LoadMCP(ctx, cfg.MCP); err != nil {
+			slog.Default().Error("MCP loading failed", "error", err)
+		}
+	}
 
 	if cfg.PackPath != "" {
 		if err := agentSvc.LoadPack(ctx, cfg.PackPath); err != nil {
