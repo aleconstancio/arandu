@@ -13,8 +13,6 @@
     devShells = forAllSystems (system: {
       default = (pkgsFor system).mkShell {
         buildInputs = with pkgsFor system; [
-          bun
-          nodejs_20
           go
         ];
       };
