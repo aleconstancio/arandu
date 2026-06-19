@@ -10,13 +10,27 @@ import (
 	"github.com/google/uuid"
 )
 
+// PostAssemblyHook runs after context assembly completes.
+type PostAssemblyHook interface {
+	Name() string
+	AfterAssembly(ctx context.Context, assembled *AssembledContext) error
+}
+
+// OutputHook runs after LLM generation, can modify output.
+type OutputHook interface {
+	Name() string
+	AfterGeneration(ctx context.Context, output string, assembled *AssembledContext) (string, error)
+}
+
 // Engine coordinates retrieval, budgeting, gating, and rendering.
 type Engine struct {
-	Tokenizer        TokenCounter
-	Deduplicator     *Deduplicator
-	Renderer         Renderer
-	RendererRegistry map[string]Renderer
-	Logger           *slog.Logger
+	Tokenizer         TokenCounter
+	Deduplicator      *Deduplicator
+	Renderer          Renderer
+	RendererRegistry  map[string]Renderer
+	Logger            *slog.Logger
+	PostAssemblyHooks []PostAssemblyHook
+	OutputHooks       []OutputHook
 }
 
 // NewEngine creates an engine with the given token counter.
@@ -264,7 +278,7 @@ func (e *Engine) Assemble(
 		"used_budget", report.Used,
 	)
 
-	return &AssembledContext{
+	assembled := &AssembledContext{
 		Preamble:       preambleText,
 		Prompt:         prompt,
 		TokenUsage:     allocResult.TokenUsage,
@@ -275,7 +289,21 @@ func (e *Engine) Assemble(
 		AuditID:        auditID,
 		AssembledAt:    time.Now(),
 		AllocatedItems: allocResult.Items,
-	}, nil
+	}
+
+	// 7. Run post-assembly hooks
+	for _, hook := range e.PostAssemblyHooks {
+		if err := hook.AfterAssembly(ctx, assembled); err != nil {
+			e.Logger.Error("post-assembly hook failed",
+				"hook", hook.Name(),
+				"error", err,
+				"audit_id", auditID,
+			)
+			// Hooks are non-blocking, log and continue
+		}
+	}
+
+	return assembled, nil
 }
 
 // renderGroundingInstructions generates the grounding instruction string
@@ -315,6 +343,22 @@ func join(s []string, sep string) string {
 		result += sep + part
 	}
 	return result
+}
+
+// ApplyOutputHooks runs all output hooks on the generated text.
+func (e *Engine) ApplyOutputHooks(ctx context.Context, output string, assembled *AssembledContext) (string, error) {
+	for _, hook := range e.OutputHooks {
+		modified, err := hook.AfterGeneration(ctx, output, assembled)
+		if err != nil {
+			e.Logger.Error("output hook failed",
+				"hook", hook.Name(),
+				"error", err,
+			)
+			return output, err
+		}
+		output = modified
+	}
+	return output, nil
 }
 
 // Note on concurrency: An Engine's exported fields may be mutated concurrently.
