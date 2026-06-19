@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/memory"
+	"github.com/aleconstancio/thoth/memory"
 )
 
 type mockProvider struct {

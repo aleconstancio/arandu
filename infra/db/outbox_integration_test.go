@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/db/dbtest"
+	"github.com/aleconstancio/thoth/infra/db/dbtest"
 )
 
 const createOutboxTable = `

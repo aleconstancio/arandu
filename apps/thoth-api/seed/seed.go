@@ -6,9 +6,9 @@ import (
 	"log"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/auth"
-	"github.com/aleconstancio/thoth/go-libs/db"
-	"github.com/aleconstancio/thoth/go-libs/util/idgen"
+	"github.com/aleconstancio/thoth/infra/auth"
+	"github.com/aleconstancio/thoth/infra/db"
+	"github.com/aleconstancio/thoth/util/idgen"
 )
 
 type Config struct {

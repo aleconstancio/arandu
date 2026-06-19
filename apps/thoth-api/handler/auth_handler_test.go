@@ -11,7 +11,7 @@ import (
 
 	"github.com/aleconstancio/thoth/apps/thoth-api/repository"
 	"github.com/aleconstancio/thoth/apps/thoth-api/service"
-	"github.com/aleconstancio/thoth/go-libs/auth"
+	"github.com/aleconstancio/thoth/infra/auth"
 )
 
 type handlerMockAuthRepo struct {

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/pack"
+	"github.com/aleconstancio/thoth/packs"
 )
 
 // writeFile is a helper to scaffold a pack directory in a tempdir.

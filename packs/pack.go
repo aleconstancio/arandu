@@ -16,9 +16,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/aleconstancio/thoth/go-libs/maat"
-	"github.com/aleconstancio/thoth/go-libs/minotaur"
-	"github.com/aleconstancio/thoth/go-libs/util/errors"
+	"github.com/aleconstancio/thoth/core/context"
+	"github.com/aleconstancio/thoth/persona"
+	"github.com/aleconstancio/thoth/util/errors"
 	"gopkg.in/yaml.v3"
 )
 

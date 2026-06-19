@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/agent"
-	"github.com/aleconstancio/thoth/go-libs/identity"
-	"github.com/aleconstancio/thoth/go-libs/memory"
-	"github.com/aleconstancio/thoth/go-libs/memory/compilers"
-	"github.com/aleconstancio/thoth/go-libs/memory/providers"
-	"github.com/aleconstancio/thoth/go-libs/minotaur"
+	"github.com/aleconstancio/thoth/core/agent"
+	"github.com/aleconstancio/thoth/identity"
+	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/thoth/memory/compilers"
+	"github.com/aleconstancio/thoth/memory/providers"
+	"github.com/aleconstancio/thoth/persona"
 )
 
 // TestIntegrationFullPipeline tests the complete learning flow:

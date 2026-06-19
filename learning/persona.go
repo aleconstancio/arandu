@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/memory"
-	"github.com/aleconstancio/thoth/go-libs/minotaur"
+	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/thoth/persona"
 )
 
 // adaptPersona updates persona memory from persona adjustment observations.

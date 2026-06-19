@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/agent"
-	"github.com/aleconstancio/thoth/go-libs/identity"
-	"github.com/aleconstancio/thoth/go-libs/memory"
-	"github.com/aleconstancio/thoth/go-libs/minotaur"
+	"github.com/aleconstancio/thoth/core/agent"
+	"github.com/aleconstancio/thoth/identity"
+	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/thoth/persona"
 )
 
 // StanceEventStore appends stance events to the identity ledger.

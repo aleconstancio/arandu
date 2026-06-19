@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/aleconstancio/thoth/go-libs/memory"
+	"github.com/aleconstancio/thoth/memory"
 )
 
 // InMemoryProvider implements MemoryProvider with in-memory storage.

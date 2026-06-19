@@ -3,7 +3,7 @@ package maat
 import (
 	"context"
 
-	"github.com/aleconstancio/thoth/go-libs/util/errors"
+	"github.com/aleconstancio/thoth/util/errors"
 )
 
 // GateStep runs pre-flight compliance gates.

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	_ "github.com/lib/pq"
-	"github.com/aleconstancio/thoth/go-libs/memory"
+	"github.com/aleconstancio/thoth/memory"
 	"github.com/ory/dockertest/v3"
 )
 

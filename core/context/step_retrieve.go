@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/util/errors"
+	"github.com/aleconstancio/thoth/util/errors"
 )
 
 // RetrieveStep retrieves context items for each layer.

@@ -3,7 +3,7 @@ package maat
 import (
 	"context"
 
-	"github.com/aleconstancio/thoth/go-libs/compliance"
+	"github.com/aleconstancio/thoth/compliance"
 )
 
 // AnonymizeStep anonymizes PII in context items before LLM processing.

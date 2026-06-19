@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 )
 
 func TestValidate_MissingJWTSecret(t *testing.T) {

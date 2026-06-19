@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 	"gopkg.in/yaml.v3"
 )
 

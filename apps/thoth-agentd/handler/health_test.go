@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/aleconstancio/thoth/apps/thoth-agentd/service"
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 )
 
 type mockHealthChecker struct {

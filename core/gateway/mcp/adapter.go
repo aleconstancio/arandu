@@ -10,8 +10,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/gateway"
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/core/gateway"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 )
 
 var _ gateway.ToolExecutor = (*MCPAdapter)(nil)

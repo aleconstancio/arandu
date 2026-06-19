@@ -7,7 +7,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 )
 
 func newTestRegistry() *DefaultToolRegistry {

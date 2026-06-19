@@ -3,7 +3,7 @@ package timeutil
 import (
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/util/brformat"
+	"github.com/aleconstancio/thoth/util/brformat"
 )
 
 var BrasiliaLocation *time.Location

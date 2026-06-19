@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/aleconstancio/thoth/apps/thoth-agentd/service"
-	"github.com/aleconstancio/thoth/go-libs/util/httperror"
+	"github.com/aleconstancio/thoth/util/httperror"
 )
 
 func (h *Handler) Chat(w http.ResponseWriter, r *http.Request) {

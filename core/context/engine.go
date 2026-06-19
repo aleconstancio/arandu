@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/compliance"
-	"github.com/aleconstancio/thoth/go-libs/util/errors"
+	"github.com/aleconstancio/thoth/compliance"
+	"github.com/aleconstancio/thoth/util/errors"
 )
 
 // PostAssemblyHook runs after context assembly completes.

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 )
 
 // ChunkAdapter converts an llmiface.StreamChunk into a streaming.Event.

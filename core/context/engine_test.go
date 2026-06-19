@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/util/errors"
+	"github.com/aleconstancio/thoth/util/errors"
 )
 
 // mockTokenCounter returns a fixed token count per call.

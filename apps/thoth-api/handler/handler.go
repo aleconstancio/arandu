@@ -2,8 +2,8 @@ package handler
 
 import (
 	"github.com/aleconstancio/thoth/apps/thoth-api/service"
-	"github.com/aleconstancio/thoth/go-libs/health"
-	"github.com/aleconstancio/thoth/go-libs/util/sse"
+	"github.com/aleconstancio/thoth/infra/health"
+	"github.com/aleconstancio/thoth/util/sse"
 )
 
 type Config struct {

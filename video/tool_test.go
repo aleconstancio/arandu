@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/video"
+	"github.com/aleconstancio/thoth/video"
 )
 
 func TestVideoGenerationTool(t *testing.T) {

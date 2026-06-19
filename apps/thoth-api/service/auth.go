@@ -5,8 +5,8 @@ import (
 	"errors"
 
 	"github.com/aleconstancio/thoth/apps/thoth-api/repository"
-	"github.com/aleconstancio/thoth/go-libs/auth"
-	"github.com/aleconstancio/thoth/go-libs/util/idgen"
+	"github.com/aleconstancio/thoth/infra/auth"
+	"github.com/aleconstancio/thoth/util/idgen"
 )
 
 var ErrInvalidCredentials = errors.New("invalid credentials")

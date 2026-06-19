@@ -4,8 +4,8 @@ import (
 	"context"
 	"sync"
 
-	"github.com/aleconstancio/thoth/go-libs/identity"
-	"github.com/aleconstancio/thoth/go-libs/minotaur"
+	"github.com/aleconstancio/thoth/identity"
+	"github.com/aleconstancio/thoth/persona"
 )
 
 // InMemoryStanceStore implements StanceEventStore with in-memory storage.

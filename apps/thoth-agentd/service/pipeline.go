@@ -9,13 +9,13 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/aleconstancio/thoth/go-libs/agent"
-	"github.com/aleconstancio/thoth/go-libs/gateway"
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
-	"github.com/aleconstancio/thoth/go-libs/maat"
-	"github.com/aleconstancio/thoth/go-libs/memory"
-	"github.com/aleconstancio/thoth/go-libs/minotaur"
-	"github.com/aleconstancio/thoth/go-libs/util/sse"
+	"github.com/aleconstancio/thoth/core/agent"
+	"github.com/aleconstancio/thoth/core/gateway"
+	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/thoth/core/context"
+	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/thoth/persona"
+	"github.com/aleconstancio/thoth/util/sse"
 )
 
 // chatIngester converts a ChatRequest + session history into PipelineInput.

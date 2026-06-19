@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/aleconstancio/thoth/apps/thoth-api/repository"
-	"github.com/aleconstancio/thoth/go-libs/auth"
+	"github.com/aleconstancio/thoth/infra/auth"
 )
 
 type mockAuthRepo struct {

@@ -3,9 +3,9 @@ package handler
 import (
 	"net/http"
 
-	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
+	authmw "github.com/aleconstancio/thoth/util/middleware/auth"
 
-	"github.com/aleconstancio/thoth/go-libs/util/httperror"
+	"github.com/aleconstancio/thoth/util/httperror"
 )
 
 func (h *Handler) GetIngestion(w http.ResponseWriter, r *http.Request) {

@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/aleconstancio/thoth/apps/thoth-api/service"
-	"github.com/aleconstancio/thoth/go-libs/util/httperror"
+	"github.com/aleconstancio/thoth/util/httperror"
 )
 
 type refreshRequest struct {

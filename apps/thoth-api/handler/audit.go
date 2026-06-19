@@ -3,10 +3,10 @@ package handler
 import (
 	"net/http"
 
-	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
-	"github.com/aleconstancio/thoth/go-libs/util/pagination"
+	authmw "github.com/aleconstancio/thoth/util/middleware/auth"
+	"github.com/aleconstancio/thoth/util/pagination"
 
-	"github.com/aleconstancio/thoth/go-libs/util/httperror"
+	"github.com/aleconstancio/thoth/util/httperror"
 )
 
 func (h *Handler) ListAuditLogs(w http.ResponseWriter, r *http.Request) {

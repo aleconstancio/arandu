@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/util/httperror"
+	"github.com/aleconstancio/thoth/util/httperror"
 )
 
 type entry struct {

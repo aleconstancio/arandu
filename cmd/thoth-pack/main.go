@@ -16,10 +16,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/thoth/go-libs/maat"
-	evalpkg "github.com/aleconstancio/thoth/go-libs/pack/eval"
-	"github.com/aleconstancio/thoth/go-libs/pack"
-	"github.com/aleconstancio/thoth/go-libs/minotaur"
+	"github.com/aleconstancio/thoth/core/context"
+	evalpkg "github.com/aleconstancio/thoth/packs/eval"
+	"github.com/aleconstancio/thoth/packs"
+	"github.com/aleconstancio/thoth/persona"
 )
 
 const usage = `thoth-pack — Thoth Domain Pack CLI

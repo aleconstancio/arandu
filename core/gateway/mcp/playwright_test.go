@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 )
 
 func TestPlaywrightServerConfig_Defaults(t *testing.T) {

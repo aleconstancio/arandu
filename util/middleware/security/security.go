@@ -3,7 +3,7 @@ package security
 import (
 	"net/http"
 
-	"github.com/aleconstancio/thoth/go-libs/util/httperror"
+	"github.com/aleconstancio/thoth/util/httperror"
 )
 
 type RequestIDFunc func() string

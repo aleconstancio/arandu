@@ -3,7 +3,7 @@ package authmw
 import (
 	"net/http"
 
-	"github.com/aleconstancio/thoth/go-libs/util/httperror"
+	"github.com/aleconstancio/thoth/util/httperror"
 )
 
 func RequireTenant(next http.Handler) http.Handler {

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	apperrors "github.com/aleconstancio/thoth/go-libs/util/errors"
+	apperrors "github.com/aleconstancio/thoth/util/errors"
 )
 
 func TestError_Error(t *testing.T) {

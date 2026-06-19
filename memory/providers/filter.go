@@ -3,7 +3,7 @@ package providers
 import (
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/memory"
+	"github.com/aleconstancio/thoth/memory"
 )
 
 // RecallFilter encapsulates the common in-memory filter logic shared by providers.

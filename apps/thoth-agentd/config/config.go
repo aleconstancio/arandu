@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 )
 
 var (

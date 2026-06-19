@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/aleconstancio/thoth/go-libs/maat"
-	"github.com/aleconstancio/thoth/go-libs/minotaur"
+	"github.com/aleconstancio/thoth/core/context"
+	"github.com/aleconstancio/thoth/persona"
 )
 
 // GateMetadata holds structured gate decision fields.

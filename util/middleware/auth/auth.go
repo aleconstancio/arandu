@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/aleconstancio/thoth/go-libs/auth"
-	"github.com/aleconstancio/thoth/go-libs/util/httperror"
+	"github.com/aleconstancio/thoth/infra/auth"
+	"github.com/aleconstancio/thoth/util/httperror"
 )
 
 // Auth returns HTTP middleware that validates a Bearer JWT token and injects

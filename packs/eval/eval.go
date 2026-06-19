@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/thoth/go-libs/agent"
-	"github.com/aleconstancio/thoth/go-libs/intelligence"
-	"github.com/aleconstancio/thoth/go-libs/maat"
-	"github.com/aleconstancio/thoth/go-libs/pack"
-	"github.com/aleconstancio/thoth/go-libs/minotaur"
+	"github.com/aleconstancio/thoth/core/agent"
+	"github.com/aleconstancio/thoth/classify"
+	"github.com/aleconstancio/thoth/core/context"
+	"github.com/aleconstancio/thoth/packs"
+	"github.com/aleconstancio/thoth/persona"
 )
 
 // Result is the outcome of running a single fixture.

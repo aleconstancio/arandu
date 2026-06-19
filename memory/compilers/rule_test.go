@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/memory"
+	"github.com/aleconstancio/thoth/memory"
 )
 
 func TestRuleBasedCompiler(t *testing.T) {

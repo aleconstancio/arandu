@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/agent"
+	"github.com/aleconstancio/thoth/core/agent"
 )
 
 // PipelineStreamer subscribes to an agent.StageEmitter and converts lifecycle

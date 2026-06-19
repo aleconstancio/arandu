@@ -3,7 +3,7 @@ package resilience
 import (
 	"context"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 )
 
 type ResilientLLMClient struct {

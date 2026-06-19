@@ -5,8 +5,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/intelligence"
-	"github.com/aleconstancio/thoth/go-libs/maat"
+	"github.com/aleconstancio/thoth/classify"
+	"github.com/aleconstancio/thoth/core/context"
 )
 
 func TestStaticRouterReturnsTransition(t *testing.T) {

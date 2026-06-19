@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/testing/vcr"
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/util/vcr"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 )
 
 var record = flag.Bool("record", false, "record new VCR cassettes")

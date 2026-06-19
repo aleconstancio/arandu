@@ -6,7 +6,7 @@ import (
 	"time"
 
 	_ "github.com/lib/pq"
-	"github.com/aleconstancio/thoth/go-libs/db"
+	"github.com/aleconstancio/thoth/infra/db"
 )
 
 type ConnectOption = db.ConnectOption

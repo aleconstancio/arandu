@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/intelligence"
-	"github.com/aleconstancio/thoth/go-libs/maat"
-	"github.com/aleconstancio/thoth/go-libs/minotaur"
+	"github.com/aleconstancio/thoth/classify"
+	"github.com/aleconstancio/thoth/core/context"
+	"github.com/aleconstancio/thoth/persona"
 )
 
 func TestNoOpValidatorReturnsValid(t *testing.T) {

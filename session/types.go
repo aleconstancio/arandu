@@ -3,7 +3,7 @@ package session
 import (
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 )
 
 type Status string

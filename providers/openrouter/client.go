@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/llm/shared"
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/providers/shared"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 )
 
 const (

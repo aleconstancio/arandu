@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/llm/shared"
+	"github.com/aleconstancio/thoth/providers/shared"
 )
 
 func TestClient_BuildRequest_Endpoint(t *testing.T) {

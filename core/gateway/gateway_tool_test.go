@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 )
 
 type mockLLMClient struct {

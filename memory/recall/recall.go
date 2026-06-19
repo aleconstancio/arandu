@@ -5,7 +5,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/aleconstancio/thoth/go-libs/memory"
+	"github.com/aleconstancio/thoth/memory"
 )
 
 // Result is a single recalled memory with its score from a specific strategy.

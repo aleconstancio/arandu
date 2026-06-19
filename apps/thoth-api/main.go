@@ -10,12 +10,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/db"
-	"github.com/aleconstancio/thoth/go-libs/util/middleware/ratelimit"
-	middlewaresentry "github.com/aleconstancio/thoth/go-libs/util/middleware/sentry"
-	"github.com/aleconstancio/thoth/go-libs/util/sse"
-	"github.com/aleconstancio/thoth/go-libs/util/tracing"
-	"github.com/aleconstancio/thoth/go-libs/worker"
+	"github.com/aleconstancio/thoth/infra/db"
+	"github.com/aleconstancio/thoth/util/middleware/ratelimit"
+	middlewaresentry "github.com/aleconstancio/thoth/util/middleware/sentry"
+	"github.com/aleconstancio/thoth/util/sse"
+	"github.com/aleconstancio/thoth/util/tracing"
+	"github.com/aleconstancio/thoth/infra/worker"
 
 	"github.com/aleconstancio/thoth/apps/thoth-api/config"
 	appDB "github.com/aleconstancio/thoth/apps/thoth-api/db"

@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/auth"
+	"github.com/aleconstancio/thoth/infra/auth"
 )
 
 func TestAuthAllowsValidToken(t *testing.T) {

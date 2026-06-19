@@ -5,7 +5,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/minotaur"
+	"github.com/aleconstancio/thoth/persona"
 	"gopkg.in/yaml.v3"
 )
 

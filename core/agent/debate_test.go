@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
-	"github.com/aleconstancio/thoth/go-libs/maat"
+	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/thoth/core/context"
 )
 
 // mockLLMCaller is a test double that returns predefined completions.

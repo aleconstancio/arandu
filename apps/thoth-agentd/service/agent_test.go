@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/session"
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
-	"github.com/aleconstancio/thoth/go-libs/maat"
+	"github.com/aleconstancio/thoth/session"
+	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/thoth/core/context"
 )
 
 // mockLLMClient is a test double that returns predefined completions.

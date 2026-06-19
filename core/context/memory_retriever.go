@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/thoth/go-libs/memory"
-	"github.com/aleconstancio/thoth/go-libs/util/errors"
+	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/thoth/util/errors"
 )
 
 // MemoryRetriever bridges the memory module into maat's context assembly pipeline.

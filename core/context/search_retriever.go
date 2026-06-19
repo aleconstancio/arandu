@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/thoth/go-libs/util/errors"
+	"github.com/aleconstancio/thoth/util/errors"
 )
 
 // TextExtractor extracts plain text from file paths (PDF, DOCX, HTML, TXT, etc.).

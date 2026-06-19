@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 )
 
 func TestChunkAdapter(t *testing.T) {

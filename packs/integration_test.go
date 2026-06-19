@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/pack"
+	"github.com/aleconstancio/thoth/packs"
 )
 
 // TestDiscordCognitivePackLoads verifies the reference discord-cognitive

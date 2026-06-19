@@ -5,8 +5,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/aleconstancio/thoth/go-libs/util/httperror"
-	"github.com/aleconstancio/thoth/go-libs/util/sse"
+	"github.com/aleconstancio/thoth/util/httperror"
+	"github.com/aleconstancio/thoth/util/sse"
 )
 
 func (h *Handler) Stream(w http.ResponseWriter, r *http.Request) {

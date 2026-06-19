@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/db/dbtest"
+	"github.com/aleconstancio/thoth/infra/db/dbtest"
 	"github.com/google/uuid"
 )
 

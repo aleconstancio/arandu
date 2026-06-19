@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/llm/shared"
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
-	"github.com/aleconstancio/thoth/go-libs/util/retry"
+	"github.com/aleconstancio/thoth/providers/shared"
+	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/thoth/util/retry"
 )
 
 const (

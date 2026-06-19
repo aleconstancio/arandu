@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/gateway"
+	"github.com/aleconstancio/thoth/core/gateway"
 )
 
 // ToolInput extends VideoRequest with tool-specific fields.

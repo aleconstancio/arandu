@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/identity"
-	"github.com/aleconstancio/thoth/go-libs/memory"
+	"github.com/aleconstancio/thoth/identity"
+	"github.com/aleconstancio/thoth/memory"
 )
 
 // extractStances derives StanceEvents from stance observations.

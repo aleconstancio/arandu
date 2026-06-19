@@ -5,8 +5,8 @@ package repository
 import (
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/gateway"
-	"github.com/aleconstancio/thoth/go-libs/memory"
+	"github.com/aleconstancio/thoth/core/gateway"
+	"github.com/aleconstancio/thoth/memory"
 )
 
 // MemoryTier is an alias for memory.MemoryTier.
