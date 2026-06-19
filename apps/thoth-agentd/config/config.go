@@ -3,11 +3,17 @@ package config
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
 
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
+)
+
+var (
+	ErrMissingJWTSecret = errors.New("missing JWT secret")
+	ErrNoProviders      = errors.New("no providers configured")
 )
 
 type MCPServerConfig struct {
@@ -25,9 +31,12 @@ type AgentConfig struct {
 	Providers       map[string]llmiface.ProviderConfig `json:"providers" jsonschema:"description=LLM provider configurations"`
 	DefaultModel    string                         `json:"default_model" jsonschema:"description=Default model ID,default=openai/gpt-4o"`
 	DefaultProvider string                         `json:"default_provider" jsonschema:"description=Default provider name,default=openrouter"`
+	PackPath        string                         `json:"pack_path,omitempty" jsonschema:"description=Path to a Domain Pack directory to load at startup"`
 	MCP             map[string]MCPServerConfig     `json:"mcp,omitempty" jsonschema:"description=MCP server configurations"`
 	Debug           bool                           `json:"debug" jsonschema:"description=Enable debug logging,default=false"`
 	CORSOrigins     []string                       `json:"cors_origins,omitempty" jsonschema:"description=Allowed CORS origins"`
+	MaxTurns        int                            `json:"max_turns,omitempty" jsonschema:"description=Max turns per session before FIFO eviction,default=100"`
+	MaxSessionAge   string                         `json:"max_session_age,omitempty" jsonschema:"description=Max session age before cleanup (e.g., 24h, 7d),default=24h"`
 }
 
 func Load(path string) (*AgentConfig, error) {
@@ -49,6 +58,7 @@ func LoadFromEnv() (*AgentConfig, error) {
 	cfg.DefaultModel = getEnv("THOTH_DEFAULT_MODEL", "openai/gpt-4o")
 	cfg.DefaultProvider = getEnv("THOTH_DEFAULT_PROVIDER", "openrouter")
 	cfg.Debug = os.Getenv("THOTH_DEBUG") == "true"
+	cfg.PackPath = os.Getenv("THOTH_PACK")
 
 	corsRaw := os.Getenv("CORS_ORIGINS")
 	if corsRaw != "" {
@@ -108,6 +118,28 @@ func (c *AgentConfig) applyDefaults() {
 	if c.DefaultProvider == "" {
 		c.DefaultProvider = "openrouter"
 	}
+	if c.MaxTurns <= 0 {
+		c.MaxTurns = 100
+	}
+	if c.MaxSessionAge == "" {
+		c.MaxSessionAge = "24h"
+	}
+}
+
+// Validate checks the config for required fields and valid values.
+func (c *AgentConfig) Validate() error {
+	if len(c.JWTSecret) == 0 {
+		return fmt.Errorf("%w: JWTSecret is required", ErrMissingJWTSecret)
+	}
+	if len(c.Providers) == 0 {
+		return fmt.Errorf("%w: at least one provider must be configured", ErrNoProviders)
+	}
+	if c.DefaultProvider != "" {
+		if _, ok := c.Providers[c.DefaultProvider]; !ok {
+			return fmt.Errorf("default_provider %q not found in providers", c.DefaultProvider)
+		}
+	}
+	return nil
 }
 
 func getEnv(key, fallback string) string {

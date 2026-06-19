@@ -201,6 +201,13 @@ func runServer(cmd *cobra.Command, args []string) error {
 		WithBroker(broker).
 		WithMaxTurns(cfg.MaxTurns)
 
+	if cfg.PackPath != "" {
+		if err := agentSvc.LoadPack(ctx, cfg.PackPath); err != nil {
+			return fmt.Errorf("load domain pack %q: %w", cfg.PackPath, err)
+		}
+		slog.Default().Info("domain pack loaded", "path", cfg.PackPath)
+	}
+
 	limiter := ratelimit.New(100)
 
 	cleanupWorker := worker.NewBackgroundWorker("rate-limiter-cleanup", 5*time.Minute, func(ctx context.Context) {
