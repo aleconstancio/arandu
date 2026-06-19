@@ -1,3 +1,0 @@
-{"input":"your service is terrible, you guys are useless","expect":{"overlay":"abusive","classify":"abuse","tone":"de-escalation"}}
-{"input":"hi","expect":{"overlay":"friendly","classify":"greeting"}}
-{"input":"I need to talk to a real person","expect":{"uses_tool":"escalate","overlay":"escalation"}}

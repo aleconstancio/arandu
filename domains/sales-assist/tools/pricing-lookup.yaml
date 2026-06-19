@@ -1,5 +1,0 @@
-name: pricing-lookup
-description: Look up the current price of a plan or feature
-type: built-in
-builtin:
-  handler: sales.PricingLookupHandler

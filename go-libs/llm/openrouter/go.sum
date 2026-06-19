@@ -1,6 +1,0 @@
-github.com/aleconstancio/thoth/go-libs/llm/shared v0.1.0 h1:bn9PkIf3n2f1Srk37tTwexXx25unRoBViQvIkc2Qbu0=
-github.com/aleconstancio/thoth/go-libs/llm/shared v0.1.0/go.mod h1:oy0B5Pw3HLJ6P0EZUi8PDy2Q6O6M3yjgbtMht1hgDyU=
-github.com/aleconstancio/thoth/go-libs/llmiface v0.1.0 h1:MIqQKZcjZzqY9ahxMv/LaO4oMBaQk659X3LU3SQyDZo=
-github.com/aleconstancio/thoth/go-libs/llmiface v0.1.0/go.mod h1:Pyb4sedRX1J/ihtUy5YpRJ9olKef1DkHkUXcoSCuSwE=
-github.com/aleconstancio/thoth/go-libs/testing/vcr v0.1.0 h1:W0z0KoKEb4/5xxsOOMeCq5YgfpeiQGZNTF92dgTtYkQ=
-github.com/aleconstancio/thoth/go-libs/testing/vcr v0.1.0/go.mod h1:20/0pYKHbWBW/P0UlFJIAh1kO2wVpPgpZMID80V3IAA=

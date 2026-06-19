@@ -1,9 +1,0 @@
-name: web-search
-description: Search the web for a query and return top results
-type: mcp
-mcp:
-  server: web
-  method: search
-  params:
-    query: "${input.query}"
-    limit: 10
