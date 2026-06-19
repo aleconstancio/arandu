@@ -1,6 +1,10 @@
 package maat
 
-import "context"
+import (
+	"context"
+
+	"github.com/aleconstancio/thoth/go-libs/compliance"
+)
 
 // AssemblyStep is a single step in the context assembly pipeline.
 type AssemblyStep interface {
@@ -26,6 +30,7 @@ type AssemblyState struct {
 	AuditID            string
 	Prompt             string
 	Preamble           string
+	TokenMaps          map[string]*compliance.TokenMap
 }
 
 // StepChain runs a sequence of assembly steps.

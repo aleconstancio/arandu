@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 	"time"
+
+	"github.com/aleconstancio/thoth/go-libs/compliance"
 )
 
 // PostAssemblyHook runs after context assembly completes.
@@ -28,6 +30,7 @@ type Engine struct {
 	Logger            *slog.Logger
 	PostAssemblyHooks []PostAssemblyHook
 	OutputHooks       []OutputHook
+	Anonymizer        *compliance.PipelineAnonymizer
 }
 
 // NewEngine creates an engine with the given token counter.
@@ -82,6 +85,14 @@ func WithPostAssemblyHook(h PostAssemblyHook) EngineOption {
 func WithOutputHook(h OutputHook) EngineOption {
 	return func(e *Engine) {
 		e.OutputHooks = append(e.OutputHooks, h)
+	}
+}
+
+// WithAnonymizer sets a pipeline anonymizer that redacts PII from context items
+// before LLM processing. The anonymizer runs after allocation and before rendering.
+func WithAnonymizer(a *compliance.PipelineAnonymizer) EngineOption {
+	return func(e *Engine) {
+		e.Anonymizer = a
 	}
 }
 
@@ -161,6 +172,7 @@ func (e *Engine) Assemble(
 		&DedupStep{Deduplicator: e.Deduplicator},
 		&AllocateStep{},
 		&GateStep{},
+		&AnonymizeStep{Anonymizer: e.Anonymizer},
 		&RenderStep{Renderer: e.selectRenderer(bp)},
 	)
 
