@@ -31,7 +31,7 @@ func NewPipeline(opts ...PipelineOption) *Pipeline {
 	p := &Pipeline{
 		timeout:       30 * time.Second,
 		stageTimeouts: make(map[string]time.Duration),
-		metrics:       NoopMetricsCollector{},
+		metrics:       &NoOpMetricsCollector{},
 		stageIndex:    make(map[string]int),
 	}
 	for _, opt := range opts {
@@ -179,8 +179,8 @@ func (p *Pipeline) Run(ctx context.Context, raw any) (*TurnResult, error) {
 			}
 			duration := time.Since(stageStart)
 			state.Audit = append(state.Audit, StageAudit{Stage: name, Duration: duration, Error: err})
-			p.metrics.RecordStage(name, duration)
-			p.metrics.RecordTurn(time.Since(startTime), err)
+			p.metrics.RecordStage(name, duration, err)
+			p.metrics.RecordTurn(state.TurnID, time.Since(startTime), false)
 			p.log().ErrorContext(ctx, "pipeline: stage failed", "stage", name, "duration", duration, "error", err)
 			if p.emitter != nil {
 				p.emitter.Emit(StageEvent{
@@ -199,7 +199,7 @@ func (p *Pipeline) Run(ctx context.Context, raw any) (*TurnResult, error) {
 
 		duration := time.Since(stageStart)
 		state.Audit = append(state.Audit, StageAudit{Stage: name, Duration: duration})
-		p.metrics.RecordStage(name, duration)
+		p.metrics.RecordStage(name, duration, nil)
 		p.log().DebugContext(ctx, "pipeline: stage complete", "stage", name, "duration", duration)
 
 		if p.emitter != nil {
@@ -249,7 +249,7 @@ func (p *Pipeline) Run(ctx context.Context, raw any) (*TurnResult, error) {
 		currentIdx++
 	}
 
-	p.metrics.RecordTurn(time.Since(startTime), nil)
+	p.metrics.RecordTurn(state.TurnID, time.Since(startTime), true)
 	p.log().InfoContext(ctx, "pipeline: complete", "elapsed", time.Since(startTime))
 	return mapToTurnResult(state), nil
 }

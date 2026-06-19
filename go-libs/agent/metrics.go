@@ -1,39 +1,41 @@
 package agent
 
-import "time"
+import (
+	"context"
+	"time"
+)
 
+// MetricsCollector records pipeline telemetry.
 type MetricsCollector interface {
-	RecordStage(stage string, duration time.Duration)
-	RecordTurn(duration time.Duration, err error)
 	RecordLLMCall(model string, inputTokens, outputTokens int, duration time.Duration)
-	RecordMemoryOp(op string, duration time.Duration, err error)
+	RecordStage(name string, duration time.Duration, err error)
+	RecordTurn(turnID string, duration time.Duration, success bool)
 }
 
-type NoopMetricsCollector struct{}
+// NoOpMetricsCollector discards all metrics.
+type NoOpMetricsCollector struct{}
 
-func (NoopMetricsCollector) RecordStage(string, time.Duration)            {}
-func (NoopMetricsCollector) RecordTurn(time.Duration, error)               {}
-func (NoopMetricsCollector) RecordLLMCall(string, int, int, time.Duration) {}
-func (NoopMetricsCollector) RecordMemoryOp(string, time.Duration, error)   {}
+func (c *NoOpMetricsCollector) RecordLLMCall(_ string, _, _ int, _ time.Duration) {}
+func (c *NoOpMetricsCollector) RecordStage(_ string, _ time.Duration, _ error)    {}
+func (c *NoOpMetricsCollector) RecordTurn(_ string, _ time.Duration, _ bool)      {}
 
-var _ MetricsCollector = NoopMetricsCollector{}
-
-// LearningMetrics tracks learning system operations.
-type LearningMetrics interface {
-	RecordConsolidation(units int, duration time.Duration)
-	RecordEviction(units int, duration time.Duration)
-	RecordStanceExtraction(events int)
-	RecordPersonaUpdate(updates int)
-	RecordRecall(results int, duration time.Duration)
+// LogMetricsCollector prints metrics to a logger function.
+type LogMetricsCollector struct {
+	Log func(string, ...any)
 }
 
-// NoopLearningMetrics is a default no-op implementation.
-type NoopLearningMetrics struct{}
+func (c *LogMetricsCollector) RecordLLMCall(model string, in, out int, d time.Duration) {
+	c.Log("LLM call: model=%s in=%d out=%d duration=%v", model, in, out, d)
+}
 
-func (NoopLearningMetrics) RecordConsolidation(int, time.Duration)  {}
-func (NoopLearningMetrics) RecordEviction(int, time.Duration)       {}
-func (NoopLearningMetrics) RecordStanceExtraction(int)              {}
-func (NoopLearningMetrics) RecordPersonaUpdate(int)                 {}
-func (NoopLearningMetrics) RecordRecall(int, time.Duration)         {}
+func (c *LogMetricsCollector) RecordStage(name string, d time.Duration, err error) {
+	if err != nil {
+		c.Log("Stage %s failed: %v (duration=%v)", name, err, d)
+	} else {
+		c.Log("Stage %s completed (duration=%v)", name, d)
+	}
+}
 
-var _ LearningMetrics = NoopLearningMetrics{}
+func (c *LogMetricsCollector) RecordTurn(turnID string, d time.Duration, ok bool) {
+	c.Log("Turn %s: success=%v duration=%v", turnID, ok, d)
+}
