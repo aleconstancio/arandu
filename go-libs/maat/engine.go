@@ -187,9 +187,21 @@ func (e *Engine) Assemble(
 			"audit_id", auditID,
 		)
 
-		items, err := layer.Retriever.Retrieve(ctx, params, layer.MaxTokens)
+		// Per-retriever timeout (30 seconds)
+		retrieveCtx, retrieveCancel := context.WithTimeout(ctx, 30*time.Second)
+		items, err := layer.Retriever.Retrieve(retrieveCtx, params, layer.MaxTokens)
+		retrieveCancel()
 
 		if err != nil {
+			if retrieveCtx.Err() == context.DeadlineExceeded {
+				e.Logger.Warn("retriever timed out, using empty layer",
+					"layer", layer.Name,
+					"audit_id", auditID,
+					"timeout", "30s",
+				)
+				retrieved[layer.Name] = nil
+				continue
+			}
 			e.Logger.Error("retrieval failed for layer",
 				"error", err,
 				"layer", layer.Name,
