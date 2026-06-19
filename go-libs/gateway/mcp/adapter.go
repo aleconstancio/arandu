@@ -168,6 +168,7 @@ func (a *MCPAdapter) RefreshTools(ctx context.Context) error {
 
 	a.tools = make(map[string]llmiface.ToolDefinition, len(tools))
 	for _, t := range tools {
+		t.Category = llmiface.CategoryMCP
 		a.tools[t.Function.Name] = t
 	}
 
