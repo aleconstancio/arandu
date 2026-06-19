@@ -21,7 +21,7 @@ import (
 	"github.com/aleconstancio/thoth/go-libs/maat"
 	"github.com/aleconstancio/thoth/go-libs/memory"
 	"github.com/aleconstancio/thoth/go-libs/pack"
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/minotaur"
 	"github.com/aleconstancio/thoth/go-libs/util/sse"
 )
 
@@ -37,10 +37,10 @@ type AgentService struct {
 
 	// Optional dependencies for full pipeline wiring
 	maatEngine      *maat.Engine
-	personaResolver *persona.Resolver
+	personaResolver *minotaur.Resolver
 	memStore        memory.MemoryProvider
 	blueprint       *maat.Blueprint
-	packPersona     *persona.ResolvedPersona
+	packPersona     *minotaur.ResolvedPersona
 	broker          *sse.SSEBroker
 	maxTurns        int
 	mcpRegistry     *mcp.MCPRegistry
@@ -79,7 +79,7 @@ func (s *AgentService) WithMaatEngine(e *maat.Engine) *AgentService {
 }
 
 // WithPersonaResolver sets the persona resolver for identity/overlay selection.
-func (s *AgentService) WithPersonaResolver(r *persona.Resolver) *AgentService {
+func (s *AgentService) WithPersonaResolver(r *minotaur.Resolver) *AgentService {
 	s.personaResolver = r
 	return s
 }
@@ -97,7 +97,7 @@ func (s *AgentService) WithBlueprint(bp *maat.Blueprint) *AgentService {
 }
 
 // WithPackPersona sets a persona loaded from a Domain Pack.
-func (s *AgentService) WithPackPersona(p *persona.ResolvedPersona) *AgentService {
+func (s *AgentService) WithPackPersona(p *minotaur.ResolvedPersona) *AgentService {
 	s.packPersona = p
 	return s
 }
@@ -145,9 +145,9 @@ func (s *AgentService) LoadPack(ctx context.Context, packPath string) error {
 	}
 
 	// Set default persona
-	if persona := p.DefaultPersona(); persona != nil {
-		s.packPersona = personaFromPack(&persona.CoreIdentityProfile, persona.Overlays)
-		s.logger.Info("pack persona loaded", "id", persona.CoreIdentityProfile.ID)
+	if packPersona := p.DefaultPersona(); packPersona != nil {
+		s.packPersona = personaFromPack(&packPersona.CoreIdentityProfile, packPersona.Overlays)
+		s.logger.Info("pack persona loaded", "id", packPersona.CoreIdentityProfile.ID)
 	}
 
 		// Register pack tools (built-in type only — MCP tools need separate wiring)
@@ -264,7 +264,7 @@ func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatReques
 	} else if s.packPersona != nil {
 		ps = &staticPersonaSelector{persona: s.packPersona}
 	} else {
-		ps = &staticPersonaSelector{persona: &persona.ResolvedPersona{}}
+		ps = &staticPersonaSelector{persona: &minotaur.ResolvedPersona{}}
 	}
 
 	gater := agent.PermissiveGater{}
@@ -525,10 +525,10 @@ func (s *AgentService) ExecuteTool(ctx context.Context, tenantID string, call ll
 
 // staticPersonaSelector returns a fixed persona for the pipeline.
 type staticPersonaSelector struct {
-	persona *persona.ResolvedPersona
+	persona *minotaur.ResolvedPersona
 }
 
-func (s *staticPersonaSelector) Select(_ context.Context, _ *agent.PipelineInput) (*persona.ResolvedPersona, error) {
+func (s *staticPersonaSelector) Select(_ context.Context, _ *agent.PipelineInput) (*minotaur.ResolvedPersona, error) {
 	return s.persona, nil
 }
 
