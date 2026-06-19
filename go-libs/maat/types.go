@@ -15,6 +15,12 @@ type ContextItem struct {
 	Metadata   map[string]string `json:"metadata,omitempty" yaml:"metadata,omitempty"`
 	Relevance  float64           `json:"relevance" yaml:"relevance"`
 	TokenCount int               `json:"token_count" yaml:"token_count"`
+	// Legal metadata
+	SourceType    string    `json:"source_type,omitempty" yaml:"source_type,omitempty"`
+	SourceVersion string    `json:"source_version,omitempty" yaml:"source_version,omitempty"`
+	TribunalCode  string    `json:"tribunal_code,omitempty" yaml:"tribunal_code,omitempty"`
+	PublishedAt   time.Time `json:"published_at,omitempty" yaml:"published_at,omitempty"`
+	ExpiresAt     time.Time `json:"expires_at,omitempty" yaml:"expires_at,omitempty"`
 }
 
 // BudgetReport summarizes token consumption across the assembly pipeline.
