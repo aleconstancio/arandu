@@ -4,10 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"sort"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 // PostAssemblyHook runs after context assembly completes.
@@ -134,7 +131,7 @@ func (o AssembleOptions) withDefaults() AssembleOptions {
 }
 
 // Assemble executes the full context assembly pipeline:
-// retrieve → deduplicate → allocate → gate → render.
+// validate → preamble → retrieve → deduplicate → allocate → gate → render → hooks.
 func (e *Engine) Assemble(
 	ctx context.Context,
 	bp Blueprint,
@@ -151,190 +148,50 @@ func (e *Engine) Assemble(
 		return nil, err
 	}
 
-	auditID := uuid.New().String()
+	state := &AssemblyState{
+		Blueprint:          bp,
+		Params:             params,
+		ModelContextWindow: opts.ModelContextWindow,
+		ResponseReserve:    opts.ResponseReserve,
+	}
 
-	e.Logger.Info("starting context assembly pipeline",
-		"blueprint", bp.Name,
-		"audit_id", auditID,
-		"params", params,
+	chain := NewStepChain(
+		&PreambleStep{Renderer: e.selectRenderer(bp), Tokenizer: e.Tokenizer},
+		&RetrieveStep{},
+		&DedupStep{Deduplicator: e.Deduplicator},
+		&AllocateStep{},
+		&GateStep{},
+		&RenderStep{Renderer: e.selectRenderer(bp)},
 	)
 
-	window := ContextWindow{
-		ModelLimit:      opts.ModelContextWindow,
-		ResponseReserve: opts.ResponseReserve,
-		ExternalTokens:  opts.ExternalTokens,
+	if err := chain.Run(ctx, state); err != nil {
+		return nil, err
 	}
 
-	// 1. Measure preamble tokens.
-	groundingInstr := renderGroundingInstructions(bp.Grounding, bp.Layers)
-	renderer := e.selectRenderer(bp)
-	preambleText := renderer.RenderPreamble(bp.Preamble, groundingInstr)
-	preambleTokens := e.Tokenizer.Count(preambleText)
-	window = window.WithPreamble(preambleTokens)
-
-	assemblyBudget := window.AssemblyBudget()
-
-	// 2. Retrieve items for each layer.
-	retrieved := make(map[string][]ContextItem, len(bp.Layers))
-	for _, layer := range bp.Layers {
-		if layer.Retriever == nil {
-			retrieved[layer.Name] = nil
-			continue
-		}
-
-		e.Logger.Debug("retrieving context items for layer",
-			"layer", layer.Name,
-			"audit_id", auditID,
-		)
-
-		// Per-retriever timeout (30 seconds)
-		retrieveCtx, retrieveCancel := context.WithTimeout(ctx, 30*time.Second)
-		items, err := layer.Retriever.Retrieve(retrieveCtx, params, layer.MaxTokens)
-		retrieveCancel()
-
-		if err != nil {
-			if retrieveCtx.Err() == context.DeadlineExceeded {
-				e.Logger.Warn("retriever timed out, using empty layer",
-					"layer", layer.Name,
-					"audit_id", auditID,
-					"timeout", "30s",
-				)
-				retrieved[layer.Name] = nil
-				continue
-			}
-			e.Logger.Error("retrieval failed for layer",
-				"error", err,
-				"layer", layer.Name,
-				"audit_id", auditID,
-			)
-			return nil, &Error{Op: "Assemble", Msg: fmt.Sprintf("retrieve layer %q", layer.Name), Err: err}
-		}
-
-		e.Logger.Info("retrieved layer items successfully",
-			"layer", layer.Name,
-			"audit_id", auditID,
-			"item_count", len(items),
-		)
-
-		// Measure tokens for each item.
-		measured := make([]ContextItem, len(items))
-		for i, item := range items {
-			if item.TokenCount == 0 {
-				item.TokenCount = e.Tokenizer.Count(item.Content)
-			}
-			measured[i] = item
-		}
-		retrieved[layer.Name] = measured
-	}
-
-	// 3. Deduplicate across layers (priority-sorted).
-	select { case <-ctx.Done(): return nil, &Error{Op: "Assemble", Msg: "context cancelled during retrieval"}; default: }
-	sortedLayers := make([]Layer, len(bp.Layers))
-	copy(sortedLayers, bp.Layers)
-	sort.Slice(sortedLayers, func(i, j int) bool {
-		return sortedLayers[i].Priority > sortedLayers[j].Priority
-	})
-	deduped := e.Deduplicator.Deduplicate(sortedLayers, retrieved)
-
-	// 4. Allocate token budgets.
-	allocResult := Allocate(assemblyBudget, bp.Layers, deduped)
-
-	if len(allocResult.Truncated) > 0 {
-		e.Logger.Warn("some layers were truncated due to token budget limits",
-			"audit_id", auditID,
-			"truncated_layers", allocResult.Truncated,
-		)
-	}
-
-	// 5. Run gates (fail closed).
-	var gateResults []GateResult
-	blocked := false
-	for _, gate := range bp.Gates {
-		result, err := gate.Check(ctx, allocResult.Items)
-
-		if err != nil {
-			e.Logger.Error("gate execution failed",
-				"error", err,
-				"gate", gate.Name(),
-				"audit_id", auditID,
-			)
-			return nil, &Error{Op: "Assemble", Msg: fmt.Sprintf("gate %q", gate.Name()), Err: err}
-		}
-
-		e.Logger.Info("gate check completed",
-			"gate", gate.Name(),
-			"status", string(result.Status),
-			"audit_id", auditID,
-		)
-
-		gateResults = append(gateResults, result)
-		if result.Status == GateBlock {
-			blocked = true
-			e.Logger.Warn("gate blocked context assembly",
-				"gate", gate.Name(),
-				"reason", result.Reason,
-				"audit_id", auditID,
-			)
-		}
-	}
-
-	// 6. Render final prompt.
-	// Sort layers: knowledge first, then by priority descending.
-	renderLayers := make([]Layer, len(bp.Layers))
-	copy(renderLayers, bp.Layers)
-	sort.Slice(renderLayers, func(i, j int) bool {
-		if renderLayers[i].IsKnowledge != renderLayers[j].IsKnowledge {
-			return renderLayers[i].IsKnowledge
-		}
-		return renderLayers[i].Priority > renderLayers[j].Priority
-	})
-
-	usedTokens := 0
-	for _, v := range allocResult.TokenUsage {
-		usedTokens += v
-	}
-	report := BudgetReport{
-		Total:     assemblyBudget,
-		Used:      usedTokens,
-		Remaining: assemblyBudget - usedTokens,
-	}
-
-	prompt := renderer.RenderContext(
-		allocResult.Items, renderLayers, allocResult.TokenUsage, allocResult.Truncated, &report,
-	)
-
-	duration := time.Since(startTime)
 	e.Logger.Info("context assembly completed successfully",
 		"blueprint", bp.Name,
-		"audit_id", auditID,
-		"duration", duration,
-		"total_budget", report.Total,
-		"used_budget", report.Used,
+		"audit_id", state.AuditID,
+		"duration", time.Since(startTime),
+		"total_budget", state.BudgetReport.Total,
+		"used_budget", state.BudgetReport.Used,
 	)
 
 	assembled := &AssembledContext{
-		Preamble:       preambleText,
-		Prompt:         prompt,
-		TokenUsage:     allocResult.TokenUsage,
-		Truncated:      allocResult.Truncated,
-		BudgetReport:   report,
-		GateResults:    gateResults,
-		Blocked:        blocked,
-		AuditID:        auditID,
+		Preamble:       state.Preamble,
+		Prompt:         state.Prompt,
+		TokenUsage:     state.TokenUsage,
+		Truncated:      state.Truncated,
+		BudgetReport:   state.BudgetReport,
+		GateResults:    state.GateResults,
+		Blocked:        state.Blocked,
+		AuditID:        state.AuditID,
 		AssembledAt:    time.Now(),
-		AllocatedItems: allocResult.Items,
+		AllocatedItems: state.Allocated,
 	}
 
-	// 7. Run post-assembly hooks
-	for _, hook := range e.PostAssemblyHooks {
-		if err := hook.AfterAssembly(ctx, assembled); err != nil {
-			e.Logger.Error("post-assembly hook failed",
-				"hook", hook.Name(),
-				"error", err,
-				"audit_id", auditID,
-			)
-			// Hooks are non-blocking, log and continue
-		}
+	hookStep := NewHookStep(e, assembled)
+	if err := hookStep.Run(ctx, state); err != nil {
+		return nil, err
 	}
 
 	return assembled, nil

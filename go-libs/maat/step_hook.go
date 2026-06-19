@@ -2,12 +2,29 @@ package maat
 
 import "context"
 
-// HookStep runs post-assembly hooks.
-type HookStep struct{}
+// NewHookStep creates a step that runs post-assembly hooks.
+// The assembled context must be set in state before calling this step.
+func NewHookStep(e *Engine, assembled *AssembledContext) AssemblyStep {
+	return &hookStep{engine: e, assembled: assembled}
+}
 
-func (s *HookStep) Name() string { return "hook" }
+type hookStep struct {
+	engine    *Engine
+	assembled *AssembledContext
+}
 
-func (s *HookStep) Run(ctx context.Context, state *AssemblyState) error {
-	// Hooks are run by the engine after context assembly
+func (s *hookStep) Name() string { return "hook" }
+
+func (s *hookStep) Run(ctx context.Context, _ *AssemblyState) error {
+	for _, hook := range s.engine.PostAssemblyHooks {
+		if err := hook.AfterAssembly(ctx, s.assembled); err != nil {
+			s.engine.Logger.Error("post-assembly hook failed",
+				"hook", hook.Name(),
+				"error", err,
+				"audit_id", s.assembled.AuditID,
+			)
+			// Hooks are non-blocking, log and continue
+		}
+	}
 	return nil
 }

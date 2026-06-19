@@ -10,19 +10,22 @@ type AssemblyStep interface {
 
 // AssemblyState holds the mutable state passed between pipeline steps.
 type AssemblyState struct {
-	Blueprint    Blueprint
-	Params       map[string]string
-	Retrieved    map[string][]ContextItem
-	Deduped      map[string][]ContextItem
-	Allocated    map[string][]ContextItem
-	TokenUsage   map[string]int
-	Truncated    []string
-	BudgetReport BudgetReport
-	GateResults  []GateResult
-	Blocked      bool
-	AuditID      string
-	Prompt       string
-	Preamble     string
+	Blueprint          Blueprint
+	Params             map[string]string
+	ModelContextWindow int
+	ResponseReserve    int
+	AssemblyBudget     int
+	Retrieved          map[string][]ContextItem
+	Deduped            map[string][]ContextItem
+	Allocated          map[string][]ContextItem
+	TokenUsage         map[string]int
+	Truncated          []string
+	BudgetReport       BudgetReport
+	GateResults        []GateResult
+	Blocked            bool
+	AuditID            string
+	Prompt             string
+	Preamble           string
 }
 
 // StepChain runs a sequence of assembly steps.

@@ -1,0 +1,23 @@
+package maat
+
+import (
+	"context"
+	"sort"
+)
+
+// DedupStep deduplicates context items across layers by priority.
+type DedupStep struct {
+	Deduplicator *Deduplicator
+}
+
+func (s *DedupStep) Name() string { return "dedup" }
+
+func (s *DedupStep) Run(_ context.Context, state *AssemblyState) error {
+	sortedLayers := make([]Layer, len(state.Blueprint.Layers))
+	copy(sortedLayers, state.Blueprint.Layers)
+	sort.Slice(sortedLayers, func(i, j int) bool {
+		return sortedLayers[i].Priority > sortedLayers[j].Priority
+	})
+	state.Deduped = s.Deduplicator.Deduplicate(sortedLayers, state.Retrieved)
+	return nil
+}
