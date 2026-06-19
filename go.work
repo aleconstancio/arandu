@@ -6,6 +6,7 @@ use (
 	./cmd/thoth-pack
 	./go-libs/agent
 	./go-libs/auth
+	./go-libs/compliance
 	./go-libs/db
 	./go-libs/gateway
 	./go-libs/identity

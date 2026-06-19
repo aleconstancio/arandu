@@ -313,6 +313,25 @@ func TestListTools_DisabledTools(t *testing.T) {
 	}
 }
 
+func TestRefreshTools_SetsDefaultCategory(t *testing.T) {
+	a := newMockAdapter(ServerConfig{
+		Name:    "test",
+		Type:    "stdio",
+		Command: "/bin/echo",
+	})
+
+	if err := a.RefreshTools(context.Background()); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	tools := a.ListTools()
+	for _, tool := range tools {
+		if tool.Category != llmiface.CategoryMCP {
+			t.Errorf("tool %q: Category = %q, want %q", tool.Function.Name, tool.Category, llmiface.CategoryMCP)
+		}
+	}
+}
+
 func TestRefreshTools(t *testing.T) {
 	a := newMockAdapter(ServerConfig{
 		Name:    "test",
