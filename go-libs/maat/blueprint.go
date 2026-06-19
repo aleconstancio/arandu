@@ -56,16 +56,46 @@ type GroundingRule struct {
 	FreshnessWindow time.Duration   `json:"freshness_window,omitempty" yaml:"freshness_window,omitempty"`
 }
 
+// ComplianceProfile defines compliance requirements for a blueprint.
+type ComplianceProfile struct {
+	LGPDCompliant   bool   `json:"lgpd_compliant" yaml:"lgpd_compliant"`
+	OABCompliant    bool   `json:"oab_compliant" yaml:"oab_compliant"`
+	DataRetention   string `json:"data_retention" yaml:"data_retention"`
+	ConsentRequired bool   `json:"consent_required" yaml:"consent_required"`
+	DPOContact      string `json:"dpo_contact,omitempty" yaml:"dpo_contact,omitempty"`
+}
+
+// DataLineageConfig defines data lineage tracking preferences.
+type DataLineageConfig struct {
+	TrackRetrieval bool   `json:"track_retrieval" yaml:"track_retrieval"`
+	TrackBudgeting bool   `json:"track_budgeting" yaml:"track_budgeting"`
+	TrackGating    bool   `json:"track_gating" yaml:"track_gating"`
+	TrackRendering bool   `json:"track_rendering" yaml:"track_rendering"`
+	ExportFormat   string `json:"export_format" yaml:"export_format"`
+}
+
+// AuditPolicy defines audit logging preferences.
+type AuditPolicy struct {
+	LogAllAssemblies bool     `json:"log_all_assemblies" yaml:"log_all_assemblies"`
+	LogGateResults   bool     `json:"log_gate_results" yaml:"log_gate_results"`
+	LogGrounding     bool     `json:"log_grounding" yaml:"log_grounding"`
+	RetentionDays    int      `json:"retention_days" yaml:"retention_days"`
+	ExportTo         []string `json:"export_to,omitempty" yaml:"export_to,omitempty"`
+}
+
 // Blueprint is the declarative "DNA" of a context strategy.
 // It defines layers, gates, grounding, and rendering preferences.
 type Blueprint struct {
-	Name         string         `json:"name" yaml:"name"`
-	Preamble     Preamble       `json:"preamble" yaml:"preamble"`
-	Layers       []Layer        `json:"layers" yaml:"layers"`
-	Gates        []Gate         `json:"-" yaml:"-"` // Set programmatically
-	Grounding    *GroundingRule `json:"grounding,omitempty" yaml:"grounding,omitempty"`
-	RendererName string         `json:"renderer" yaml:"renderer"`
-	PartitionKey string         `json:"partition_key,omitempty" yaml:"partition_key,omitempty"`
+	Name         string             `json:"name" yaml:"name"`
+	Preamble     Preamble           `json:"preamble" yaml:"preamble"`
+	Layers       []Layer            `json:"layers" yaml:"layers"`
+	Gates        []Gate             `json:"-" yaml:"-"` // Set programmatically
+	Grounding    *GroundingRule     `json:"grounding,omitempty" yaml:"grounding,omitempty"`
+	RendererName string             `json:"renderer" yaml:"renderer"`
+	PartitionKey string             `json:"partition_key,omitempty" yaml:"partition_key,omitempty"`
+	Compliance   *ComplianceProfile `json:"compliance,omitempty" yaml:"compliance,omitempty"`
+	DataLineage  *DataLineageConfig `json:"data_lineage,omitempty" yaml:"data_lineage,omitempty"`
+	AuditPolicy  *AuditPolicy       `json:"audit_policy,omitempty" yaml:"audit_policy,omitempty"`
 }
 
 // Validate checks that all layers and the blueprint itself are valid.
