@@ -322,3 +322,271 @@ func TestEngineAssembleNilRetrieverLayer(t *testing.T) {
 		t.Log("nil retriever layer should yield no items")
 	}
 }
+
+// --- Hook mocks ---
+
+// mockPostAssemblyHook records calls and optionally returns an error.
+type mockPostAssemblyHook struct {
+	name    string
+	called  bool
+	withCtx *AssembledContext
+	err     error
+}
+
+func (h *mockPostAssemblyHook) Name() string { return h.name }
+
+func (h *mockPostAssemblyHook) AfterAssembly(_ context.Context, assembled *AssembledContext) error {
+	h.called = true
+	h.withCtx = assembled
+	return h.err
+}
+
+// mockOutputHook records calls and optionally modifies output or returns an error.
+type mockOutputHook struct {
+	name      string
+	called    bool
+	modifyFn  func(string) string
+	err       error
+	returnMod string
+}
+
+func (h *mockOutputHook) Name() string { return h.name }
+
+func (h *mockOutputHook) AfterGeneration(_ context.Context, output string, _ *AssembledContext) (string, error) {
+	h.called = true
+	if h.err != nil {
+		return output, h.err
+	}
+	if h.modifyFn != nil {
+		return h.modifyFn(output), nil
+	}
+	return h.returnMod, nil
+}
+
+func newTestEngineForHooks(tokenizer TokenCounter) *Engine {
+	e := NewEngine(tokenizer)
+	e.Renderer = &fakeRenderer{}
+	return e
+}
+
+func minimalBlueprint() Blueprint {
+	return Blueprint{
+		Name:     "hook-test",
+		Preamble: Preamble{Role: "Test"},
+		Layers: []Layer{{
+			Name: "docs", Priority: 100, MaxTokens: 5000,
+			Retriever: &mockRetriever{
+				items: []ContextItem{{ID: "d1", Content: "c", Relevance: 1.0}},
+			},
+		}},
+	}
+}
+
+// --- PostAssemblyHook tests ---
+
+func TestPostAssemblyHookHappyPath(t *testing.T) {
+	hook := &mockPostAssemblyHook{name: "audit-logger"}
+	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
+	engine.PostAssemblyHooks = []PostAssemblyHook{hook}
+
+	result, err := engine.Assemble(context.Background(), minimalBlueprint(), nil, AssembleOptions{})
+	if err != nil {
+		t.Fatalf("Assemble() error: %v", err)
+	}
+	if !hook.called {
+		t.Error("expected post-assembly hook to be called")
+	}
+	if hook.withCtx != result {
+		t.Error("expected hook to receive the assembled context")
+	}
+}
+
+func TestPostAssemblyHookFailureNonBlocking(t *testing.T) {
+	hook := &mockPostAssemblyHook{name: "failing-hook", err: &Error{Op: "hook", Msg: "hook failed"}}
+	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
+	engine.PostAssemblyHooks = []PostAssemblyHook{hook}
+
+	result, err := engine.Assemble(context.Background(), minimalBlueprint(), nil, AssembleOptions{})
+	if err != nil {
+		t.Fatalf("Assemble() should succeed despite hook error, got: %v", err)
+	}
+	if !hook.called {
+		t.Error("expected failing hook to still be called")
+	}
+	if result == nil {
+		t.Fatal("expected non-nil result even when hook fails")
+	}
+}
+
+func TestPostAssemblyHookMultipleHooks(t *testing.T) {
+	hook1 := &mockPostAssemblyHook{name: "first"}
+	hook2 := &mockPostAssemblyHook{name: "second"}
+	hook3 := &mockPostAssemblyHook{name: "third"}
+
+	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
+	engine.PostAssemblyHooks = []PostAssemblyHook{hook1, hook2, hook3}
+
+	_, err := engine.Assemble(context.Background(), minimalBlueprint(), nil, AssembleOptions{})
+	if err != nil {
+		t.Fatalf("Assemble() error: %v", err)
+	}
+	for _, h := range []*mockPostAssemblyHook{hook1, hook2, hook3} {
+		if !h.called {
+			t.Errorf("expected hook %q to be called", h.name)
+		}
+	}
+}
+
+func TestPostAssemblyHookMiddleFailsAllCalled(t *testing.T) {
+	hook1 := &mockPostAssemblyHook{name: "first"}
+	hook2 := &mockPostAssemblyHook{name: "middle", err: &Error{Op: "hook", Msg: "boom"}}
+	hook3 := &mockPostAssemblyHook{name: "third"}
+
+	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
+	engine.PostAssemblyHooks = []PostAssemblyHook{hook1, hook2, hook3}
+
+	_, err := engine.Assemble(context.Background(), minimalBlueprint(), nil, AssembleOptions{})
+	if err != nil {
+		t.Fatalf("Assemble() error: %v", err)
+	}
+	for _, h := range []*mockPostAssemblyHook{hook1, hook2, hook3} {
+		if !h.called {
+			t.Errorf("expected hook %q to be called even when earlier hook fails", h.name)
+		}
+	}
+}
+
+// --- OutputHook tests ---
+
+func TestOutputHookHappyPath(t *testing.T) {
+	hook := &mockOutputHook{name: "redactor", returnMod: "clean output"}
+	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
+	engine.OutputHooks = []OutputHook{hook}
+
+	modified, err := engine.ApplyOutputHooks(context.Background(), "raw output", &AssembledContext{})
+	if err != nil {
+		t.Fatalf("ApplyOutputHooks() error: %v", err)
+	}
+	if !hook.called {
+		t.Error("expected output hook to be called")
+	}
+	if modified != "clean output" {
+		t.Errorf("expected modified output, got %q", modified)
+	}
+}
+
+func TestOutputHookFailureBlocking(t *testing.T) {
+	hook := &mockOutputHook{name: "pii-guard", err: &Error{Op: "hook", Msg: "PII detected"}}
+	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
+	engine.OutputHooks = []OutputHook{hook}
+
+	_, err := engine.ApplyOutputHooks(context.Background(), "sensitive", &AssembledContext{})
+	if err == nil {
+		t.Fatal("expected error when output hook fails")
+	}
+	if !hook.called {
+		t.Error("expected hook to be called before error")
+	}
+}
+
+func TestOutputHookModification(t *testing.T) {
+	hook := &mockOutputHook{
+		name: "censor",
+		modifyFn: func(s string) string {
+			return "censored: " + s
+		},
+	}
+	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
+	engine.OutputHooks = []OutputHook{hook}
+
+	modified, err := engine.ApplyOutputHooks(context.Background(), "secret data", &AssembledContext{})
+	if err != nil {
+		t.Fatalf("ApplyOutputHooks() error: %v", err)
+	}
+	if modified != "censored: secret data" {
+		t.Errorf("expected modified output, got %q", modified)
+	}
+}
+
+func TestOutputHookChainModifications(t *testing.T) {
+	hook1 := &mockOutputHook{name: "wrap1", modifyFn: func(s string) string { return "[" + s + "]" }}
+	hook2 := &mockOutputHook{name: "wrap2", modifyFn: func(s string) string { return "(" + s + ")" }}
+
+	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
+	engine.OutputHooks = []OutputHook{hook1, hook2}
+
+	modified, err := engine.ApplyOutputHooks(context.Background(), "text", &AssembledContext{})
+	if err != nil {
+		t.Fatalf("ApplyOutputHooks() error: %v", err)
+	}
+	// hook1 wraps first: [text], then hook2 wraps that: ([text])
+	if modified != "([text])" {
+		t.Errorf("expected chained modifications, got %q", modified)
+	}
+}
+
+func TestOutputHookSecondFailsReturnsPartial(t *testing.T) {
+	hook1 := &mockOutputHook{name: "first", modifyFn: func(s string) string { return s + "!" }}
+	hook2 := &mockOutputHook{name: "second", err: &Error{Op: "hook", Msg: "fail"}}
+
+	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
+	engine.OutputHooks = []OutputHook{hook1, hook2}
+
+	result, err := engine.ApplyOutputHooks(context.Background(), "text", &AssembledContext{})
+	if err == nil {
+		t.Fatal("expected error from second hook")
+	}
+	// When a later hook fails, the output includes modifications from earlier hooks
+	// that already succeeded. The caller receives the partial result plus the error.
+	if result != "text!" {
+		t.Errorf("expected partially-modified output on failure, got %q", result)
+	}
+}
+
+// --- Option constructor tests ---
+
+func TestWithPostAssemblyHookOption(t *testing.T) {
+	hook := &mockPostAssemblyHook{name: "opt-hook"}
+	engine := NewEngineWithOptions(&mockTokenCounter{count: 50},
+		WithPostAssemblyHook(hook),
+	)
+	if len(engine.PostAssemblyHooks) != 1 {
+		t.Fatalf("expected 1 post-assembly hook, got %d", len(engine.PostAssemblyHooks))
+	}
+	if engine.PostAssemblyHooks[0].Name() != "opt-hook" {
+		t.Errorf("expected hook name %q, got %q", "opt-hook", engine.PostAssemblyHooks[0].Name())
+	}
+}
+
+func TestWithOutputHookOption(t *testing.T) {
+	hook := &mockOutputHook{name: "opt-out-hook"}
+	engine := NewEngineWithOptions(&mockTokenCounter{count: 50},
+		WithOutputHook(hook),
+	)
+	if len(engine.OutputHooks) != 1 {
+		t.Fatalf("expected 1 output hook, got %d", len(engine.OutputHooks))
+	}
+	if engine.OutputHooks[0].Name() != "opt-out-hook" {
+		t.Errorf("expected hook name %q, got %q", "opt-out-hook", engine.OutputHooks[0].Name())
+	}
+}
+
+func TestWithMultipleHooksOptions(t *testing.T) {
+	h1 := &mockPostAssemblyHook{name: "pa1"}
+	h2 := &mockPostAssemblyHook{name: "pa2"}
+	o1 := &mockOutputHook{name: "out1"}
+	o2 := &mockOutputHook{name: "out2"}
+
+	engine := NewEngineWithOptions(&mockTokenCounter{count: 50},
+		WithPostAssemblyHook(h1),
+		WithPostAssemblyHook(h2),
+		WithOutputHook(o1),
+		WithOutputHook(o2),
+	)
+	if len(engine.PostAssemblyHooks) != 2 {
+		t.Errorf("expected 2 post-assembly hooks, got %d", len(engine.PostAssemblyHooks))
+	}
+	if len(engine.OutputHooks) != 2 {
+		t.Errorf("expected 2 output hooks, got %d", len(engine.OutputHooks))
+	}
+}

@@ -66,6 +66,28 @@ func WithDefaultRenderer(r Renderer) EngineOption {
 	}
 }
 
+// WithPostAssemblyHook appends a hook that runs after context assembly completes.
+// Post-assembly hooks are non-blocking: if a hook returns an error it is logged
+// but does not abort the pipeline. This is intentional — these hooks are designed
+// for audit logging, telemetry, and other observability tasks that should never
+// prevent a valid assembly from reaching the caller.
+func WithPostAssemblyHook(h PostAssemblyHook) EngineOption {
+	return func(e *Engine) {
+		e.PostAssemblyHooks = append(e.PostAssemblyHooks, h)
+	}
+}
+
+// WithOutputHook appends a hook that runs after LLM generation, with the ability
+// to modify output text. Output hooks are blocking: if a hook returns an error
+// the error propagates to the caller and the pipeline stops. This is intentional
+// — these hooks enforce post-flight constraints like PII redaction or content
+// policy compliance where failing to apply the hook would be worse than aborting.
+func WithOutputHook(h OutputHook) EngineOption {
+	return func(e *Engine) {
+		e.OutputHooks = append(e.OutputHooks, h)
+	}
+}
+
 // NewEngineWithOptions creates an engine with custom options.
 func NewEngineWithOptions(tokenizer TokenCounter, opts ...EngineOption) *Engine {
 	e := NewEngine(tokenizer)
@@ -362,6 +384,7 @@ func (e *Engine) ApplyOutputHooks(ctx context.Context, output string, assembled 
 }
 
 // Note on concurrency: An Engine's exported fields may be mutated concurrently.
-// The caller should not modify Tokenizer, Deduplicator, Renderer, or Logger
-// while a call to Assemble is in-flight. Assemble itself is safe to call
-// from multiple goroutines provided the above fields are not written concurrently.
+// The caller should not modify Tokenizer, Deduplicator, Renderer, Logger,
+// PostAssemblyHooks, or OutputHooks while a call to Assemble is in-flight.
+// Assemble itself is safe to call from multiple goroutines provided the above
+// fields are not written concurrently.
