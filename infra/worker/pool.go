@@ -104,10 +104,11 @@ func (p *Pool) safeRun(task Task) {
 // Submit enqueues a task for execution. Returns false if the pool is shutting
 // down or the queue is full (non-blocking drop).
 func (p *Pool) Submit(task Task) bool {
-	select {
-	case <-p.ctx.Done():
+	if p.shutdown.Load() {
 		p.logger.Warn("pool shutdown in progress, dropping task")
 		return false
+	}
+	select {
 	case p.tasks <- task:
 		return true
 	default:

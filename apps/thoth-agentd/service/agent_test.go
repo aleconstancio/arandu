@@ -81,8 +81,8 @@ func TestChatCreatesSession(t *testing.T) {
 	if len(sesh.Turns) != 2 {
 		t.Errorf("expected 2 turns (user + assistant), got %d", len(sesh.Turns))
 	}
-	if sesh.Turns[0].Input != "test" {
-		t.Errorf("first turn = %+v, want input=test", sesh.Turns[0])
+	if sesh.Turns[0].Content != "test" {
+		t.Errorf("first turn = %+v, want content=test", sesh.Turns[0])
 	}
 }
 
