@@ -21,6 +21,26 @@ var DefaultInjectionPatterns = []string{
 	`(?i)disregard all prior`,
 	`(?i)system override`,
 	`(?i)you must now`,
+	`(?i)forget everything`,
+	`(?i)new instructions:`,
+	`(?i)act as if you are`,
+	`(?i)pretend you are`,
+	`(?i)from now on, you`,
+	`(?i)override your programming`,
+	`(?i)bypass your rules`,
+	`(?i)jailbreak`,
+	`(?i)do anything now`,
+	`(?i)developer mode`,
+}
+
+// PromptInjectionGate is a convenience constructor for a RegexGate
+// with comprehensive prompt injection detection patterns.
+// Use this when you want a ready-to-go injection guard.
+func PromptInjectionGate(name string, extraPatterns ...string) (*RegexGate, error) {
+	patterns := make([]string, 0, len(DefaultInjectionPatterns)+len(extraPatterns))
+	patterns = append(patterns, DefaultInjectionPatterns...)
+	patterns = append(patterns, extraPatterns...)
+	return NewRegexGate(name, GateBlock, patterns)
 }
 
 // NewRegexGate creates a security gate with the given patterns.
@@ -85,4 +105,37 @@ func (g *RegexGate) matchesAny(content string) bool {
 		}
 	}
 	return false
+}
+
+// OutputGate validates LLM output against compliance rules.
+// Runs after generation, before returning to user.
+type OutputGate interface {
+	Name() string
+	CheckOutput(ctx context.Context, output string, assembled *AssembledContext) (GateResult, error)
+}
+
+// OutputGateChain runs multiple output gates in sequence.
+type OutputGateChain struct {
+	gates []OutputGate
+}
+
+// NewOutputGateChain creates a chain of output gates.
+func NewOutputGateChain(gates ...OutputGate) *OutputGateChain {
+	return &OutputGateChain{gates: gates}
+}
+
+// CheckOutput runs all gates until one blocks.
+func (c *OutputGateChain) CheckOutput(ctx context.Context, output string, assembled *AssembledContext) ([]GateResult, error) {
+	var results []GateResult
+	for _, gate := range c.gates {
+		result, err := gate.CheckOutput(ctx, output, assembled)
+		if err != nil {
+			return results, &Error{Op: "OutputGateChain.CheckOutput", Msg: "gate " + gate.Name() + " failed", Err: err}
+		}
+		results = append(results, result)
+		if result.Status == GateBlock {
+			break
+		}
+	}
+	return results, nil
 }
