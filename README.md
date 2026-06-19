@@ -1,35 +1,31 @@
 # Thoth - Agentic Intelligence Handler
 
-Thoth is a modular Go + Svelte platform for building LLM-powered agents. It provides shared libraries and components consumed by [Maze](https://github.com/aleconstancio/maze) (Discord cognitive bot) and [Vico](https://github.com/aleconstancio/vico) (legal automation).
+Thoth is a modular Go platform for building LLM-powered agents. It provides shared libraries and components consumed by [Maze](https://github.com/aleconstancio/maze) (Discord cognitive bot) and [Vico](https://github.com/aleconstancio/vico) (legal automation).
 
 ## Architecture
 
 ```
-                    ┌─────────────┐
-                    │  thoth-web  │ (Svelte 5 dashboard)
-                    └──────┬──────┘
-                           │ HTTP/SSE
-              ┌────────────┼────────────┐
-              ▼            ▼            ▼
-       ┌──────────┐ ┌───────────┐ ┌──────────┐
-       │thoth-api │ │thoth-     │ │  Maze    │
-       │ (REST)   │ │agentd     │ │(Discord) │
-       │          │ │(Agentic   │ └──────────┘
-       │ CRUD on  │ │ Runtime)  │
-       │events,   │ │           │
-       │dossiers, │ │ Agent     │
-       │audit     │ │ Pipeline  │
-       └────┬─────┘ │+ Maat     │
-            │       │+ Gateway  │
-            │       │+ MCP      │
-            │       └─────┬─────┘
-            ▼             │
-     ┌──────────┐         │
-     │PostgreSQL│         │ LLM Providers
-     └──────────┘    ┌────┴────┐
-                     │OpenRouter│
-                     │ Gemini  │
-                     └─────────┘
+               ┌────────────┼────────────┐
+               ▼            ▼            ▼
+        ┌──────────┐ ┌───────────┐ ┌──────────┐
+        │thoth-api │ │thoth-     │ │  Maze    │
+        │ (REST)   │ │agentd     │ │(Discord) │
+        │          │ │(Agentic   │ └──────────┘
+        │ CRUD on  │ │ Runtime)  │
+        │events,   │ │           │
+        │dossiers, │ │ Agent     │
+        │audit     │ │ Pipeline  │
+        └────┬─────┘ │+ Maat     │
+             │       │+ Gateway  │
+             │       │+ MCP      │
+             │       └─────┬─────┘
+             ▼             │
+      ┌──────────┐         │
+      │PostgreSQL│         │ LLM Providers
+      └──────────┘    ┌────┴────┐
+                      │OpenRouter│
+                      │ Gemini  │
+                      └─────────┘
 ```
 
 thoth-api serves as the data/CRUD layer. thoth-agentd handles all AI workloads. Both share go-libs/. External consumers (Maze, Vico) connect to thoth-agentd for agentic capabilities.
@@ -37,7 +33,6 @@ thoth-api serves as the data/CRUD layer. thoth-agentd handles all AI workloads. 
 ## Prerequisites
 
 - [Go](https://go.dev/dl/) 1.26+
-- [Bun](https://bun.sh/) (JavaScript runtime & package manager)
 - [Nix](https://nixos.org/) with [direnv](https://direnv.net/) (optional, for dev shell)
 - [Docker](https://docs.docker.com/get-docker/) (optional, for containerized deployment)
 
@@ -62,17 +57,11 @@ Provider configuration can include multiple models per provider. See the [config
 git clone https://github.com/aleconstancio/thoth.git
 cd thoth
 
-# Install JS dependencies
-bun install
-
-# Run the dashboard
-bun run dev:web
-
-# Run the component docs
-bun run dev:docs
+# Sync Go workspaces
+go work sync
 ```
 
-If using Nix + direnv, the dev shell provides Go, Bun, and Node.js automatically.
+If using Nix + direnv, the dev shell provides Go automatically.
 
 ## thoth-agentd
 
@@ -128,6 +117,18 @@ Environment variables:
 - `GEMINI_API_KEY` — Google Gemini API key
 - `CORS_ORIGINS` — Comma-separated allowed CORS origins
 - `SENTRY_DSN` — Sentry DSN for error tracking
+- `MAX_TURNS` (default 100) — Max turns per session before FIFO eviction
+- `MAX_SESSION_AGE` (default 24h) — Max session age before cleanup (e.g., 24h, 7d)
+
+### Health Checks
+
+```bash
+# Shallow health check
+curl http://localhost:8081/health
+
+# Deep health check (checks DB + providers)
+curl http://localhost:8081/health?deep=true
+```
 
 ### API Endpoints
 
@@ -212,7 +213,6 @@ thoth/
 ├── cmd/
 │   └── thoth-pack/        # Domain Pack CLI (validate, dump, schema)
 ├── domains/               # Reference Domain Packs — discord-cognitive, customer-support, sales-assist, marketing-research
-├── libs/ui/               # (extracted) bindrunes — Svelte 5 component library (see github.com/aleconstancio/bindrunes)
 ├── docs/                  # Design docs, architecture specs
 └── templates/starter/     # Starter project template
 ```
@@ -229,52 +229,6 @@ thoth/
 | `pack` | `thoth/go-libs/pack` | Domain Pack loader — packs bundle personas, tools, blueprints, prompts, and evals as data (YAML + Markdown) so a new vertical ships without Go code |
 | `persona` | `thoth/go-libs/persona` | Identity profiles, style overlays, adaptive memory, `Resolver` |
 | `util/*` | `thoth/go-libs/util/*` | Shared utilities (timezone, env, ID gen, HTTP errors, middleware) |
-
-## Frontend
-
-`bindrunes` is a full-scaffold design system — 65 components + 22 utilities — organized into layers:
-
-### Components
-| Category | Components |
-|----------|------------|
-| Foundation | Button, Card, Input, Spinner, Skeleton, Badge, Progress, Kbd |
-| Forms | Form, Select, Switch, Checkbox, Label |
-| Feedback | Alert, StatusChip, MetricCard, EmptyState, ErrorBoundary, PageLoading, Suspense |
-| Overlays | Dialog, DropdownMenu, Tooltip, Omnibar, Sheet, Popover, Popconfirm |
-| Navigation | Tabs, DataTable, Pagination, SectionHeader, Accordion |
-| Data | DataChart (Chart.js wrapper) |
-| Input | FileUpload (drag-and-drop), RichTextEditor (ProseMirror markdown) |
-| Dashboard | DashboardShell, DashboardShellRight, DashboardShellTopnav, DashboardShellSplit, NavMenu, Sidebar (13 components), ThemeToggle, ThemeBuilder |
-| Auth | AppProvider, AuthGuard |
-
-### Composables (Data Layer)
-| Composable | Purpose |
-|------------|---------|
-| `createQuery` | Reactive data fetching with cache dedup, SWR, retry, polling, window focus refetch |
-| `createMutation` | Mutation lifecycle (idle → loading → success/error) with callbacks |
-| `createTable` | Reactive DataTable state: sorting, filtering, pagination, row selection |
-| `invalidateQuery` | Mark cache stale, trigger background refetch |
-| `setQueryData` | Direct cache injection for optimistic updates |
-
-### Composables (Application)
-| Composable | Purpose |
-|------------|---------|
-| `createForm` | Typesafe valibot form validation with touched/dirty tracking |
-| `createWizard` | Multi-step form wizard with per-step validation |
-| `createToast` | Typed svelte-sonner wrapper with action support |
-| `createAuth` | Reactive token management with user/roles/permissions/tenantId |
-| `createAccess` | RBAC access control with role/permission checking |
-| `createI18n` | Reactive locale switching with interpolation |
-| `createTheme` | Runtime theme switching with 7 built-in presets |
-| `createThemeBuilder` | Generate full OKLCH theme from partial palette |
-| `extendTheme` | Inherit from preset and override specific tokens |
-| `createApiClient` | Typed fetch wrapper with Bearer auth |
-| `createStorage` | Typed localStorage with prefix scoping |
-| `createEnv` | Typed env var accessor |
-| `useChartTheme` | Read CSS tokens for Chart.js theming |
-| `RealtimeClient` | SSE client with reconnection + gap detection |
-
-Full API reference: [bindrunes README](https://github.com/aleconstancio/bindrunes/blob/main/README.md)
 
 ## Development
 
@@ -294,7 +248,7 @@ task vet
 # Run vet + lint + test
 task check
 
-# Format all Go + JS code
+# Format all Go code
 task format
 
 # Generate JSON schema for thoth-agentd config
@@ -316,9 +270,6 @@ task test
 
 # Run tests for a specific module
 task test -- ./go-libs/agent/...
-
-# JS tests (in bindrunes repo)
-cd libs/ui && npx vitest run
 ```
 
 ## Docker
@@ -330,14 +281,13 @@ docker-compose up --build
 # Start individual services
 docker-compose up postgres api
 docker-compose up agentd
-docker-compose up web
 
 # Reset database
 docker-compose down -v postgres
 docker-compose up -d postgres
 ```
 
-Services: `postgres` (port 5432), `api` (port 8080), `agentd` (port 8081), `web` (port 80).
+Services: `postgres` (port 5432), `api` (port 8080), `agentd` (port 8081).
 
 ## Consumers
 
@@ -346,7 +296,7 @@ Services: `postgres` (port 5432), `api` (port 8080), `agentd` (port 8081), `web`
 
 ## Railway Deployment
 
-Thoth consists of three services that can be deployed individually on Railway:
+Thoth consists of two services that can be deployed individually on Railway:
 
 ### Services
 
@@ -354,7 +304,6 @@ Thoth consists of three services that can be deployed individually on Railway:
 |---------|------|-------------|-------------|
 | thoth-api | 8080 | CRUD REST API + auth + database | `apps/thoth-api/railway.json` |
 | thoth-agentd | 8081 | Agentic runtime (LLM, tools, MCP) | `apps/thoth-agentd/railway.json` |
-| thoth-web | 3000 | Svelte 5 dashboard | `apps/thoth-web/railway.json` |
 
 ### Required Environment Variables
 
@@ -426,7 +375,6 @@ railway link
 # Deploy individual services
 railway up --service thoth-api --dockerfile apps/thoth-api/Dockerfile
 railway up --service thoth-agentd --dockerfile apps/thoth-agentd/Dockerfile
-railway up --service thoth-web
 ```
 
 Each service's `railway.json` file (in its respective `apps/*/` directory) configures the build and deploy settings. Railway auto-detects these when using the dashboard GitHub integration.
