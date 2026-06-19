@@ -18,45 +18,43 @@ jobs:
       fail-fast: false
       matrix:
         module:
-          - go-libs/maat
-          - go-libs/util/env
-          - go-libs/util/idgen
-          - go-libs/util/ctxutil
-          - go-libs/util/brformat
-          - go-libs/util/timeutil
-          - go-libs/util/httperror
-          - go-libs/util/errors
-          - go-libs/util/sse
-          - go-libs/util/tracing
-          - go-libs/util/middleware
-          - go-libs/util/middleware/auth
-          - go-libs/util/middleware/sentry
-          - go-libs/agent
-          - go-libs/auth
-          - go-libs/db
-          - go-libs/gateway
-          - go-libs/identity
-          - go-libs/intelligence
-          - go-libs/llmiface
-          - go-libs/memory
-          - go-libs/persona
-          - go-libs/worker
-          - go-libs/llm/openrouter
-          - go-libs/llm/gemini
-          - go-libs/llm/shared
-          - go-libs/budget
-          - go-libs/compliance
-          - go-libs/learning
-          - go-libs/resilience
-          - go-libs/session
-          - go-libs/streaming
-          - go-libs/video
-          - go-libs/pack
-          - go-libs/pack/eval
-          - go-libs/health
-          - go-libs/testing/vcr
-          - go-libs/util/pagination
-          - go-libs/util/retry
+          - core/agent
+          - core/context
+          - core/gateway
+          - providers/llmiface
+          - providers/openrouter
+          - providers/gemini
+          - providers/shared
+          - memory
+          - identity
+          - persona
+          - session
+          - learning
+          - classify
+          - compliance
+          - packs
+          - packs/eval
+          - infra/db
+          - infra/auth
+          - infra/worker
+          - infra/health
+          - infra/budget
+          - infra/resilience
+          - infra/streaming
+          - util/errors
+          - util/middleware
+          - util/idgen
+          - util/timeutil
+          - util/ctxutil
+          - util/env
+          - util/sse
+          - util/retry
+          - util/tracing
+          - util/brformat
+          - util/httperror
+          - util/pagination
+          - util/vcr
+          - video
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -98,8 +96,8 @@ jobs:
       fail-fast: false
       matrix:
         module:
-          - go-libs/db
-          - go-libs/memory
+          - infra/db
+          - memory
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -129,11 +127,10 @@ jobs:
         with:
           go-version: "1.26"
           cache: true
-          cache-dependency-path: "go-libs/**/go.sum"
+          cache-dependency-path: "**/go.sum"
       - uses: golangci/golangci-lint-action@v6
         with:
           version: latest
-          working-directory: go-libs
 
   security-go:
     name: Security (gosec)
@@ -147,7 +144,7 @@ jobs:
           cache-dependency-path: "**/go.sum"
       - uses: securego/gosec@master
         with:
-          args: ./go-libs/... ./apps/... ./cmd/...
+          args: ./core/... ./providers/... ./memory/... ./identity/... ./persona/... ./session/... ./learning/... ./classify/... ./compliance/... ./packs/... ./infra/... ./util/... ./video/... ./apps/... ./cmd/...
 
   test-go-vcr:
     name: Test (Go VCR)
@@ -160,10 +157,10 @@ jobs:
           cache: true
           cache-dependency-path: "**/go.sum"
       - name: Test OpenRouter (VCR)
-        working-directory: go-libs/llm/openrouter
+        working-directory: providers/openrouter
         run: GOWORK=off go test -tags=vcr ./...
       - name: Test Gemini (VCR)
-        working-directory: go-libs/llm/gemini
+        working-directory: providers/gemini
         run: GOWORK=off go test -tags=vcr ./...
 
   smoke-vico:
@@ -186,9 +183,50 @@ jobs:
       - name: Wire replace directives
         working-directory: vico/backend
         run: |
+          # Map old go-libs/ paths to new domain-driven structure
+          declare -A PATH_MAP=(
+            ["go-libs/gateway"]="core/gateway"
+            ["go-libs/agent"]="core/agent"
+            ["go-libs/identity"]="identity"
+            ["go-libs/intelligence"]="classify"
+            ["go-libs/persona"]="persona"
+            ["go-libs/memory"]="memory"
+            ["go-libs/session"]="session"
+            ["go-libs/learning"]="learning"
+            ["go-libs/maat"]="core/context"
+            ["go-libs/worker"]="infra/worker"
+            ["go-libs/auth"]="infra/auth"
+            ["go-libs/db"]="infra/db"
+            ["go-libs/budget"]="infra/budget"
+            ["go-libs/compliance"]="compliance"
+            ["go-libs/health"]="infra/health"
+            ["go-libs/resilience"]="infra/resilience"
+            ["go-libs/streaming"]="infra/streaming"
+            ["go-libs/llmiface"]="providers/llmiface"
+            ["go-libs/llm/openrouter"]="providers/openrouter"
+            ["go-libs/llm/gemini"]="providers/gemini"
+            ["go-libs/llm/shared"]="providers/shared"
+            ["go-libs/video"]="video"
+            ["go-libs/pack"]="packs"
+            ["go-libs/pack/eval"]="packs/eval"
+            ["go-libs/testing/vcr"]="util/vcr"
+            ["go-libs/util/env"]="util/env"
+            ["go-libs/util/idgen"]="util/idgen"
+            ["go-libs/util/ctxutil"]="util/ctxutil"
+            ["go-libs/util/brformat"]="util/brformat"
+            ["go-libs/util/timeutil"]="util/timeutil"
+            ["go-libs/util/httperror"]="util/httperror"
+            ["go-libs/util/errors"]="util/errors"
+            ["go-libs/util/sse"]="util/sse"
+            ["go-libs/util/tracing"]="util/tracing"
+            ["go-libs/util/middleware"]="util/middleware"
+            ["go-libs/util/pagination"]="util/pagination"
+            ["go-libs/util/retry"]="util/retry"
+          )
           for mod in $(grep -oP 'github\.com/aleconstancio/thoth/go-libs/\S+' go.mod | sed 's| //.*||' | sort -u); do
             suffix="${mod#github.com/aleconstancio/thoth/}"
-            go mod edit -replace "${mod}=../thoth/${suffix}"
+            new_path="${PATH_MAP[$suffix]:-$suffix}"
+            go mod edit -replace "${mod}=../thoth/${new_path}"
           done
       - name: Build
         working-directory: vico/backend

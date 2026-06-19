@@ -28,7 +28,7 @@ Thoth is a modular Go platform for building LLM-powered agents. It provides shar
                       └─────────┘
 ```
 
-thoth-api serves as the data/CRUD layer. thoth-agentd handles all AI workloads. Both share go-libs/. External consumers (Maze, Vico) connect to thoth-agentd for agentic capabilities.
+thoth-api serves as the data/CRUD layer. thoth-agentd handles all AI workloads. Both share the domain modules (core/, providers/, infra/, util/, etc.). External consumers (Maze, Vico) connect to thoth-agentd for agentic capabilities.
 
 ## Prerequisites
 
@@ -191,25 +191,48 @@ thoth/
 ├── apps/
 │   ├── thoth-api/         # REST API server (chi router, JWT auth, RBAC, SSE)
 │   └── thoth-agentd/      # Agentic runtime daemon (agent pipeline + LLM gateway)
-├── go-libs/
+├── core/
 │   ├── agent/             # 7-stage agent orchestration pipeline + LearningDispatcher
-│   ├── auth/              # JWT + bcrypt password hashing
-│   ├── db/                # Database connectivity and test helpers
-│   ├── gateway/           # LLM gateway with tool-calling loop + FuncTool[T]
-│   │   └── mcp/           # Model Context Protocol (MCP) adapter
-│   ├── identity/          # Event-sourced participant identity
-│   ├── intelligence/      # Keyword-based content classifier (27 categories)
-│   ├── llm/               # LLM provider implementations
-│   │   ├── openrouter/    # OpenRouter client (OpenAI-compatible)
-│   │   ├── gemini/        # Google Gemini client
-│   │   └── shared/        # Shared HTTP utilities + VCR test framework
+│   ├── context/           # Context engineering engine (MMU - 6-phase assembly)
+│   └── gateway/           # LLM gateway with tool-calling loop + FuncTool[T]
+│       └── mcp/           # Model Context Protocol (MCP) adapter
+├── providers/
 │   ├── llmiface/          # Platform-agnostic LLM client interface + provider registry
-│   ├── maat/              # Context engineering engine (MMU - 6-phase assembly)
-│   ├── memory/            # Episodic/semantic memory management
-│   ├── pack/              # Domain Pack loader (persona + tool + blueprint + eval)
-│   ├── persona/           # Identity profiles + style overlays + resolver
-│   ├── worker/            # Event-driven worker pattern
-│   └── util/              # Shared utilities (SSE broker, tracing, middleware, etc.)
+│   ├── openrouter/        # OpenRouter client (OpenAI-compatible)
+│   ├── gemini/            # Google Gemini client
+│   └── shared/            # Shared HTTP utilities + VCR test framework
+├── infra/
+│   ├── auth/              # JWT + bcrypt password hashing
+│   ├── budget/            # Token budget management
+│   ├── db/                # Database connectivity and test helpers
+│   ├── health/            # Health check handlers
+│   ├── resilience/        # Circuit breaker, retry, rate limiting
+│   ├── streaming/         # SSE streaming infrastructure
+│   └── worker/            # Event-driven worker pattern
+├── memory/                # Episodic/semantic memory management
+├── identity/              # Event-sourced participant identity
+├── persona/               # Identity profiles + style overlays + resolver
+├── session/               # Session management
+├── learning/              # Learning pipeline
+├── classify/              # Keyword-based content classifier (27 categories)
+├── compliance/            # Compliance and policy enforcement
+├── packs/                 # Domain Pack loader (persona + tool + blueprint + eval)
+│   └── eval/              # Pack evaluation harness
+├── video/                 # Video processing utilities
+├── util/
+│   ├── errors/            # Custom error types
+│   ├── httperror/         # HTTP error responses
+│   ├── middleware/         # HTTP middleware (auth, logging, sentry)
+│   ├── idgen/             # ID generation
+│   ├── timeutil/          # Time utilities
+│   ├── ctxutil/           # Context utilities
+│   ├── env/               # Environment variable helpers
+│   ├── sse/               # SSE broker
+│   ├── retry/             # Retry utilities
+│   ├── tracing/           # OpenTelemetry tracing
+│   ├── brformat/          # Byte rate formatting
+│   ├── pagination/        # Pagination utilities
+│   └── vcr/               # VCR test framework
 ├── cmd/
 │   └── thoth-pack/        # Domain Pack CLI (validate, dump, schema)
 ├── domains/               # Reference Domain Packs — discord-cognitive, customer-support, sales-assist, marketing-research
@@ -221,14 +244,14 @@ thoth/
 
 | Library | Import Path | Description |
 |---------|-------------|-------------|
-| `agent` | `thoth/go-libs/agent` | Agentic pipeline orchestrator (ingest -> classify -> retrieve -> gate -> generate -> validate; learning is out-of-band via `LearningDispatcher` + `LearningExecutor`) |
-| `gateway` | `thoth/go-libs/gateway` | `GatewayRepository`, `LLMClient`, `Messenger` interfaces + types |
-| `identity` | `thoth/go-libs/identity` | Event-sourced `StanceEvent` projection -> `ParticipantProjection` |
-| `intelligence` | `thoth/go-libs/intelligence` | `ClassifyDetailed()` + `AnalyzeTone()` - zero-dependency classification |
-| `maat` | `thoth/go-libs/maat` | Budgeted context assembly: retrieve -> dedup -> allocate -> gate -> render |
-| `pack` | `thoth/go-libs/pack` | Domain Pack loader — packs bundle personas, tools, blueprints, prompts, and evals as data (YAML + Markdown) so a new vertical ships without Go code |
-| `persona` | `thoth/go-libs/persona` | Identity profiles, style overlays, adaptive memory, `Resolver` |
-| `util/*` | `thoth/go-libs/util/*` | Shared utilities (timezone, env, ID gen, HTTP errors, middleware) |
+| `agent` | `thoth/core/agent` | Agentic pipeline orchestrator (ingest -> classify -> retrieve -> gate -> generate -> validate; learning is out-of-band via `LearningDispatcher` + `LearningExecutor`) |
+| `gateway` | `thoth/core/gateway` | `GatewayRepository`, `LLMClient`, `Messenger` interfaces + types |
+| `context` | `thoth/core/context` | Budgeted context assembly: retrieve -> dedup -> allocate -> gate -> render |
+| `identity` | `thoth/identity` | Event-sourced `StanceEvent` projection -> `ParticipantProjection` |
+| `classify` | `thoth/classify` | `ClassifyDetailed()` + `AnalyzeTone()` - zero-dependency classification |
+| `pack` | `thoth/packs` | Domain Pack loader — packs bundle personas, tools, blueprints, prompts, and evals as data (YAML + Markdown) so a new vertical ships without Go code |
+| `persona` | `thoth/persona` | Identity profiles, style overlays, adaptive memory, `Resolver` |
+| `util/*` | `thoth/util/*` | Shared utilities (timezone, env, ID gen, HTTP errors, middleware) |
 
 ## Development
 
@@ -269,7 +292,7 @@ make dev            # Start PostgreSQL via Docker Compose
 task test
 
 # Run tests for a specific module
-task test -- ./go-libs/agent/...
+task test -- ./core/agent/...
 ```
 
 ## Docker
