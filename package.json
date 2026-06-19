@@ -1,22 +1,12 @@
 {
   "name": "thoth-monorepo",
   "private": true,
-  "workspaces": [
-    "apps/*"
-  ],
   "scripts": {
-    "dev:web": "bun --filter thoth-web dev",
-    "dev:docs": "bun --filter thoth-docs dev",
-    "build:all": "bun --filter \"*\" build",
-    "install:all": "bun install",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "format": "biome check --write .",
-    "check": "bun --filter thoth-web check && bun --filter thoth-docs check",
-    "test": "bun --filter \"*\" test"
+    "format": "biome check --write ."
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.0.0",
-    "@types/node": "^25.9.1"
+    "@biomejs/biome": "^2.0.0"
   }
 }
