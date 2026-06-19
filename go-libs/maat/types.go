@@ -47,6 +47,8 @@ type GroundingResult struct {
 	AnchorsVerified []string `json:"anchors_verified"`
 	AnchorsMissing  []string `json:"anchors_missing"`
 	Error           string   `json:"error,omitempty"`
+	FabricatedCount int      `json:"fabricated_count,omitempty"`
+	StaleCitations  []string `json:"stale_citations,omitempty"`
 }
 
 // AssembledContext is the final "grounding envelope" delivered to the LLM.
@@ -118,6 +120,7 @@ var (
 	_ Retriever     = (*HibridoSearchRetriever)(nil)
 	_ Retriever     = (*MemoryRetriever)(nil)
 	_ Gate          = (*RegexGate)(nil)
+	_ OutputGate    = (*OutputGateFunc)(nil)
 	_ Renderer      = (*XMLRenderer)(nil)
 	_ TokenCounter  = (*SimpleTokenCounter)(nil)
 	_ TokenCounter  = (*TiktokenCounter)(nil)

@@ -98,6 +98,11 @@ func (v *GroundingValidator) Validate(_ context.Context, llmOutput string) Groun
 		valid = false
 	}
 
+	fabricatedCount := len(found) - len(verified)
+	if v.Rule.MaxFabricated > 0 && fabricatedCount > v.Rule.MaxFabricated {
+		valid = false
+	}
+
 	// Include fabricated/missing IDs in AnchorsMissing as well.
 	allMissing := append([]string{}, missing...)
 	for _, mReq := range anchorsMissing {
@@ -109,5 +114,6 @@ func (v *GroundingValidator) Validate(_ context.Context, llmOutput string) Groun
 		AnchorsFound:    found,
 		AnchorsVerified: verified,
 		AnchorsMissing:  allMissing,
+		FabricatedCount: fabricatedCount,
 	}
 }

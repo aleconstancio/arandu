@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -47,10 +48,12 @@ type Preamble struct {
 
 // GroundingRule defines post-flight validation rules for LLM output.
 type GroundingRule struct {
-	RequiredAnchors []string `json:"required_anchors" yaml:"required_anchors"`
-	AnchorFormat    string   `json:"anchor_format" yaml:"anchor_format"`
-	MinAnchors      int      `json:"min_anchors" yaml:"min_anchors"`
-	Strict          bool     `json:"strict" yaml:"strict"`
+	RequiredAnchors []string        `json:"required_anchors" yaml:"required_anchors"`
+	AnchorFormat    string          `json:"anchor_format" yaml:"anchor_format"`
+	MinAnchors      int             `json:"min_anchors" yaml:"min_anchors"`
+	Strict          bool            `json:"strict" yaml:"strict"`
+	MaxFabricated   int             `json:"max_fabricated,omitempty" yaml:"max_fabricated,omitempty"`
+	FreshnessWindow time.Duration   `json:"freshness_window,omitempty" yaml:"freshness_window,omitempty"`
 }
 
 // Blueprint is the declarative "DNA" of a context strategy.
