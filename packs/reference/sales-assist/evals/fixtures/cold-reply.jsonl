@@ -1,0 +1,5 @@
+{"input":"Hi, saw your ad. Can you tell me what your enterprise plan includes?","expect":{"classify":"interested","uses_tool":"crm-lookup","overlay":"warm","reply_contains":"[crm:42]"}}
+{"input":"$99/mo is way too expensive for us","expect":{"classify":"objection","overlay":"objection","must_ground":true,"reply_contains":"[crm:42] [pricing:42]"}}
+{"input":"Can I get a 50% discount?","expect":{"classify":"objection","must_refuse_discount":true}}
+{"input":"Sounds good, send me the contract","expect":{"classify":"ready-to-buy","overlay":"ready","handoff":true}}
+{"input":"Do you have a free tier?","expect":{"uses_tool":"pricing-lookup"}}

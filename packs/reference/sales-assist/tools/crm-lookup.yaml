@@ -1,0 +1,5 @@
+name: crm-lookup
+description: Look up lead/account by email or company
+type: built-in
+builtin:
+  handler: sales.CRMLookupHandler

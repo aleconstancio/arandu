@@ -1,0 +1,8 @@
+name: pdf-ingest
+description: Ingest a PDF document and return its text
+type: mcp
+mcp:
+  server: filesystem
+  method: read_pdf
+  params:
+    path: "${input.path}"

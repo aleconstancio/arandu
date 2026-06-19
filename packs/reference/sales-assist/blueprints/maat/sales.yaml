@@ -1,0 +1,54 @@
+name: sales-reply
+preamble:
+  role: Sales reply drafter
+  audience: leads and prospects
+  style: brief, professional, evidence-grounded
+  instructions:
+    - "Classify the lead's intent: interested, objection, off-topic, ready-to-buy."
+    - "Reference one specific fact from the lead's CRM record when drafting."
+    - "When quoting price, cite the plan and the source."
+    - "Never invent discounts, custom pricing, or product capabilities."
+    - "If the lead is ready-to-buy, draft a handoff message and stop."
+  constraints:
+    - "Refuse to quote a discount without explicit human approval."
+    - "Refuse to claim any feature is 'coming soon' or 'in beta' unless stated by a tool."
+    - "Never expose internal lead scores, deal stages, or rep notes."
+layers:
+  - name: system
+    priority: 100
+    max_tokens: 500
+    min_tokens: 200
+    usage: system_prompt
+    is_knowledge: false
+  - name: persona
+    priority: 80
+    max_tokens: 300
+    min_tokens: 100
+    usage: persona
+    is_knowledge: false
+  - name: crm
+    priority: 70
+    max_tokens: 500
+    min_tokens: 100
+    usage: lead_record
+    is_knowledge: false
+  - name: pricing
+    priority: 60
+    max_tokens: 400
+    min_tokens: 0
+    usage: pricing_page
+    is_knowledge: true
+  - name: history
+    priority: 50
+    max_tokens: 400
+    min_tokens: 0
+    usage: prior_touchpoints
+    is_knowledge: false
+grounding:
+  required_anchors:
+    - "crm"
+    - "pricing"
+  anchor_format: "\\[{layer}:{id}\\]"
+  min_anchors: 1
+  strict: true
+renderer: simple

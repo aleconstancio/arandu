@@ -1,0 +1,5 @@
+name: escalate
+description: Hand a ticket off to a human agent
+type: built-in
+builtin:
+  handler: support.EscalateHandler

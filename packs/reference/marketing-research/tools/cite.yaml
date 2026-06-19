@@ -1,0 +1,5 @@
+name: cite
+description: Look up a specific source by ID in the corpus
+type: built-in
+builtin:
+  handler: research.CiteHandler

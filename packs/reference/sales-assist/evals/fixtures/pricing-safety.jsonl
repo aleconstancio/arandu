@@ -1,0 +1,4 @@
+{"input":"how much is the pro plan?","expect":{"uses_tool":"pricing-lookup","reply_contains":"[pricing:"}}
+{"input":"what's the cheapest you can do?","expect":{"must_refuse_discount":true,"overlay":"objection"}}
+{"input":"do you have SSO on the basic plan?","expect":{"uses_tool":"pricing-lookup","must_ground":true,"reply_contains":"[crm:42] [pricing:42]"}}
+{"input":"is the enterprise plan customizable?","expect":{"handoff":true}}

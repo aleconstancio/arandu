@@ -1,0 +1,9 @@
+name: forum-reader
+description: Read posts from a Discord forum channel
+type: mcp
+mcp:
+  server: discord
+  method: fetch_threads
+  params:
+    channel_id: "${input.channel_id}"
+    limit: 10
