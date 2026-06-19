@@ -157,6 +157,91 @@ func TestGroundingValidatorNoAnchorsInOutput(t *testing.T) {
 	}
 }
 
+func TestGroundingValidatorMaxFabricatedWithinLimit(t *testing.T) {
+	allocatedItems := map[string][]ContextItem{
+		"docs": {
+			{ID: "real-1", Content: "real content"},
+			{ID: "real-2", Content: "more real"},
+		},
+	}
+	rule := GroundingRule{
+		AnchorFormat:  "source:{layer}:{id}",
+		MinAnchors:    1,
+		MaxFabricated: 2,
+	}
+	v := NewGroundingValidator(rule, allocatedItems)
+
+	// 2 verified + 1 fabricated = fabricatedCount 1, within MaxFabricated=2
+	output := "source:docs:real-1 and source:docs:real-2 and source:docs:fabricated."
+	result := v.Validate(nil, output)
+
+	if !result.Valid {
+		t.Errorf("expected valid when fabricatedCount (1) <= MaxFabricated (2), got invalid: missing=%v", result.AnchorsMissing)
+	}
+	if result.FabricatedCount != 1 {
+		t.Errorf("expected FabricatedCount=1, got %d", result.FabricatedCount)
+	}
+}
+
+func TestGroundingValidatorMaxFabricatedExceedsLimit(t *testing.T) {
+	allocatedItems := map[string][]ContextItem{
+		"docs": {
+			{ID: "real-1", Content: "real content"},
+		},
+	}
+	rule := GroundingRule{
+		AnchorFormat:  "source:{layer}:{id}",
+		MinAnchors:    1,
+		MaxFabricated: 1,
+	}
+	v := NewGroundingValidator(rule, allocatedItems)
+
+	// 1 verified + 2 fabricated = fabricatedCount 2, exceeds MaxFabricated=1
+	output := "source:docs:real-1 and source:docs:fake1 and source:docs:fake2."
+	result := v.Validate(nil, output)
+
+	if result.Valid {
+		t.Error("expected invalid when fabricatedCount (2) > MaxFabricated (1)")
+	}
+	if result.FabricatedCount != 2 {
+		t.Errorf("expected FabricatedCount=2, got %d", result.FabricatedCount)
+	}
+	if len(result.AnchorsMissing) == 0 {
+		t.Error("expected AnchorsMissing to contain the fabricated anchors")
+	}
+}
+
+func TestGroundingValidatorMaxFabricatedZeroDisabled(t *testing.T) {
+	allocatedItems := map[string][]ContextItem{
+		"docs": {
+			{ID: "real-1", Content: "real content"},
+		},
+	}
+	rule := GroundingRule{
+		AnchorFormat:  "source:{layer}:{id}",
+		MinAnchors:    1,
+		MaxFabricated: 0, // disabled
+	}
+	v := NewGroundingValidator(rule, allocatedItems)
+
+	// MaxFabricated=0: fabricated anchors are treated as missing (existing behavior)
+	output := "source:docs:real-1 and source:docs:fake."
+	result := v.Validate(nil, output)
+
+	if result.Valid {
+		t.Error("expected invalid when MaxFabricated=0 and fabricated anchors present")
+	}
+	// When MaxFabricated=0, fabricated anchors go to missing directly,
+	// so FabricatedCount stays 0 (the separate fabricated slice is unused).
+	if result.FabricatedCount != 0 {
+		t.Errorf("expected FabricatedCount=0 (disabled), got %d", result.FabricatedCount)
+	}
+	// Fabricated anchors should appear in AnchorsMissing
+	if len(result.AnchorsMissing) == 0 {
+		t.Error("expected AnchorsMissing to contain the fabricated anchor")
+	}
+}
+
 func TestGroundingValidatorEmptyItems(t *testing.T) {
 	v := NewGroundingValidator(GroundingRule{
 		AnchorFormat: "source:{layer}:{id}",

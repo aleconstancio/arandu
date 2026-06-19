@@ -56,7 +56,7 @@ func (v *GroundingValidator) Validate(_ context.Context, llmOutput string) Groun
 
 	matches := re.FindAllStringSubmatch(llmOutput, -1)
 
-	var found, verified, missing []string
+	var found, verified, missing, fabricated []string
 	foundLayers := make(map[string]bool)
 
 	for _, match := range matches {
@@ -70,8 +70,11 @@ func (v *GroundingValidator) Validate(_ context.Context, llmOutput string) Groun
 			if containsStr(v.AvailableIDs[layer], id) {
 				verified = append(verified, anchor)
 				foundLayers[layer] = true
-			} else {
+			} else if v.Rule.MaxFabricated <= 0 {
+				// MaxFabricated disabled: fabricated anchors are always missing.
 				missing = append(missing, anchor)
+			} else {
+				fabricated = append(fabricated, anchor)
 			}
 		}
 	}
@@ -98,9 +101,10 @@ func (v *GroundingValidator) Validate(_ context.Context, llmOutput string) Groun
 		valid = false
 	}
 
-	fabricatedCount := len(found) - len(verified)
+	fabricatedCount := len(fabricated)
 	if v.Rule.MaxFabricated > 0 && fabricatedCount > v.Rule.MaxFabricated {
 		valid = false
+		missing = append(missing, fabricated...)
 	}
 
 	// Include fabricated/missing IDs in AnchorsMissing as well.
