@@ -1,4 +1,3 @@
-// Package session provides session management for agent conversations.
 package session
 
 import (
@@ -9,15 +8,6 @@ import (
 
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 )
-
-type Store interface {
-	Create(ctx context.Context, tenantID string) (*Session, error)
-	Get(ctx context.Context, tenantID, sessionID string) (*Session, error)
-	List(ctx context.Context, tenantID string) ([]Session, error)
-	AddTurn(ctx context.Context, tenantID, sessionID string, turn Turn) error
-	Delete(ctx context.Context, tenantID, sessionID string) error
-	UpdateStatus(ctx context.Context, tenantID, sessionID string, status Status) error
-}
 
 type MemoryStore struct {
 	mu    sync.RWMutex
@@ -59,11 +49,11 @@ func (s *MemoryStore) Get(ctx context.Context, tenantID, sessionID string) (*Ses
 
 	tenant, ok := s.store[tenantID]
 	if !ok {
-		return nil, fmt.Errorf("session not found")
+		return nil, ErrSessionNotFound
 	}
 	sesh, ok := tenant[sessionID]
 	if !ok {
-		return nil, fmt.Errorf("session not found")
+		return nil, ErrSessionNotFound
 	}
 
 	copied := *sesh
@@ -95,20 +85,27 @@ func (s *MemoryStore) List(ctx context.Context, tenantID string) ([]Session, err
 	return sessions, nil
 }
 
-func (s *MemoryStore) AddTurn(ctx context.Context, tenantID, sessionID string, turn Turn) error {
+func (s *MemoryStore) AddTurn(ctx context.Context, tenantID, sessionID string, turn Turn, maxTurns int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	tenant, ok := s.store[tenantID]
 	if !ok {
-		return fmt.Errorf("session not found")
+		return ErrSessionNotFound
 	}
 	sesh, ok := tenant[sessionID]
 	if !ok {
-		return fmt.Errorf("session not found")
+		return ErrSessionNotFound
 	}
 
 	sesh.Turns = append(sesh.Turns, turn)
+
+	// Enforce max turns: drop oldest turns (FIFO) if limit exceeded
+	if maxTurns > 0 && len(sesh.Turns) > maxTurns {
+		excess := len(sesh.Turns) - maxTurns
+		sesh.Turns = sesh.Turns[excess:]
+	}
+
 	sesh.UpdatedAt = time.Now()
 	return nil
 }
@@ -119,7 +116,7 @@ func (s *MemoryStore) Delete(ctx context.Context, tenantID, sessionID string) er
 
 	tenant, ok := s.store[tenantID]
 	if !ok {
-		return fmt.Errorf("session not found")
+		return ErrSessionNotFound
 	}
 	delete(tenant, sessionID)
 	return nil
@@ -131,11 +128,11 @@ func (s *MemoryStore) UpdateStatus(ctx context.Context, tenantID, sessionID stri
 
 	tenant, ok := s.store[tenantID]
 	if !ok {
-		return fmt.Errorf("session not found")
+		return ErrSessionNotFound
 	}
 	sesh, ok := tenant[sessionID]
 	if !ok {
-		return fmt.Errorf("session not found")
+		return ErrSessionNotFound
 	}
 
 	sesh.Status = status
@@ -144,3 +141,25 @@ func (s *MemoryStore) UpdateStatus(ctx context.Context, tenantID, sessionID stri
 }
 
 var _ Store = (*MemoryStore)(nil)
+
+// CleanupExpired removes sessions older than the given duration.
+func (s *MemoryStore) CleanupExpired(_ context.Context, maxAge time.Duration) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	cutoff := time.Now().Add(-maxAge)
+	removed := 0
+
+	for tenantID, tenant := range s.store {
+		for sessionID, sess := range tenant {
+			if sess.UpdatedAt.Before(cutoff) {
+				delete(tenant, sessionID)
+				removed++
+			}
+		}
+		if len(tenant) == 0 {
+			delete(s.store, tenantID)
+		}
+	}
+	return removed, nil
+}

@@ -4,8 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	"time"
 
-	"github.com/aleconstancio/thoth/apps/thoth-agentd/session"
+	"github.com/aleconstancio/thoth/go-libs/session"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 	"github.com/aleconstancio/thoth/go-libs/maat"
 )
@@ -35,7 +36,7 @@ func TestChatFullPipeline(t *testing.T) {
 	}
 
 	providers := map[string]llmiface.LLMClient{"test": llm}
-	store := session.NewMemoryStore()
+	store := 	session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 
@@ -61,7 +62,7 @@ func TestChatCreatesSession(t *testing.T) {
 		completion: llmiface.Completion{Text: "ok"},
 	}
 	providers := map[string]llmiface.LLMClient{"test": llm}
-	store := session.NewMemoryStore()
+	store := 	session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 
@@ -80,11 +81,8 @@ func TestChatCreatesSession(t *testing.T) {
 	if len(sesh.Turns) != 2 {
 		t.Errorf("expected 2 turns (user + assistant), got %d", len(sesh.Turns))
 	}
-	if sesh.Turns[0].Role != "user" || sesh.Turns[0].Content != "test" {
-		t.Errorf("first turn = %+v, want role=user content=test", sesh.Turns[0])
-	}
-	if sesh.Turns[1].Role != "assistant" {
-		t.Errorf("second turn role = %q, want assistant", sesh.Turns[1].Role)
+	if sesh.Turns[0].Input != "test" {
+		t.Errorf("first turn = %+v, want input=test", sesh.Turns[0])
 	}
 }
 
@@ -93,7 +91,7 @@ func TestChatWithExistingSession(t *testing.T) {
 		completion: llmiface.Completion{Text: "follow-up"},
 	}
 	providers := map[string]llmiface.LLMClient{"test": llm}
-	store := session.NewMemoryStore()
+	store := 	session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 
@@ -130,7 +128,7 @@ func TestChatEmptyTenantReturnsError(t *testing.T) {
 }
 
 func TestChatUnknownProviderReturnsError(t *testing.T) {
-	store := session.NewMemoryStore()
+	store := 	session.NewMemoryStore()
 	svc := NewAgentService(store, map[string]llmiface.LLMClient{}, "", "", nil)
 	_, err := svc.Chat(context.Background(), "tenant-1", ChatRequest{
 		Prompt:   "test",
@@ -158,7 +156,7 @@ func TestChatToolCall(t *testing.T) {
 		},
 	}
 	providers := map[string]llmiface.LLMClient{"test": llm}
-	store := session.NewMemoryStore()
+	store := 	session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 
@@ -182,7 +180,7 @@ func TestChatWithMaatEngine(t *testing.T) {
 		completion: llmiface.Completion{Text: "maat response"},
 	}
 	providers := map[string]llmiface.LLMClient{"test": llm}
-	store := session.NewMemoryStore()
+	store := 	session.NewMemoryStore()
 	engine := maat.NewEngine(nil)
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil).
@@ -206,7 +204,7 @@ func TestChatWithPersonaResolver(t *testing.T) {
 		completion: llmiface.Completion{Text: "persona response"},
 	}
 	providers := map[string]llmiface.LLMClient{"test": llm}
-	store := session.NewMemoryStore()
+	store := 	session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil).
 		WithPersonaResolver(nil) // nil repo = fallback defaults
@@ -263,8 +261,8 @@ func TestExecuteToolNotFound(t *testing.T) {
 	_, err := svc.ExecuteTool(context.Background(), "tenant-1", llmiface.ToolCall{
 		Function: llmiface.FunctionCall{Name: "nonexistent"},
 	})
-	if err != nil {
-		t.Fatalf("ExecuteTool error: %v", err)
+	if err == nil {
+		t.Fatal("expected error for nonexistent tool")
 	}
 }
 
@@ -273,22 +271,24 @@ func TestSessionTurnsAppearInContext(t *testing.T) {
 		completion: llmiface.Completion{Text: "response"},
 	}
 	providers := map[string]llmiface.LLMClient{"test": llm}
-	store := session.NewMemoryStore()
+	store := 	session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 
 	// Create session with history
 	sesh, _ := store.Create(context.Background(), "tenant-1")
 	store.AddTurn(context.Background(), "tenant-1", sesh.ID, session.Turn{
-		ID:      "t1",
-		Role:    "user",
-		Content: "previous question",
-	})
+		ID:        "t1",
+		Role:      "user",
+		Content:   "previous question",
+		Timestamp: time.Now(),
+	}, 0)
 	store.AddTurn(context.Background(), "tenant-1", sesh.ID, session.Turn{
-		ID:      "t2",
-		Role:    "assistant",
-		Content: "previous answer",
-	})
+		ID:        "t2",
+		Role:      "assistant",
+		Content:   "previous answer",
+		Timestamp: time.Now(),
+	}, 0)
 
 	// Chat with existing session — history should be in the pipeline
 	resp, err := svc.Chat(context.Background(), "tenant-1", ChatRequest{

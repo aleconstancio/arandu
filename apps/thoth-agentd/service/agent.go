@@ -4,6 +4,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -11,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/aleconstancio/thoth/apps/thoth-agentd/session"
+	"github.com/aleconstancio/thoth/go-libs/session"
 	"github.com/aleconstancio/thoth/go-libs/agent"
 	"github.com/aleconstancio/thoth/go-libs/gateway"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
@@ -39,6 +40,7 @@ type AgentService struct {
 	blueprint       *maat.Blueprint
 	packPersona     *persona.ResolvedPersona
 	broker          *sse.SSEBroker
+	maxTurns        int
 }
 
 func NewAgentService(
@@ -103,6 +105,21 @@ func (s *AgentService) WithBroker(b *sse.SSEBroker) *AgentService {
 	return s
 }
 
+// WithMaxTurns sets the max turns per session.
+func (s *AgentService) WithMaxTurns(n int) *AgentService {
+	s.maxTurns = n
+	return s
+}
+
+// ListProviders returns the names of configured LLM providers.
+func (s *AgentService) ListProviders() []string {
+	names := make([]string, 0, len(s.providers))
+	for name := range s.providers {
+		names = append(names, name)
+	}
+	return names
+}
+
 // LoadPack loads a Domain Pack and configures the pipeline with its
 // blueprint, persona, and tool definitions. Call this at startup after
 // creating the AgentService.
@@ -130,6 +147,7 @@ func (s *AgentService) LoadPack(ctx context.Context, packPath string) error {
 			s.logger.Info("pack tool registered", "name", t.Name, "handler", t.BuiltIn.Handler)
 		}
 		if t.MCP != nil {
+			// TODO: Wire MCP tool registration when MCP adapter is integrated
 			s.logger.Info("pack MCP tool declared", "name", t.Name, "server", t.MCP.Server)
 		}
 	}
@@ -178,11 +196,16 @@ func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatReques
 	var assembler agent.ContextAssembler
 	if s.maatEngine != nil {
 		bp := s.resolveBlueprint(turns)
+		// Estimate tool definition tokens (~4 chars per token per def)
+		externalTokens := estimateToolDefTokens(toolDefs)
 		assembler = &maatAssembler{
-			engine:    s.maatEngine,
-			blueprint: *bp,
-			memStore:  s.memStore,
-			logger:    s.logger,
+			engine:             s.maatEngine,
+			blueprint:          *bp,
+			memStore:           s.memStore,
+			logger:             s.logger,
+			modelContextWindow: 128000,
+			responseReserve:    8000,
+			externalTokens:     externalTokens,
 		}
 	} else {
 		assembler = &simpleAssembler{systemPrompt: buildSystemPrompt()}
@@ -241,10 +264,12 @@ func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatReques
 
 	// 7. Extract response
 	replyText := ""
+	var toolCalls []llmiface.ToolCall
 	var toolResults []ToolCallResult
 	if result.Generated != nil {
 		replyText = result.Generated.ReplyText
-		for _, tc := range result.Generated.LLMCompletion.ToolCalls {
+		toolCalls = result.Generated.LLMCompletion.ToolCalls
+		for _, tc := range toolCalls {
 			toolResults = append(toolResults, ToolCallResult{
 				Name:   tc.Function.Name,
 				Output: json.RawMessage(tc.Function.Arguments),
@@ -252,8 +277,8 @@ func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatReques
 		}
 	}
 
-	// 8. Persist turns
-	if err := s.persistTurns(ctx, sesh, tenantID, req.Prompt, replyText); err != nil {
+	// 8. Persist turns (including tool calls for conversation history)
+	if err := s.persistTurns(ctx, sesh, tenantID, req.Prompt, replyText, toolCalls); err != nil {
 		s.logger.Error("failed to persist turns", "error", err)
 	}
 
@@ -279,12 +304,19 @@ func (s *AgentService) resolveBlueprint(turns []sessionTurn) *maat.Blueprint {
 }
 
 // getOrCreateSession retrieves an existing session or creates a new one.
+// Only falls through to Create on "not found" errors; other errors are propagated.
 func (s *AgentService) getOrCreateSession(ctx context.Context, tenantID, sessionID string) (*session.Session, error) {
 	if sessionID != "" {
 		sesh, err := s.sessionStore.Get(ctx, tenantID, sessionID)
 		if err == nil {
 			return sesh, nil
 		}
+		// Only create new session if the error is "not found" (session doesn't exist).
+		// Propagate all other errors (timeout, DB error, context cancelled).
+		if errors.Is(err, session.ErrSessionNotFound) {
+			return s.sessionStore.Create(ctx, tenantID)
+		}
+		return nil, fmt.Errorf("get session: %w", err)
 	}
 	return s.sessionStore.Create(ctx, tenantID)
 }
@@ -314,14 +346,16 @@ func (s *AgentService) getTenantTools(tenantID string) map[string]gateway.Tool {
 }
 
 // persistTurns saves user and assistant turns to the session store.
-func (s *AgentService) persistTurns(ctx context.Context, sesh *session.Session, tenantID, prompt, reply string) error {
+// Tool calls from the assistant turn are persisted so they appear in
+// subsequent conversation history.
+func (s *AgentService) persistTurns(ctx context.Context, sesh *session.Session, tenantID, prompt, reply string, toolCalls []llmiface.ToolCall) error {
 	userTurn := session.Turn{
 		ID:        uuid.New().String(),
 		Role:      "user",
 		Content:   prompt,
 		Timestamp: time.Now(),
 	}
-	if err := s.sessionStore.AddTurn(ctx, tenantID, sesh.ID, userTurn); err != nil {
+	if err := s.sessionStore.AddTurn(ctx, tenantID, sesh.ID, userTurn, s.maxTurns); err != nil {
 		return err
 	}
 
@@ -331,11 +365,14 @@ func (s *AgentService) persistTurns(ctx context.Context, sesh *session.Session, 
 		Content:   reply,
 		Timestamp: time.Now(),
 	}
-	if err := s.sessionStore.AddTurn(ctx, tenantID, sesh.ID, assistantTurn); err != nil {
+	if len(toolCalls) > 0 {
+		assistantTurn.ToolCalls = toolCalls
+	}
+	if err := s.sessionStore.AddTurn(ctx, tenantID, sesh.ID, assistantTurn, s.maxTurns); err != nil {
 		return err
 	}
 
-	return s.sessionStore.UpdateStatus(ctx, tenantID, sesh.ID, session.StatusCompleted)
+	return nil
 }
 
 func (s *AgentService) GetSession(ctx context.Context, tenantID, sessionID string) (*SessionInfo, error) {
@@ -345,7 +382,6 @@ func (s *AgentService) GetSession(ctx context.Context, tenantID, sessionID strin
 	}
 	return &SessionInfo{
 		ID:        sesh.ID,
-		Status:    string(sesh.Status),
 		TurnCount: len(sesh.Turns),
 		CreatedAt: sesh.CreatedAt,
 		UpdatedAt: sesh.UpdatedAt,
@@ -361,7 +397,6 @@ func (s *AgentService) ListSessions(ctx context.Context, tenantID string) ([]Ses
 	for _, sesh := range sessions {
 		infos = append(infos, SessionInfo{
 			ID:        sesh.ID,
-			Status:    string(sesh.Status),
 			TurnCount: len(sesh.Turns),
 			CreatedAt: sesh.CreatedAt,
 			UpdatedAt: sesh.UpdatedAt,
@@ -371,6 +406,9 @@ func (s *AgentService) ListSessions(ctx context.Context, tenantID string) ([]Ses
 }
 
 func (s *AgentService) RegisterTool(tenantID string, tool gateway.Tool) {
+	if tool == nil || tool.Name() == "" {
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.tools[tenantID] == nil {
@@ -416,11 +454,18 @@ func (s *AgentService) ExecuteTool(ctx context.Context, tenantID string, call ll
 	s.mu.RUnlock()
 	if !ok {
 		return llmiface.ToolResult{
-			Output:  json.RawMessage(fmt.Sprintf(`"tool %q not found"`, call.Function.Name)),
+			Output:  marshalOrError(fmt.Sprintf("tool %q not found", call.Function.Name)),
 			IsError: true,
-		}, nil
+		}, gateway.ErrToolNotFound
 	}
-	return tool.Execute(ctx, json.RawMessage(call.Function.Arguments))
+	result, err := tool.Execute(ctx, json.RawMessage(call.Function.Arguments))
+	if err != nil {
+		return llmiface.ToolResult{
+			Output:  marshalOrError(fmt.Sprintf("tool execution error: %s", err.Error())),
+			IsError: true,
+		}, fmt.Errorf("%w: %s", gateway.ErrToolExecutionFailed, err.Error())
+	}
+	return result, nil
 }
 
 // staticPersonaSelector returns a fixed persona for the pipeline.

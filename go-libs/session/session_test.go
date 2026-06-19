@@ -2,7 +2,10 @@ package session
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"testing"
+	"time"
 )
 
 func TestMemoryStore_CreateAndGet(t *testing.T) {
@@ -82,7 +85,7 @@ func TestMemoryStore_AddTurn(t *testing.T) {
 		Content: "Hello",
 	}
 
-	err := store.AddTurn(ctx, "tenant-1", sess.ID, turn)
+	err := store.AddTurn(ctx, "tenant-1", sess.ID, turn, 0)
 	if err != nil {
 		t.Fatalf("AddTurn: %v", err)
 	}
@@ -136,7 +139,7 @@ func TestMemoryStore_Concurrency(t *testing.T) {
 	for i := 0; i < 10; i++ {
 		go func() {
 			sess, _ := store.Create(ctx, "tenant-1")
-			store.AddTurn(ctx, "tenant-1", sess.ID, Turn{Role: "user"})
+			store.AddTurn(ctx, "tenant-1", sess.ID, Turn{Role: "user"}, 0)
 			store.UpdateStatus(ctx, "tenant-1", sess.ID, StatusCompleted)
 			done <- true
 		}()
@@ -152,5 +155,72 @@ func TestMemoryStore_Concurrency(t *testing.T) {
 	}
 	if len(sessions) != 10 {
 		t.Errorf("expected 10 sessions, got %d", len(sessions))
+	}
+}
+
+func TestMemoryStore_ErrSessionNotFound(t *testing.T) {
+	store := NewMemoryStore()
+	ctx := context.Background()
+
+	_, err := store.Get(ctx, "tenant-1", "nonexistent")
+	if !errors.Is(err, ErrSessionNotFound) {
+		t.Errorf("expected ErrSessionNotFound, got %v", err)
+	}
+}
+
+func TestMemoryStore_ErrUnauthorizedAccess(t *testing.T) {
+	store := NewMemoryStore()
+	ctx := context.Background()
+
+	sess, _ := store.Create(ctx, "tenant-1")
+	_, err := store.Get(ctx, "tenant-2", sess.ID)
+	if !errors.Is(err, ErrSessionNotFound) {
+		t.Errorf("expected ErrSessionNotFound for wrong tenant, got %v", err)
+	}
+}
+
+func TestMemoryStore_MaxTurnsEviction(t *testing.T) {
+	store := NewMemoryStore()
+	ctx := context.Background()
+
+	sess, _ := store.Create(ctx, "tenant-1")
+	for i := 0; i < 5; i++ {
+		store.AddTurn(ctx, "tenant-1", sess.ID, Turn{
+			Role:    "user",
+			Content: fmt.Sprintf("msg-%d", i),
+		}, 3) // maxTurns = 3
+	}
+
+	got, _ := store.Get(ctx, "tenant-1", sess.ID)
+	if len(got.Turns) != 3 {
+		t.Errorf("expected 3 turns after eviction, got %d", len(got.Turns))
+	}
+	// Should keep the last 3 (msg-2, msg-3, msg-4)
+	if got.Turns[0].Content != "msg-2" {
+		t.Errorf("first turn: got %q, want msg-2", got.Turns[0].Content)
+	}
+}
+
+func TestMemoryStore_CleanupExpired(t *testing.T) {
+	store := NewMemoryStore()
+	ctx := context.Background()
+
+	sess, _ := store.Create(ctx, "tenant-1")
+	// Manually set UpdatedAt to past
+	store.mu.Lock()
+	store.store["tenant-1"][sess.ID].UpdatedAt = time.Now().Add(-48 * time.Hour)
+	store.mu.Unlock()
+
+	removed, err := store.CleanupExpired(ctx, 24*time.Hour)
+	if err != nil {
+		t.Fatalf("CleanupExpired: %v", err)
+	}
+	if removed != 1 {
+		t.Errorf("expected 1 removed, got %d", removed)
+	}
+
+	_, err = store.Get(ctx, "tenant-1", sess.ID)
+	if !errors.Is(err, ErrSessionNotFound) {
+		t.Errorf("expected ErrSessionNotFound after cleanup, got %v", err)
 	}
 }

@@ -89,7 +89,7 @@ func (s *PostgresStore) Get(ctx context.Context, tenantID, sessionID string) (*S
 		&sesh.ID, &sesh.TenantID, &sesh.Status, &sesh.CreatedAt, &sesh.UpdatedAt,
 	)
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("session not found")
+		return nil, ErrSessionNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get session: %w", err)
@@ -154,12 +154,12 @@ func (s *PostgresStore) List(ctx context.Context, tenantID string) ([]Session, e
 	return sessions, nil
 }
 
-func (s *PostgresStore) AddTurn(ctx context.Context, tenantID, sessionID string, turn Turn) error {
+func (s *PostgresStore) AddTurn(ctx context.Context, tenantID, sessionID string, turn Turn, maxTurns int) error {
 	// Verify session exists and belongs to tenant
 	var exists bool
 	checkQuery := fmt.Sprintf(`SELECT EXISTS(SELECT 1 FROM %s WHERE id = $1 AND tenant_id = $2)`, s.table())
 	if err := s.DB.QueryRowContext(ctx, checkQuery, sessionID, tenantID).Scan(&exists); err != nil || !exists {
-		return fmt.Errorf("session not found")
+		return ErrSessionNotFound
 	}
 
 	toolCallsJSON, err := json.Marshal(turn.ToolCalls)
@@ -180,9 +180,22 @@ func (s *PostgresStore) AddTurn(ctx context.Context, tenantID, sessionID string,
 		return fmt.Errorf("add turn: %w", err)
 	}
 
+	// Enforce max turns: delete oldest turns if limit exceeded
+	if maxTurns > 0 {
+		trimQuery := fmt.Sprintf(`
+			DELETE FROM %s WHERE session_id = $1 AND id NOT IN (
+				SELECT id FROM %s WHERE session_id = $1 ORDER BY timestamp DESC LIMIT $2
+			)`, s.turnsTable(), s.turnsTable())
+		if _, err := s.DB.ExecContext(ctx, trimQuery, sessionID, maxTurns); err != nil {
+			return fmt.Errorf("trim turns: %w", err)
+		}
+	}
+
 	// Update session updated_at
 	updateQuery := fmt.Sprintf(`UPDATE %s SET updated_at = NOW() WHERE id = $1`, s.table())
-	_, _ = s.DB.ExecContext(ctx, updateQuery, sessionID)
+	if _, err := s.DB.ExecContext(ctx, updateQuery, sessionID); err != nil {
+		return fmt.Errorf("update session timestamp: %w", err)
+	}
 
 	return nil
 }
@@ -201,7 +214,7 @@ func (s *PostgresStore) UpdateStatus(ctx context.Context, tenantID, sessionID st
 	}
 	n, _ := result.RowsAffected()
 	if n == 0 {
-		return fmt.Errorf("session not found")
+		return ErrSessionNotFound
 	}
 	return nil
 }

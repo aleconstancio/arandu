@@ -15,8 +15,9 @@ import (
 	"github.com/aleconstancio/thoth/apps/thoth-agentd/config"
 	"github.com/aleconstancio/thoth/apps/thoth-agentd/server"
 	"github.com/aleconstancio/thoth/apps/thoth-agentd/service"
-	"github.com/aleconstancio/thoth/apps/thoth-agentd/session"
+	"github.com/aleconstancio/thoth/go-libs/session"
 	"github.com/aleconstancio/thoth/go-libs/agent"
+	"github.com/aleconstancio/thoth/go-libs/health"
 	"github.com/aleconstancio/thoth/go-libs/learning"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 	_ "github.com/aleconstancio/thoth/go-libs/llm/gemini"
@@ -80,6 +81,10 @@ func runServer(cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	if err := cfg.Validate(); err != nil {
+		return fmt.Errorf("config validation: %w", err)
+	}
+
 	if err := middlewaresentry.Init(middlewaresentry.Config{
 		DSN:         os.Getenv("SENTRY_DSN"),
 		Environment: os.Getenv("ENV"),
@@ -135,8 +140,10 @@ func runServer(cmd *cobra.Command, args []string) error {
 
 	// Initialize memory stack for learning — prefer Postgres when DATABASE_URL is set
 	var memStore memory.MemoryProvider
+	var db *sql.DB
 	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
-		db, err := sql.Open("postgres", dsn)
+		var err error
+		db, err = sql.Open("postgres", dsn)
 		if err != nil {
 			return fmt.Errorf("failed to open database: %w", err)
 		}
@@ -191,7 +198,8 @@ func runServer(cmd *cobra.Command, args []string) error {
 		WithMaatEngine(maatEngine).
 		WithPersonaResolver(personaResolver).
 		WithMemoryStore(memStore).
-		WithBroker(broker)
+		WithBroker(broker).
+		WithMaxTurns(cfg.MaxTurns)
 
 	limiter := ratelimit.New(100)
 
@@ -200,12 +208,36 @@ func runServer(cmd *cobra.Command, args []string) error {
 	})
 	go cleanupWorker.Run(ctx)
 
+	// Parse MaxSessionAge and start session cleanup worker
+	maxSessionAge, err := time.ParseDuration(cfg.MaxSessionAge)
+	if err != nil {
+		slog.Default().Warn("invalid MaxSessionAge, defaulting to 24h", "value", cfg.MaxSessionAge, "error", err)
+		maxSessionAge = 24 * time.Hour
+	}
+	sessionCleanupWorker := worker.NewBackgroundWorker("session-cleanup", 1*time.Hour, func(ctx context.Context) {
+		removed, err := sessionStore.CleanupExpired(ctx, maxSessionAge)
+		if err != nil {
+			slog.Default().Error("session cleanup failed", "error", err)
+		} else if removed > 0 {
+			slog.Default().Info("session cleanup completed", "removed", removed)
+		}
+	})
+	go sessionCleanupWorker.Run(ctx)
+
+	// Create health checker
+	var healthChecker health.Checker
+	if db != nil {
+		healthChecker = &health.DBChecker{DB: db}
+	}
+
 	srv := server.New(server.Config{
 		Port:        cfg.Port,
 		JWTSecret:   cfg.JWTSecret,
 		Broker:      broker,
 		RateLimiter: limiter,
 		CORSOrigins: cfg.CORSOrigins,
+		Logger:      slog.Default(),
+		Health:      healthChecker,
 	}, agentSvc)
 
 	go func() {
