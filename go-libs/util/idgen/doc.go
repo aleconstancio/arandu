@@ -1,2 +1,2 @@
-Package idgen provides prefixed ID generation.
+// Package idgen provides prefixed ID generation.
 package idgen

@@ -1,2 +1,2 @@
-Package tracing provides OpenTelemetry tracing helpers.
+// Package tracing provides OpenTelemetry tracing helpers.
 package tracing

@@ -3,7 +3,7 @@
 > Go libraries, agent pipeline, LLM gateway, context engineering.
 
 ## Go Workspace
-30 modules linked via `go.work`. Each library has its own `go.mod`.
+43 modules linked via `go.work`. Each library has its own `go.mod`.
 Cross-module replaces within workspace (e.g., `gateway` replaces `llmiface`).
 
 ## Agent Pipeline

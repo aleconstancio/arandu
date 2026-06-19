@@ -12,9 +12,27 @@ import (
 	"fmt"
 )
 
+// nilSafeStage wraps a Stage so that Run is a no-op when the inner stage is nil.
+type nilSafeStage struct {
+	inner Stage
+	name  string
+}
+
+func (s *nilSafeStage) Name() string { return s.name }
+
+func (s *nilSafeStage) Run(ctx context.Context, state *PipelineState) error {
+	if s.inner == nil {
+		return nil
+	}
+	return s.inner.Run(ctx, state)
+}
+
 type ingestStage struct{ ingester Ingester }
 
 func IngestStage(ingester Ingester) Stage {
+	if ingester == nil {
+		return &nilSafeStage{name: "ingest"}
+	}
 	return &ingestStage{ingester: ingester}
 }
 
@@ -27,9 +45,6 @@ func (s *ingestStage) Name() string { return "ingest" }
 //	Reads:  Metrics["raw"]
 //	Writes: Input, TurnID
 func (s *ingestStage) Run(ctx context.Context, state *PipelineState) error {
-	if s.ingester == nil {
-		return nil
-	}
 	raw, ok := state.Metrics["raw"]
 	if !ok {
 		return fmt.Errorf("ingest stage: metric 'raw' not found")
@@ -46,6 +61,9 @@ func (s *ingestStage) Run(ctx context.Context, state *PipelineState) error {
 type classifyStage struct{ classifier Classifier }
 
 func ClassifyStage(classifier Classifier) Stage {
+	if classifier == nil {
+		return &nilSafeStage{name: "classify"}
+	}
 	return &classifyStage{classifier: classifier}
 }
 
@@ -58,9 +76,6 @@ func (s *classifyStage) Name() string { return "classify" }
 //	Reads:  Input
 //	Writes: Classification
 func (s *classifyStage) Run(ctx context.Context, state *PipelineState) error {
-	if s.classifier == nil {
-		return nil
-	}
 	classification, err := s.classifier.Classify(ctx, state.Input)
 	if err != nil {
 		return fmt.Errorf("classify: %w", err)
@@ -72,6 +87,9 @@ func (s *classifyStage) Run(ctx context.Context, state *PipelineState) error {
 type retrieveStage struct{ assembler ContextAssembler }
 
 func RetrieveStage(assembler ContextAssembler) Stage {
+	if assembler == nil {
+		return &nilSafeStage{name: "retrieve"}
+	}
 	return &retrieveStage{assembler: assembler}
 }
 
@@ -84,9 +102,6 @@ func (s *retrieveStage) Name() string { return "retrieve" }
 //	Reads:  Input
 //	Writes: Context, Blocked
 func (s *retrieveStage) Run(ctx context.Context, state *PipelineState) error {
-	if s.assembler == nil {
-		return nil
-	}
 	assembled, err := s.assembler.Assemble(ctx, state.Input)
 	if err != nil {
 		return fmt.Errorf("retrieve: %w", err)
@@ -102,6 +117,9 @@ func (s *retrieveStage) Run(ctx context.Context, state *PipelineState) error {
 type personaStage struct{ selector PersonaSelector }
 
 func PersonaStage(selector PersonaSelector) Stage {
+	if selector == nil {
+		return &nilSafeStage{name: "persona"}
+	}
 	return &personaStage{selector: selector}
 }
 
@@ -114,9 +132,6 @@ func (s *personaStage) Name() string { return "persona" }
 //	Reads:  Input
 //	Writes: Persona
 func (s *personaStage) Run(ctx context.Context, state *PipelineState) error {
-	if s.selector == nil {
-		return nil
-	}
 	p, err := s.selector.Select(ctx, state.Input)
 	if err != nil {
 		return fmt.Errorf("persona: %w", err)
@@ -128,6 +143,9 @@ func (s *personaStage) Run(ctx context.Context, state *PipelineState) error {
 type gateStage struct{ gater Gater }
 
 func GateStage(gater Gater) Stage {
+	if gater == nil {
+		return &nilSafeStage{name: "gate"}
+	}
 	return &gateStage{gater: gater}
 }
 
@@ -140,9 +158,6 @@ func (s *gateStage) Name() string { return "gate" }
 //	Reads:  Input, Context, Persona
 //	Writes: GateResult, Gated, GateReason
 func (s *gateStage) Run(ctx context.Context, state *PipelineState) error {
-	if s.gater == nil {
-		return nil
-	}
 	gateResult, err := s.gater.ShouldProceed(ctx, state.Input, state.Context, state.Persona)
 	if err != nil {
 		return fmt.Errorf("gate: %w", err)
@@ -184,6 +199,9 @@ func (s *generateStage) Run(ctx context.Context, state *PipelineState) error {
 type validateStage struct{ validator Validator }
 
 func ValidateStage(validator Validator) Stage {
+	if validator == nil {
+		return &nilSafeStage{name: "validate"}
+	}
 	return &validateStage{validator: validator}
 }
 
@@ -196,9 +214,6 @@ func (s *validateStage) Name() string { return "validate" }
 //	Reads:  Generated, Context
 //	Writes: Validation
 func (s *validateStage) Run(ctx context.Context, state *PipelineState) error {
-	if s.validator == nil {
-		return nil
-	}
 	grounding, err := s.validator.Validate(ctx, state.Generated, state.Context)
 	if err != nil {
 		return fmt.Errorf("validate: %w", err)

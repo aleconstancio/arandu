@@ -9,6 +9,7 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"go.opentelemetry.io/otel/attribute"
 
+	"github.com/aleconstancio/thoth/go-libs/health"
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/cors"
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/ratelimit"
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/security"
@@ -47,7 +48,7 @@ func New(cfg Config) *http.Server {
 	auditSvc := service.NewAuditService(auditRepo)
 
 	h := handler.New(handler.Config{
-		DB:               cfg.DB,
+		Health:           &health.DBChecker{DB: cfg.DB},
 		AuthService:      authSvc,
 		EventService:     eventSvc,
 		DossierService:   dossierSvc,
@@ -83,6 +84,7 @@ func New(cfg Config) *http.Server {
 
 	r.Group(func(r chi.Router) {
 		r.Use(authmw.Auth(cfg.JWTSecret))
+		r.Use(authmw.RequireTenant)
 		r.Use(rbac.RequireRole("admin", "lawyer", "reviewer", "viewer"))
 		r.Use(cfg.RateLimiter.Middleware)
 

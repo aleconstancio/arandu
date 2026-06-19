@@ -9,6 +9,8 @@ import (
 	"time"
 )
 
+var _ DecayStrategy = (*ExponentialDecay)(nil)
+
 // ExponentialDecay implements DecayStrategy with exponential decay.
 type ExponentialDecay struct {
 	Lambda         float64

@@ -6,7 +6,7 @@ import (
 	"github.com/aleconstancio/thoth/go-libs/intelligence"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 	"github.com/aleconstancio/thoth/go-libs/maat"
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/minotaur"
 )
 
 // LGPDConsent captures consent state for a pipeline run.
@@ -36,7 +36,7 @@ type PipelineState struct {
 	CheckpointID   string
 	Input          *PipelineInput
 	Context        *maat.AssembledContext
-	Persona        *persona.ResolvedPersona
+	Persona        *minotaur.ResolvedPersona
 	Generated      *GatewayTurnResult
 	GateResult     *GaterResult
 	Validation     *maat.GroundingResult

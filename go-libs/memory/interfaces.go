@@ -49,3 +49,8 @@ type DecayStrategy interface {
 	Score(unit MemoryUnit, now time.Time) float64
 	ShouldEvict(unit MemoryUnit, now time.Time) bool
 }
+
+// Promoter handles tier transitions (e.g., episodic -> semantic).
+type Promoter interface {
+	Promote(ctx context.Context, unit MemoryUnit) (MemoryTier, bool)
+}

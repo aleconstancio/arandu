@@ -3,11 +3,10 @@ package rbac
 import (
 	"context"
 	"net/http"
+
+	"github.com/aleconstancio/thoth/go-libs/auth"
+	"github.com/aleconstancio/thoth/go-libs/util/httperror"
 )
-
-type contextKey string
-
-const roleKey contextKey = "role"
 
 // Constants for common role names. Callers are free to use their own.
 const (
@@ -18,27 +17,23 @@ const (
 	RoleSystem   = "system"
 )
 
-// WithRole stores a role in the context.
-func WithRole(ctx context.Context, role string) context.Context {
-	return context.WithValue(ctx, roleKey, role)
-}
-
-// GetRole retrieves the role from context. Returns empty string if no role set.
+// GetRole retrieves the role from context via the stored JWT claims.
+// Returns empty string if no claims are present.
 func GetRole(ctx context.Context) string {
-	if role, ok := ctx.Value(roleKey).(string); ok {
-		return role
+	if claims := auth.ClaimsFromContext(ctx); claims != nil {
+		return claims.Role
 	}
 	return ""
 }
 
 // RequireRole returns middleware that rejects requests unless the caller's role
-// (stored in context via WithRole) is in the allowed list.
+// (stored in context via auth middleware) is in the allowed list.
 func RequireRole(allowedRoles ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			role := GetRole(r.Context())
 			if role == "" {
-				http.Error(w, `{"code":"ROLE_REQUIRED","message":"No role assigned"}`, http.StatusForbidden)
+				httperror.SendError(w, "ROLE_REQUIRED", "No role assigned", http.StatusForbidden)
 				return
 			}
 			for _, allowed := range allowedRoles {
@@ -47,7 +42,7 @@ func RequireRole(allowedRoles ...string) func(http.Handler) http.Handler {
 					return
 				}
 			}
-			http.Error(w, `{"code":"FORBIDDEN","message":"Insufficient permissions"}`, http.StatusForbidden)
+			httperror.SendError(w, "FORBIDDEN", "Insufficient permissions", http.StatusForbidden)
 		})
 	}
 }

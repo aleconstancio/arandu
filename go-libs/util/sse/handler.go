@@ -3,6 +3,7 @@ package sse
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 )
@@ -33,7 +34,8 @@ func ServeStream(broker *SSEBroker, w http.ResponseWriter, r *http.Request, tena
 
 	messageChan, doneChan, replayedEvents, replayGap, err := broker.Subscribe(tenantID, r.Header.Get("Last-Event-ID"))
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		slog.Error("sse subscribe failed", "tenant_id", tenantID, "error", err)
+		http.Error(w, "Service Unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	defer broker.Unsubscribe(tenantID, messageChan)

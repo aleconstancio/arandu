@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/aleconstancio/thoth/go-libs/util/httperror"
 )
 
 type entry struct {
@@ -44,15 +46,10 @@ func (rl *RateLimiter) Allow(key string) bool {
 		return true
 	}
 
-	if now.Sub(e.windowStart) <= time.Minute {
-		if e.count >= rl.maxBurst {
-			return false
-		}
-		e.count++
-		return true
+	if e.count >= rl.maxBurst {
+		return false
 	}
-
-	rl.entries[key] = &entry{windowStart: now, count: 1}
+	e.count++
 	return true
 }
 
@@ -62,10 +59,8 @@ func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ip := readClientIP(r)
 		if !rl.Allow(ip) {
-			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Retry-After", "60")
-			w.WriteHeader(http.StatusTooManyRequests)
-			w.Write([]byte(`{"code":"RATE_LIMITED","message":"Too many requests"}`))
+			httperror.SendError(w, "RATE_LIMITED", "Too many requests", http.StatusTooManyRequests)
 			return
 		}
 		next.ServeHTTP(w, r)

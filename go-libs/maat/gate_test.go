@@ -3,6 +3,8 @@ package maat
 import (
 	"context"
 	"testing"
+
+	"github.com/aleconstancio/thoth/go-libs/util/errors"
 )
 
 func TestNewRegexGateDefaultPatterns(t *testing.T) {
@@ -328,7 +330,7 @@ func TestOutputGateChainFirstBlockStopsChain(t *testing.T) {
 func TestOutputGateChainGateError(t *testing.T) {
 	failGate := &stubOutputGate{
 		name: "fail-gate",
-		err:  &Error{Op: "test", Msg: "gate error"},
+		err:  errors.E("test", "gate error", nil),
 	}
 	chain := NewOutputGateChain(failGate)
 
@@ -346,7 +348,7 @@ func TestOutputGateChainGateErrorStopsChain(t *testing.T) {
 	passGate := &stubOutputGate{name: "pass", result: GateResult{Status: GatePass, GateName: "pass"}}
 	failGate := &stubOutputGate{
 		name: "fail",
-		err:  &Error{Op: "test", Msg: "boom"},
+		err:  errors.E("test", "boom", nil),
 	}
 	passGate2 := &stubOutputGate{name: "pass2", result: GateResult{Status: GatePass, GateName: "pass2"}}
 	chain := NewOutputGateChain(passGate, failGate, passGate2)

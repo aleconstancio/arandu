@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/aleconstancio/thoth/go-libs/util/errors"
 	"gopkg.in/yaml.v3"
 )
 
@@ -23,16 +24,16 @@ type Layer struct {
 // Validate checks that the layer configuration is internally consistent.
 func (l Layer) Validate() error {
 	if l.Priority < 0 || l.Priority > 100 {
-		return &Error{Op: "Validate", Msg: fmt.Sprintf("layer %q priority %d out of range [0, 100]", l.Name, l.Priority)}
+		return errors.E("Validate", fmt.Sprintf("layer %q priority %d out of range [0, 100]", l.Name, l.Priority), nil)
 	}
 	if l.MaxTokens <= 0 {
-		return &Error{Op: "Validate", Msg: fmt.Sprintf("layer %q max_tokens must be > 0, got %d", l.Name, l.MaxTokens)}
+		return errors.E("Validate", fmt.Sprintf("layer %q max_tokens must be > 0, got %d", l.Name, l.MaxTokens), nil)
 	}
 	if l.MinTokens < 0 {
-		return &Error{Op: "Validate", Msg: fmt.Sprintf("layer %q min_tokens must be >= 0, got %d", l.Name, l.MinTokens)}
+		return errors.E("Validate", fmt.Sprintf("layer %q min_tokens must be >= 0, got %d", l.Name, l.MinTokens), nil)
 	}
 	if l.MinTokens > l.MaxTokens {
-		return &Error{Op: "Validate", Msg: fmt.Sprintf("layer %q min_tokens (%d) > max_tokens (%d)", l.Name, l.MinTokens, l.MaxTokens)}
+		return errors.E("Validate", fmt.Sprintf("layer %q min_tokens (%d) > max_tokens (%d)", l.Name, l.MinTokens, l.MaxTokens), nil)
 	}
 	return nil
 }
@@ -86,7 +87,7 @@ type AuditPolicy struct {
 // Validate checks that the audit policy is internally consistent.
 func (ap AuditPolicy) Validate() error {
 	if ap.RetentionDays < 0 {
-		return &Error{Op: "Validate", Msg: fmt.Sprintf("audit_policy retention_days must be >= 0, got %d", ap.RetentionDays)}
+		return errors.E("Validate", fmt.Sprintf("audit_policy retention_days must be >= 0, got %d", ap.RetentionDays), nil)
 	}
 	return nil
 }
@@ -159,17 +160,17 @@ type layerYAML struct {
 func BlueprintFromYAML(path string) (*Blueprint, error) {
 	absPath, err := filepath.Abs(path)
 	if err != nil {
-		return nil, &Error{Op: "BlueprintFromYAML", Msg: "resolve path", Err: err}
+		return nil, errors.E("BlueprintFromYAML", "resolve path", err)
 	}
 
 	data, err := os.ReadFile(absPath)
 	if err != nil {
-		return nil, &Error{Op: "BlueprintFromYAML", Msg: "read blueprint", Err: err}
+		return nil, errors.E("BlueprintFromYAML", "read blueprint", err)
 	}
 
 	var raw blueprintYAML
 	if err := yaml.Unmarshal(data, &raw); err != nil {
-		return nil, &Error{Op: "BlueprintFromYAML", Msg: "parse YAML", Err: err}
+		return nil, errors.E("BlueprintFromYAML", "parse YAML", err)
 	}
 
 	bp := &Blueprint{

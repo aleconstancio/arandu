@@ -27,6 +27,18 @@ func (m *mockLLMClient) Complete(ctx context.Context, messages []llmiface.Messag
 	return resp, nil
 }
 
+func (m *mockLLMClient) CompleteStream(ctx context.Context, messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (<-chan llmiface.StreamChunk, error) {
+	ch := make(chan llmiface.StreamChunk, 1)
+	defer close(ch)
+	resp, err := m.Complete(ctx, messages, stop, opts)
+	if err != nil {
+		ch <- llmiface.StreamChunk{Err: err}
+		return ch, nil
+	}
+	ch <- llmiface.StreamChunk{Delta: resp.Text, FinishReason: resp.FinishReason}
+	return ch, nil
+}
+
 func (m *mockLLMClient) callCount() int {
 	m.mu.Lock()
 	defer m.mu.Unlock()

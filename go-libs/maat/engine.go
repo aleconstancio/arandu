@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/aleconstancio/thoth/go-libs/compliance"
+	"github.com/aleconstancio/thoth/go-libs/util/errors"
 )
 
 // PostAssemblyHook runs after context assembly completes.
@@ -31,6 +32,7 @@ type Engine struct {
 	PostAssemblyHooks []PostAssemblyHook
 	OutputHooks       []OutputHook
 	Anonymizer        *compliance.PipelineAnonymizer
+	customSteps       []AssemblyStep
 }
 
 // NewEngine creates an engine with the given token counter.
@@ -96,6 +98,13 @@ func WithAnonymizer(a *compliance.PipelineAnonymizer) EngineOption {
 	}
 }
 
+// WithCustomSteps appends custom assembly steps after the default chain.
+func WithCustomSteps(steps ...AssemblyStep) EngineOption {
+	return func(e *Engine) {
+		e.customSteps = append(e.customSteps, steps...)
+	}
+}
+
 // NewEngineWithOptions creates an engine with custom options.
 func NewEngineWithOptions(tokenizer TokenCounter, opts ...EngineOption) *Engine {
 	e := NewEngine(tokenizer)
@@ -152,7 +161,7 @@ func (e *Engine) Assemble(
 	startTime := time.Now()
 	opts = opts.withDefaults()
 
-	select { case <-ctx.Done(): return nil, &Error{Op: "Assemble", Msg: "context cancelled", Err: ctx.Err()}; default: }
+	select { case <-ctx.Done(): return nil, errors.E("Assemble", "context cancelled", ctx.Err()); default: }
 
 	if err := bp.Validate(); err != nil {
 		e.Logger.Error("blueprint validation failed", "error", err, "blueprint", bp.Name)
@@ -166,7 +175,7 @@ func (e *Engine) Assemble(
 		ResponseReserve:    opts.ResponseReserve,
 	}
 
-	chain := NewStepChain(
+	steps := []AssemblyStep{
 		&PreambleStep{Renderer: e.selectRenderer(bp), Tokenizer: e.Tokenizer},
 		&RetrieveStep{},
 		&DedupStep{Deduplicator: e.Deduplicator},
@@ -174,7 +183,9 @@ func (e *Engine) Assemble(
 		&GateStep{},
 		&AnonymizeStep{Anonymizer: e.Anonymizer},
 		&RenderStep{Renderer: e.selectRenderer(bp)},
-	)
+	}
+	steps = append(steps, e.customSteps...)
+	chain := NewStepChain(steps...)
 
 	if err := chain.Run(ctx, state); err != nil {
 		return nil, err

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+
+	"github.com/aleconstancio/thoth/go-libs/util/errors"
 )
 
 // StaticRetriever returns a fixed set of context items. Useful for injecting
@@ -51,7 +53,7 @@ func (r *PostgresRetriever) Retrieve(ctx context.Context, params map[string]stri
 	}
 
 	if r.DB == nil {
-		return nil, &Error{Op: "PostgresRetriever.Retrieve", Msg: "nil DB connection"}
+		return nil, errors.E("PostgresRetriever.Retrieve", "nil DB connection", nil)
 	}
 
 	// Build positional args from params map using ParamOrder.
@@ -59,7 +61,7 @@ func (r *PostgresRetriever) Retrieve(ctx context.Context, params map[string]stri
 	for i, key := range r.ParamOrder {
 		val, ok := params[key]
 		if !ok {
-			return nil, &Error{Op: "PostgresRetriever.Retrieve", Msg: fmt.Sprintf("missing param %q", key)}
+			return nil, errors.E("PostgresRetriever.Retrieve", fmt.Sprintf("missing param %q", key), nil)
 		}
 		args[i] = val
 	}
@@ -86,13 +88,13 @@ func (r *PostgresRetriever) Retrieve(ctx context.Context, params map[string]stri
 	if hasTenant && tenantID != "" {
 		tx, txErr := r.DB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 		if txErr != nil {
-			return nil, &Error{Op: "PostgresRetriever.Retrieve", Msg: "failed to start transaction", Err: txErr}
+			return nil, errors.E("PostgresRetriever.Retrieve", "failed to start transaction", txErr)
 		}
 		defer tx.Rollback()
 
 		_, setErr := tx.ExecContext(ctx, "SELECT set_config('app.current_tenant', $1, true)", tenantID)
 		if setErr != nil {
-			return nil, &Error{Op: "PostgresRetriever.Retrieve", Msg: "failed to set tenant config", Err: setErr}
+			return nil, errors.E("PostgresRetriever.Retrieve", "failed to set tenant config", setErr)
 		}
 
 		rows, err = tx.QueryContext(ctx, query, args...)
@@ -105,13 +107,13 @@ func (r *PostgresRetriever) Retrieve(ctx context.Context, params map[string]stri
 			"error", err,
 			"query", query,
 		)
-		return nil, &Error{Op: "PostgresRetriever.Retrieve", Msg: "query failed", Err: err}
+		return nil, errors.E("PostgresRetriever.Retrieve", "query failed", err)
 	}
 	defer rows.Close()
 
 	cols, err := rows.Columns()
 	if err != nil {
-		return nil, &Error{Op: "PostgresRetriever.Retrieve", Msg: "columns failed", Err: err}
+		return nil, errors.E("PostgresRetriever.Retrieve", "columns failed", err)
 	}
 
 	idField := r.IDField
@@ -128,7 +130,7 @@ func (r *PostgresRetriever) Retrieve(ctx context.Context, params map[string]stri
 			ptrs[i] = &values[i]
 		}
 		if err := rows.Scan(ptrs...); err != nil {
-			return nil, &Error{Op: "PostgresRetriever.Retrieve", Msg: "scan failed", Err: err}
+			return nil, errors.E("PostgresRetriever.Retrieve", "scan failed", err)
 		}
 
 		colMap := make(map[string]string, len(cols))

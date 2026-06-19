@@ -2,6 +2,7 @@ package maat
 
 import (
 	"strings"
+	"sync"
 
 	"github.com/pkoukk/tiktoken-go"
 )
@@ -48,3 +49,38 @@ func NewTiktokenCounter(model string) (*TiktokenCounter, error) {
 func (t *TiktokenCounter) Count(text string) int {
 	return len(t.enc.Encode(text, nil, nil))
 }
+
+// CachedTokenCounter wraps a TokenCounter with an in-memory cache.
+type CachedTokenCounter struct {
+	inner TokenCounter
+	mu    sync.RWMutex
+	cache map[string]int
+}
+
+// NewCachedTokenCounter creates a cached wrapper around the given counter.
+func NewCachedTokenCounter(inner TokenCounter) *CachedTokenCounter {
+	return &CachedTokenCounter{
+		inner: inner,
+		cache: make(map[string]int),
+	}
+}
+
+// Count returns the cached token count, computing and storing it on cache miss.
+func (c *CachedTokenCounter) Count(text string) int {
+	c.mu.RLock()
+	if v, ok := c.cache[text]; ok {
+		c.mu.RUnlock()
+		return v
+	}
+	c.mu.RUnlock()
+
+	v := c.inner.Count(text)
+
+	c.mu.Lock()
+	c.cache[text] = v
+	c.mu.Unlock()
+	return v
+}
+
+// Compile-time interface compliance check.
+var _ TokenCounter = (*CachedTokenCounter)(nil)

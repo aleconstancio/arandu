@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/aleconstancio/thoth/go-libs/llmiface"
 	"gopkg.in/yaml.v3"
 )
 
@@ -35,4 +36,34 @@ func loadTool(path string) (Tool, error) {
 		return Tool{}, fmt.Errorf("tool %q: unknown type %q (expected built-in or mcp)", t.Name, t.Type)
 	}
 	return t, nil
+}
+
+// ToolToDefinition converts a pack Tool into an llmiface.ToolDefinition.
+// This is used to present pack-declared tools to the LLM without requiring
+// a database or registry.
+func ToolToDefinition(t Tool) llmiface.ToolDefinition {
+	params := t.Params
+	if params == nil {
+		params = map[string]any{
+			"type":       "object",
+			"properties": map[string]any{},
+		}
+	}
+	return llmiface.ToolDefinition{
+		Type: "function",
+		Function: llmiface.Function{
+			Name:        t.Name,
+			Description: t.Description,
+			Parameters:  params,
+		},
+	}
+}
+
+// ToolDefinitions converts all tools in a pack to llmiface.ToolDefinitions.
+func ToolDefinitions(p *Pack) []llmiface.ToolDefinition {
+	defs := make([]llmiface.ToolDefinition, 0, len(p.Tools))
+	for _, t := range p.Tools {
+		defs = append(defs, ToolToDefinition(t))
+	}
+	return defs
 }

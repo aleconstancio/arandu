@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/aleconstancio/thoth/go-libs/util/httperror"
 )
 
 // ErrOriginNotAllowed is returned when a request origin is not in the allowed list.
@@ -39,6 +41,7 @@ func Middleware(opts Options) func(http.Handler) http.Handler {
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Vary", "Origin")
 			reqOrigin := r.Header.Get("Origin")
 			if reqOrigin == "" {
 				next.ServeHTTP(w, r)
@@ -50,9 +53,7 @@ func Middleware(opts Options) func(http.Handler) http.Handler {
 				allowedOrigin = reqOrigin
 			}
 			if allowedOrigin == "" {
-				http.Error(w,
-					fmt.Sprintf(`{"code":"CORS_DENIED","message":"Origin %q not allowed"}`, reqOrigin),
-					http.StatusForbidden)
+				httperror.SendError(w, "CORS_DENIED", fmt.Sprintf("Origin %q not allowed", reqOrigin), http.StatusForbidden)
 				return
 			}
 			w.Header().Set("Access-Control-Allow-Origin", allowedOrigin)

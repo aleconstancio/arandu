@@ -6,7 +6,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
+	"github.com/aleconstancio/thoth/go-libs/util/httperror"
 )
 
 type toolRegisterRequest struct {
@@ -18,16 +18,10 @@ type toolRegisterRequest struct {
 }
 
 func (h *Handler) RegisterTool(w http.ResponseWriter, r *http.Request) {
-	tenantID := authmw.GetTenantID(r.Context())
-	if tenantID == "" {
-		writeJSONError(w, http.StatusUnauthorized, "TENANT_REQUIRED", "Tenant ID not found")
-		return
-	}
-
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	tenantID := getTenantID(r)
 
 	var req toolRegisterRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := httperror.DecodeBody(r, 1<<20, &req); err != nil {
 		writeJSONError(w, http.StatusBadRequest, "INVALID_JSON", "Invalid request body")
 		return
 	}
@@ -47,11 +41,7 @@ func (h *Handler) RegisterTool(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) ListTools(w http.ResponseWriter, r *http.Request) {
-	tenantID := authmw.GetTenantID(r.Context())
-	if tenantID == "" {
-		writeJSONError(w, http.StatusUnauthorized, "TENANT_REQUIRED", "Tenant ID not found")
-		return
-	}
+	tenantID := getTenantID(r)
 
 	tools := h.agent.ListTools(tenantID)
 
@@ -60,11 +50,7 @@ func (h *Handler) ListTools(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) DeleteTool(w http.ResponseWriter, r *http.Request) {
-	tenantID := authmw.GetTenantID(r.Context())
-	if tenantID == "" {
-		writeJSONError(w, http.StatusUnauthorized, "TENANT_REQUIRED", "Tenant ID not found")
-		return
-	}
+	tenantID := getTenantID(r)
 
 	name := chi.URLParam(r, "name")
 	if name == "" {

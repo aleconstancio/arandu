@@ -1,6 +1,10 @@
 package timeutil
 
-import "time"
+import (
+	"time"
+
+	"github.com/aleconstancio/thoth/go-libs/util/brformat"
+)
 
 var BrasiliaLocation *time.Location
 
@@ -16,10 +20,7 @@ func Now() time.Time { return time.Now().In(BrasiliaLocation) }
 
 func InBrasilia(t time.Time) time.Time { return t.In(BrasiliaLocation) }
 
-func Today() string { return Now().Format("2006-01-02") }
-
-func FormatTime(t time.Time) string { return InBrasilia(t).Format("15:04") }
-
-func FormatDate(t time.Time) string { return InBrasilia(t).Format("02/01/2006") }
-
-func FormatDateTime(t time.Time) string { return InBrasilia(t).Format("02/01/2006 15:04:05") }
+func Today() string                     { return brformat.Today() }
+func FormatTime(t time.Time) string     { return brformat.FormatTime(t) }
+func FormatDate(t time.Time) string     { return brformat.FormatDate(t) }
+func FormatDateTime(t time.Time) string { return brformat.FormatDateTime(t) }

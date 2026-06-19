@@ -2,6 +2,7 @@
 package server
 
 import (
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"go.opentelemetry.io/otel/attribute"
 
+	"github.com/aleconstancio/thoth/go-libs/health"
 	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/cors"
 	"github.com/aleconstancio/thoth/go-libs/util/middleware/ratelimit"
@@ -28,12 +30,16 @@ type Config struct {
 	Broker      *sse.SSEBroker
 	CORSOrigins []string
 	RateLimiter *ratelimit.RateLimiter
+	Logger      *slog.Logger
+	Health      health.Checker
 }
 
 func New(cfg Config, agentSvc *service.AgentService) *http.Server {
 	h := handler.New(handler.Config{
 		AgentService: agentSvc,
 		SSEBroker:    cfg.Broker,
+		Logger:       cfg.Logger,
+		Health:       cfg.Health,
 	})
 
 	r := chi.NewRouter()
@@ -56,13 +62,11 @@ func New(cfg Config, agentSvc *service.AgentService) *http.Server {
 		})
 	})
 
-	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"status":"ok"}`))
-	})
+	r.Get("/health", h.Health)
 
 	r.Group(func(r chi.Router) {
 		r.Use(authmw.Auth(cfg.JWTSecret))
+		r.Use(authmw.RequireTenant)
 		r.Use(rbac.RequireRole("admin", "lawyer", "reviewer", "viewer"))
 		r.Use(cfg.RateLimiter.Middleware)
 
@@ -79,7 +83,7 @@ func New(cfg Config, agentSvc *service.AgentService) *http.Server {
 		Addr:         ":" + cfg.Port,
 		Handler:      r,
 		ReadTimeout:  15 * time.Second,
-		WriteTimeout: 0,
+		WriteTimeout: 5 * time.Minute,
 		IdleTimeout:  120 * time.Second,
 	}
 }

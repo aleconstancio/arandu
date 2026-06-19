@@ -6,7 +6,7 @@ import (
 	"github.com/aleconstancio/thoth/go-libs/intelligence"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 	"github.com/aleconstancio/thoth/go-libs/maat"
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/minotaur"
 )
 
 type NoOpValidator struct{}
@@ -17,15 +17,15 @@ func (NoOpValidator) Validate(_ context.Context, _ *GatewayTurnResult, _ *maat.A
 
 type PermissiveGater struct{}
 
-func (PermissiveGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona) (*GaterResult, error) {
+func (PermissiveGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *minotaur.ResolvedPersona) (*GaterResult, error) {
 	return &GaterResult{ShouldProceed: true}, nil
 }
 
 type StaticPersonaSelector struct {
-	Persona *persona.ResolvedPersona
+	Persona *minotaur.ResolvedPersona
 }
 
-func (s StaticPersonaSelector) Select(_ context.Context, _ *PipelineInput) (*persona.ResolvedPersona, error) {
+func (s StaticPersonaSelector) Select(_ context.Context, _ *PipelineInput) (*minotaur.ResolvedPersona, error) {
 	return s.Persona, nil
 }
 
@@ -38,10 +38,10 @@ func (s StaticClassifier) Classify(_ context.Context, _ *PipelineInput) (intelli
 }
 
 type StaticGenerator struct {
-	GenerateFunc func(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
+	GenerateFunc func(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *minotaur.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
 }
 
-func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
+func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *minotaur.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
 	if g.GenerateFunc != nil {
 		return g.GenerateFunc(ctx, input, assembledCtx, p, gateResult)
 	}

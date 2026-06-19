@@ -4,6 +4,8 @@ import (
 	"context"
 	"regexp"
 	"strings"
+
+	"github.com/aleconstancio/thoth/go-libs/util/errors"
 )
 
 // RegexGate is a pre-flight security gate that scans context items for
@@ -57,7 +59,7 @@ func NewRegexGate(name string, action GateStatus, patterns []string) (*RegexGate
 	for _, p := range patterns {
 		re, err := regexp.Compile(p)
 		if err != nil {
-			return nil, &Error{Op: "NewRegexGate", Msg: "invalid pattern: " + p, Err: err}
+			return nil, errors.E("NewRegexGate", "invalid pattern: "+p, err)
 		}
 		compiled = append(compiled, re)
 	}
@@ -114,6 +116,24 @@ type OutputGate interface {
 	CheckOutput(ctx context.Context, output string, assembled *AssembledContext) (GateResult, error)
 }
 
+// OutputGateFunc is an adapter to allow the use of ordinary functions as OutputGate.
+// If f is a function with the appropriate signature, OutputGateFunc(f) is an OutputGate that calls f.
+type OutputGateFunc struct {
+	name string
+	fn   func(ctx context.Context, output string, assembled *AssembledContext) (GateResult, error)
+}
+
+// NewOutputGateFunc creates an OutputGate from a function.
+func NewOutputGateFunc(name string, fn func(ctx context.Context, output string, assembled *AssembledContext) (GateResult, error)) *OutputGateFunc {
+	return &OutputGateFunc{name: name, fn: fn}
+}
+
+func (f *OutputGateFunc) Name() string { return f.name }
+
+func (f *OutputGateFunc) CheckOutput(ctx context.Context, output string, assembled *AssembledContext) (GateResult, error) {
+	return f.fn(ctx, output, assembled)
+}
+
 // OutputGateChain runs multiple output gates in sequence.
 type OutputGateChain struct {
 	gates []OutputGate
@@ -130,7 +150,7 @@ func (c *OutputGateChain) CheckOutput(ctx context.Context, output string, assemb
 	for _, gate := range c.gates {
 		result, err := gate.CheckOutput(ctx, output, assembled)
 		if err != nil {
-			return results, &Error{Op: "OutputGateChain.CheckOutput", Msg: "gate " + gate.Name() + " failed", Err: err}
+			return results, errors.E("OutputGateChain.CheckOutput", "gate "+gate.Name()+" failed", err)
 		}
 		results = append(results, result)
 		if result.Status == GateBlock {

@@ -183,3 +183,13 @@ func checkPrivateIP(ip net.IP) error {
 	}
 	return nil
 }
+
+// marshalOrError marshals v to json.RawMessage, returning an error message on failure.
+func marshalOrError(v any) json.RawMessage {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		errJSON, _ := json.Marshal(fmt.Sprintf("marshal error: %s", err.Error()))
+		return errJSON
+	}
+	return raw
+}

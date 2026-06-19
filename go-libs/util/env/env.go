@@ -2,7 +2,9 @@ package env
 
 import (
 	"os"
+	"strconv"
 	"strings"
+	"time"
 )
 
 func FirstNonEmpty(vals ...string) string {
@@ -41,6 +43,42 @@ func GetListDefault(key, separator string, fallback []string) []string {
 		return v
 	}
 	return fallback
+}
+
+func DefaultInt(key string, defaultVal int) int {
+	v := os.Getenv(key)
+	if v == "" {
+		return defaultVal
+	}
+	i, err := strconv.Atoi(v)
+	if err != nil {
+		return defaultVal
+	}
+	return i
+}
+
+func DefaultBool(key string, defaultVal bool) bool {
+	v := os.Getenv(key)
+	if v == "" {
+		return defaultVal
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		return defaultVal
+	}
+	return b
+}
+
+func DefaultDuration(key string, defaultVal time.Duration) time.Duration {
+	v := os.Getenv(key)
+	if v == "" {
+		return defaultVal
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		return defaultVal
+	}
+	return d
 }
 
 func RequireEnv(key, hint string) string {

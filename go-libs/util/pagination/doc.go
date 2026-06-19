@@ -1,2 +1,2 @@
-Package pagination provides pagination helpers for list endpoints.
+// Package pagination provides pagination helpers for list endpoints.
 package pagination

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/aleconstancio/thoth/go-libs/llm/shared"
 	"github.com/aleconstancio/thoth/go-libs/testing/vcr"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 )
@@ -26,12 +27,14 @@ func newTestClient(t *testing.T) *Client {
 	recorder := vcr.NewRecorder(mode, "testdata/cassettes")
 
 	return &Client{
-		baseURL: "https://openrouter.ai/api/v1",
-		apiKey:  "test-key",
-		httpClient: &http.Client{
-			Transport: recorder,
+		BaseHTTPClient: shared.BaseHTTPClient{
+			BaseURL: "https://openrouter.ai/api/v1",
+			APIKey:  "test-key",
+			HTTPClient: &http.Client{
+				Transport: recorder,
+			},
+			Logger: slog.Default().With("provider", "openrouter"),
 		},
-		logger: slog.Default().With("provider", "openrouter"),
 	}
 }
 

@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/aleconstancio/thoth/go-libs/memory"
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/minotaur"
 )
 
 // adaptPersona updates persona memory from persona adjustment observations.
@@ -24,7 +24,7 @@ func (e *DefaultLearningExecutor) adaptPersona(ctx context.Context, observations
 			continue
 		}
 
-		mem := persona.AdaptivePersonaMemory{
+		mem := minotaur.AdaptivePersonaMemory{
 			AdaptiveStyle: obs.Metadata,
 			Confidence:    0.5,
 			Source:        "learning",

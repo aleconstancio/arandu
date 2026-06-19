@@ -1,7 +1,20 @@
 # Thoth — Agent Laws
 
 ## Architecture
-The 7-stage `agent.Agent` pipeline is the canonical runtime. All AI workloads flow through it. Recall lives in maat via `MemoryRetriever`. Learning is out-of-band via `LearningDispatcher` + `LearningExecutor`. Types are concrete (`intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*maat.AssembledContext`) — not `any`.
+The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composing processing stages. Learning is out-of-band via `LearningDispatcher` + `LearningExecutor`. The worker pattern provides event-driven orchestration for production deployments. Types are concrete (`intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*maat.AssembledContext`) — not `any`.
+
+## Core Modules
+- `agent/` — Pipeline runner with stage composition, learning dispatch, debate
+- `maat/` — Budgeted context assembly engine (Maat)
+- `memory/` — Memory compilation, providers, decay strategies
+- `learning/` — Learning executor with observation pipeline
+- `compliance/` — PII anonymization and grounding validation
+- `video/` — Video generation client
+- `pack/` — Domain pack schema for declarative agent config
+- `worker/` — Event-driven worker pattern with routing and backlog
+- `gateway/` — Tool system, registry, MCP adapter
+- `llmiface/` — LLM provider interfaces and registry
+- `llm/` — Gemini and OpenRouter provider implementations
 
 ## Laws
 - Svelte 5 runes only — no legacy stores, no `export let`

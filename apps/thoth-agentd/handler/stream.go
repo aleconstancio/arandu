@@ -5,25 +5,21 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
+	"github.com/aleconstancio/thoth/go-libs/util/httperror"
 	"github.com/aleconstancio/thoth/go-libs/util/sse"
 )
 
 func (h *Handler) Stream(w http.ResponseWriter, r *http.Request) {
-	tenantID := authmw.GetTenantID(r.Context())
-	if tenantID == "" {
-		http.Error(w, `{"code":"TENANT_REQUIRED","message":"Tenant ID not found"}`, http.StatusUnauthorized)
-		return
-	}
+	tenantID := getTenantID(r)
 
 	sessionID := chi.URLParam(r, "sessionID")
 	if sessionID == "" {
-		http.Error(w, `{"code":"SESSION_REQUIRED","message":"Session ID is required"}`, http.StatusBadRequest)
+		httperror.SendError(w, "SESSION_REQUIRED", "Session ID is required", http.StatusBadRequest)
 		return
 	}
 
 	if _, err := h.agent.GetSession(r.Context(), tenantID, sessionID); err != nil {
-		http.Error(w, `{"code":"NOT_FOUND","message":"Session not found"}`, http.StatusNotFound)
+		httperror.SendError(w, "NOT_FOUND", "Session not found", http.StatusNotFound)
 		return
 	}
 

@@ -8,21 +8,24 @@ import (
 
 // BacklogProcessor retries failed events on a schedule.
 type BacklogProcessor struct {
-	pending  chan Event
-	worker   func(ctx context.Context, event Event) error
-	interval time.Duration
-	logger   *slog.Logger
+	pending    chan Event
+	worker     func(ctx context.Context, event Event) error
+	interval   time.Duration
+	maxRetries int
+	logger     *slog.Logger
 }
 
 // NewBacklogProcessor creates a backlog processor that retries events
 // using the given worker function at the specified interval.
 // The worker should return nil on success or an error to retry.
+// Events are dropped after 5 failed retry attempts.
 func NewBacklogProcessor(worker func(ctx context.Context, event Event) error, interval time.Duration) *BacklogProcessor {
 	return &BacklogProcessor{
-		pending:  make(chan Event, 100),
-		worker:   worker,
-		interval: interval,
-		logger:   slog.Default().With("component", "backlog"),
+		pending:    make(chan Event, 100),
+		worker:     worker,
+		interval:   interval,
+		maxRetries: 5,
+		logger:     slog.Default().With("component", "backlog"),
 	}
 }
 
@@ -58,13 +61,22 @@ func (bp *BacklogProcessor) processPending(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case event := <-bp.pending:
+			if event.RetryCount >= bp.maxRetries {
+				bp.logger.Warn("event exceeded max retries, dropping",
+					"type", event.Type,
+					"retries", event.RetryCount,
+				)
+				continue
+			}
 			if err := bp.worker(ctx, event); err != nil {
 				bp.logger.Error("backlog retry failed",
 					"error", err,
 					"type", event.Type,
+					"retry", event.RetryCount+1,
 				)
-				// Stop processing this batch to avoid cascading failures
-				return
+				event.RetryCount++
+				bp.Enqueue(event)
+				continue
 			}
 			bp.logger.Debug("backlog retry succeeded", "type", event.Type)
 		default:

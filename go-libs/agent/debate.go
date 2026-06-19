@@ -11,7 +11,7 @@ import (
 
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 	"github.com/aleconstancio/thoth/go-libs/maat"
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/minotaur"
 )
 
 var (
@@ -255,7 +255,7 @@ func (g *DebateGenerator) Generate(
 	ctx context.Context,
 	input *PipelineInput,
 	assembledCtx *maat.AssembledContext,
-	p *persona.ResolvedPersona,
+	p *minotaur.ResolvedPersona,
 	gateResult *GaterResult,
 ) (*GatewayTurnResult, error) {
 	if input == nil {

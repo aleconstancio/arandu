@@ -6,11 +6,12 @@
 
 ```
 thoth/
-├── go.work                    # Go workspace (30 modules)
+├── go.work                    # Go workspace (43 modules)
 ├── go-libs/                   # Shared Go libraries
 │   ├── agent/                 # 7-stage pipeline orchestrator + LearningDispatcher
 │   ├── auth/                  # JWT + bcrypt
 │   ├── db/                    # Database + migrations
+│   │   └── dbtest/            # Test helpers
 │   ├── gateway/               # LLM gateway + tool system + MCP
 │   │   └── mcp/               # Model Context Protocol adapter
 │   ├── identity/              # Event-sourced participant identity
@@ -27,7 +28,6 @@ thoth/
 │   │   └── recall/
 │   ├── persona/               # Identity profiles + style overlays
 │   ├── testing/
-│   │   ├── dbtest/            # Test helpers
 │   │   └── vcr/               # VCR test framework
 │   ├── util/
 │   │   ├── brformat/
@@ -203,3 +203,31 @@ dispatcher.Dispatch(ctx, *result.Learning)
 - `learning` package implements `LearningExecutor` by composing memory, identity, persona
 - `maat.MemoryRetriever` bridges memory into context assembly — recall is a maat concern, not a pipeline stage
 - Consumer wires everything together at startup
+
+## Session Management
+
+Sessions are stored in-memory by default (`MemoryStore`) or PostgreSQL when `DATABASE_URL` is set.
+Turn history is bounded by `MaxTurns` (default 100) with FIFO eviction — when exceeded, oldest turns are dropped.
+Expired sessions are cleaned up by a background worker every hour (configurable via `MaxSessionAge`).
+
+## Health Checks
+
+Both thoth-api and thoth-agentd expose `GET /health`. Use `?deep=true` for dependency checks:
+- Database connectivity (if `DATABASE_URL` set)
+- At least one LLM provider configured
+
+Deep health returns `503` with detailed JSON when checks fail.
+
+## Error Handling
+
+Sentinel errors are used for programmatic error handling:
+- `session.ErrSessionNotFound` — session does not exist
+- `session.ErrSessionExpired` — session exceeded max age
+- `gateway.ErrToolNotFound` — tool name not in registry
+- `gateway.ErrToolExecutionFailed` — tool handler returned error
+- `config.ErrMissingJWTSecret` — JWT secret not configured
+- `config.ErrNoProviders` — no LLM providers configured
+- `agent.ErrStageTimeout` — stage exceeded its timeout
+- `agent.ErrMaxIterations` — pipeline exceeded max iterations
+
+Use `errors.Is(err, sentinel)` to check error types.

@@ -14,7 +14,7 @@ import (
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 	"github.com/aleconstancio/thoth/go-libs/maat"
 	"github.com/aleconstancio/thoth/go-libs/memory"
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/minotaur"
 	"github.com/aleconstancio/thoth/go-libs/util/sse"
 )
 
@@ -51,10 +51,13 @@ func (i *chatIngester) Ingest(_ context.Context, _ any) (*agent.PipelineInput, e
 
 // maatAssembler wraps maat.Engine to assemble budgeted, grounded context.
 type maatAssembler struct {
-	engine     *maat.Engine
-	blueprint  maat.Blueprint
-	memStore   memory.MemoryProvider
-	logger     *slog.Logger
+	engine             *maat.Engine
+	blueprint          maat.Blueprint
+	memStore           memory.MemoryProvider
+	logger             *slog.Logger
+	modelContextWindow int
+	responseReserve    int
+	externalTokens     int
 }
 
 func (a *maatAssembler) Assemble(ctx context.Context, input *agent.PipelineInput) (*maat.AssembledContext, error) {
@@ -65,9 +68,19 @@ func (a *maatAssembler) Assemble(ctx context.Context, input *agent.PipelineInput
 	params["query"] = input.Content
 	params["text"] = input.Content
 
+	window := a.modelContextWindow
+	if window <= 0 {
+		window = 128000
+	}
+	reserve := a.responseReserve
+	if reserve <= 0 {
+		reserve = 8000
+	}
+
 	opts := maat.AssembleOptions{
-		ModelContextWindow: 128000,
-		ResponseReserve:    8000,
+		ModelContextWindow: window,
+		ResponseReserve:    reserve,
+		ExternalTokens:     a.externalTokens,
 	}
 
 	assembled, err := a.engine.Assemble(ctx, a.blueprint, params, opts)
@@ -78,6 +91,8 @@ func (a *maatAssembler) Assemble(ctx context.Context, input *agent.PipelineInput
 }
 
 // sessionRetriever implements maat.Retriever for session history turns.
+// Returns turns in reverse chronological order (most recent first) so that
+// budget pressure cuts older turns, not recent ones.
 type sessionRetriever struct {
 	turns []sessionTurn
 }
@@ -87,31 +102,33 @@ func (r *sessionRetriever) Retrieve(_ context.Context, _ map[string]string, budg
 		return nil, nil
 	}
 
+	// Iterate in reverse — most recent turns first
 	items := make([]maat.ContextItem, 0, len(r.turns))
 	usedTokens := 0
-	for _, t := range r.turns {
+	for i := len(r.turns) - 1; i >= 0; i-- {
+		t := r.turns[i]
 		content := fmt.Sprintf("[%s]: %s", t.Role, t.Content)
-		tokens := len(content) / 4 // rough estimate
-		if budgetHint > 0 && usedTokens+tokens > budgetHint {
+		// Leave TokenCount at 0 so the engine re-measures with its own
+		// tokenizer, avoiding formula mismatches between retriever and engine.
+		if budgetHint > 0 && usedTokens+len(content)/4 > budgetHint {
 			break
 		}
 		items = append(items, maat.ContextItem{
-			ID:         fmt.Sprintf("turn-%s", t.Role),
-			Content:    content,
-			Relevance:  0.5,
-			TokenCount: tokens,
+			ID:        fmt.Sprintf("turn-%d-%s", i, t.Role),
+			Content:   content,
+			Relevance: 0.5,
 		})
-		usedTokens += tokens
+		usedTokens += len(content) / 4
 	}
 	return items, nil
 }
 
-// personaResolverAdapter wraps persona.Resolver as an agent.PersonaSelector.
+// personaResolverAdapter wraps minotaur.Resolver as an agent.PersonaSelector.
 type personaResolverAdapter struct {
-	resolver *persona.Resolver
+	resolver *minotaur.Resolver
 }
 
-func (a *personaResolverAdapter) Select(ctx context.Context, input *agent.PipelineInput) (*persona.ResolvedPersona, error) {
+func (a *personaResolverAdapter) Select(ctx context.Context, input *agent.PipelineInput) (*minotaur.ResolvedPersona, error) {
 	channelID := ""
 	intent := ""
 	if input != nil {
@@ -141,7 +158,7 @@ func (g *gatewayGenerator) Generate(
 	ctx context.Context,
 	input *agent.PipelineInput,
 	assembledCtx *maat.AssembledContext,
-	p *persona.ResolvedPersona,
+	p *minotaur.ResolvedPersona,
 	gateResult *agent.GaterResult,
 ) (*agent.GatewayTurnResult, error) {
 	systemPrompt := ""
@@ -232,13 +249,27 @@ func defaultBlueprint(memStore memory.MemoryProvider, turns []sessionTurn) maat.
 			Audience: "user",
 			Style:    "helpful, concise, evidence-grounded",
 			Instructions: []string{
-				"Cite sources when providing information from retrieved context.",
+				"Cite sources using the format [layer:id] when providing information from retrieved context.",
 				"Use tools when appropriate to provide accurate, grounded responses.",
 				"When you don't know something, be honest about it.",
 			},
 		},
-		Layers:    layers,
-		RendererName: "simple",
+		Layers: layers,
+		Grounding: &maat.GroundingRule{
+			AnchorFormat:    "\\[([^\\]]+)\\]",
+			RequiredAnchors: []string{},
+			MinAnchors:      0,
+			Strict:          false,
+		},
+		Gates: []maat.Gate{
+			func() maat.Gate {
+				g, err := maat.NewRegexGate("injection-guard", maat.GateBlock, nil)
+				if err != nil {
+					return nil
+				}
+				return g
+			}(),
+		},
 	}
 }
 
@@ -290,11 +321,11 @@ type packToolDef struct {
 }
 
 // personaFromPack extracts a ResolvedPersona from pack persona data.
-func personaFromPack(packPersona *persona.CoreIdentityProfile, overlays []persona.PersonaOverlay) *persona.ResolvedPersona {
+func personaFromPack(packPersona *minotaur.CoreIdentityProfile, overlays []minotaur.PersonaOverlay) *minotaur.ResolvedPersona {
 	if packPersona == nil {
-		return &persona.ResolvedPersona{}
+		return &minotaur.ResolvedPersona{}
 	}
-	return &persona.ResolvedPersona{
+	return &minotaur.ResolvedPersona{
 		Identity: *packPersona,
 		Overlays: overlays,
 	}
@@ -346,4 +377,26 @@ func (e *brokerEmitter) Emit(event agent.StageEvent) {
 		"duration": event.Duration.Milliseconds(),
 		"error":    event.Error,
 	})
+}
+
+// estimateToolDefTokens rough-estimates the token count of tool definitions.
+// Uses ~4 chars per token as a conservative heuristic.
+func estimateToolDefTokens(defs []llmiface.ToolDefinition) int {
+	total := 0
+	for _, d := range defs {
+		total += len(d.Function.Name)/4 + len(d.Function.Description)/4 + 20 // base overhead
+		if schema, ok := d.Function.Parameters.(map[string]any); ok {
+			if props, ok := schema["properties"].(map[string]any); ok {
+				for k, v := range props {
+					total += len(k)/4 + 10
+					if m, ok := v.(map[string]any); ok {
+						if desc, ok := m["description"].(string); ok {
+							total += len(desc) / 4
+						}
+					}
+				}
+			}
+		}
+	}
+	return total
 }

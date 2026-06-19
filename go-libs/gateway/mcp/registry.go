@@ -12,33 +12,39 @@ import (
 var _ gateway.ToolExecutor = (*MCPRegistry)(nil)
 
 type MCPRegistry struct {
-	adapters map[string]*MCPAdapter
+	adapters      map[string]*MCPAdapter
+	nameToAdapter map[string]*MCPAdapter
 }
 
 func NewMCPRegistry() *MCPRegistry {
 	return &MCPRegistry{
-		adapters: make(map[string]*MCPAdapter),
+		adapters:      make(map[string]*MCPAdapter),
+		nameToAdapter: make(map[string]*MCPAdapter),
 	}
 }
 
 func (r *MCPRegistry) AddAdapter(name string, adapter *MCPAdapter) {
 	r.adapters[name] = adapter
+	for _, tool := range adapter.ListTools() {
+		if _, exists := r.nameToAdapter[tool.Function.Name]; !exists {
+			r.nameToAdapter[tool.Function.Name] = adapter
+		}
+	}
 }
 
 func (r *MCPRegistry) RemoveAdapter(name string) {
 	if adapter, ok := r.adapters[name]; ok {
+		for _, tool := range adapter.ListTools() {
+			delete(r.nameToAdapter, tool.Function.Name)
+		}
 		adapter.Disconnect()
 		delete(r.adapters, name)
 	}
 }
 
 func (r *MCPRegistry) ExecuteTool(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error) {
-	for _, adapter := range r.adapters {
-		for _, tool := range adapter.ListTools() {
-			if tool.Function.Name == call.Function.Name {
-				return adapter.ExecuteTool(ctx, call)
-			}
-		}
+	if adapter, ok := r.nameToAdapter[call.Function.Name]; ok {
+		return adapter.ExecuteTool(ctx, call)
 	}
 
 	return llmiface.ToolResult{
@@ -68,6 +74,13 @@ func (r *MCPRegistry) RefreshAll(ctx context.Context) error {
 	for name, adapter := range r.adapters {
 		if err := adapter.RefreshTools(ctx); err != nil {
 			return fmt.Errorf("refresh adapter %q: %w", name, err)
+		}
+	}
+	// Rebuild the nameToAdapter index after refresh.
+	r.nameToAdapter = make(map[string]*MCPAdapter)
+	for _, adapter := range r.adapters {
+		for _, tool := range adapter.ListTools() {
+			r.nameToAdapter[tool.Function.Name] = adapter
 		}
 	}
 	return nil

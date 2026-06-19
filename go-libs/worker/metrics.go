@@ -5,6 +5,8 @@ import (
 	"time"
 )
 
+var _ MetricsCollector = (*LogMetricsCollector)(nil)
+
 // MetricsCollector records pipeline metrics.
 type MetricsCollector interface {
 	RecordEvent(routeKey string, duration time.Duration, err error)

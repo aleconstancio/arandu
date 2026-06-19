@@ -1,14 +1,13 @@
 package handler
 
 import (
-	"database/sql"
-
 	"github.com/aleconstancio/thoth/apps/thoth-api/service"
+	"github.com/aleconstancio/thoth/go-libs/health"
 	"github.com/aleconstancio/thoth/go-libs/util/sse"
 )
 
 type Config struct {
-	DB               *sql.DB
+	Health           health.Checker
 	AuthService      *service.AuthService
 	EventService     *service.EventService
 	DossierService   *service.DossierService
@@ -18,7 +17,7 @@ type Config struct {
 }
 
 type Handler struct {
-	db        *sql.DB
+	health    health.Checker
 	auth      *service.AuthService
 	events    *service.EventService
 	dossiers  *service.DossierService
@@ -29,7 +28,7 @@ type Handler struct {
 
 func New(cfg Config) *Handler {
 	return &Handler{
-		db:        cfg.DB,
+		health:    cfg.Health,
 		auth:      cfg.AuthService,
 		events:    cfg.EventService,
 		dossiers:  cfg.DossierService,

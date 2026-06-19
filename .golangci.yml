@@ -13,13 +13,11 @@ linters:
     - gosimple
     - ineffassign
     - gocritic
-    - gofmt
-    - goimports
     - misspell
     - noctx
     - whitespace
-    - gofumpt
     - prealloc
+    - gosec
   settings:
     govet:
       enable-all: true
@@ -30,6 +28,12 @@ linters:
         - diagnostic
         - style
         - performance
+
+formatters:
+  enable:
+    - goimports
+    - gofumpt
+  settings:
     goimports:
       local-prefixes: github.com/aleconstancio/thoth
 

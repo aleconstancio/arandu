@@ -17,7 +17,7 @@ Thoth's Go test suite has 5 modules missing from CI, 2 modules with zero tests (
   - `go-libs/util/sse`
   - `go-libs/util/middleware/sentry`
   - `go-libs/util/tracing`
-  - `go-libs/testing/dbtest`
+  - `go-libs/db/dbtest`
 - Add coverage collection: `-coverprofile=coverage.out -covermode=atomic`
 - Upload coverage to Codecov via `codecov/codecov-action@v4`
 - Add an integration test job with Postgres service (for `db` and `memory` modules)

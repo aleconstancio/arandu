@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/aleconstancio/thoth/go-libs/compliance"
+	"github.com/aleconstancio/thoth/go-libs/util/errors"
 )
 
 // AssemblyStep is a single step in the context assembly pipeline.
@@ -52,7 +53,7 @@ func (c *StepChain) Run(ctx context.Context, state *AssemblyState) error {
 		default:
 		}
 		if err := step.Run(ctx, state); err != nil {
-			return &Error{Op: "StepChain.Run", Msg: "step " + step.Name() + " failed", Err: err}
+			return errors.E("StepChain.Run", "step "+step.Name()+" failed", err)
 		}
 	}
 	return nil

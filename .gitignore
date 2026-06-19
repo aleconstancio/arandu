@@ -1,7 +1,6 @@
 # Dependencies
 node_modules/
 bun.lockb
-bun.lock
 
 # Build output
 build/
@@ -45,11 +44,11 @@ result-*
 
 # Go
 vendor/
-go.work.sum
 *.exe
 
 # Compiled binaries (should never be committed)
 /thoth-agentd
+/thoth-api
 /thoth-pack
 
 # Agent internal

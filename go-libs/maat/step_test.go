@@ -3,6 +3,8 @@ package maat
 import (
 	"context"
 	"testing"
+
+	"github.com/aleconstancio/thoth/go-libs/util/errors"
 )
 
 func TestStepChain_Run(t *testing.T) {
@@ -29,7 +31,7 @@ func TestStepChain_Run(t *testing.T) {
 
 func TestStepChain_Error(t *testing.T) {
 	step1 := &testStep{name: "step1", fn: func(ctx context.Context, state *AssemblyState) error {
-		return &Error{Op: "test", Msg: "failed"}
+		return errors.E("test", "failed", nil)
 	}}
 	step2 := &testStep{name: "step2", fn: func(ctx context.Context, state *AssemblyState) error {
 		t.Error("step2 should not execute")

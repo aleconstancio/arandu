@@ -1,6 +1,10 @@
 package maat
 
-import "context"
+import (
+	"context"
+
+	"github.com/aleconstancio/thoth/go-libs/util/errors"
+)
 
 // GateStep runs pre-flight compliance gates.
 type GateStep struct{}
@@ -14,7 +18,7 @@ func (s *GateStep) Run(ctx context.Context, state *AssemblyState) error {
 	for _, gate := range state.Blueprint.Gates {
 		result, err := gate.Check(ctx, state.Allocated)
 		if err != nil {
-			return &Error{Op: "GateStep.Run", Msg: "gate " + gate.Name() + " failed", Err: err}
+			return errors.E("GateStep.Run", "gate "+gate.Name()+" failed", err)
 		}
 		state.GateResults = append(state.GateResults, result)
 		if result.Status == GateBlock {

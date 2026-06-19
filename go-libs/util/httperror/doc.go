@@ -1,2 +1,2 @@
-Package httperror provides HTTP error response helpers.
+// Package httperror provides HTTP error response helpers.
 package httperror

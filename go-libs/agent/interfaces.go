@@ -5,7 +5,7 @@ import (
 
 	"github.com/aleconstancio/thoth/go-libs/intelligence"
 	"github.com/aleconstancio/thoth/go-libs/maat"
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/minotaur"
 )
 
 type Ingester interface {
@@ -21,15 +21,15 @@ type ContextAssembler interface {
 }
 
 type PersonaSelector interface {
-	Select(ctx context.Context, input *PipelineInput) (*persona.ResolvedPersona, error)
+	Select(ctx context.Context, input *PipelineInput) (*minotaur.ResolvedPersona, error)
 }
 
 type Gater interface {
-	ShouldProceed(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *persona.ResolvedPersona) (*GaterResult, error)
+	ShouldProceed(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *minotaur.ResolvedPersona) (*GaterResult, error)
 }
 
 type Generator interface {
-	Generate(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
+	Generate(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *minotaur.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
 }
 
 type Validator interface {

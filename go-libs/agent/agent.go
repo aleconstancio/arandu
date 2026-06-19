@@ -7,6 +7,7 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 )
@@ -14,6 +15,8 @@ import (
 var (
 	ErrPipelineCancelled = fmt.Errorf("agent: pipeline cancelled")
 	ErrNoGenerator       = fmt.Errorf("agent: no generator configured")
+	ErrStageTimeout      = errors.New("agent: stage timeout")
+	ErrMaxIterations     = errors.New("agent: max pipeline iterations exceeded")
 )
 
 // Agent orchestrates the full agentic intelligence pipeline.

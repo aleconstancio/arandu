@@ -29,20 +29,17 @@ const (
 var _ llmiface.LLMClient = (*Client)(nil)
 
 type Client struct {
-	baseURL    string
-	apiKey     string
-	httpClient *http.Client
-	logger     *slog.Logger
+	shared.BaseHTTPClient
 }
 
 type ClientOption func(*Client)
 
 func WithHTTPClient(hc *http.Client) ClientOption {
-	return func(c *Client) { c.httpClient = hc }
+	return func(c *Client) { c.HTTPClient = hc }
 }
 
 func WithLogger(l *slog.Logger) ClientOption {
-	return func(c *Client) { c.logger = l }
+	return func(c *Client) { c.Logger = l }
 }
 
 func NewClient(cfg llmiface.ProviderConfig) (llmiface.LLMClient, error) {
@@ -53,10 +50,12 @@ func NewClient(cfg llmiface.ProviderConfig) (llmiface.LLMClient, error) {
 	baseURL = strings.TrimSuffix(baseURL, "/")
 
 	return &Client{
-		baseURL:    baseURL,
-		apiKey:     cfg.APIKey,
-		httpClient: shared.NewHTTPClient(defaultTimeout),
-		logger:     slog.Default().With("provider", "openrouter"),
+		BaseHTTPClient: shared.BaseHTTPClient{
+			BaseURL:    baseURL,
+			APIKey:     cfg.APIKey,
+			HTTPClient: shared.NewHTTPClient(defaultTimeout),
+			Logger:     slog.Default().With("provider", "openrouter"),
+		},
 	}, nil
 }
 
@@ -84,19 +83,19 @@ func (c *Client) CompleteStream(ctx context.Context, messages []llmiface.Message
 		return nil, fmt.Errorf("marshal request: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+completionsPath, bytes.NewReader(bodyBytes))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+completionsPath, bytes.NewReader(bodyBytes))
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
 	}
 	c.setHeaders(req)
 	req.Header.Set("Accept", "text/event-stream")
 
-	resp, err := c.httpClient.Do(req)
+	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("http request: %w", err)
 	}
 
-	if err := c.checkHTTPError(resp); err != nil {
+	if err := shared.CheckHTTPError(resp); err != nil {
 		resp.Body.Close()
 		return nil, err
 	}
@@ -122,7 +121,7 @@ func (c *Client) CompleteStream(ctx context.Context, messages []llmiface.Message
 
 			var chunk openaiChatChunk
 			if err := json.Unmarshal([]byte(data), &chunk); err != nil {
-				c.logger.Warn("failed to parse SSE chunk", "data", data, "error", err)
+				c.Logger.Warn("failed to parse SSE chunk", "data", data, "error", err)
 				continue
 			}
 
@@ -159,19 +158,19 @@ func (c *Client) completeSync(ctx context.Context, reqBody openaiChatRequest) (l
 		return llmiface.Completion{}, fmt.Errorf("marshal request: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+completionsPath, bytes.NewReader(bodyBytes))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+completionsPath, bytes.NewReader(bodyBytes))
 	if err != nil {
 		return llmiface.Completion{}, fmt.Errorf("create request: %w", err)
 	}
 	c.setHeaders(req)
 
-	resp, err := c.httpClient.Do(req)
+	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
 		return llmiface.Completion{}, fmt.Errorf("http request: %w", err)
 	}
 	defer resp.Body.Close()
 
-	if err := c.checkHTTPError(resp); err != nil {
+	if err := shared.CheckHTTPError(resp); err != nil {
 		return llmiface.Completion{}, err
 	}
 
@@ -191,20 +190,20 @@ func (c *Client) completeStream(ctx context.Context, reqBody openaiChatRequest) 
 		return llmiface.Completion{}, fmt.Errorf("marshal request: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+completionsPath, bytes.NewReader(bodyBytes))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+completionsPath, bytes.NewReader(bodyBytes))
 	if err != nil {
 		return llmiface.Completion{}, fmt.Errorf("create request: %w", err)
 	}
 	c.setHeaders(req)
 	req.Header.Set("Accept", "text/event-stream")
 
-	resp, err := c.httpClient.Do(req)
+	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
 		return llmiface.Completion{}, fmt.Errorf("http request: %w", err)
 	}
 	defer resp.Body.Close()
 
-	if err := c.checkHTTPError(resp); err != nil {
+	if err := shared.CheckHTTPError(resp); err != nil {
 		return llmiface.Completion{}, err
 	}
 
@@ -236,7 +235,7 @@ func (c *Client) parseSSE(body io.Reader) (llmiface.Completion, error) {
 
 		var chunk openaiChatChunk
 		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
-			c.logger.Warn("failed to parse SSE chunk", "data", data, "error", err)
+			c.Logger.Warn("failed to parse SSE chunk", "data", data, "error", err)
 			continue
 		}
 
@@ -285,28 +284,9 @@ func (c *Client) parseSSE(body io.Reader) (llmiface.Completion, error) {
 
 func (c *Client) setHeaders(req *http.Request) {
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	req.Header.Set("Authorization", "Bearer "+c.APIKey)
 	req.Header.Set("HTTP-Referer", refererHeader)
 	req.Header.Set("X-Title", titleHeader)
-}
-
-func (c *Client) checkHTTPError(resp *http.Response) error {
-	if resp.StatusCode < 400 {
-		return nil
-	}
-
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-
-	switch resp.StatusCode {
-	case http.StatusTooManyRequests:
-		return fmt.Errorf("%s: %w (body: %s)", resp.Status, shared.ErrRateLimited, string(body))
-	case http.StatusUnauthorized, http.StatusForbidden:
-		return fmt.Errorf("%s: %w (body: %s)", resp.Status, shared.ErrAuthFailed, string(body))
-	case http.StatusServiceUnavailable, http.StatusBadGateway, http.StatusGatewayTimeout:
-		return fmt.Errorf("%s: %w (body: %s)", resp.Status, shared.ErrProviderUnavailable, string(body))
-	default:
-		return fmt.Errorf("unexpected HTTP %d: %s", resp.StatusCode, string(body))
-	}
 }
 
 func (c *Client) buildRequest(messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (openaiChatRequest, error) {

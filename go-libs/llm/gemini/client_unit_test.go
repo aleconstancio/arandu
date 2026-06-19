@@ -34,9 +34,11 @@ func TestClient_BuildRequest_Endpoint(t *testing.T) {
 	defer server.Close()
 
 	client := &Client{
-		baseURL:    server.URL,
-		apiKey:     "test-key",
-		httpClient: server.Client(),
+		BaseHTTPClient: shared.BaseHTTPClient{
+			BaseURL:    server.URL,
+			APIKey:     "test-key",
+			HTTPClient: server.Client(),
+		},
 	}
 
 	resp, err := client.doRequest(context.Background(), "gemini-2.0-flash", geminiRequest{})
@@ -57,9 +59,11 @@ func TestClient_InvalidAPIKey(t *testing.T) {
 	defer server.Close()
 
 	client := &Client{
-		baseURL:    server.URL,
-		apiKey:     "invalid-key",
-		httpClient: server.Client(),
+		BaseHTTPClient: shared.BaseHTTPClient{
+			BaseURL:    server.URL,
+			APIKey:     "invalid-key",
+			HTTPClient: server.Client(),
+		},
 	}
 
 	_, err := client.doRequest(context.Background(), "gemini-2.0-flash", geminiRequest{})
@@ -79,9 +83,11 @@ func TestClient_ErrorWrapping_EmptyResponse(t *testing.T) {
 	defer server.Close()
 
 	client := &Client{
-		baseURL:    server.URL,
-		apiKey:     "test-key",
-		httpClient: server.Client(),
+		BaseHTTPClient: shared.BaseHTTPClient{
+			BaseURL:    server.URL,
+			APIKey:     "test-key",
+			HTTPClient: server.Client(),
+		},
 	}
 
 	resp, err := client.doRequest(context.Background(), "gemini-2.0-flash", geminiRequest{})
@@ -102,9 +108,11 @@ func TestClient_RateLimited(t *testing.T) {
 	defer server.Close()
 
 	client := &Client{
-		baseURL:    server.URL,
-		apiKey:     "test-key",
-		httpClient: server.Client(),
+		BaseHTTPClient: shared.BaseHTTPClient{
+			BaseURL:    server.URL,
+			APIKey:     "test-key",
+			HTTPClient: server.Client(),
+		},
 	}
 
 	_, err := client.doRequest(context.Background(), "gemini-2.0-flash", geminiRequest{})

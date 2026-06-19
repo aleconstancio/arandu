@@ -11,7 +11,7 @@ import (
 	"github.com/aleconstancio/thoth/go-libs/memory"
 	"github.com/aleconstancio/thoth/go-libs/memory/compilers"
 	"github.com/aleconstancio/thoth/go-libs/memory/providers"
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/minotaur"
 )
 
 // TestIntegrationFullPipeline tests the complete learning flow:
@@ -21,7 +21,7 @@ func TestIntegrationFullPipeline(t *testing.T) {
 	segmenter := &memory.TimeSegmenter{}
 	compiler := compilers.NewRuleBasedCompiler()
 	stanceStore := &integrationStanceStore{events: make([]identity.StanceEvent, 0)}
-	personaStore := &integrationPersonaStore{mems: make([]persona.AdaptivePersonaMemory, 0)}
+	personaStore := &integrationPersonaStore{mems: make([]minotaur.AdaptivePersonaMemory, 0)}
 
 	exec := NewDefaultLearningExecutor(store, segmenter, compiler, stanceStore, personaStore, nil)
 
@@ -106,7 +106,7 @@ func TestIntegrationPersonaAdaptation(t *testing.T) {
 	store := providers.NewInMemoryProvider()
 	segmenter := &memory.TimeSegmenter{}
 	compiler := compilers.NewRuleBasedCompiler()
-	personaStore := &integrationPersonaStore{mems: make([]persona.AdaptivePersonaMemory, 0)}
+	personaStore := &integrationPersonaStore{mems: make([]minotaur.AdaptivePersonaMemory, 0)}
 
 	exec := NewDefaultLearningExecutor(store, segmenter, compiler, nil, personaStore, nil)
 
@@ -215,7 +215,7 @@ func TestIntegrationErrorTolerance(t *testing.T) {
 	segmenter := &memory.TimeSegmenter{}
 	compiler := compilers.NewRuleBasedCompiler()
 	stanceStore := &failingIntegrationStanceStore{err: errForced}
-	personaStore := &integrationPersonaStore{mems: make([]persona.AdaptivePersonaMemory, 0)}
+	personaStore := &integrationPersonaStore{mems: make([]minotaur.AdaptivePersonaMemory, 0)}
 
 	exec := NewDefaultLearningExecutor(store, segmenter, compiler, stanceStore, personaStore, nil)
 
@@ -249,7 +249,7 @@ func TestIntegrationConcurrentExecution(t *testing.T) {
 	segmenter := &memory.TimeSegmenter{}
 	compiler := compilers.NewRuleBasedCompiler()
 	stanceStore := &integrationStanceStore{events: make([]identity.StanceEvent, 0)}
-	personaStore := &integrationPersonaStore{mems: make([]persona.AdaptivePersonaMemory, 0)}
+	personaStore := &integrationPersonaStore{mems: make([]minotaur.AdaptivePersonaMemory, 0)}
 
 	exec := NewDefaultLearningExecutor(store, segmenter, compiler, stanceStore, personaStore, nil)
 
@@ -296,10 +296,10 @@ func (s *integrationStanceStore) Append(_ context.Context, event identity.Stance
 
 type integrationPersonaStore struct {
 	mu    sync.Mutex
-	mems  []persona.AdaptivePersonaMemory
+	mems  []minotaur.AdaptivePersonaMemory
 }
 
-func (s *integrationPersonaStore) Update(_ context.Context, mem persona.AdaptivePersonaMemory) error {
+func (s *integrationPersonaStore) Update(_ context.Context, mem minotaur.AdaptivePersonaMemory) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.mems = append(s.mems, mem)

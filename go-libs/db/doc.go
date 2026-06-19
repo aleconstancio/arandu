@@ -1,2 +1,2 @@
-Package db provides database connectivity, migrations, and test helpers.
+// Package db provides database connectivity, migrations, and test helpers.
 package db

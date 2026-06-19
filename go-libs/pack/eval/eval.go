@@ -9,7 +9,7 @@ import (
 	"github.com/aleconstancio/thoth/go-libs/intelligence"
 	"github.com/aleconstancio/thoth/go-libs/maat"
 	"github.com/aleconstancio/thoth/go-libs/pack"
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/minotaur"
 )
 
 // Result is the outcome of running a single fixture.
@@ -116,7 +116,7 @@ func (r *StaticRunner) buildAgent(fix pack.Fixture) *agent.Agent {
 		agent.WithIngester(&fakeIngester{}),
 		agent.WithClassifier(&fakeClassifier{result: intelligence.DetailedClassification{Primary: intelligence.Category(classify)}}),
 		agent.WithContextAssembler(assembler),
-		agent.WithPersonaSelector(&fakePersonaSelector{result: &persona.ResolvedPersona{Identity: persona.CoreIdentityProfile{Name: selected}}}),
+		agent.WithPersonaSelector(&fakePersonaSelector{result: &minotaur.ResolvedPersona{Identity: minotaur.CoreIdentityProfile{Name: selected}}}),
 		agent.WithGater(gater),
 		agent.WithGenerator(generator),
 		agent.WithValidator(validator),
@@ -358,10 +358,10 @@ func (f *fakeAssembler) Assemble(_ context.Context, _ *agent.PipelineInput) (*ma
 }
 
 type fakePersonaSelector struct {
-	result *persona.ResolvedPersona
+	result *minotaur.ResolvedPersona
 }
 
-func (f *fakePersonaSelector) Select(_ context.Context, _ *agent.PipelineInput) (*persona.ResolvedPersona, error) {
+func (f *fakePersonaSelector) Select(_ context.Context, _ *agent.PipelineInput) (*minotaur.ResolvedPersona, error) {
 	return f.result, nil
 }
 
@@ -370,7 +370,7 @@ type fakeGater struct {
 	reason string
 }
 
-func (f *fakeGater) ShouldProceed(_ context.Context, _ *agent.PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona) (*agent.GaterResult, error) {
+func (f *fakeGater) ShouldProceed(_ context.Context, _ *agent.PipelineInput, _ *maat.AssembledContext, _ *minotaur.ResolvedPersona) (*agent.GaterResult, error) {
 	return &agent.GaterResult{ShouldProceed: f.allow, Reason: f.reason}, nil
 }
 
@@ -378,7 +378,7 @@ type fakeGenerator struct {
 	reply string
 }
 
-func (f *fakeGenerator) Generate(_ context.Context, _ *agent.PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona, _ *agent.GaterResult) (*agent.GatewayTurnResult, error) {
+func (f *fakeGenerator) Generate(_ context.Context, _ *agent.PipelineInput, _ *maat.AssembledContext, _ *minotaur.ResolvedPersona, _ *agent.GaterResult) (*agent.GatewayTurnResult, error) {
 	return &agent.GatewayTurnResult{ReplyText: f.reply}, nil
 }
 
@@ -395,4 +395,4 @@ func (g *groundingAdapter) Validate(_ context.Context, out *agent.GatewayTurnRes
 func asPointer(r maat.GroundingResult) *maat.GroundingResult { return &r }
 
 // keep persona import live for future expansion
-var _ = persona.PersonaOverlay{}
+var _ = minotaur.PersonaOverlay{}

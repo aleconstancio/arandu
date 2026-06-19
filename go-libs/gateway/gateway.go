@@ -12,20 +12,42 @@ import (
 )
 
 const (
-	DefaultMaxToolRounds = 10
-	DefaultToolTimeout   = 30 * time.Second
+	DefaultMaxToolRounds    = 10
+	DefaultMaxHistoryMessages = 50
+	DefaultToolTimeout      = 30 * time.Second
 )
 
 type ToolExecutor interface {
 	ExecuteTool(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error)
 }
 
-type Gateway struct {
-	llm llmiface.LLMClient
+type ToolProvider interface {
+	ToolExecutor
+	ListTools() []llmiface.ToolDefinition
 }
 
-func NewGateway(llmClient llmiface.LLMClient) *Gateway {
-	return &Gateway{llm: llmClient}
+type GatewayOption func(*Gateway)
+
+func WithMaxHistory(n int) GatewayOption {
+	return func(g *Gateway) {
+		g.maxHistoryMessages = n
+	}
+}
+
+type Gateway struct {
+	llm                llmiface.LLMClient
+	maxHistoryMessages int
+}
+
+func NewGateway(llmClient llmiface.LLMClient, opts ...GatewayOption) *Gateway {
+	g := &Gateway{
+		llm:                llmClient,
+		maxHistoryMessages: DefaultMaxHistoryMessages,
+	}
+	for _, opt := range opts {
+		opt(g)
+	}
+	return g
 }
 
 func (g *Gateway) ExecuteStructured(
@@ -120,6 +142,10 @@ func (g *Gateway) ExecuteWithTools(
 				ToolCallID: call.ID,
 			})
 		}
+
+		if len(messages) > g.maxHistoryMessages {
+			messages = trimMessages(messages, g.maxHistoryMessages)
+		}
 	}
 
 	completion, err := g.llm.Complete(ctx, messages, nil, requestOpts)
@@ -127,4 +153,16 @@ func (g *Gateway) ExecuteWithTools(
 		return llmiface.Completion{}, fmt.Errorf("LLM call failed after max rounds: %w", err)
 	}
 	return completion, nil
+}
+
+func trimMessages(messages []llmiface.Message, max int) []llmiface.Message {
+	if len(messages) <= max {
+		return messages
+	}
+	// Keep the system message (index 0) and trim from the front of the rest.
+	trimmed := make([]llmiface.Message, 0, max+1)
+	trimmed = append(trimmed, messages[0])
+	start := len(messages) - max
+	trimmed = append(trimmed, messages[start:]...)
+	return trimmed
 }

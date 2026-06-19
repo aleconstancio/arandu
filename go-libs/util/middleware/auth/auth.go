@@ -5,14 +5,7 @@ import (
 	"net/http"
 
 	"github.com/aleconstancio/thoth/go-libs/auth"
-)
-
-type contextKey string
-
-const (
-	userIDKey   contextKey = "user_id"
-	tenantIDKey contextKey = "tenant_id"
-	roleKey     contextKey = "role"
+	"github.com/aleconstancio/thoth/go-libs/util/httperror"
 )
 
 // Auth returns HTTP middleware that validates a Bearer JWT token and injects
@@ -25,19 +18,17 @@ func Auth(jwtSecret []byte) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			tokenString := extractToken(r)
 			if tokenString == "" {
-				http.Error(w, `{"code":"AUTH_REQUIRED","message":"Missing authorization header"}`, http.StatusUnauthorized)
+				httperror.SendError(w, "AUTH_REQUIRED", "Missing authorization header", http.StatusUnauthorized)
 				return
 			}
 
 			claims, err := auth.ValidateToken(tokenString, jwtSecret)
 			if err != nil {
-				http.Error(w, `{"code":"INVALID_TOKEN","message":"Invalid or expired token"}`, http.StatusUnauthorized)
+				httperror.SendError(w, "INVALID_TOKEN", "Invalid or expired token", http.StatusUnauthorized)
 				return
 			}
 
-			ctx := context.WithValue(r.Context(), userIDKey, claims.UserID)
-			ctx = context.WithValue(ctx, tenantIDKey, claims.TenantID)
-			ctx = context.WithValue(ctx, roleKey, claims.Role)
+			ctx := auth.WithClaims(r.Context(), claims)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -58,24 +49,26 @@ func extractToken(r *http.Request) string {
 
 // GetUserID extracts the authenticated user ID from the context.
 func GetUserID(ctx context.Context) string {
-	if v, ok := ctx.Value(userIDKey).(string); ok {
-		return v
+	if claims := auth.ClaimsFromContext(ctx); claims != nil {
+		return claims.UserID
 	}
 	return ""
 }
 
 // GetTenantID extracts the tenant ID from the context.
 func GetTenantID(ctx context.Context) string {
-	if v, ok := ctx.Value(tenantIDKey).(string); ok {
-		return v
+	if claims := auth.ClaimsFromContext(ctx); claims != nil {
+		return claims.TenantID
 	}
 	return ""
 }
 
-// GetRole extracts the user's role from the context.
+// GetRole extracts the role from the context.
 func GetRole(ctx context.Context) string {
-	if v, ok := ctx.Value(roleKey).(string); ok {
-		return v
+	if claims := auth.ClaimsFromContext(ctx); claims != nil {
+		return claims.Role
 	}
 	return ""
 }
+
+

@@ -11,6 +11,12 @@ func (m *mockClient) Complete(ctx context.Context, msgs []Message, stop []string
 	return Completion{}, nil
 }
 
+func (m *mockClient) CompleteStream(ctx context.Context, msgs []Message, stop []string, opts RequestOptions) (<-chan StreamChunk, error) {
+	ch := make(chan StreamChunk, 1)
+	close(ch)
+	return ch, nil
+}
+
 func resetRegistry() {
 	registryMu.Lock()
 	registry = make(map[string]ProviderFactory)

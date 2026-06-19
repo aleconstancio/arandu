@@ -1,27 +1,17 @@
 package handler
 
 import (
-	"encoding/json"
 	"net/http"
-	"strconv"
 
 	authmw "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
+	"github.com/aleconstancio/thoth/go-libs/util/pagination"
 
 	"github.com/aleconstancio/thoth/apps/thoth-api/service"
 	"github.com/aleconstancio/thoth/go-libs/util/httperror"
 )
 
 func (h *Handler) ListEvents(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	if limit <= 0 || limit > 200 {
-		limit = 50
-	}
-	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
-	if offset < 0 {
-		offset = 0
-	}
+	limit, offset := pagination.Parse(r, 50, 200)
 
 	tenantID := authmw.GetTenantID(r.Context())
 	events, err := h.events.List(r.Context(), tenantID, limit, offset)
@@ -33,10 +23,8 @@ func (h *Handler) ListEvents(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) PromoteEvent(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-
 	var req service.PromoteRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := httperror.DecodeBody(r, 1<<20, &req); err != nil {
 		httperror.SendErrorContext(r.Context(), w, "INVALID_REQUEST", "Invalid request body", http.StatusBadRequest)
 		return
 	}

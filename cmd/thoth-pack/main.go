@@ -19,7 +19,7 @@ import (
 	"github.com/aleconstancio/thoth/go-libs/maat"
 	evalpkg "github.com/aleconstancio/thoth/go-libs/pack/eval"
 	"github.com/aleconstancio/thoth/go-libs/pack"
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/minotaur"
 )
 
 const usage = `thoth-pack — Thoth Domain Pack CLI
@@ -223,7 +223,7 @@ type promptDump struct {
 	Size int    `json:"size"`
 }
 
-func overlayNames(os []persona.PersonaOverlay) []string {
+func overlayNames(os []minotaur.PersonaOverlay) []string {
 	out := make([]string, 0, len(os))
 	for _, o := range os {
 		out = append(out, o.ID)

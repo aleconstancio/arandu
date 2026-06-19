@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"github.com/aleconstancio/thoth/go-libs/util/errors"
 )
 
 // RetrieveStep retrieves context items for each layer.
@@ -35,7 +37,7 @@ func (s *RetrieveStep) Run(ctx context.Context, state *AssemblyState) error {
 				state.Retrieved[layer.Name] = nil
 				continue
 			}
-			return &Error{Op: "RetrieveStep.Run", Msg: fmt.Sprintf("retrieve layer %q", layer.Name), Err: err}
+			return errors.E("RetrieveStep.Run", fmt.Sprintf("retrieve layer %q", layer.Name), err)
 		}
 
 		state.Retrieved[layer.Name] = items

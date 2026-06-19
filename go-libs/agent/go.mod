@@ -6,7 +6,7 @@ require (
 	github.com/aleconstancio/thoth/go-libs/intelligence v0.1.0
 	github.com/aleconstancio/thoth/go-libs/llmiface v0.1.0
 	github.com/aleconstancio/thoth/go-libs/maat v0.1.0
-	github.com/aleconstancio/thoth/go-libs/persona v0.1.0
+	github.com/aleconstancio/thoth/go-libs/minotaur v0.1.0
 )
 
 require (
@@ -24,5 +24,5 @@ replace (
 	github.com/aleconstancio/thoth/go-libs/llmiface => ../llmiface
 	github.com/aleconstancio/thoth/go-libs/maat => ../maat
 	github.com/aleconstancio/thoth/go-libs/memory => ../memory
-	github.com/aleconstancio/thoth/go-libs/persona => ../persona
+	github.com/aleconstancio/thoth/go-libs/minotaur => ../minotaur
 )

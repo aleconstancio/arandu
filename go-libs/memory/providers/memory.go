@@ -8,7 +8,6 @@ import (
 	"context"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/aleconstancio/thoth/go-libs/memory"
 )
@@ -39,31 +38,27 @@ func (p *InMemoryProvider) Recall(_ context.Context, query string, opts memory.R
 	var result []memory.MemoryUnit
 	lower := strings.ToLower(query)
 
+	f := RecallFilter{
+		MinSalience: opts.MinSalience,
+		Tiers:       opts.Tiers,
+		Before:      opts.Before,
+		After:       opts.After,
+		Limit:       opts.Limit,
+	}
+
 	for _, u := range p.units {
 		if !strings.Contains(strings.ToLower(u.Content), lower) &&
 			!strings.Contains(strings.ToLower(u.MainTopic), lower) {
 			continue
 		}
-		if opts.MinSalience > 0 && u.Salience < opts.MinSalience {
+		if !f.MatchesUnit(u) {
 			continue
-		}
-		if len(opts.Tiers) > 0 {
-			matched := false
-			for _, t := range opts.Tiers {
-				if u.Tier == t {
-					matched = true
-					break
-				}
-			}
-			if !matched {
-				continue
-			}
 		}
 		result = append(result, u)
 	}
 
-	if opts.Limit > 0 && len(result) > opts.Limit {
-		result = result[:opts.Limit]
+	if f.Limit > 0 && len(result) > f.Limit {
+		result = result[:f.Limit]
 	}
 	return result, nil
 }
@@ -73,17 +68,21 @@ func (p *InMemoryProvider) GetByTier(_ context.Context, tier memory.MemoryTier, 
 	p.mu.RLock()
 	defer p.mu.RUnlock()
 	var result []memory.MemoryUnit
+
+	f := RecallFilter{
+		MinSalience: opts.MinSalience,
+		Tiers:       []memory.MemoryTier{tier},
+		Limit:       opts.Limit,
+	}
+
 	for _, u := range p.units {
-		if u.Tier != tier {
-			continue
-		}
-		if opts.MinSalience > 0 && u.Salience < opts.MinSalience {
+		if !f.MatchesUnit(u) {
 			continue
 		}
 		result = append(result, u)
 	}
-	if opts.Limit > 0 && len(result) > opts.Limit {
-		result = result[:opts.Limit]
+	if f.Limit > 0 && len(result) > f.Limit {
+		result = result[:f.Limit]
 	}
 	return result, nil
 }
@@ -125,6 +124,3 @@ func (p *InMemoryProvider) DeleteByID(_ context.Context, id string) error {
 
 // Ensure InMemoryProvider implements MemoryProvider.
 var _ memory.MemoryProvider = (*InMemoryProvider)(nil)
-
-// helper to suppress unused import
-var _ = time.Now

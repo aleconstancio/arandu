@@ -1,14 +1,16 @@
 package rbac
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/aleconstancio/thoth/go-libs/auth"
 )
 
 func TestWithAndGetRole(t *testing.T) {
-	ctx := WithRole(context.Background(), "admin")
+	claims := &auth.Claims{Role: "admin"}
+	ctx := auth.WithClaims(t.Context(), claims)
 	role := GetRole(ctx)
 	if role != "admin" {
 		t.Errorf("GetRole = %q, want %q", role, "admin")
@@ -16,7 +18,7 @@ func TestWithAndGetRole(t *testing.T) {
 }
 
 func TestGetRoleEmpty(t *testing.T) {
-	role := GetRole(context.Background())
+	role := GetRole(t.Context())
 	if role != "" {
 		t.Errorf("GetRole = %q, want empty", role)
 	}
@@ -29,7 +31,7 @@ func TestRequireRoleAllows(t *testing.T) {
 
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("GET", "/", nil)
-	r = r.WithContext(WithRole(r.Context(), "admin"))
+	r = r.WithContext(auth.WithClaims(r.Context(), &auth.Claims{Role: "admin"}))
 	handler.ServeHTTP(w, r)
 
 	if w.Code != http.StatusOK {
@@ -44,7 +46,7 @@ func TestRequireRoleBlocksWrongRole(t *testing.T) {
 
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("GET", "/", nil)
-	r = r.WithContext(WithRole(r.Context(), "viewer"))
+	r = r.WithContext(auth.WithClaims(r.Context(), &auth.Claims{Role: "viewer"}))
 	handler.ServeHTTP(w, r)
 
 	if w.Code != http.StatusForbidden {

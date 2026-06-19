@@ -10,22 +10,27 @@ import (
 )
 
 type Config struct {
-	DSN         string
-	Environment string
-	ServiceName string
-	Debug       bool
+	DSN              string
+	Environment      string
+	ServiceName      string
+	Debug            bool
+	TracesSampleRate float64
 }
 
 func Init(cfg Config) error {
 	if cfg.DSN == "" {
 		return nil
 	}
+	tracesSampleRate := cfg.TracesSampleRate
+	if tracesSampleRate == 0 {
+		tracesSampleRate = 0.1
+	}
 	opts := sentry.ClientOptions{
 		Dsn:              cfg.DSN,
 		Environment:      cfg.Environment,
 		ServerName:       cfg.ServiceName,
 		Debug:            cfg.Debug,
-		TracesSampleRate: 0.1,
+		TracesSampleRate: tracesSampleRate,
 	}
 	if release := os.Getenv("RAILWAY_DEPLOY_ID"); release != "" {
 		opts.Release = release

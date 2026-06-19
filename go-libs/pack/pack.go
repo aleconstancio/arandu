@@ -17,7 +17,8 @@ import (
 	"path/filepath"
 
 	"github.com/aleconstancio/thoth/go-libs/maat"
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/minotaur"
+	"github.com/aleconstancio/thoth/go-libs/util/errors"
 	"gopkg.in/yaml.v3"
 )
 
@@ -45,8 +46,8 @@ type FileRef struct {
 
 // Persona groups a core identity with one or more overlays.
 type Persona struct {
-	CoreIdentityProfile persona.CoreIdentityProfile
-	Overlays            []persona.PersonaOverlay
+	CoreIdentityProfile minotaur.CoreIdentityProfile
+	Overlays            []minotaur.PersonaOverlay
 }
 
 // Tool is the declarative spec for a tool the agent can call.
@@ -138,18 +139,18 @@ func (p *Pack) DefaultBlueprint() *maat.Blueprint {
 func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 	abs, err := filepath.Abs(root)
 	if err != nil {
-		return nil, &Error{Op: "LoadFromDir", Msg: "resolve root path", Err: err, Path: root}
+		return nil, errors.E("LoadFromDir", fmt.Sprintf("%s: resolve root path", root), err)
 	}
 
 	manifestPath := filepath.Join(abs, "pack.yaml")
 	data, err := os.ReadFile(manifestPath)
 	if err != nil {
-		return nil, &Error{Op: "LoadFromDir", Msg: "read pack.yaml", Err: err, Path: manifestPath}
+		return nil, errors.E("LoadFromDir", fmt.Sprintf("%s: read pack.yaml", manifestPath), err)
 	}
 
 	var m Manifest
 	if err := yaml.Unmarshal(data, &m); err != nil {
-		return nil, &Error{Op: "LoadFromDir", Msg: "parse pack.yaml", Err: err, Path: manifestPath}
+		return nil, errors.E("LoadFromDir", fmt.Sprintf("%s: parse pack.yaml", manifestPath), err)
 	}
 	if err := validateManifest(&m); err != nil {
 		return nil, err
@@ -161,7 +162,7 @@ func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 		personaPath := filepath.Join(abs, ref.File)
 		ps, err := loadPersona(personaPath)
 		if err != nil {
-			return nil, &Error{Op: "LoadFromDir", Msg: fmt.Sprintf("persona[%d]", i), Err: err, Path: personaPath}
+			return nil, errors.E("LoadFromDir", fmt.Sprintf("%s: persona[%d]", personaPath, i), err)
 		}
 		p.Personas = append(p.Personas, ps)
 	}
@@ -170,7 +171,7 @@ func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 		toolPath := filepath.Join(abs, ref.File)
 		tool, err := loadTool(toolPath)
 		if err != nil {
-			return nil, &Error{Op: "LoadFromDir", Msg: fmt.Sprintf("tool[%d]", i), Err: err, Path: toolPath}
+			return nil, errors.E("LoadFromDir", fmt.Sprintf("%s: tool[%d]", toolPath, i), err)
 		}
 		p.Tools = append(p.Tools, tool)
 	}
@@ -179,7 +180,7 @@ func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 		bpPath := filepath.Join(abs, ref.File)
 		bp, err := maat.BlueprintFromYAML(bpPath)
 		if err != nil {
-			return nil, &Error{Op: "LoadFromDir", Msg: fmt.Sprintf("blueprint[%d]", i), Err: err, Path: bpPath}
+			return nil, errors.E("LoadFromDir", fmt.Sprintf("%s: blueprint[%d]", bpPath, i), err)
 		}
 		p.Blueprints = append(p.Blueprints, bp)
 	}
@@ -188,7 +189,7 @@ func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 		promptPath := filepath.Join(abs, ref.File)
 		content, err := os.ReadFile(promptPath)
 		if err != nil {
-			return nil, &Error{Op: "LoadFromDir", Msg: "read prompt", Err: err, Path: promptPath}
+			return nil, errors.E("LoadFromDir", fmt.Sprintf("%s: read prompt", promptPath), err)
 		}
 		p.Prompts = append(p.Prompts, Prompt{
 			Name:    filepath.Base(promptPath),
@@ -201,7 +202,7 @@ func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 		evalPath := filepath.Join(abs, ref.File)
 		e, err := loadEval(evalPath)
 		if err != nil {
-			return nil, &Error{Op: "LoadFromDir", Msg: fmt.Sprintf("eval[%d]", i), Err: err, Path: evalPath}
+			return nil, errors.E("LoadFromDir", fmt.Sprintf("%s: eval[%d]", evalPath, i), err)
 		}
 		p.Evals = append(p.Evals, e)
 	}
@@ -215,16 +216,16 @@ func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 
 func validateManifest(m *Manifest) error {
 	if m.ID == "" {
-		return &Error{Op: "validateManifest", Msg: "id is required"}
+		return errors.E("validateManifest", "id is required", nil)
 	}
 	if m.Version == "" {
-		return &Error{Op: "validateManifest", Msg: "version is required"}
+		return errors.E("validateManifest", "version is required", nil)
 	}
 	if m.Domain == "" {
-		return &Error{Op: "validateManifest", Msg: "domain is required"}
+		return errors.E("validateManifest", "domain is required", nil)
 	}
 	if m.Maintainer == "" {
-		return &Error{Op: "validateManifest", Msg: "maintainer is required"}
+		return errors.E("validateManifest", "maintainer is required", nil)
 	}
 	defaultCount := 0
 	for _, ref := range m.Personas {
@@ -233,7 +234,7 @@ func validateManifest(m *Manifest) error {
 		}
 	}
 	if defaultCount > 1 {
-		return &Error{Op: "validateManifest", Msg: fmt.Sprintf("at most one persona may be marked default, got %d", defaultCount)}
+		return errors.E("validateManifest", fmt.Sprintf("at most one persona may be marked default, got %d", defaultCount), nil)
 	}
 	defaultCount = 0
 	for _, ref := range m.Blueprints {
@@ -242,7 +243,7 @@ func validateManifest(m *Manifest) error {
 		}
 	}
 	if defaultCount > 1 {
-		return &Error{Op: "validateManifest", Msg: fmt.Sprintf("at most one blueprint may be marked default, got %d", defaultCount)}
+		return errors.E("validateManifest", fmt.Sprintf("at most one blueprint may be marked default, got %d", defaultCount), nil)
 	}
 	return nil
 }

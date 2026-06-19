@@ -1,2 +1,2 @@
-Package ctxutil provides context propagation utilities.
+// Package ctxutil provides context propagation utilities.
 package ctxutil

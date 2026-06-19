@@ -3,7 +3,10 @@ package agent
 import (
 	"context"
 	"log/slog"
+	"time"
 )
+
+const defaultLearningTimeout = 30 * time.Second
 
 // LearningDispatcher manages background learning after pipeline completion.
 // It delegates to a LearningExecutor — learning is best-effort and never
@@ -11,6 +14,7 @@ import (
 type LearningDispatcher struct {
 	executor LearningExecutor
 	logger   *slog.Logger
+	timeout  time.Duration
 }
 
 // NewLearningDispatcher creates a dispatcher that sends learning results
@@ -22,7 +26,14 @@ func NewLearningDispatcher(executor LearningExecutor, logger *slog.Logger) *Lear
 	return &LearningDispatcher{
 		executor: executor,
 		logger:   logger,
+		timeout:  defaultLearningTimeout,
 	}
+}
+
+// WithLearningTimeout sets the timeout for learning execution goroutines.
+func (d *LearningDispatcher) WithLearningTimeout(t time.Duration) *LearningDispatcher {
+	d.timeout = t
+	return d
 }
 
 // Dispatch launches learning in a background goroutine.
@@ -33,11 +44,14 @@ func (d *LearningDispatcher) Dispatch(ctx context.Context, result LearningResult
 	go func() {
 		defer close(done)
 		if d.executor == nil {
+			d.logger.Warn("learning executor is nil, skipping learning dispatch")
 			return
 		}
-		// Derive a detached context — learning should not be cancelled
-		// when the request context is done (e.g., client disconnects).
-		bgCtx := context.Background()
+		// Derive a detached context with timeout — learning should not be
+		// cancelled when the request context is done, but should not leak
+		// if the executor hangs. The timeout handles cleanup.
+		bgCtx, cancel := context.WithTimeout(context.Background(), d.timeout)
+		defer cancel()
 		d.executor.Execute(bgCtx, result)
 	}()
 	return done

@@ -16,22 +16,26 @@ type RetryPolicy struct {
 	Multiplier  float64       // Backoff multiplier. 0 means 2.0.
 }
 
-func (r *RetryPolicy) defaults() {
-	if r.MaxAttempts <= 0 {
-		r.MaxAttempts = 1
+// resolved returns a copy with zero-value fields replaced by defaults.
+// Does not mutate the original policy.
+func (r *RetryPolicy) resolved() RetryPolicy {
+	p := *r
+	if p.MaxAttempts <= 0 {
+		p.MaxAttempts = 1
 	}
-	if r.BaseDelay <= 0 {
-		r.BaseDelay = 100 * time.Millisecond
+	if p.BaseDelay <= 0 {
+		p.BaseDelay = 100 * time.Millisecond
 	}
-	if r.MaxDelay <= 0 {
-		r.MaxDelay = 5 * time.Second
+	if p.MaxDelay <= 0 {
+		p.MaxDelay = 5 * time.Second
 	}
-	if r.Multiplier <= 0 {
-		r.Multiplier = 2.0
+	if p.Multiplier <= 0 {
+		p.Multiplier = 2.0
 	}
+	return p
 }
 
-func (r *RetryPolicy) delay(attempt int) time.Duration {
+func (r RetryPolicy) delay(attempt int) time.Duration {
 	delay := float64(r.BaseDelay) * math.Pow(r.Multiplier, float64(attempt-1))
 	if delay > float64(r.MaxDelay) {
 		delay = float64(r.MaxDelay)
@@ -55,10 +59,10 @@ func (r *retryStage) Name() string {
 }
 
 func (r *retryStage) Run(ctx context.Context, state *PipelineState) error {
-	r.policy.defaults()
+	p := r.policy.resolved()
 
 	var lastErr error
-	for attempt := 1; attempt <= r.policy.MaxAttempts; attempt++ {
+	for attempt := 1; attempt <= p.MaxAttempts; attempt++ {
 		if err := ctx.Err(); err != nil {
 			return fmt.Errorf("retry: context cancelled: %w", err)
 		}
@@ -68,8 +72,8 @@ func (r *retryStage) Run(ctx context.Context, state *PipelineState) error {
 			return nil
 		}
 
-		if attempt < r.policy.MaxAttempts {
-			delay := r.policy.delay(attempt)
+		if attempt < p.MaxAttempts {
+			delay := p.delay(attempt)
 			select {
 			case <-ctx.Done():
 				return fmt.Errorf("retry: context cancelled: %w", ctx.Err())
@@ -78,5 +82,5 @@ func (r *retryStage) Run(ctx context.Context, state *PipelineState) error {
 		}
 	}
 
-	return fmt.Errorf("retry: stage %q failed after %d attempts: %w", r.inner.Name(), r.policy.MaxAttempts, lastErr)
+	return fmt.Errorf("retry: stage %q failed after %d attempts: %w", r.inner.Name(), p.MaxAttempts, lastErr)
 }

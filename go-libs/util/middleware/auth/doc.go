@@ -1,2 +1,2 @@
-Package auth provides JWT authentication middleware.
+// Package auth provides JWT authentication middleware.
 package authmw

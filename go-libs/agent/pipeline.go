@@ -9,6 +9,10 @@ import (
 
 type PipelineOption func(*Pipeline)
 
+// StageMiddleware wraps a Stage with cross-cutting behavior such as
+// logging, metrics, or error recovery.
+type StageMiddleware func(next Stage) Stage
+
 const maxPipelineIterations = 100
 
 type Pipeline struct {
@@ -105,6 +109,20 @@ func WithEmitter(e StageEmitter) PipelineOption {
 	}
 }
 
+func WithStageMiddleware(m StageMiddleware) PipelineOption {
+	return func(p *Pipeline) {
+		wrapped := make([]Stage, 0, len(p.stages))
+		for _, s := range p.stages {
+			wrapped = append(wrapped, m(s))
+		}
+		p.stages = wrapped
+		p.stageIndex = make(map[string]int, len(p.stages))
+		for i, s := range p.stages {
+			p.stageIndex[s.Name()] = i
+		}
+	}
+}
+
 func (p *Pipeline) log() *slog.Logger {
 	if p.logger != nil {
 		return p.logger
@@ -126,7 +144,7 @@ func (p *Pipeline) Run(ctx context.Context, raw any) (*TurnResult, error) {
 	for currentIdx < len(p.stages) {
 		iterations++
 		if iterations > maxPipelineIterations {
-			return mapToTurnResult(state), fmt.Errorf("pipeline: exceeded %d iterations, possible router loop", maxPipelineIterations)
+			return mapToTurnResult(state), fmt.Errorf("%w: %d iterations", ErrMaxIterations, maxPipelineIterations)
 		}
 
 		stage := p.stages[currentIdx]
@@ -162,6 +180,7 @@ func (p *Pipeline) Run(ctx context.Context, raw any) (*TurnResult, error) {
 			duration := time.Since(stageStart)
 			state.Audit = append(state.Audit, StageAudit{Stage: name, Duration: duration, Error: err})
 			p.metrics.RecordStage(name, duration)
+			p.metrics.RecordTurn(time.Since(startTime), err)
 			p.log().ErrorContext(ctx, "pipeline: stage failed", "stage", name, "duration", duration, "error", err)
 			if p.emitter != nil {
 				p.emitter.Emit(StageEvent{
@@ -246,6 +265,7 @@ func mapToTurnResult(state *PipelineState) *TurnResult {
 		Persona:        state.Persona,
 		Gate:           state.GateResult,
 		Blocked:        state.Blocked,
+		BlockReason:    state.BlockReason,
 		Gated:          state.Gated,
 		GateReason:     state.GateReason,
 		Generated:      state.Generated,

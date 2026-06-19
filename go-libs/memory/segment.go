@@ -13,6 +13,8 @@ const (
 	DefaultSegmentMinObservations = 1
 )
 
+var _ Segmenter = (*TimeSegmenter)(nil)
+
 // TimeSegmenter groups observations into segments based on time gaps.
 // Observations within DefaultSegmentWindow of each other are grouped together.
 type TimeSegmenter struct {

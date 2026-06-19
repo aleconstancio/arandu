@@ -3,28 +3,30 @@ package pack
 import (
 	"errors"
 	"testing"
+
+	apperrors "github.com/aleconstancio/thoth/go-libs/util/errors"
 )
 
 func TestError_Error(t *testing.T) {
 	tests := []struct {
 		name string
-		err  *Error
+		err  *apperrors.Error
 		want string
 	}{
 		{
 			name: "all fields",
-			err:  &Error{Op: "LoadFromDir", Msg: "read pack.yaml", Err: errors.New("not found"), Path: "/tmp/missing/pack.yaml"},
-			want: "pack LoadFromDir: /tmp/missing/pack.yaml: read pack.yaml: not found",
+			err:  apperrors.E("LoadFromDir", "/tmp/missing/pack.yaml: read pack.yaml", errors.New("not found")),
+			want: "LoadFromDir: /tmp/missing/pack.yaml: read pack.yaml: not found",
 		},
 		{
 			name: "no path",
-			err:  &Error{Op: "validateManifest", Msg: "id is required"},
-			want: "pack validateManifest: id is required",
+			err:  apperrors.E("validateManifest", "id is required", nil),
+			want: "validateManifest: id is required",
 		},
 		{
 			name: "path and no err",
-			err:  &Error{Op: "LoadFromDir", Msg: "broken", Path: "/x/y"},
-			want: "pack LoadFromDir: /x/y: broken",
+			err:  apperrors.E("LoadFromDir", "/x/y: broken", nil),
+			want: "LoadFromDir: /x/y: broken",
 		},
 	}
 	for _, tt := range tests {
@@ -38,7 +40,7 @@ func TestError_Error(t *testing.T) {
 
 func TestError_Unwrap(t *testing.T) {
 	inner := errors.New("inner")
-	e := &Error{Op: "x", Msg: "y", Err: inner}
+	e := apperrors.E("x", "y", inner)
 	if !errors.Is(e, inner) {
 		t.Error("expected errors.Is to find inner error")
 	}

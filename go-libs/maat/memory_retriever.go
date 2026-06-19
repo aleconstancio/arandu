@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/aleconstancio/thoth/go-libs/memory"
+	"github.com/aleconstancio/thoth/go-libs/util/errors"
 )
 
 // MemoryRetriever bridges the memory module into maat's context assembly pipeline.
@@ -53,16 +55,18 @@ func (r *MemoryRetriever) Retrieve(ctx context.Context, params map[string]string
 
 	units, err := r.Provider.Recall(ctx, query, opts)
 	if err != nil {
-		return nil, &Error{Op: "MemoryRetriever.Retrieve", Msg: "recall failed", Err: err}
+		return nil, errors.E("MemoryRetriever.Retrieve", "recall failed", err)
 	}
 
 	items := make([]ContextItem, 0, len(units))
 	for _, u := range units {
 		content := formatMemoryUnit(u)
+		tokenCount := int(float64(len(strings.Fields(content))) * DefaultTokenRatio)
 		item := ContextItem{
-			ID:        u.ID,
-			Content:   content,
-			Relevance: u.Salience,
+			ID:         u.ID,
+			Content:    content,
+			Relevance:  u.Salience,
+			TokenCount: tokenCount,
 			Metadata: map[string]string{
 				"tier":     string(u.Tier),
 				"kind":     string(u.Kind),

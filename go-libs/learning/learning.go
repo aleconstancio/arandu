@@ -14,7 +14,7 @@ import (
 	"github.com/aleconstancio/thoth/go-libs/agent"
 	"github.com/aleconstancio/thoth/go-libs/identity"
 	"github.com/aleconstancio/thoth/go-libs/memory"
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/minotaur"
 )
 
 // StanceEventStore appends stance events to the identity ledger.
@@ -24,7 +24,7 @@ type StanceEventStore interface {
 
 // PersonaMemoryStore updates adaptive persona memory.
 type PersonaMemoryStore interface {
-	Update(ctx context.Context, mem persona.AdaptivePersonaMemory) error
+	Update(ctx context.Context, mem minotaur.AdaptivePersonaMemory) error
 }
 
 var _ agent.LearningExecutor = (*DefaultLearningExecutor)(nil)

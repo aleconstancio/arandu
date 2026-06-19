@@ -6,9 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -16,6 +14,7 @@ import (
 
 	"github.com/aleconstancio/thoth/go-libs/llm/shared"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/thoth/go-libs/util/retry"
 )
 
 const (
@@ -36,15 +35,12 @@ var defaultSafetySettings = []geminiSafetySetting{
 var _ llmiface.LLMClient = (*Client)(nil)
 
 type Client struct {
-	baseURL    string
-	apiKey     string
-	httpClient *http.Client
-	logger     *slog.Logger
+	shared.BaseHTTPClient
 }
 
 func (c *Client) log() *slog.Logger {
-	if c.logger != nil {
-		return c.logger
+	if c.Logger != nil {
+		return c.Logger
 	}
 	return slog.Default()
 }
@@ -57,10 +53,12 @@ func NewClient(cfg llmiface.ProviderConfig) (llmiface.LLMClient, error) {
 	baseURL = strings.TrimSuffix(baseURL, "/")
 
 	return &Client{
-		baseURL:    baseURL,
-		apiKey:     cfg.APIKey,
-		httpClient: shared.NewHTTPClient(defaultTimeout),
-		logger:     slog.Default().With("provider", "gemini"),
+		BaseHTTPClient: shared.BaseHTTPClient{
+			BaseURL:    baseURL,
+			APIKey:     cfg.APIKey,
+			HTTPClient: shared.NewHTTPClient(defaultTimeout),
+			Logger:     slog.Default().With("provider", "gemini"),
+		},
 	}, nil
 }
 
@@ -89,21 +87,21 @@ func (c *Client) CompleteStream(ctx context.Context, messages []llmiface.Message
 		return nil, fmt.Errorf("model is required")
 	}
 
-	url := c.baseURL + fmt.Sprintf("/models/%s:streamGenerateContent?alt=sse", model)
+	url := c.BaseURL + fmt.Sprintf("/models/%s:streamGenerateContent?alt=sse", model)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(bodyBytes))
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("x-goog-api-key", c.apiKey)
+	req.Header.Set("x-goog-api-key", c.APIKey)
 
-	resp, err := c.httpClient.Do(req)
+	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("http request: %w", err)
 	}
 
-	if err := c.checkHTTPError(resp); err != nil {
+	if err := shared.CheckHTTPError(resp); err != nil {
 		resp.Body.Close()
 		return nil, err
 	}
@@ -202,75 +200,45 @@ func (c *Client) doRequest(ctx context.Context, model string, reqBody geminiRequ
 		return llmiface.Completion{}, fmt.Errorf("model is required")
 	}
 
-	url := c.baseURL + fmt.Sprintf(generatePathFmt, model)
+	url := c.BaseURL + fmt.Sprintf(generatePathFmt, model)
 
-	var lastErr error
-	for attempt := 0; attempt < maxRetries; attempt++ {
-		if attempt > 0 {
-			backoff := initialBackoff * (1 << uint(attempt-1))
-			c.log().Debug("retrying gemini request", "attempt", attempt+1, "backoff", backoff)
-			select {
-			case <-ctx.Done():
-				return llmiface.Completion{}, ctx.Err()
-			case <-time.After(backoff):
-			}
-		}
-
+	var result llmiface.Completion
+	err = retry.Do(ctx, retry.Config{
+		MaxAttempts: maxRetries,
+		BaseDelay:   initialBackoff,
+		Jitter:      true,
+	}, func() error {
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(bodyBytes))
 		if err != nil {
-			return llmiface.Completion{}, fmt.Errorf("create request: %w", err)
+			return fmt.Errorf("create request: %w", err)
 		}
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("x-goog-api-key", c.apiKey)
+		req.Header.Set("x-goog-api-key", c.APIKey)
 
-		resp, err := c.httpClient.Do(req)
+		resp, err := c.HTTPClient.Do(req)
 		if err != nil {
-			return llmiface.Completion{}, fmt.Errorf("http request: %w", err)
+			return fmt.Errorf("http request: %w", err)
+		}
+		defer resp.Body.Close()
+
+		if err := shared.CheckHTTPError(resp); err != nil {
+			return err
 		}
 
-		if err := c.checkHTTPError(resp); err != nil {
-			resp.Body.Close()
-			if errors.Is(err, shared.ErrRateLimited) || errors.Is(err, shared.ErrProviderUnavailable) {
-				lastErr = err
-				continue
-			}
-			return llmiface.Completion{}, err
+		var geminiResp geminiResponse
+		if decodeErr := json.NewDecoder(resp.Body).Decode(&geminiResp); decodeErr != nil {
+			return fmt.Errorf("decode response: %w", decodeErr)
 		}
 
-		var result geminiResponse
-		if decodeErr := json.NewDecoder(resp.Body).Decode(&result); decodeErr != nil {
-			resp.Body.Close()
-			return llmiface.Completion{}, fmt.Errorf("decode response: %w", decodeErr)
-		}
-		resp.Body.Close()
-
-		if result.PromptFeedback != nil && result.PromptFeedback.BlockReason != "" {
-			return llmiface.Completion{}, fmt.Errorf("content blocked: %s", result.PromptFeedback.BlockReason)
+		if geminiResp.PromptFeedback != nil && geminiResp.PromptFeedback.BlockReason != "" {
+			return fmt.Errorf("content blocked: %s", geminiResp.PromptFeedback.BlockReason)
 		}
 
-		return c.toCompletion(result), nil
-	}
-
-	return llmiface.Completion{}, fmt.Errorf("request failed after %d retries: %w", maxRetries, lastErr)
-}
-
-func (c *Client) checkHTTPError(resp *http.Response) error {
-	if resp.StatusCode < 400 {
+		result = c.toCompletion(geminiResp)
 		return nil
-	}
+	})
 
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-
-	switch resp.StatusCode {
-	case http.StatusTooManyRequests:
-		return fmt.Errorf("%s: %w (body: %s)", resp.Status, shared.ErrRateLimited, string(body))
-	case http.StatusUnauthorized, http.StatusForbidden:
-		return fmt.Errorf("%s: %w (body: %s)", resp.Status, shared.ErrAuthFailed, string(body))
-	case http.StatusServiceUnavailable, http.StatusBadGateway, http.StatusGatewayTimeout:
-		return fmt.Errorf("%s: %w (body: %s)", resp.Status, shared.ErrProviderUnavailable, string(body))
-	default:
-		return fmt.Errorf("unexpected HTTP %d: %s", resp.StatusCode, string(body))
-	}
+	return result, err
 }
 
 func (c *Client) buildRequest(messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (geminiRequest, error) {

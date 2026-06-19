@@ -1,6 +1,7 @@
 package compliance
 
 import (
+	"context"
 	"testing"
 )
 
@@ -56,5 +57,37 @@ func TestPIIRedactionHook(t *testing.T) {
 
 	if hook.Name() != "pii-redaction" {
 		t.Errorf("expected name pii-redaction, got %q", hook.Name())
+	}
+}
+
+func TestPIIRedactionHookDeanonymizes(t *testing.T) {
+	a := NewAnonymizer(nil)
+	hook := NewPIIRedactionHook(a)
+
+	input := "Olá, sou Maria Silva e meu email é maria@test.com"
+	anonymized, tm := a.Anonymize(input)
+
+	ctx := ContextWithTokenMap(context.Background(), tm)
+
+	result, err := hook.AfterGeneration(ctx, anonymized, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if result != input {
+		t.Errorf("got %q, want %q", result, input)
+	}
+}
+
+func TestPIIRedactionHookNoopWithoutTokenMap(t *testing.T) {
+	a := NewAnonymizer(nil)
+	hook := NewPIIRedactionHook(a)
+
+	output := "no PII here"
+	result, err := hook.AfterGeneration(context.Background(), output, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if result != output {
+		t.Errorf("expected unchanged output, got %q", result)
 	}
 }

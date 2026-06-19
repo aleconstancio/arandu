@@ -1,2 +1,2 @@
-Package sse provides Server-Sent Events utilities.
+// Package sse provides Server-Sent Events utilities.
 package sse

@@ -1,2 +1,2 @@
-Package compliance provides PII anonymization and grounding validation.
+// Package compliance provides PII anonymization and grounding validation.
 package compliance

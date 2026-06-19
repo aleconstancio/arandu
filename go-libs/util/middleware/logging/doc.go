@@ -1,2 +1,2 @@
-Package logging provides request logging middleware.
+// Package logging provides request logging middleware.
 package logging

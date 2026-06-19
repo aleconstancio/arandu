@@ -36,8 +36,8 @@ All reactive state uses getters in return object. Export types alongside functio
 Keep state private — expose only what consumers need.
 
 ## Adding Components
-1. Create `.svelte` in `libs/ui/src/components/`
-2. Export from `libs/ui/src/index.ts`
+1. Create `.svelte` in `apps/thoth-web/src/lib/components/`
+2. Export from `apps/thoth-web/src/lib/index.ts`
 3. Add showcase to `apps/thoth-docs/src/routes/+page.svelte`
 4. Write tests if interactive
 

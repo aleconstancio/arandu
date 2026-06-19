@@ -23,6 +23,7 @@ func (p *PipelineAnonymizer) DeanonymizeResponse(text string, tm *TokenMap) stri
 }
 
 // PIIRedactionHook adapts Anonymizer to maat's OutputHook interface.
+// It restores PII tokens in LLM output by reading the TokenMap from the context.
 type PIIRedactionHook struct {
 	anonymizer *Anonymizer
 }
@@ -35,7 +36,13 @@ func NewPIIRedactionHook(a *Anonymizer) *PIIRedactionHook {
 // Name returns the hook identifier.
 func (h *PIIRedactionHook) Name() string { return "pii-redaction" }
 
-// AfterGeneration deanonymizes the output text.
-func (h *PIIRedactionHook) AfterGeneration(_ context.Context, output string, _ interface{}) (string, error) {
-	return output, nil
+// AfterGeneration restores PII tokens in the LLM output using the TokenMap
+// stored in the context via ContextWithTokenMap. If no TokenMap is present,
+// the output is returned unchanged.
+func (h *PIIRedactionHook) AfterGeneration(ctx context.Context, output string, _ interface{}) (string, error) {
+	tm, ok := TokenMapFromContext(ctx)
+	if !ok || tm == nil {
+		return output, nil
+	}
+	return h.anonymizer.Deanonymize(output, tm), nil
 }

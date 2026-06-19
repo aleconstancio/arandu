@@ -4,12 +4,13 @@ import (
 	"github.com/aleconstancio/thoth/go-libs/intelligence"
 	"github.com/aleconstancio/thoth/go-libs/llmiface"
 	"github.com/aleconstancio/thoth/go-libs/maat"
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/minotaur"
 )
 
 // PipelineInput is the normalized input after ingestion.
 type PipelineInput struct {
 	TurnID        string            `json:"turn_id"`
+	TenantID      string            `json:"tenant_id"`
 	ParticipantID string            `json:"participant_id"`
 	ChannelID     string            `json:"channel_id"`
 	Content       string            `json:"content"`
@@ -44,13 +45,14 @@ type MemoryOp struct {
 type TurnResult struct {
 	Input            *PipelineInput                `json:"input"`
 	Classification   intelligence.DetailedClassification `json:"classification,omitempty"`
-	Persona          *persona.ResolvedPersona      `json:"persona,omitempty"`
+	Persona          *minotaur.ResolvedPersona      `json:"persona,omitempty"`
 	Gate             *GaterResult                  `json:"gate,omitempty"`
 	Generated        *GatewayTurnResult            `json:"generated,omitempty"`
 	Assembled        *maat.AssembledContext         `json:"assembled,omitempty"`
 	Validation       *maat.GroundingResult         `json:"validation,omitempty"`
 	Learning         *LearningResult               `json:"learning,omitempty"`
 	Blocked          bool                          `json:"blocked"`
+	BlockReason      string                        `json:"block_reason,omitempty"`
 	Gated            bool                          `json:"gated"`
 	GateReason       string                        `json:"gate_reason,omitempty"`
 }

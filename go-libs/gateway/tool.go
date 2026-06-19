@@ -22,6 +22,10 @@ type Tool interface {
 	Execute(ctx context.Context, input json.RawMessage) (llmiface.ToolResult, error)
 }
 
+// ToolExecutorMiddleware wraps a ToolExecutor with cross-cutting behavior
+// such as logging, metrics, or caching.
+type ToolExecutorMiddleware func(ToolExecutor) ToolExecutor
+
 // FuncTool is a type-safe tool implementation backed by a Go function.
 // JSON Schema is auto-generated from the struct tags on the input type.
 type FuncTool[T any] struct {

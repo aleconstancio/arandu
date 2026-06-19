@@ -71,6 +71,59 @@ type mcpCallToolResult struct {
 	IsError bool         `json:"isError,omitempty"`
 }
 
+// parseToolList parses the raw JSON result from tools/list into ToolDefinitions.
+func parseToolList(data []byte) ([]llmiface.ToolDefinition, error) {
+	var listResult mcpListToolsResult
+	if err := json.Unmarshal(data, &listResult); err != nil {
+		return nil, fmt.Errorf("unmarshal list result: %w", err)
+	}
+
+	tools := make([]llmiface.ToolDefinition, 0, len(listResult.Tools))
+	for _, mt := range listResult.Tools {
+		var params any
+		if len(mt.InputSchema) > 0 {
+			var schema map[string]any
+			if err := json.Unmarshal(mt.InputSchema, &schema); err != nil {
+				continue
+			}
+			params = schema
+		}
+
+		tools = append(tools, llmiface.ToolDefinition{
+			Type: "function",
+			Function: llmiface.Function{
+				Name:        mt.Name,
+				Description: mt.Description,
+				Parameters:  params,
+			},
+		})
+	}
+
+	return tools, nil
+}
+
+// parseCallResult parses the raw JSON result from tools/call into a ToolResult.
+func parseCallResult(data []byte) (llmiface.ToolResult, error) {
+	var callResult mcpCallToolResult
+	if err := json.Unmarshal(data, &callResult); err != nil {
+		return llmiface.ToolResult{}, fmt.Errorf("unmarshal call result: %w", err)
+	}
+
+	if callResult.IsError {
+		if len(callResult.Content) > 0 {
+			return llmiface.ToolResult{}, fmt.Errorf("tool error: %s", callResult.Content[0].Text)
+		}
+		return llmiface.ToolResult{}, fmt.Errorf("tool returned error")
+	}
+
+	var content string
+	if len(callResult.Content) > 0 {
+		content = callResult.Content[0].Text
+	}
+
+	return llmiface.ToolResult{Output: json.RawMessage(fmt.Sprintf("%q", content))}, nil
+}
+
 type stdioTransport struct {
 	cmd    *exec.Cmd
 	stdin  io.WriteCloser
@@ -221,24 +274,11 @@ func (t *stdioTransport) execute(ctx context.Context, toolName string, args json
 		return nil, fmt.Errorf("tools/call: %w", err)
 	}
 
-	var callResult mcpCallToolResult
-	if err := json.Unmarshal(result, &callResult); err != nil {
-		return nil, fmt.Errorf("unmarshal call result: %w", err)
+	toolResult, err := parseCallResult(result)
+	if err != nil {
+		return nil, err
 	}
-
-	if callResult.IsError {
-		if len(callResult.Content) > 0 {
-			return nil, fmt.Errorf("tool error: %s", callResult.Content[0].Text)
-		}
-		return nil, fmt.Errorf("tool returned error")
-	}
-
-	var content string
-	if len(callResult.Content) > 0 {
-		content = callResult.Content[0].Text
-	}
-
-	return json.RawMessage(fmt.Sprintf("%q", content)), nil
+	return toolResult.Output, nil
 }
 
 func (t *stdioTransport) listTools(ctx context.Context) ([]llmiface.ToolDefinition, error) {
@@ -247,33 +287,7 @@ func (t *stdioTransport) listTools(ctx context.Context) ([]llmiface.ToolDefiniti
 		return nil, fmt.Errorf("tools/list: %w", err)
 	}
 
-	var listResult mcpListToolsResult
-	if err := json.Unmarshal(result, &listResult); err != nil {
-		return nil, fmt.Errorf("unmarshal list result: %w", err)
-	}
-
-	tools := make([]llmiface.ToolDefinition, 0, len(listResult.Tools))
-	for _, t := range listResult.Tools {
-		var params any
-		if len(t.InputSchema) > 0 {
-			var schema map[string]any
-			if err := json.Unmarshal(t.InputSchema, &schema); err != nil {
-				continue
-			}
-			params = schema
-		}
-
-		tools = append(tools, llmiface.ToolDefinition{
-			Type: "function",
-			Function: llmiface.Function{
-				Name:        t.Name,
-				Description: t.Description,
-				Parameters:  params,
-			},
-		})
-	}
-
-	return tools, nil
+	return parseToolList(result)
 }
 
 func (t *stdioTransport) close() error {
@@ -317,24 +331,11 @@ func (t *httpTransport) execute(ctx context.Context, toolName string, args json.
 		return nil, fmt.Errorf("tools/call: %w", err)
 	}
 
-	var callResult mcpCallToolResult
-	if err := json.Unmarshal(result, &callResult); err != nil {
-		return nil, fmt.Errorf("unmarshal call result: %w", err)
+	toolResult, err := parseCallResult(result)
+	if err != nil {
+		return nil, err
 	}
-
-	if callResult.IsError {
-		if len(callResult.Content) > 0 {
-			return nil, fmt.Errorf("tool error: %s", callResult.Content[0].Text)
-		}
-		return nil, fmt.Errorf("tool returned error")
-	}
-
-	var content string
-	if len(callResult.Content) > 0 {
-		content = callResult.Content[0].Text
-	}
-
-	return json.RawMessage(fmt.Sprintf("%q", content)), nil
+	return toolResult.Output, nil
 }
 
 func (t *httpTransport) listTools(ctx context.Context) ([]llmiface.ToolDefinition, error) {
@@ -343,33 +344,7 @@ func (t *httpTransport) listTools(ctx context.Context) ([]llmiface.ToolDefinitio
 		return nil, fmt.Errorf("tools/list: %w", err)
 	}
 
-	var listResult mcpListToolsResult
-	if err := json.Unmarshal(result, &listResult); err != nil {
-		return nil, fmt.Errorf("unmarshal list result: %w", err)
-	}
-
-	tools := make([]llmiface.ToolDefinition, 0, len(listResult.Tools))
-	for _, mt := range listResult.Tools {
-		var params any
-		if len(mt.InputSchema) > 0 {
-			var schema map[string]any
-			if err := json.Unmarshal(mt.InputSchema, &schema); err != nil {
-				continue
-			}
-			params = schema
-		}
-
-		tools = append(tools, llmiface.ToolDefinition{
-			Type: "function",
-			Function: llmiface.Function{
-				Name:        mt.Name,
-				Description: mt.Description,
-				Parameters:  params,
-			},
-		})
-	}
-
-	return tools, nil
+	return parseToolList(result)
 }
 
 func (t *httpTransport) sendRequest(ctx context.Context, method string, params json.RawMessage) (json.RawMessage, error) {
@@ -448,10 +423,19 @@ func newSSETransport(url string, headers map[string]string, timeout time.Duratio
 }
 
 func (t *sseTransport) execute(ctx context.Context, toolName string, args json.RawMessage) (json.RawMessage, error) {
-	return t.sendSSERequest(ctx, "tools/call", map[string]any{
+	result, err := t.sendSSERequest(ctx, "tools/call", map[string]any{
 		"name":      toolName,
 		"arguments": args,
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	toolResult, err := parseCallResult(result)
+	if err != nil {
+		return nil, err
+	}
+	return toolResult.Output, nil
 }
 
 func (t *sseTransport) listTools(ctx context.Context) ([]llmiface.ToolDefinition, error) {
@@ -460,33 +444,7 @@ func (t *sseTransport) listTools(ctx context.Context) ([]llmiface.ToolDefinition
 		return nil, fmt.Errorf("tools/list: %w", err)
 	}
 
-	var listResult mcpListToolsResult
-	if err := json.Unmarshal(result, &listResult); err != nil {
-		return nil, fmt.Errorf("unmarshal list result: %w", err)
-	}
-
-	tools := make([]llmiface.ToolDefinition, 0, len(listResult.Tools))
-	for _, mt := range listResult.Tools {
-		var params any
-		if len(mt.InputSchema) > 0 {
-			var schema map[string]any
-			if err := json.Unmarshal(mt.InputSchema, &schema); err != nil {
-				continue
-			}
-			params = schema
-		}
-
-		tools = append(tools, llmiface.ToolDefinition{
-			Type: "function",
-			Function: llmiface.Function{
-				Name:        mt.Name,
-				Description: mt.Description,
-				Parameters:  params,
-			},
-		})
-	}
-
-	return tools, nil
+	return parseToolList(result)
 }
 
 func (t *sseTransport) sendSSERequest(ctx context.Context, method string, params any) (json.RawMessage, error) {

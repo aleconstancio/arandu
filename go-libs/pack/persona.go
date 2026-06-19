@@ -5,9 +5,67 @@ import (
 	"os"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/persona"
+	"github.com/aleconstancio/thoth/go-libs/minotaur"
 	"gopkg.in/yaml.v3"
 )
+
+// PackPersonaRepository implements minotaur.PersonaRepository using a loaded Pack.
+// It provides an in-memory, database-free persona store backed by pack files.
+type PackPersonaRepository struct {
+	pack *Pack
+}
+
+// NewPersonaRepository creates a repository that serves persona data from a pack.
+func NewPersonaRepository(p *Pack) *PackPersonaRepository {
+	return &PackPersonaRepository{pack: p}
+}
+
+func (r *PackPersonaRepository) GetCoreIdentityProfile(id string) (minotaur.CoreIdentityProfile, error) {
+	for _, p := range r.pack.Personas {
+		if p.CoreIdentityProfile.ID == id {
+			return p.CoreIdentityProfile, nil
+		}
+	}
+	return minotaur.CoreIdentityProfile{}, fmt.Errorf("persona not found: %s", id)
+}
+
+func (r *PackPersonaRepository) GetPersonaOverlay(id string) (minotaur.PersonaOverlay, error) {
+	for _, p := range r.pack.Personas {
+		for _, o := range p.Overlays {
+			if o.ID == id {
+				return o, nil
+			}
+		}
+	}
+	return minotaur.PersonaOverlay{}, fmt.Errorf("overlay not found: %s", id)
+}
+
+func (r *PackPersonaRepository) GetPersonaPolicy(_ string) (minotaur.PersonaPolicy, error) {
+	if len(r.pack.Personas) == 0 {
+		return minotaur.PersonaPolicy{}, fmt.Errorf("no personas in pack")
+	}
+	defaultPersona := r.pack.Personas[0]
+	policy := minotaur.PersonaPolicy{
+		DefaultIdentityID: defaultPersona.CoreIdentityProfile.ID,
+	}
+	if len(defaultPersona.Overlays) > 0 {
+		policy.DefaultPersonaID = defaultPersona.Overlays[0].ID
+	}
+	return policy, nil
+}
+
+func (r *PackPersonaRepository) ListPersonaOverlays(identityID string) ([]minotaur.PersonaOverlay, error) {
+	for _, p := range r.pack.Personas {
+		if p.CoreIdentityProfile.ID == identityID {
+			return p.Overlays, nil
+		}
+	}
+	return nil, nil
+}
+
+func (r *PackPersonaRepository) ListAdaptivePersonaMemories(_ string) ([]minotaur.AdaptivePersonaMemory, error) {
+	return nil, nil
+}
 
 type personaYAML struct {
 	ID             string         `yaml:"id"`
@@ -44,7 +102,7 @@ func loadPersona(path string) (Persona, error) {
 	}
 	now := time.Now().UTC()
 	p := Persona{
-		CoreIdentityProfile: persona.CoreIdentityProfile{
+		CoreIdentityProfile: minotaur.CoreIdentityProfile{
 			ID:             raw.ID,
 			Name:           raw.Name,
 			DisplayName:    raw.DisplayName,
@@ -59,7 +117,7 @@ func loadPersona(path string) (Persona, error) {
 		},
 	}
 	for i, o := range raw.Overlays {
-		p.Overlays = append(p.Overlays, persona.PersonaOverlay{
+		p.Overlays = append(p.Overlays, minotaur.PersonaOverlay{
 			ID:             o.ID,
 			IdentityID:     raw.ID,
 			Name:           o.Name,

@@ -1,12 +1,29 @@
 package auth
 
 import (
+	"context"
 	"crypto/rsa"
 	"fmt"
 	"time"
 
 	golangJwt "github.com/golang-jwt/jwt/v5"
+
+	"github.com/aleconstancio/thoth/go-libs/util/ctxutil"
 )
+
+const claimsKey = "auth.claims"
+
+// WithClaims stores the parsed JWT claims in the context.
+func WithClaims(ctx context.Context, claims *Claims) context.Context {
+	return ctxutil.WithValue(ctx, claimsKey, claims)
+}
+
+// ClaimsFromContext extracts the JWT claims stored in the context.
+// Returns nil if no claims are present.
+func ClaimsFromContext(ctx context.Context) *Claims {
+	claims, _ := ctxutil.GetValue[*Claims](ctx, claimsKey)
+	return claims
+}
 
 // Claims is the default JWT claims structure. Embed it in your own claims
 // struct to extend with application-specific fields.

@@ -10,6 +10,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/aleconstancio/thoth/go-libs/util/errors"
 )
 
 // TextExtractor extracts plain text from file paths (PDF, DOCX, HTML, TXT, etc.).
@@ -106,14 +108,14 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 	// 1. Start a transaction to establish current tenant context for RLS
 	tx, err := r.DB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
-		return nil, &Error{Op: "HibridoSearchRetriever.Retrieve", Msg: "failed to start transaction", Err: err}
+		return nil, errors.E("HibridoSearchRetriever.Retrieve", "failed to start transaction", err)
 	}
 	defer tx.Rollback()
 
 	if tenantID != "" {
 		_, err = tx.ExecContext(ctx, "SELECT set_config('app.current_tenant', $1, true)", tenantID)
 		if err != nil {
-			return nil, &Error{Op: "HibridoSearchRetriever.Retrieve", Msg: "failed to set tenant context", Err: err}
+			return nil, errors.E("HibridoSearchRetriever.Retrieve", "failed to set tenant context", err)
 		}
 	}
 
@@ -138,7 +140,7 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 		WHERE d.processo_id = $1 AND d.tenant_id = $2
 	`, processoID, tenantID)
 	if err != nil {
-		return nil, &Error{Op: "HibridoSearchRetriever.Retrieve", Msg: "failed querying arquivos_indexados", Err: err}
+		return nil, errors.E("HibridoSearchRetriever.Retrieve", "failed querying arquivos_indexados", err)
 	}
 	defer rows.Close()
 
@@ -148,7 +150,7 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 	for rows.Next() {
 		var fileID, caminhoLocal string
 		if err := rows.Scan(&fileID, &caminhoLocal); err != nil {
-			return nil, &Error{Op: "HibridoSearchRetriever.Retrieve", Msg: "failed scanning arquivos_indexados", Err: err}
+			return nil, errors.E("HibridoSearchRetriever.Retrieve", "failed scanning arquivos_indexados", err)
 		}
 
 		// 4. Resolve actual local storage path for the file via Artefato table

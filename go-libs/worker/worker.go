@@ -7,6 +7,7 @@ package worker
 import (
 	"context"
 	"log/slog"
+	"sync"
 	"time"
 )
 
@@ -17,6 +18,7 @@ type Event struct {
 	Payload    any            `json:"payload"`
 	Metadata   map[string]any `json:"metadata,omitempty"`
 	IsReactive bool           `json:"is_reactive"`
+	RetryCount int            `json:"-"`
 }
 
 // EventHandler processes an event and returns a result.
@@ -43,6 +45,7 @@ type Worker struct {
 	events   chan Event
 	router   Router
 	handlers map[string]EventHandler
+	mu       sync.RWMutex
 	backlog  *BacklogProcessor
 	logger   *slog.Logger
 	timeout  time.Duration
@@ -89,6 +92,8 @@ func NewWorker(events chan Event, router Router, opts ...WorkerOption) *Worker {
 
 // Register adds a handler for the given route key.
 func (w *Worker) Register(routeKey string, handler EventHandler) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
 	w.handlers[routeKey] = handler
 }
 
@@ -117,7 +122,9 @@ func (w *Worker) processEvent(ctx context.Context, event Event) {
 	routeKey := w.router.Classify(ctx, event)
 	w.logger.Debug("event classified", "type", event.Type, "route", routeKey)
 
+	w.mu.RLock()
 	handler, ok := w.handlers[routeKey]
+	w.mu.RUnlock()
 	if !ok {
 		w.logger.Warn("no handler for route", "key", routeKey)
 		return

@@ -7,6 +7,8 @@ import (
 	"time"
 )
 
+var _ Consolidator = (*SalienceConsolidator)(nil)
+
 // SalienceConsolidator merges multiple MemoryUnits into one summary by picking the
 // highest-salience unit and filling gaps from others. No LLM required.
 type SalienceConsolidator struct{}

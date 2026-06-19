@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 	"time"
+
+	"github.com/aleconstancio/thoth/go-libs/util/errors"
 )
 
 // mockTokenCounter returns a fixed token count per call.
@@ -140,7 +142,7 @@ func TestEngineAssembleRetrievalError(t *testing.T) {
 		Preamble: Preamble{Role: "Test"},
 		Layers: []Layer{{
 			Name: "docs", Priority: 100, MaxTokens: 5000,
-			Retriever: &mockRetriever{err: &Error{Op: "mock", Msg: "retrieval failed"}},
+			Retriever: &mockRetriever{err: errors.E("mock", "retrieval failed", nil)},
 		}},
 	}
 
@@ -402,7 +404,7 @@ func TestPostAssemblyHookHappyPath(t *testing.T) {
 }
 
 func TestPostAssemblyHookFailureNonBlocking(t *testing.T) {
-	hook := &mockPostAssemblyHook{name: "failing-hook", err: &Error{Op: "hook", Msg: "hook failed"}}
+	hook := &mockPostAssemblyHook{name: "failing-hook", err: errors.E("hook", "hook failed", nil)}
 	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
 	engine.PostAssemblyHooks = []PostAssemblyHook{hook}
 
@@ -439,7 +441,7 @@ func TestPostAssemblyHookMultipleHooks(t *testing.T) {
 
 func TestPostAssemblyHookMiddleFailsAllCalled(t *testing.T) {
 	hook1 := &mockPostAssemblyHook{name: "first"}
-	hook2 := &mockPostAssemblyHook{name: "middle", err: &Error{Op: "hook", Msg: "boom"}}
+	hook2 := &mockPostAssemblyHook{name: "middle", err: errors.E("hook", "boom", nil)}
 	hook3 := &mockPostAssemblyHook{name: "third"}
 
 	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
@@ -476,7 +478,7 @@ func TestOutputHookHappyPath(t *testing.T) {
 }
 
 func TestOutputHookFailureBlocking(t *testing.T) {
-	hook := &mockOutputHook{name: "pii-guard", err: &Error{Op: "hook", Msg: "PII detected"}}
+	hook := &mockOutputHook{name: "pii-guard", err: errors.E("hook", "PII detected", nil)}
 	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
 	engine.OutputHooks = []OutputHook{hook}
 
@@ -527,7 +529,7 @@ func TestOutputHookChainModifications(t *testing.T) {
 
 func TestOutputHookSecondFailsReturnsPartial(t *testing.T) {
 	hook1 := &mockOutputHook{name: "first", modifyFn: func(s string) string { return s + "!" }}
-	hook2 := &mockOutputHook{name: "second", err: &Error{Op: "hook", Msg: "fail"}}
+	hook2 := &mockOutputHook{name: "second", err: errors.E("hook", "fail", nil)}
 
 	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
 	engine.OutputHooks = []OutputHook{hook1, hook2}
