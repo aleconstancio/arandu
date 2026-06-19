@@ -22,6 +22,50 @@ func TestMessageRoles(t *testing.T) {
 	}
 }
 
+func TestToolCategoryJSON(t *testing.T) {
+	def := ToolDefinition{
+		Type:     "function",
+		Category: CategoryBrowser,
+		Function: Function{
+			Name:        "navigate",
+			Description: "Navigate to URL",
+		},
+	}
+
+	data, err := json.Marshal(def)
+	if err != nil {
+		t.Fatalf("json.Marshal: %v", err)
+	}
+
+	var decoded ToolDefinition
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		t.Fatalf("json.Unmarshal: %v", err)
+	}
+
+	if decoded.Category != CategoryBrowser {
+		t.Errorf("Category: got %q, want %q", decoded.Category, CategoryBrowser)
+	}
+}
+
+func TestToolCategoryOmitempty(t *testing.T) {
+	def := ToolDefinition{
+		Type: "function",
+		Function: Function{
+			Name: "test",
+		},
+	}
+
+	data, err := json.Marshal(def)
+	if err != nil {
+		t.Fatalf("json.Marshal: %v", err)
+	}
+
+	// category should not appear when empty
+	if string(data) != `{"type":"function","function":{"name":"test","description":"","parameters":null}}` {
+		t.Errorf("expected category omitempty, got: %s", string(data))
+	}
+}
+
 func TestToolCallJSON(t *testing.T) {
 	tc := ToolCall{
 		ID:   "call_123",

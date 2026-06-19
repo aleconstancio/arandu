@@ -63,10 +63,22 @@ type FunctionCall struct {
 	Arguments string `json:"arguments"`
 }
 
+// ToolCategory classifies a tool's domain for routing, auditing, and compliance.
+type ToolCategory string
+
+const (
+	CategoryInternal   ToolCategory = "internal"
+	CategoryBrowser    ToolCategory = "browser"
+	CategoryCompliance ToolCategory = "compliance"
+	CategoryMemory     ToolCategory = "memory"
+	CategoryMCP        ToolCategory = "mcp"
+)
+
 // ToolDefinition describes a tool available to the LLM.
 type ToolDefinition struct {
-	Type     string   `json:"type"`
-	Function Function `json:"function"`
+	Type     string       `json:"type"`
+	Category ToolCategory `json:"category,omitempty"`
+	Function Function     `json:"function"`
 }
 
 // Function describes a callable function for tool definitions.
