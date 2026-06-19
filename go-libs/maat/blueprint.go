@@ -83,6 +83,14 @@ type AuditPolicy struct {
 	ExportTo         []string `json:"export_to,omitempty" yaml:"export_to,omitempty"`
 }
 
+// Validate checks that the audit policy is internally consistent.
+func (ap AuditPolicy) Validate() error {
+	if ap.RetentionDays < 0 {
+		return &Error{Op: "Validate", Msg: fmt.Sprintf("audit_policy retention_days must be >= 0, got %d", ap.RetentionDays)}
+	}
+	return nil
+}
+
 // Blueprint is the declarative "DNA" of a context strategy.
 // It defines layers, gates, grounding, and rendering preferences.
 type Blueprint struct {
@@ -113,17 +121,25 @@ func (b Blueprint) Validate() error {
 		}
 		seen[layer.Name] = true
 	}
+	if b.AuditPolicy != nil {
+		if err := b.AuditPolicy.Validate(); err != nil {
+			return fmt.Errorf("maat: blueprint %q: %w", b.Name, err)
+		}
+	}
 	return nil
 }
 
 // blueprintYAML is the serializable YAML structure for a Blueprint.
 // Layers reference retrievers by name rather than by interface.
 type blueprintYAML struct {
-	Name      string         `yaml:"name"`
-	Preamble  Preamble       `yaml:"preamble"`
-	Layers    []layerYAML    `yaml:"layers"`
-	Renderer  string         `yaml:"renderer"`
-	Grounding *GroundingRule `yaml:"grounding,omitempty"`
+	Name        string              `yaml:"name"`
+	Preamble    Preamble            `yaml:"preamble"`
+	Layers      []layerYAML         `yaml:"layers"`
+	Renderer    string              `yaml:"renderer"`
+	Grounding   *GroundingRule      `yaml:"grounding,omitempty"`
+	Compliance  *ComplianceProfile  `yaml:"compliance,omitempty"`
+	DataLineage *DataLineageConfig  `yaml:"data_lineage,omitempty"`
+	AuditPolicy *AuditPolicy        `yaml:"audit_policy,omitempty"`
 }
 
 type layerYAML struct {
@@ -161,6 +177,9 @@ func BlueprintFromYAML(path string) (*Blueprint, error) {
 		Preamble:     raw.Preamble,
 		RendererName: raw.Renderer,
 		Grounding:    raw.Grounding,
+		Compliance:   raw.Compliance,
+		DataLineage:  raw.DataLineage,
+		AuditPolicy:  raw.AuditPolicy,
 	}
 
 	for _, ly := range raw.Layers {
