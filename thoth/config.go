@@ -23,8 +23,10 @@ type Config struct {
 	CORSOrigins     []string                  `yaml:"cors_origins" json:"cors_origins"`
 	RateLimitRPM    int                       `yaml:"rate_limit_rpm" json:"rate_limit_rpm"`
 	SessionMaxAge   time.Duration             `yaml:"session_max_age" json:"session_max_age"`
-	SessionMaxTurns int                       `yaml:"session_max_turns" json:"session_max_turns"`
-	Debug           bool                      `yaml:"debug" json:"debug"`
+	SessionMaxTurns  int                       `yaml:"session_max_turns" json:"session_max_turns"`
+	Debug            bool                      `yaml:"debug" json:"debug"`
+	ComplianceProfile string                   `yaml:"compliance_profile" json:"compliance_profile"`
+	LearningEnabled  bool                      `yaml:"learning_enabled" json:"learning_enabled"`
 
 	sessionStore   session.Store         `yaml:"-" json:"-"`
 	memoryProvider memory.MemoryProvider `yaml:"-" json:"-"`

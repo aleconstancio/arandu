@@ -111,6 +111,17 @@ func WithMemoryStore(store memory.MemoryProvider) Option {
 	return func(c *Config) { c.memoryProvider = store }
 }
 
+// WithCompliance enables PII anonymization with the given profile.
+// Supported profiles: "lgpd", "vico". Empty string disables compliance.
+func WithCompliance(profile string) Option {
+	return func(c *Config) { c.ComplianceProfile = profile }
+}
+
+// WithLearning enables the background learning system.
+func WithLearning() Option {
+	return func(c *Config) { c.LearningEnabled = true }
+}
+
 // WithDebug enables debug logging.
 func WithDebug() Option {
 	return func(c *Config) { c.Debug = true }

@@ -21,10 +21,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/aleconstancio/thoth/compliance"
 	"github.com/aleconstancio/thoth/core/agent"
 	maat "github.com/aleconstancio/thoth/core/context"
 	"github.com/aleconstancio/thoth/core/gateway"
+	"github.com/aleconstancio/thoth/learning"
 	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/thoth/memory/compilers"
+	memoryproviders "github.com/aleconstancio/thoth/memory/providers"
 	minotaur "github.com/aleconstancio/thoth/persona"
 	"github.com/aleconstancio/thoth/providers/gemini"
 	"github.com/aleconstancio/thoth/providers/llmiface"
@@ -35,13 +39,15 @@ import (
 
 // Server is the main Thoth framework entry point.
 type Server struct {
-	config         *Config
-	logger         *slog.Logger
-	server         *http.Server
-	broker         *sse.SSEBroker
-	agent          *agent.Agent
-	sessionStore   session.Store
-	memoryProvider memoryProvider
+	config             *Config
+	logger             *slog.Logger
+	server             *http.Server
+	broker             *sse.SSEBroker
+	agent              *agent.Agent
+	sessionStore       session.Store
+	memoryProvider     memoryProvider
+	complianceAnonymizer *compliance.PipelineAnonymizer
+	learningDispatcher *agent.LearningDispatcher
 }
 
 // NewServer creates a new Thoth server with the given options.
@@ -148,6 +154,13 @@ func (s *Server) wire() error {
 		Generator:        &gatewayGenerator{gateway: gw},
 		Validator:        &agent.NoOpValidator{},
 		Logger:           s.logger,
+	}
+
+	if err := s.wireCompliance(); err != nil {
+		return err
+	}
+	if err := s.wireLearning(); err != nil {
+		return err
 	}
 
 	mux := http.NewServeMux()
@@ -402,3 +415,51 @@ func (ps *personaSelector) Select(ctx context.Context, input *agent.PipelineInpu
 
 // memoryProvider is a type alias to keep the import clean.
 type memoryProvider = memory.MemoryProvider
+
+func (s *Server) wireCompliance() error {
+	if s.config.ComplianceProfile == "" {
+		return nil
+	}
+
+	var rules []compliance.AnonymizeRule
+	switch s.config.ComplianceProfile {
+	case "lgpd":
+		rules = compliance.LGPDProfile()
+	case "vico":
+		rules = compliance.VicoProfile()
+	default:
+		return fmt.Errorf("thoth: unknown compliance profile: %s", s.config.ComplianceProfile)
+	}
+
+	anonymizer := compliance.NewAnonymizer(rules)
+	s.complianceAnonymizer = compliance.NewPipelineAnonymizer(anonymizer)
+	s.logger.Info("compliance enabled", "profile", s.config.ComplianceProfile)
+	return nil
+}
+
+func (s *Server) wireLearning() error {
+	if !s.config.LearningEnabled {
+		return nil
+	}
+
+	memStore := memoryproviders.NewInMemoryProvider()
+	segmenter := &memory.TimeSegmenter{}
+	compiler := compilers.NewRuleBasedCompiler()
+
+	stanceStore := learning.NewInMemoryStanceStore()
+	personaStore := learning.NewInMemoryPersonaStore()
+
+	executor := learning.NewDefaultLearningExecutor(
+		memStore, segmenter, compiler,
+		stanceStore, personaStore,
+		s.logger,
+	).WithConsolidator(&memory.SalienceConsolidator{}).
+		WithDecayStrategy(&memory.ExponentialDecay{})
+
+	executor.StartConsolidation(6 * time.Hour)
+	executor.StartEviction(24 * time.Hour)
+
+	s.learningDispatcher = agent.NewLearningDispatcher(executor, s.logger)
+	s.logger.Info("learning system enabled")
+	return nil
+}
