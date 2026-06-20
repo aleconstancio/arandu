@@ -1,6 +1,11 @@
 package thoth
 
-import "time"
+import (
+	"time"
+
+	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/thoth/session"
+)
 
 // Option configures a Thoth server.
 type Option func(*Config)
@@ -89,6 +94,21 @@ func WithMCP(name string, cfg MCPConfig) Option {
 		}
 		c.MCP[name] = cfg
 	}
+}
+
+// WithAuth enables JWT authentication middleware.
+func WithAuth(secret string) Option {
+	return func(c *Config) { c.JWTSecret = secret }
+}
+
+// WithSessionStore sets a custom session store backend.
+func WithSessionStore(store session.Store) Option {
+	return func(c *Config) { c.sessionStore = store }
+}
+
+// WithMemoryStore sets a custom memory provider backend.
+func WithMemoryStore(store memory.MemoryProvider) Option {
+	return func(c *Config) { c.memoryProvider = store }
 }
 
 // WithDebug enables debug logging.

@@ -22,22 +22,26 @@ import (
 	"time"
 
 	"github.com/aleconstancio/thoth/core/agent"
-	"github.com/aleconstancio/thoth/core/context"
+	maat "github.com/aleconstancio/thoth/core/context"
 	"github.com/aleconstancio/thoth/core/gateway"
+	"github.com/aleconstancio/thoth/memory"
 	minotaur "github.com/aleconstancio/thoth/persona"
 	"github.com/aleconstancio/thoth/providers/gemini"
 	"github.com/aleconstancio/thoth/providers/llmiface"
 	"github.com/aleconstancio/thoth/providers/openrouter"
+	"github.com/aleconstancio/thoth/session"
 	"github.com/aleconstancio/thoth/util/sse"
 )
 
 // Server is the main Thoth framework entry point.
 type Server struct {
-	config *Config
-	logger *slog.Logger
-	server *http.Server
-	broker *sse.SSEBroker
-	agent  *agent.Agent
+	config         *Config
+	logger         *slog.Logger
+	server         *http.Server
+	broker         *sse.SSEBroker
+	agent          *agent.Agent
+	sessionStore   session.Store
+	memoryProvider memoryProvider
 }
 
 // NewServer creates a new Thoth server with the given options.
@@ -110,6 +114,10 @@ func (s *Server) wire() error {
 		sse.WithHistoryLimit(500),
 		sse.WithHeartbeat(25*time.Second),
 	)
+
+	if s.sessionStore == nil {
+		s.sessionStore = session.NewMemoryStore()
+	}
 
 	var defaultClient llmiface.LLMClient
 	for name, pcfg := range s.config.Providers {
@@ -196,11 +204,34 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	const tenantID = "default"
+
+	if req.SessionID == "" {
+		sesh, err := s.sessionStore.Create(r.Context(), tenantID)
+		if err != nil {
+			http.Error(w, fmt.Sprintf(`{"error":"%s"}`, err.Error()), http.StatusInternalServerError)
+			return
+		}
+		req.SessionID = sesh.ID
+	}
+
 	result, err := s.agent.Run(r.Context(), req.Message)
 	if err != nil {
 		http.Error(w, fmt.Sprintf(`{"error":"%s"}`, err.Error()), http.StatusInternalServerError)
 		return
 	}
+
+	_ = s.sessionStore.AddTurn(r.Context(), tenantID, req.SessionID, session.Turn{
+		Role:    "user",
+		Content: req.Message,
+		Timestamp: time.Now(),
+	}, s.config.SessionMaxTurns)
+
+	_ = s.sessionStore.AddTurn(r.Context(), tenantID, req.SessionID, session.Turn{
+		Role:    "assistant",
+		Content: result.Generated.ReplyText,
+		Timestamp: time.Now(),
+	}, s.config.SessionMaxTurns)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(ChatResponse{
@@ -217,13 +248,100 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
+	const tenantID = "default"
+	sessions, err := s.sessionStore.List(r.Context(), tenantID)
+	if err != nil {
+		http.Error(w, fmt.Sprintf(`{"error":"%s"}`, err.Error()), http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode([]interface{}{})
+	json.NewEncoder(w).Encode(sessions)
 }
 
 func (s *Server) handleGetSession(w http.ResponseWriter, r *http.Request) {
+	sessionID := r.PathValue("id")
+	if sessionID == "" {
+		http.Error(w, `{"error":"missing session id"}`, http.StatusBadRequest)
+		return
+	}
+
+	const tenantID = "default"
+	sesh, err := s.sessionStore.Get(r.Context(), tenantID, sessionID)
+	if err != nil {
+		http.Error(w, fmt.Sprintf(`{"error":"%s"}`, err.Error()), http.StatusNotFound)
+		return
+	}
+
 	w.Header().Set("Content-Type", "application/json")
-	http.Error(w, `{"error":"not implemented"}`, http.StatusNotImplemented)
+	json.NewEncoder(w).Encode(sesh)
+}
+
+// Chat sends a message and returns a response. Use this as a Go library.
+func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, error) {
+	if err := s.wire(); err != nil {
+		return nil, fmt.Errorf("thoth: wire: %w", err)
+	}
+
+	const tenantID = "default"
+
+	if req.SessionID == "" {
+		sesh, err := s.sessionStore.Create(ctx, tenantID)
+		if err != nil {
+			return nil, fmt.Errorf("thoth: create session: %w", err)
+		}
+		req.SessionID = sesh.ID
+	}
+
+	result, err := s.agent.Run(ctx, req.Message)
+	if err != nil {
+		return nil, fmt.Errorf("thoth: agent run: %w", err)
+	}
+
+	_ = s.sessionStore.AddTurn(ctx, tenantID, req.SessionID, session.Turn{
+		Role:      "user",
+		Content:   req.Message,
+		Timestamp: time.Now(),
+	}, s.config.SessionMaxTurns)
+
+	_ = s.sessionStore.AddTurn(ctx, tenantID, req.SessionID, session.Turn{
+		Role:      "assistant",
+		Content:   result.Generated.ReplyText,
+		Timestamp: time.Now(),
+	}, s.config.SessionMaxTurns)
+
+	return &ChatResponse{
+		SessionID: req.SessionID,
+		Reply:     result.Generated.ReplyText,
+	}, nil
+}
+
+// Stream sends a message and returns a channel of streaming events.
+func (s *Server) Stream(ctx context.Context, sessionID string, message string) (<-chan StreamEvent, error) {
+	if err := s.wire(); err != nil {
+		return nil, fmt.Errorf("thoth: wire: %w", err)
+	}
+
+	ch := make(chan StreamEvent, 64)
+
+	go func() {
+		defer close(ch)
+
+		req := ChatRequest{
+			SessionID: sessionID,
+			Message:   message,
+		}
+
+		resp, err := s.Chat(ctx, req)
+		if err != nil {
+			ch <- StreamEvent{Type: "error", Content: err.Error()}
+			return
+		}
+
+		ch <- StreamEvent{Type: "chunk", Content: resp.Reply}
+		ch <- StreamEvent{Type: "done", Content: resp.SessionID}
+	}()
+
+	return ch, nil
 }
 
 type gatewayGenerator struct {
@@ -276,3 +394,6 @@ func (ps *personaSelector) Select(ctx context.Context, input *agent.PipelineInpu
 	}
 	return &result, nil
 }
+
+// memoryProvider is a type alias to keep the import clean.
+type memoryProvider = memory.MemoryProvider

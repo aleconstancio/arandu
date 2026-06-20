@@ -1,37 +1,50 @@
 package thoth
 
-import "time"
+import (
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/thoth/session"
+	"gopkg.in/yaml.v3"
+)
 
 // Config holds the Thoth server configuration.
 type Config struct {
-	Port            int
-	DefaultModel    string
-	DefaultProvider string
-	Providers       map[string]ProviderConfig
-	MCP             map[string]MCPConfig
-	PackPath        string
-	DatabaseURL     string
-	JWTSecret       string
-	SessionMaxAge   time.Duration
-	SessionMaxTurns int
-	Debug           bool
+	Port            int                       `yaml:"port" json:"port"`
+	DefaultModel    string                    `yaml:"default_model" json:"default_model"`
+	DefaultProvider string                    `yaml:"default_provider" json:"default_provider"`
+	Providers       map[string]ProviderConfig  `yaml:"providers" json:"providers"`
+	MCP             map[string]MCPConfig       `yaml:"mcp" json:"mcp"`
+	PackPath        string                    `yaml:"pack_path" json:"pack_path"`
+	DatabaseURL     string                    `yaml:"database_url" json:"database_url"`
+	JWTSecret       string                    `yaml:"jwt_secret" json:"jwt_secret"`
+	CORSOrigins     []string                  `yaml:"cors_origins" json:"cors_origins"`
+	RateLimitRPM    int                       `yaml:"rate_limit_rpm" json:"rate_limit_rpm"`
+	SessionMaxAge   time.Duration             `yaml:"session_max_age" json:"session_max_age"`
+	SessionMaxTurns int                       `yaml:"session_max_turns" json:"session_max_turns"`
+	Debug           bool                      `yaml:"debug" json:"debug"`
+
+	sessionStore   session.Store         `yaml:"-" json:"-"`
+	memoryProvider memory.MemoryProvider `yaml:"-" json:"-"`
 }
 
 // ProviderConfig holds LLM provider configuration.
 type ProviderConfig struct {
-	Type    string `json:"type"`
-	BaseURL string `json:"base_url"`
-	APIKey  string `json:"api_key"`
+	Type    string            `yaml:"type" json:"type"`
+	BaseURL string            `yaml:"base_url" json:"base_url"`
+	APIKey  string            `yaml:"api_key" json:"api_key"`
 }
 
 // MCPConfig holds MCP server configuration.
 type MCPConfig struct {
-	Type    string            `json:"type"`
-	Command string            `json:"command,omitempty"`
-	URL     string            `json:"url,omitempty"`
-	Args    []string          `json:"args,omitempty"`
-	Headers map[string]string `json:"headers,omitempty"`
-	Timeout int               `json:"timeout,omitempty"`
+	Type    string            `yaml:"type" json:"type"`
+	Command string            `yaml:"command,omitempty" json:"command,omitempty"`
+	URL     string            `yaml:"url,omitempty" json:"url,omitempty"`
+	Args    []string          `yaml:"args,omitempty" json:"args,omitempty"`
+	Headers map[string]string `yaml:"headers,omitempty" json:"headers,omitempty"`
+	Timeout int               `yaml:"timeout,omitempty" json:"timeout,omitempty"`
 }
 
 func defaultConfig() *Config {
@@ -43,4 +56,47 @@ func defaultConfig() *Config {
 		SessionMaxAge:   24 * time.Hour,
 		SessionMaxTurns: 100,
 	}
+}
+
+// Load reads a YAML config file and returns a Config.
+func Load(path string) (*Config, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("thoth: read config: %w", err)
+	}
+
+	cfg := defaultConfig()
+	if err := yaml.Unmarshal(data, cfg); err != nil {
+		return nil, fmt.Errorf("thoth: parse config: %w", err)
+	}
+
+	return cfg, nil
+}
+
+// LoadFromEnv builds a Config from environment variables.
+// Supported env vars: THOTH_PORT, THOTH_MODEL, THOTH_DEFAULT_PROVIDER,
+// THOTH_DATABASE_URL, THOTH_JWT_SECRET, THOTH_DEBUG.
+func LoadFromEnv() *Config {
+	cfg := defaultConfig()
+
+	if v := os.Getenv("THOTH_PORT"); v != "" {
+		fmt.Sscanf(v, "%d", &cfg.Port)
+	}
+	if v := os.Getenv("THOTH_MODEL"); v != "" {
+		cfg.DefaultModel = v
+	}
+	if v := os.Getenv("THOTH_DEFAULT_PROVIDER"); v != "" {
+		cfg.DefaultProvider = v
+	}
+	if v := os.Getenv("THOTH_DATABASE_URL"); v != "" {
+		cfg.DatabaseURL = v
+	}
+	if v := os.Getenv("THOTH_JWT_SECRET"); v != "" {
+		cfg.JWTSecret = v
+	}
+	if v := os.Getenv("THOTH_DEBUG"); v == "true" || v == "1" {
+		cfg.Debug = true
+	}
+
+	return cfg
 }
