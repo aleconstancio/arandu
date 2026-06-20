@@ -63,6 +63,8 @@ go work sync
 
 If using Nix + direnv, the dev shell provides Go automatically.
 
+For a step-by-step guide to building your first agent, see [docs/getting-started.md](docs/getting-started.md). Working examples are in the [`examples/`](examples/) directory.
+
 ## thoth-agentd
 
 thoth-agentd is the agentic runtime daemon. It wires the agent pipeline, Maat context engine, LLM gateway, and MCP tool support into a long-running HTTP service.
