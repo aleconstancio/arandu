@@ -1,0 +1,106 @@
+package thoth
+
+import "time"
+
+// Option configures a Thoth server.
+type Option func(*Config)
+
+// WithPort sets the HTTP listen port.
+func WithPort(port int) Option {
+	return func(c *Config) { c.Port = port }
+}
+
+// WithModel sets the default LLM model.
+func WithModel(model string) Option {
+	return func(c *Config) { c.DefaultModel = model }
+}
+
+// WithProvider adds an LLM provider configuration.
+func WithProvider(name string, cfg ProviderConfig) Option {
+	return func(c *Config) {
+		if c.Providers == nil {
+			c.Providers = make(map[string]ProviderConfig)
+		}
+		c.Providers[name] = cfg
+		c.DefaultProvider = name
+	}
+}
+
+// WithOpenRouter configures an OpenRouter provider and sets it as default.
+func WithOpenRouter(apiKey string) Option {
+	return func(c *Config) {
+		if c.Providers == nil {
+			c.Providers = make(map[string]ProviderConfig)
+		}
+		c.Providers["openrouter"] = ProviderConfig{
+			Type:    "openai-compat",
+			BaseURL: "https://openrouter.ai/api/v1",
+			APIKey:  apiKey,
+		}
+		c.DefaultProvider = "openrouter"
+	}
+}
+
+// WithGemini configures a Google Gemini provider and sets it as default.
+func WithGemini(apiKey string) Option {
+	return func(c *Config) {
+		if c.Providers == nil {
+			c.Providers = make(map[string]ProviderConfig)
+		}
+		c.Providers["gemini"] = ProviderConfig{
+			Type:    "gemini",
+			BaseURL: "https://generativelanguage.googleapis.com/v1beta",
+			APIKey:  apiKey,
+		}
+		c.DefaultProvider = "gemini"
+	}
+}
+
+// WithPack sets the Domain Pack path to load at startup.
+func WithPack(path string) Option {
+	return func(c *Config) { c.PackPath = path }
+}
+
+// WithDatabase sets the PostgreSQL connection URL.
+func WithDatabase(url string) Option {
+	return func(c *Config) { c.DatabaseURL = url }
+}
+
+// WithJWTSecret sets the JWT signing secret.
+func WithJWTSecret(secret string) Option {
+	return func(c *Config) { c.JWTSecret = secret }
+}
+
+// WithSessionMaxAge sets the session expiration duration.
+func WithSessionMaxAge(d time.Duration) Option {
+	return func(c *Config) { c.SessionMaxAge = d }
+}
+
+// WithSessionMaxTurns sets the max turns per session before FIFO eviction.
+func WithSessionMaxTurns(n int) Option {
+	return func(c *Config) { c.SessionMaxTurns = n }
+}
+
+// WithMCP adds an MCP server configuration.
+func WithMCP(name string, cfg MCPConfig) Option {
+	return func(c *Config) {
+		if c.MCP == nil {
+			c.MCP = make(map[string]MCPConfig)
+		}
+		c.MCP[name] = cfg
+	}
+}
+
+// WithDebug enables debug logging.
+func WithDebug() Option {
+	return func(c *Config) { c.Debug = true }
+}
+
+// WithDefaults applies sensible defaults for quick start.
+// This enables in-memory sessions, permissive gating, and no-op validation.
+func WithDefaults() Option {
+	return func(c *Config) {
+		c.SessionMaxAge = 24 * time.Hour
+		c.SessionMaxTurns = 100
+	}
+}

@@ -1,0 +1,278 @@
+// Package thoth provides the Go Agentic Framework entry point.
+//
+// Thoth makes it easy to build production-ready LLM agents in Go.
+// The simplest usage:
+//
+//	s := thoth.NewServer(
+//	    thoth.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+//	    thoth.WithDefaults(),
+//	)
+//	s.Run(ctx)
+package thoth
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/aleconstancio/thoth/core/agent"
+	"github.com/aleconstancio/thoth/core/context"
+	"github.com/aleconstancio/thoth/core/gateway"
+	minotaur "github.com/aleconstancio/thoth/persona"
+	"github.com/aleconstancio/thoth/providers/gemini"
+	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/thoth/providers/openrouter"
+	"github.com/aleconstancio/thoth/util/sse"
+)
+
+// Server is the main Thoth framework entry point.
+type Server struct {
+	config *Config
+	logger *slog.Logger
+	server *http.Server
+	broker *sse.SSEBroker
+	agent  *agent.Agent
+}
+
+// NewServer creates a new Thoth server with the given options.
+func NewServer(opts ...Option) *Server {
+	cfg := defaultConfig()
+	for _, opt := range opts {
+		opt(cfg)
+	}
+
+	logger := slog.Default()
+	if cfg.Debug {
+		logger = slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	}
+
+	return &Server{
+		config: cfg,
+		logger: logger,
+	}
+}
+
+// Run starts the server and blocks until shutdown.
+func (s *Server) Run(ctx context.Context) error {
+	if err := s.wire(); err != nil {
+		return fmt.Errorf("thoth: wire: %w", err)
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		s.logger.Info("thoth server starting", "port", s.config.Port)
+		errCh <- s.server.ListenAndServe()
+	}()
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+
+	select {
+	case <-ctx.Done():
+		s.logger.Info("thoth server context cancelled")
+	case sig := <-sigCh:
+		s.logger.Info("thoth server received signal", "signal", sig)
+	case err := <-errCh:
+		if err != http.ErrServerClosed {
+			return fmt.Errorf("thoth: server: %w", err)
+		}
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if err := s.server.Shutdown(shutdownCtx); err != nil {
+		return fmt.Errorf("thoth: shutdown: %w", err)
+	}
+
+	s.logger.Info("thoth server stopped")
+	return nil
+}
+
+// HTTPServer returns the underlying HTTP server.
+func (s *Server) HTTPServer() *http.Server {
+	return s.server
+}
+
+// Broker returns the SSE broker.
+func (s *Server) Broker() *sse.SSEBroker {
+	return s.broker
+}
+
+func (s *Server) wire() error {
+	s.broker = sse.NewSSEBroker(
+		sse.WithHistoryLimit(500),
+		sse.WithHeartbeat(25*time.Second),
+	)
+
+	var defaultClient llmiface.LLMClient
+	for name, pcfg := range s.config.Providers {
+		client, err := s.createProvider(name, pcfg)
+		if err != nil {
+			return fmt.Errorf("provider %s: %w", name, err)
+		}
+		if name == s.config.DefaultProvider {
+			defaultClient = client
+		}
+		if defaultClient == nil {
+			defaultClient = client
+		}
+	}
+	if defaultClient == nil {
+		return fmt.Errorf("thoth: no LLM providers configured")
+	}
+
+	gw := gateway.NewGateway(defaultClient)
+	contextEngine := maat.NewEngine(nil)
+	personaResolver := minotaur.NewResolver(nil)
+
+	s.agent = &agent.Agent{
+		Ingester:         &staticIngester{},
+		ContextAssembler: &maatAssembler{engine: contextEngine},
+		PersonaSelector:  &personaSelector{resolver: personaResolver},
+		Gater:            &agent.PermissiveGater{},
+		Generator:        &gatewayGenerator{gateway: gw},
+		Validator:        &agent.NoOpValidator{},
+		Logger:           s.logger,
+	}
+
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprintf(w, `{"status":"ok","service":"thoth"}`)
+	})
+
+	mux.HandleFunc("POST /api/v1/agent/chat", s.handleChat)
+	mux.HandleFunc("GET /api/v1/agent/chat/{id}/stream", s.handleStream)
+	mux.HandleFunc("GET /api/v1/agent/sessions", s.handleListSessions)
+	mux.HandleFunc("GET /api/v1/agent/sessions/{id}", s.handleGetSession)
+
+	handler := applyMiddleware(mux,
+		requestIDMiddleware,
+		loggingMiddleware(s.logger),
+	)
+
+	s.server = &http.Server{
+		Addr:         fmt.Sprintf(":%d", s.config.Port),
+		Handler:      handler,
+		ReadTimeout:  30 * time.Second,
+		WriteTimeout: 5 * time.Minute,
+		IdleTimeout:  120 * time.Second,
+	}
+
+	return nil
+}
+
+func (s *Server) createProvider(name string, cfg ProviderConfig) (llmiface.LLMClient, error) {
+	providerCfg := llmiface.ProviderConfig{
+		Name:    name,
+		Type:    cfg.Type,
+		BaseURL: cfg.BaseURL,
+		APIKey:  cfg.APIKey,
+	}
+
+	switch cfg.Type {
+	case "openai-compat", "openrouter":
+		return openrouter.NewClient(providerCfg)
+	case "gemini":
+		return gemini.NewClient(providerCfg)
+	default:
+		return nil, fmt.Errorf("unknown provider type: %s", cfg.Type)
+	}
+}
+
+func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
+	var req ChatRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, `{"error":"invalid request"}`, http.StatusBadRequest)
+		return
+	}
+
+	result, err := s.agent.Run(r.Context(), req.Message)
+	if err != nil {
+		http.Error(w, fmt.Sprintf(`{"error":"%s"}`, err.Error()), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(ChatResponse{
+		SessionID: req.SessionID,
+		Reply:     result.Generated.ReplyText,
+	})
+}
+
+func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	fmt.Fprintf(w, "data: {\"type\":\"connected\"}\n\n")
+}
+
+func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode([]interface{}{})
+}
+
+func (s *Server) handleGetSession(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	http.Error(w, `{"error":"not implemented"}`, http.StatusNotImplemented)
+}
+
+type gatewayGenerator struct {
+	gateway *gateway.Gateway
+}
+
+func (gg *gatewayGenerator) Generate(ctx context.Context, input *agent.PipelineInput, assembledCtx *maat.AssembledContext, p *minotaur.ResolvedPersona, gateResult *agent.GaterResult) (*agent.GatewayTurnResult, error) {
+	systemPrompt := ""
+	if assembledCtx != nil {
+		systemPrompt = assembledCtx.Prompt
+	}
+
+	completion, err := gg.gateway.ExecuteWithTools(ctx, "", systemPrompt, input.Content, nil, nil, 10)
+	if err != nil {
+		return nil, err
+	}
+
+	return &agent.GatewayTurnResult{
+		ReplyText:     completion.Text,
+		LLMCompletion: completion,
+	}, nil
+}
+
+type staticIngester struct{}
+
+func (si *staticIngester) Ingest(ctx context.Context, raw any) (*agent.PipelineInput, error) {
+	s, ok := raw.(string)
+	if !ok {
+		s = fmt.Sprintf("%v", raw)
+	}
+	return &agent.PipelineInput{Content: s}, nil
+}
+
+type maatAssembler struct {
+	engine *maat.Engine
+}
+
+func (ma *maatAssembler) Assemble(ctx context.Context, input *agent.PipelineInput) (*maat.AssembledContext, error) {
+	return ma.engine.Assemble(ctx, maat.Blueprint{}, nil, maat.AssembleOptions{})
+}
+
+type personaSelector struct {
+	resolver *minotaur.Resolver
+}
+
+func (ps *personaSelector) Select(ctx context.Context, input *agent.PipelineInput) (*minotaur.ResolvedPersona, error) {
+	result, err := ps.resolver.Resolve(ctx, "default", "", "")
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
