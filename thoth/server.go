@@ -143,6 +143,7 @@ func (s *Server) wire() error {
 	}
 
 	gw := gateway.NewGateway(defaultClient)
+	registry := gateway.NewToolRegistry(slog.Default())
 	contextEngine := maat.NewEngine(nil)
 	personaResolver := minotaur.NewResolver(nil)
 
@@ -151,7 +152,7 @@ func (s *Server) wire() error {
 		ContextAssembler: &maatAssembler{engine: contextEngine},
 		PersonaSelector:  &personaSelector{resolver: personaResolver},
 		Gater:            &agent.PermissiveGater{},
-		Generator:        &gatewayGenerator{gateway: gw},
+		Generator:        &gatewayGenerator{gateway: gw, registry: registry},
 		Validator:        &agent.NoOpValidator{},
 		Logger:           s.logger,
 	}
@@ -363,7 +364,8 @@ func (s *Server) Stream(ctx context.Context, sessionID string, message string) (
 }
 
 type gatewayGenerator struct {
-	gateway *gateway.Gateway
+	gateway  *gateway.Gateway
+	registry *gateway.DefaultToolRegistry
 }
 
 func (gg *gatewayGenerator) Generate(ctx context.Context, input *agent.PipelineInput, assembledCtx *maat.AssembledContext, p *minotaur.ResolvedPersona, gateResult *agent.GaterResult) (*agent.GatewayTurnResult, error) {
@@ -372,7 +374,11 @@ func (gg *gatewayGenerator) Generate(ctx context.Context, input *agent.PipelineI
 		systemPrompt = assembledCtx.Prompt
 	}
 
-	completion, err := gg.gateway.ExecuteWithTools(ctx, "", systemPrompt, input.Content, nil, nil, 10)
+	var tools []llmiface.ToolDefinition
+	if gg.registry != nil {
+		tools = gg.registry.ListTools()
+	}
+	completion, err := gg.gateway.ExecuteWithTools(ctx, "", systemPrompt, input.Content, tools, nil, 10)
 	if err != nil {
 		return nil, err
 	}
