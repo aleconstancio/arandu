@@ -153,9 +153,14 @@ func (s *Server) wire() error {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		deep := r.URL.Query().Get("deep") == "true"
+		status := s.checkHealth(r.Context(), deep)
+
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		fmt.Fprintf(w, `{"status":"ok","service":"thoth"}`)
+		if status.Status != "ok" {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+		json.NewEncoder(w).Encode(status)
 	})
 
 	mux.HandleFunc("POST /api/v1/agent/chat", s.handleChat)
