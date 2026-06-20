@@ -53,3 +53,4 @@ vendor/
 
 # Agent internal
 .opencode/
+cmd/thoth/thoth
