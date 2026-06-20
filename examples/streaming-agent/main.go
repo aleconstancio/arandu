@@ -6,7 +6,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/aleconstancio/thoth"
+	"github.com/aleconstancio/thoth/thoth"
 )
 
 func main() {
