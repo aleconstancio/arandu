@@ -1,12 +1,15 @@
-FROM node:20-alpine AS builder
+FROM golang:1.24-alpine AS builder
 WORKDIR /app
-COPY package.json bun.lock ./
-RUN npm install -g bun && bun install
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
-RUN bun run build
+RUN CGO_ENABLED=0 go build -o /thoth-agent .
 
-FROM nginx:alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=builder /app/build /usr/share/nginx/html
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+FROM alpine:3.20
+RUN apk --no-cache add ca-certificates
+WORKDIR /app
+COPY --from=builder /thoth-agent .
+COPY pack/ ./pack/
+COPY thoth.yaml .
+EXPOSE 8081
+CMD ["./thoth-agent"]

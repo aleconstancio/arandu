@@ -1,0 +1,12 @@
+id: my-agent
+version: 0.1.0
+domain: general
+description: Example domain pack for a Thoth agent.
+maintainer: you
+
+personas:
+  - file: personas/default.yaml
+    default: true
+
+tools:
+  - file: tools/echo.yaml

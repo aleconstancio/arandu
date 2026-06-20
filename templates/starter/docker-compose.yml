@@ -1,12 +1,10 @@
-version: "3.9"
-
 services:
   postgres:
-    image: postgres:15-alpine
+    image: postgres:16-alpine
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: {{PROJECT_NAME}}
+      POSTGRES_DB: thoth
     ports:
       - "5432:5432"
     volumes:
@@ -17,28 +15,16 @@ services:
       timeout: 5s
       retries: 5
 
-  api:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+  agent:
+    build: .
     ports:
-      - "8080:8080"
+      - "8081:8081"
     environment:
-      PORT: "8080"
-      DATABASE_URL: postgres://postgres:postgres@postgres:5432/{{PROJECT_NAME}}?sslmode=disable
-      JWT_SECRET: change-me-in-production
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/thoth?sslmode=disable
     depends_on:
       postgres:
         condition: service_healthy
-
-  web:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    ports:
-      - "3000:80"
-    depends_on:
-      - api
 
 volumes:
   pgdata:
