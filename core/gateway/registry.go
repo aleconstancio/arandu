@@ -33,6 +33,19 @@ func (r *DefaultToolRegistry) Register(tool Tool) {
 	r.logger.Debug("registered tool", "name", tool.Name())
 }
 
+// Unregister removes a tool from the registry by name.
+// Returns true if the tool was found and removed, false otherwise.
+func (r *DefaultToolRegistry) Unregister(name string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.tools[name]; !ok {
+		return false
+	}
+	delete(r.tools, name)
+	r.logger.Debug("unregistered tool", "name", name)
+	return true
+}
+
 // Get returns a tool by name.
 func (r *DefaultToolRegistry) Get(name string) (Tool, bool) {
 	r.mu.RLock()

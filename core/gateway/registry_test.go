@@ -104,6 +104,54 @@ func TestRegistryExecute(t *testing.T) {
 	}
 }
 
+func TestRegistryUnregister(t *testing.T) {
+	r := newTestRegistry()
+	tool := NewFuncTool("echo", "Echo tool", func(ctx context.Context, input struct{}) (any, error) {
+		return "ok", nil
+	})
+	r.Register(tool)
+
+	if !r.Unregister("echo") {
+		t.Fatal("expected Unregister to return true for existing tool")
+	}
+
+	if _, ok := r.Get("echo"); ok {
+		t.Fatal("expected tool to be removed")
+	}
+
+	if tools := r.List(); len(tools) != 0 {
+		t.Errorf("expected empty list after unregister, got %d tools", len(tools))
+	}
+}
+
+func TestRegistryUnregisterNonexistent(t *testing.T) {
+	r := newTestRegistry()
+
+	if r.Unregister("nonexistent") {
+		t.Fatal("expected Unregister to return false for nonexistent tool")
+	}
+}
+
+func TestRegistryUnregisterThenRegister(t *testing.T) {
+	r := newTestRegistry()
+	tool := NewFuncTool("echo", "Echo tool", func(ctx context.Context, input struct{}) (any, error) {
+		return "ok", nil
+	})
+	r.Register(tool)
+
+	r.Unregister("echo")
+
+	r.Register(tool)
+
+	got, ok := r.Get("echo")
+	if !ok {
+		t.Fatal("expected tool to be re-registered")
+	}
+	if got.Name() != "echo" {
+		t.Errorf("expected name 'echo', got %v", got.Name())
+	}
+}
+
 func TestRegistryExecuteUnknown(t *testing.T) {
 	r := newTestRegistry()
 
