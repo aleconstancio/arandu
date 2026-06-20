@@ -200,7 +200,7 @@ func (s *Server) createProvider(name string, cfg ProviderConfig) (llmiface.LLMCl
 func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	var req ChatRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, `{"error":"invalid request"}`, http.StatusBadRequest)
+		writeError(w, NewBadRequestError("invalid request"))
 		return
 	}
 
@@ -209,7 +209,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	if req.SessionID == "" {
 		sesh, err := s.sessionStore.Create(r.Context(), tenantID)
 		if err != nil {
-			http.Error(w, fmt.Sprintf(`{"error":"%s"}`, err.Error()), http.StatusInternalServerError)
+			writeError(w, NewInternalError("failed to create session"))
 			return
 		}
 		req.SessionID = sesh.ID
@@ -217,7 +217,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 
 	result, err := s.agent.Run(r.Context(), req.Message)
 	if err != nil {
-		http.Error(w, fmt.Sprintf(`{"error":"%s"}`, err.Error()), http.StatusInternalServerError)
+		writeError(w, NewInternalError("agent run failed"))
 		return
 	}
 
@@ -251,7 +251,7 @@ func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
 	const tenantID = "default"
 	sessions, err := s.sessionStore.List(r.Context(), tenantID)
 	if err != nil {
-		http.Error(w, fmt.Sprintf(`{"error":"%s"}`, err.Error()), http.StatusInternalServerError)
+		writeError(w, NewInternalError("failed to list sessions"))
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -261,14 +261,14 @@ func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleGetSession(w http.ResponseWriter, r *http.Request) {
 	sessionID := r.PathValue("id")
 	if sessionID == "" {
-		http.Error(w, `{"error":"missing session id"}`, http.StatusBadRequest)
+		writeError(w, NewBadRequestError("missing session id"))
 		return
 	}
 
 	const tenantID = "default"
 	sesh, err := s.sessionStore.Get(r.Context(), tenantID, sessionID)
 	if err != nil {
-		http.Error(w, fmt.Sprintf(`{"error":"%s"}`, err.Error()), http.StatusNotFound)
+		writeError(w, NewNotFoundError("session not found"))
 		return
 	}
 
