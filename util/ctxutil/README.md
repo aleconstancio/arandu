@@ -1,6 +1,6 @@
 # ctxutil - Typed Context Key-Value Helpers
 
-Package `ctxutil` (github.com/aleconstancio/thoth/go-libs/util/ctxutil) provides generic typed context value helpers.
+Package `ctxutil` (github.com/aleconstancio/thoth/util/ctxutil) provides generic typed context value helpers.
 
 ## Functions
 
@@ -10,7 +10,7 @@ Package `ctxutil` (github.com/aleconstancio/thoth/go-libs/util/ctxutil) provides
 ## Usage
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/util/ctxutil"
+import "github.com/aleconstancio/thoth/util/ctxutil"
 
 // Store
 ctx = ctxutil.WithValue(ctx, "request_id", "abc-123")

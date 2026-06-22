@@ -1,6 +1,6 @@
 # env - Environment Variable Helpers
 
-Package `env` (github.com/aleconstancio/thoth/go-libs/util/env) provides simple environment variable helpers.
+Package `env` (github.com/aleconstancio/thoth/util/env) provides simple environment variable helpers.
 
 ## Functions
 
@@ -10,7 +10,7 @@ Package `env` (github.com/aleconstancio/thoth/go-libs/util/env) provides simple 
 ## Usage
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/util/env"
+import "github.com/aleconstancio/thoth/util/env"
 
 port := env.DefaultString("PORT", "8080")
 dsn := env.FirstNonEmpty(os.Getenv("DATABASE_URL"), "postgres://localhost:5432/thoth")

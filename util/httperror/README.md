@@ -1,6 +1,6 @@
 # httperror - Structured HTTP Error Responses
 
-Package `httperror` (github.com/aleconstancio/thoth/go-libs/util/httperror) provides structured JSON error response helpers.
+Package `httperror` (github.com/aleconstancio/thoth/util/httperror) provides structured JSON error response helpers.
 
 ## Types
 
@@ -20,7 +20,7 @@ type ErrorResponse struct {
 ## Usage
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/util/httperror"
+import "github.com/aleconstancio/thoth/util/httperror"
 
 httperror.SendError(w, "NOT_FOUND", "user not found", http.StatusNotFound)
 httperror.SendInternalError(w, r, "INTERNAL", err, http.StatusInternalServerError)

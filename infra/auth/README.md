@@ -10,7 +10,7 @@ Package `auth` provides JWT token generation/validation, password hashing, and S
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/auth"
+import "github.com/aleconstancio/thoth/infra/auth"
 
 // Generate token
 claims := auth.NewClaims("user_123", "tenant_abc", "admin")

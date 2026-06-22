@@ -1,6 +1,6 @@
 # timeutil - Brasilia Timezone Helpers
 
-Package `timeutil` (github.com/aleconstancio/thoth/go-libs/util/timeutil) provides timezone helpers for Brasilia (America/Sao_Paulo).
+Package `timeutil` (github.com/aleconstancio/thoth/util/timeutil) provides timezone helpers for Brasilia (America/Sao_Paulo).
 
 ## Variables
 
@@ -18,7 +18,7 @@ Package `timeutil` (github.com/aleconstancio/thoth/go-libs/util/timeutil) provid
 ## Usage
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/util/timeutil"
+import "github.com/aleconstancio/thoth/util/timeutil"
 
 now := timeutil.Now()
 fmt.Println(timeutil.FormatDateTime(now)) // "29/05/2026 14:30:00"

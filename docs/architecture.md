@@ -1,93 +1,97 @@
 # Thoth Architecture
 
-> Go workspace structure, shared libraries, applications.
+> Single-module Go project structure, shared packages, applications.
 
 ## Top-Level
 
 ```
 thoth/
-├── go.work                    # Go workspace (43 modules)
-├── go-libs/                   # Shared Go libraries
+├── core/
 │   ├── agent/                 # 7-stage pipeline orchestrator + LearningDispatcher
-│   ├── auth/                  # JWT + bcrypt
-│   ├── db/                    # Database + migrations
-│   │   └── dbtest/            # Test helpers
-│   ├── gateway/               # LLM gateway + tool system + MCP
-│   │   └── mcp/               # Model Context Protocol adapter
-│   ├── identity/              # Event-sourced participant identity
-│   ├── intelligence/          # Content classifier (27 categories)
-│   ├── llm/
-│   │   ├── gemini/            # Google Gemini client
-│   │   ├── openrouter/        # OpenRouter (OpenAI-compat) client
-│   │   └── shared/            # Shared HTTP utils + retry + error sentinels
+│   ├── context/               # MMU / context engineering engine (Blueprint DSL)
+│   └── gateway/               # LLM gateway + tool system + MCP
+│       └── mcp/               # Model Context Protocol adapter
+├── providers/
 │   ├── llmiface/              # Platform-agnostic LLM interface + provider registry
-│   ├── maat/                  # MMU / context engineering engine
-│   ├── memory/                # Episodic/semantic memory
-│   │   ├── compilers/
-│   │   ├── providers/
-│   │   └── recall/
-│   ├── persona/               # Identity profiles + style overlays
-│   ├── testing/
-│   │   └── vcr/               # VCR test framework
-│   ├── util/
-│   │   ├── brformat/
-│   │   ├── ctxutil/
-│   │   ├── env/
-│   │   ├── errors/            # Op + Msg + Err structured errors
-│   │   ├── httperror/
-│   │   ├── idgen/
-│   │   ├── middleware/
-│   │   ├── sse/
-│   │   ├── timeutil/
-│   │   └── tracing/
+│   ├── openrouter/            # OpenRouter (OpenAI-compat) client
+│   ├── gemini/                # Google Gemini client
+│   └── shared/                # Shared HTTP utils + retry + error sentinels
+├── infra/
+│   ├── auth/                  # JWT + bcrypt
+│   ├── budget/                # Token budget management
+│   ├── cost/                  # Token cost tracking
+│   ├── db/                    # Database + migrations + test helpers
+│   ├── health/                # Health check handlers
+│   ├── resilience/            # Circuit breaker, retry, rate limiting
+│   ├── streaming/             # SSE streaming infrastructure
 │   └── worker/                # Event-driven worker pattern
+├── memory/                    # Episodic/semantic memory (providers, compilers, recall)
+├── identity/                  # Event-sourced participant identity
+├── persona/                   # Identity profiles + style overlays
+├── session/                   # Session management (memory + Postgres stores)
+├── learning/                  # Learning pipeline (DefaultLearningExecutor)
+├── classify/                  # Content classifier (27 categories)
+├── compliance/                # PII anonymization + grounding validation
+├── packs/                     # Domain Pack loader + validation + eval harness
+│   ├── eval/                  # Pack evaluation harness
+│   └── reference/             # Reference domain packs (discord, support, sales, marketing)
+├── video/                     # Video processing utilities
+├── util/
+│   ├── errors/                # Op + Msg + Err structured errors
+│   ├── httperror/             # HTTP error responses
+│   ├── middleware/             # HTTP middleware (auth, logging, sentry)
+│   ├── idgen/                 # ID generation
+│   ├── timeutil/              # Time utilities
+│   ├── ctxutil/               # Context utilities
+│   ├── env/                   # Environment variable helpers
+│   ├── sse/                   # SSE broker
+│   ├── retry/                 # Retry utilities
+│   ├── tracing/               # OpenTelemetry tracing
+│   ├── brformat/              # Byte rate formatting
+│   ├── pagination/            # Pagination utilities
+│   └── vcr/                   # VCR test framework
 ├── apps/
-│   ├── thoth-agentd/          # Agentic runtime daemon
-│   ├── thoth-api/             # REST API server
-│   ├── thoth-docs/            # Component documentation site
-│   └── thoth-web/             # Svelte 5 dashboard
+│   ├── thoth-api/             # REST API server (chi router, JWT auth, RBAC, SSE)
+│   └── thoth-agentd/          # Agentic runtime daemon (agent pipeline + LLM gateway)
 ├── cmd/
 │   └── thoth-pack/            # Domain Pack CLI (validate, dump, schema)
-├── domains/                   # Reference Domain Packs (discord, support, sales, marketing)
-├── go-libs/pack/              # Domain Pack loader + validation
 ├── templates/starter/         # Starter project template
-├── docs/superpowers/          # Design specs + implementation plans
+├── docs/                      # Architecture docs, specs, plans
 ├── Taskfile.yaml              # Canonical build system
-├── docker-compose.yml         # 4 services
+├── docker-compose.yml         # 3 services (postgres, api, agentd)
 ├── biome.json                 # JS/TS linting
 └── flake.nix                  # Nix dev shell
 ```
 
-## Module Dependency Chain
+## Package Dependency Chain
 
 ```
-llmiface (foundation types)
+providers/llmiface (foundation types)
   ↑
-gateway (uses llmiface, adds tool system + MCP)
+core/gateway (uses llmiface, adds tool system + MCP)
   ↑
-agent (uses gateway, intelligence, maat, persona — orchestrates pipeline)
+core/agent (uses gateway, classify, core/context, persona — orchestrates pipeline)
   ↑
-maat (context engineering, uses memory for MemoryRetriever)
+core/context (context engineering, uses memory for MemoryRetriever)
 
-intelligence (independent classifier)
+classify (independent classifier)
 persona (independent identity)
 identity (independent event sourcing)
 memory (independent memory)
-worker (independent event processing)
+infra/worker (independent event processing)
 learning (DefaultLearningExecutor — composes memory, identity, persona)
-auth (JWT + password hashing)
-db (database + migrations)
+infra/auth (JWT + password hashing)
+infra/db (database + migrations)
 util/* (foundation utilities)
-llm/* (provider implementations implementing llmiface)
+providers/* (provider implementations implementing llmiface)
 ```
 
 ## Cross-Project Consumers
 
 | Consumer | Imports |
 |----------|---------|
-| vico | auth, db, llmiface, maat, worker, util/middleware, llm/gemini, llm/openrouter |
-| maze | db, gateway, identity, intelligence, persona, util/timeutil |
-| thoth-web | bindrunes (npm) |
+| vico | infra/auth, infra/db, providers/llmiface, core/context, infra/worker, util/middleware, providers/gemini, providers/openrouter |
+| maze | infra/db, core/gateway, identity, classify, persona, util/timeutil |
 
 ## Learning System & Feedback Loop
 
@@ -120,19 +124,19 @@ Agent Pipeline (Run)
   │                   │
   │                   └── PersonaMemoryStore.Update()
   │
-  └──→ MemoryRetriever (maat layer)
+  └──→ MemoryRetriever (core/context layer)
             │
-            └── MemoryProvider.Recall() → context assembly via maat.Engine
+            └── MemoryProvider.Recall() → context assembly via core/context.Engine
 ```
 
 ### Key Components
 
 | Component | Package | Purpose |
 |-----------|---------|---------|
-| `LearningExecutor` | `agent` | Interface for processing learning results |
+| `LearningExecutor` | `core/agent` | Interface for processing learning results |
 | `DefaultLearningExecutor` | `learning` | Orchestrates memory, stance, persona adaptation |
-| `LearningDispatcher` | `agent` | Background goroutine launcher for learning |
-| `MemoryRetriever` | `maat` | Bridges memory into maat's context assembly as a Blueprint layer |
+| `LearningDispatcher` | `core/agent` | Background goroutine launcher for learning |
+| `MemoryRetriever` | `core/context` | Bridges memory into context assembly as a Blueprint layer |
 | `SalienceConsolidator` | `memory` | Merges related memory units |
 | `TimeSegmenter` | `memory` | Groups observations by time windows |
 
@@ -144,15 +148,15 @@ Agent Pipeline (Run)
 4. **Stance extraction** — Observations with source "stance_update" become `StanceEvent` writes
 5. **Persona adaptation** — Observations with source "persona_adjust" update `AdaptivePersonaMemory`
 6. **Consolidation** — Background loop periodically merges related episodic memories by topic
-7. **Recall integration** — `maat.MemoryRetriever` retrieves stored memories as a Blueprint layer in context assembly (the feedback loop)
+7. **Recall integration** — `core/context.MemoryRetriever` retrieves stored memories as a Blueprint layer in context assembly (the feedback loop)
 
 ### Consumer Wiring
 
 ```go
 import (
-    "github.com/aleconstancio/thoth/go-libs/maat"
-    "github.com/aleconstancio/thoth/go-libs/memory"
-    "github.com/aleconstancio/thoth/go-libs/learning"
+    "github.com/aleconstancio/thoth/core/context"
+    "github.com/aleconstancio/thoth/memory"
+    "github.com/aleconstancio/thoth/learning"
 )
 
 // Create memory stack
@@ -171,12 +175,12 @@ executor.StartConsolidation(1 * time.Hour)
 // Create dispatcher
 dispatcher := agent.NewLearningDispatcher(executor, logger)
 
-// Add memory as a maat Blueprint layer for recall
-bp.Layers = append(bp.Layers, maat.Layer{
+// Add memory as a Blueprint layer for recall
+bp.Layers = append(bp.Layers, context.Layer{
     Name:      "memory",
     Priority:  50,
     MaxTokens: 2000,
-    Retriever: &maat.MemoryRetriever{Provider: store, MaxItems: 10},
+    Retriever: &context.MemoryRetriever{Provider: store, MaxItems: 10},
 })
 
 // Create pipeline — learning is populated automatically
@@ -199,14 +203,14 @@ dispatcher.Dispatch(ctx, *result.Learning)
 
 ### Module Boundaries
 
-- `agent` defines `LearningExecutor` interface and depends on `intelligence`, `maat`, `persona` for concrete types
+- `core/agent` defines `LearningExecutor` interface and depends on `classify`, `core/context`, `persona` for concrete types
 - `learning` package implements `LearningExecutor` by composing memory, identity, persona
-- `maat.MemoryRetriever` bridges memory into context assembly — recall is a maat concern, not a pipeline stage
+- `core/context.MemoryRetriever` bridges memory into context assembly — recall is a core/context concern, not a pipeline stage
 - Consumer wires everything together at startup
 
 ## Session Management
 
-Sessions are stored in-memory by default (`MemoryStore`) or PostgreSQL when `DATABASE_URL` is set.
+Sessions are stored in-memory by default (`MemoryStore`) or PostgreSQL when `DATABASE_URL` is set. Both thoth-api and thoth-agentd automatically select the Postgres-backed store when a database connection is available.
 Turn history is bounded by `MaxTurns` (default 100) with FIFO eviction — when exceeded, oldest turns are dropped.
 Expired sessions are cleaned up by a background worker every hour (configurable via `MaxSessionAge`).
 

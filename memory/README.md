@@ -13,7 +13,7 @@ Package `memory` provides memory types, providers, segmenters, compilers, and de
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/memory"
+import "github.com/aleconstancio/thoth/memory"
 
 // Create memory stack
 provider := memoryproviders.NewInMemoryProvider()

@@ -1,6 +1,6 @@
 # vcr — HTTP Request/Response Recording and Replay
 
-Package `vcr` (github.com/aleconstancio/thoth/go-libs/testing/vcr) records and
+Package `vcr` (github.com/aleconstancio/thoth/util/vcr) records and
 replays HTTP interactions as JSON cassettes for deterministic tests without
 network access.
 
@@ -13,5 +13,5 @@ network access.
 ## Package Path
 
 ```
-github.com/aleconstancio/thoth/go-libs/testing/vcr
+github.com/aleconstancio/thoth/util/vcr
 ```

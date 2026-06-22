@@ -15,7 +15,7 @@ If you have Nix + direnv installed, the dev shell provides all required tools au
 
 - Linter: **golangci-lint** — `task lint`
 - Formatter: **gofmt / goimports** — `task format`
-- Run `golangci-lint run ./...` from the `go-libs/` directory
+- Run `golangci-lint run ./...` from the project root
 - Follow standard Go conventions (`gofmt`, `goimports`)
 
 ## Testing

@@ -12,7 +12,7 @@ Package `pack` defines the Thoth Domain Pack schema for declarative agent config
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/pack"
+import "github.com/aleconstancio/thoth/packs"
 
 // Load a pack from directory
 p, err := pack.LoadFromDir(ctx, "./packs/legal-automation")

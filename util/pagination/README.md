@@ -1,6 +1,6 @@
 # pagination — HTTP Query Pagination
 
-Package `pagination` (github.com/aleconstancio/thoth/go-libs/util/pagination)
+Package `pagination` (github.com/aleconstancio/thoth/util/pagination)
 parses `limit` and `offset` query parameters from HTTP requests with sensible
 defaults and clamping.
 
@@ -11,5 +11,5 @@ defaults and clamping.
 ## Package Path
 
 ```
-github.com/aleconstancio/thoth/go-libs/util/pagination
+github.com/aleconstancio/thoth/util/pagination
 ```

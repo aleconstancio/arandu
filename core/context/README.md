@@ -1,6 +1,6 @@
 # maat — MMU / Context Engineering Engine
 
-Package `maat` (github.com/aleconstancio/thoth/go-libs/maat) is the Memory Management Unit.
+Package `maat` (github.com/aleconstancio/thoth/core/context) is the Memory Management Unit.
 It assembles budgeted, grounded LLM prompts from relational data.
 
 **Pipeline**: retrieve → deduplicate → allocate → gate → render
@@ -8,7 +8,7 @@ It assembles budgeted, grounded LLM prompts from relational data.
 ## Quick start
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/maat"
+import "github.com/aleconstancio/thoth/core/context"
 
 engine := maat.NewEngine(nil) // nil = word-count tokenizer
 bp := maat.Blueprint{

@@ -39,9 +39,9 @@ go run ./cmd/thoth-pack schema           # pack.yaml JSON Schema
 4. `go run ./cmd/thoth-pack validate domains/<your-pack>` to confirm.
 
 A new pack is "done" when the integration test in
-`go-libs/pack/integration_test.go` for that pack passes.
+`packs/integration_test.go` for that pack passes.
 
 ## Contract Reference
 
-See [`go-libs/pack/`](../go-libs/pack/) for the loader, schemas, and
+See [`packs/`](../packs/) for the loader, schemas, and
 validation rules. The loader is the source of truth for the contract.

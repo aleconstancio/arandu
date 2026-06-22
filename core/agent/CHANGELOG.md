@@ -1,4 +1,4 @@
-# Changelog — go-libs/agent
+# Changelog — core/agent
 
 ## v0.4.0 (2026-06-06)
 

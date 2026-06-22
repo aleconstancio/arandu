@@ -18,6 +18,7 @@
 | Domain Packs | ✅ Done | YAML-based declarative agent config |
 | Video Client | ✅ Done | Async task creation with progress streaming |
 | Middleware | ✅ Done | auth, cors, ratelimit, rbac, security, sentry |
+| Cost Tracking | ✅ Done | Token usage tracking and budget limits |
 
 ### In Progress
 
@@ -40,22 +41,37 @@ Layer 1: Foundation Types (gateway types, memory types, tool types)
 ## Module Map
 
 ```
-go-libs/
+core/
 ├── agent/            # Pipeline runner with stage composition
-├── maat/             # Budgeted context assembly engine
-├── memory/           # Memory compilation, providers, decay
-├── learning/         # Learning executor with observation pipeline
-├── compliance/       # PII anonymization and grounding validation
-├── video/            # Video generation client
-├── pack/             # Domain pack schema
-├── worker/           # Event-driven worker pattern
-├── gateway/          # Tool system, registry, MCP adapter
+├── context/          # Budgeted context assembly engine (Blueprint DSL)
+└── gateway/          # Tool system, registry, MCP adapter
+
+providers/
 ├── llmiface/         # LLM provider interfaces
-├── llm/              # Gemini and OpenRouter implementations
-├── identity/         # Event-sourced participant tracking
-├── intelligence/     # Classifier engine
-├── persona/          # Identity, overlays, policy
-└── util/             # Shared utilities (errors, sse, tracing, middleware)
+├── openrouter/       # OpenRouter (OpenAI-compat) implementation
+├── gemini/           # Gemini implementation
+└── shared/           # Shared HTTP utils + VCR framework
+
+infra/
+├── auth/             # JWT + bcrypt
+├── budget/           # Token budget management
+├── cost/             # Token cost tracking and budget limits
+├── db/               # Database connectivity and migrations
+├── health/           # Health check handlers
+├── resilience/       # Circuit breaker, retry, rate limiting
+├── streaming/        # SSE streaming infrastructure
+└── worker/           # Event-driven worker pattern
+
+memory/               # Memory compilation, providers, decay
+learning/             # Learning executor with observation pipeline
+compliance/           # PII anonymization and grounding validation
+identity/             # Event-sourced participant tracking
+classify/             # Classifier engine (27 categories)
+persona/              # Identity, overlays, policy
+session/              # Session management (memory + Postgres)
+packs/                # Domain pack loader + reference packs
+video/                # Video generation client
+util/                 # Shared utilities (errors, sse, tracing, middleware)
 ```
 
 ## Completed Specs
@@ -91,7 +107,6 @@ go-libs/
 
 ### Phase 5: Operational Hardening
 - Observability across all modules
-- Cost tracking and budgeting
 - Rate limiting per provider/channel
 
 ## Related Plans

@@ -10,7 +10,7 @@ Package `mcp` implements the MCP adapter for Thoth's gateway, supporting stdio, 
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/gateway/mcp"
+import "github.com/aleconstancio/thoth/core/gateway/mcp"
 
 adapter, err := mcp.NewMCPAdapter(mcp.ServerConfig{
     Name:    "playwright",

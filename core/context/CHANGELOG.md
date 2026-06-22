@@ -1,4 +1,4 @@
-# Changelog — go-libs/maat
+# Changelog — core/context
 
 ## v0.1.0 (2026-05-30)
 
@@ -16,7 +16,7 @@
 - `SimpleTokenCounter` and `TiktokenCounter` for token budgeting
 - `Allocate()` — priority-weighted budget allocation algorithm
 - `BlueprintFromYAML()` — load blueprints from YAML files
-- `MemoryRetriever` — bridge to go-libs/memory module
+- `MemoryRetriever` — bridge to memory module
 - Full public API surface with 67 exported symbols
 
 ### Changed

@@ -1,4 +1,4 @@
-# Changelog — go-libs/intelligence
+# Changelog — classify
 
 ## v0.1.0 (2026-05-30)
 

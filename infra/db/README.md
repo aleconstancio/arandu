@@ -11,7 +11,7 @@ Package `db` provides PostgreSQL connection pooling, migrations, and transaction
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/db"
+import "github.com/aleconstancio/thoth/infra/db"
 
 // Connect with options
 conn, err := db.Connect("postgres://localhost:5432/mydb",

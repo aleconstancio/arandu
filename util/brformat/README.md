@@ -1,6 +1,6 @@
 # brformat - Brazilian Formatting Utilities
 
-Package `brformat` (github.com/aleconstancio/thoth/go-libs/util/brformat) provides Brazilian-specific formatting utilities.
+Package `brformat` (github.com/aleconstancio/thoth/util/brformat) provides Brazilian-specific formatting utilities.
 
 ## Constants
 
@@ -23,7 +23,7 @@ Package `brformat` (github.com/aleconstancio/thoth/go-libs/util/brformat) provid
 ## Usage
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/util/brformat"
+import "github.com/aleconstancio/thoth/util/brformat"
 
 cnj := brformat.ExtractCNJ("Processo 0001234-56.2024.8.26.0100")
 day := brformat.DaysOfWeek["Monday"] // "segunda-feira"

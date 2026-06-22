@@ -1,6 +1,6 @@
 # retry — Configurable Retry with Exponential Backoff
 
-Package `retry` (github.com/aleconstancio/thoth/go-libs/util/retry) executes
+Package `retry` (github.com/aleconstancio/thoth/util/retry) executes
 functions with configurable retry attempts, exponential backoff, and optional jitter.
 
 ## Key Types
@@ -11,5 +11,5 @@ functions with configurable retry attempts, exponential backoff, and optional ji
 ## Package Path
 
 ```
-github.com/aleconstancio/thoth/go-libs/util/retry
+github.com/aleconstancio/thoth/util/retry
 ```

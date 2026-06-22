@@ -1,6 +1,6 @@
 # middleware - HTTP Middleware
 
-Package `middleware` (github.com/aleconstancio/thoth/go-libs/util/middleware) provides HTTP middleware for authentication, CORS, rate limiting, RBAC, security headers, and error tracking.
+Package `middleware` (github.com/aleconstancio/thoth/util/middleware) provides HTTP middleware for authentication, CORS, rate limiting, RBAC, security headers, and error tracking.
 
 ## Sub-packages
 
@@ -9,7 +9,7 @@ Package `middleware` (github.com/aleconstancio/thoth/go-libs/util/middleware) pr
 JWT authentication middleware. Validates Bearer tokens and injects claims into context.
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
+import "github.com/aleconstancio/thoth/util/middleware/auth"
 
 handler := auth.Auth(jwtSecret)(mux)
 userID := auth.GetUserID(ctx)
@@ -20,7 +20,7 @@ userID := auth.GetUserID(ctx)
 CORS middleware with origin allowlisting and preflight handling.
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/util/middleware/cors"
+import "github.com/aleconstancio/thoth/util/middleware/cors"
 
 handler := cors.Middleware(cors.Options{
     AllowedOrigins: []string{"https://app.example.com"},
@@ -32,7 +32,7 @@ handler := cors.Middleware(cors.Options{
 Sliding window rate limiter per client IP with burst support.
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/util/middleware/ratelimit"
+import "github.com/aleconstancio/thoth/util/middleware/ratelimit"
 
 limiter := ratelimit.New(100) // 100 req/min
 handler := limiter.Middleware(mux)
@@ -43,7 +43,7 @@ handler := limiter.Middleware(mux)
 Role-based access control middleware. Requires role from JWT claims.
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/util/middleware/rbac"
+import "github.com/aleconstancio/thoth/util/middleware/rbac"
 
 handler := rbac.RequireRole("admin", "lawyer")(mux)
 ```
@@ -53,7 +53,7 @@ handler := rbac.RequireRole("admin", "lawyer")(mux)
 Security headers (HSTS, CSP, X-Frame-Options) and request ID injection.
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/util/middleware/security"
+import "github.com/aleconstancio/thoth/util/middleware/security"
 
 handler := security.Headers(security.RequestID(generateID)(mux))
 ```
@@ -63,7 +63,7 @@ handler := security.Headers(security.RequestID(generateID)(mux))
 Sentry initialization, error tracking, and slog integration.
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/util/middleware/sentry"
+import "github.com/aleconstancio/thoth/util/middleware/sentry"
 
 sentry.Init(sentry.Config{DSN: os.Getenv("SENTRY_DSN")})
 defer sentry.Flush()
@@ -76,11 +76,11 @@ logger := slog.New(sentry.NewSlogErrorHandler(handler))
 
 ```go
 import (
-    "github.com/aleconstancio/thoth/go-libs/util/middleware/auth"
-    "github.com/aleconstancio/thoth/go-libs/util/middleware/cors"
-    "github.com/aleconstancio/thoth/go-libs/util/middleware/ratelimit"
-    "github.com/aleconstancio/thoth/go-libs/util/middleware/rbac"
-    "github.com/aleconstancio/thoth/go-libs/util/middleware/security"
+    "github.com/aleconstancio/thoth/util/middleware/auth"
+    "github.com/aleconstancio/thoth/util/middleware/cors"
+    "github.com/aleconstancio/thoth/util/middleware/ratelimit"
+    "github.com/aleconstancio/thoth/util/middleware/rbac"
+    "github.com/aleconstancio/thoth/util/middleware/security"
 )
 
 mux := http.NewServeMux()

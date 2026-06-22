@@ -1,6 +1,6 @@
 # budget — Cost Tracking and Budget Enforcement
 
-Package `budget` (github.com/aleconstancio/thoth/go-libs/budget) records LLM token
+Package `budget` (github.com/aleconstancio/thoth/infra/budget) records LLM token
 usage per turn and enforces tenant-level spending caps with configurable alert thresholds.
 
 ## Key Types
@@ -17,7 +17,7 @@ usage per turn and enforces tenant-level spending caps with configurable alert t
 ## Usage
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/budget"
+import "github.com/aleconstancio/thoth/infra/budget"
 
 // In-memory tracker (single-process / tests)
 tracker := budget.NewInMemoryTracker()
@@ -47,5 +47,5 @@ if status.Exceeded {
 ## Package Path
 
 ```
-github.com/aleconstancio/thoth/go-libs/budget
+github.com/aleconstancio/thoth/infra/budget
 ```

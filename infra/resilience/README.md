@@ -1,6 +1,6 @@
 # resilience — Circuit Breaker, Rate Limiting, and LLM Protection
 
-Package `resilience` (github.com/aleconstancio/thoth/go-libs/resilience) provides
+Package `resilience` (github.com/aleconstancio/thoth/infra/resilience) provides
 fault-tolerance primitives that wrap LLM clients and tool executors to prevent
 cascade failures.
 
@@ -18,7 +18,7 @@ cascade failures.
 ## Usage
 
 ```go
-import "github.com/aleconstancio/thoth/go-libs/resilience"
+import "github.com/aleconstancio/thoth/infra/resilience"
 
 // Circuit breaker: open after 5 failures, 30s cooldown
 cb := resilience.NewCircuitBreaker(5, 30*time.Second)
@@ -41,5 +41,5 @@ executor := mw(myExecutor)
 ## Package Path
 
 ```
-github.com/aleconstancio/thoth/go-libs/resilience
+github.com/aleconstancio/thoth/infra/resilience
 ```

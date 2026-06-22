@@ -206,6 +206,7 @@ thoth/
 ├── infra/
 │   ├── auth/              # JWT + bcrypt password hashing
 │   ├── budget/            # Token budget management
+│   ├── cost/              # Token cost tracking
 │   ├── db/                # Database connectivity and test helpers
 │   ├── health/            # Health check handlers
 │   ├── resilience/        # Circuit breaker, retry, rate limiting
@@ -219,7 +220,8 @@ thoth/
 ├── classify/              # Keyword-based content classifier (27 categories)
 ├── compliance/            # Compliance and policy enforcement
 ├── packs/                 # Domain Pack loader (persona + tool + blueprint + eval)
-│   └── eval/              # Pack evaluation harness
+│   ├── eval/              # Pack evaluation harness
+│   └── reference/         # Reference domain packs (discord, support, sales, marketing)
 ├── video/                 # Video processing utilities
 ├── util/
 │   ├── errors/            # Custom error types
@@ -237,7 +239,6 @@ thoth/
 │   └── vcr/               # VCR test framework
 ├── cmd/
 │   └── thoth-pack/        # Domain Pack CLI (validate, dump, schema)
-├── domains/               # Reference Domain Packs — discord-cognitive, customer-support, sales-assist, marketing-research
 ├── docs/                  # Design docs, architecture specs
 └── templates/starter/     # Starter project template
 ```

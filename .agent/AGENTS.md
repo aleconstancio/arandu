@@ -1,4 +1,6 @@
-# Thoth — Agent Laws
+# Talos — Agent Laws
+
+> Formerly "Thoth." The intelligence engine of Oficina de Dédalo.
 
 ## Architecture
 The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composing processing stages. Learning is out-of-band via `LearningDispatcher` + `LearningExecutor`. The worker pattern provides event-driven orchestration for production deployments. Types are concrete (`intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*maat.AssembledContext`) — not `any`.
@@ -19,7 +21,7 @@ The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composi
 ## Laws
 - Svelte 5 runes only — no legacy stores, no `export let`
 - `createX()` pattern for all reactive utilities
-- Go workspace via `go.work` — shared modules in `go-libs/`
+- Go workspace via `go.work` — modules in `core/`, `providers/`, `infra/`, etc.
 - Interface-driven design — consumers implement only what they need
 - VCR testing for LLM providers — no real API calls in CI
 - Structured errors via `util/errors` (`Op` + `Msg` + `Err`)
