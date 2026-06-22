@@ -110,7 +110,9 @@ func runServer(cmd *cobra.Command, args []string) error {
 	}
 	if shutdownTracing != nil {
 		defer func() {
-			if err := shutdownTracing(ctx); err != nil {
+			shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer shutdownCancel()
+			if err := shutdownTracing(shutdownCtx); err != nil {
 				slog.Default().Warn("tracing shutdown error", "error", err)
 			}
 		}()
@@ -137,9 +139,8 @@ func runServer(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("no providers configured. Set OPENROUTER_API_KEY or GEMINI_API_KEY")
 	}
 
-	sessionStore := session.NewMemoryStore()
-
-	// Initialize memory stack for learning — prefer Postgres when DATABASE_URL is set
+	// Initialize session store — prefer Postgres when DATABASE_URL is set
+	var sessionStore session.Store
 	var memStore memory.MemoryProvider
 	var db *sql.DB
 	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
@@ -152,6 +153,13 @@ func runServer(cmd *cobra.Command, args []string) error {
 		if err := db.PingContext(ctx); err != nil {
 			return fmt.Errorf("failed to ping database: %w", err)
 		}
+		pgSessionStore := &session.PostgresStore{DB: db}
+		if err := pgSessionStore.EnsureSchema(ctx); err != nil {
+			return fmt.Errorf("failed to ensure session schema: %w", err)
+		}
+		sessionStore = pgSessionStore
+		slog.Default().Info("session store: postgres")
+
 		pg := &memoryproviders.PostgresProvider{DB: db}
 		if err := pg.EnsureSchema(ctx); err != nil {
 			return fmt.Errorf("failed to ensure memory schema: %w", err)
@@ -159,7 +167,9 @@ func runServer(cmd *cobra.Command, args []string) error {
 		memStore = pg
 		slog.Default().Info("memory store: postgres")
 	} else {
+		sessionStore = session.NewMemoryStore()
 		memStore = memoryproviders.NewInMemoryProvider()
+		slog.Default().Info("session store: in-memory (set DATABASE_URL for persistence)")
 		slog.Default().Info("memory store: in-memory (set DATABASE_URL for persistence)")
 	}
 	segmenter := &memory.TimeSegmenter{}
