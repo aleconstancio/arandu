@@ -66,7 +66,7 @@ func (c *Client) Complete(ctx context.Context, messages []llmiface.Message, stop
 	}
 
 	if opts.Stream {
-		return c.completeSync(ctx, reqBody)
+		return llmiface.Completion{}, fmt.Errorf("use CompleteStream for streaming requests")
 	}
 	return c.completeSync(ctx, reqBody)
 }
