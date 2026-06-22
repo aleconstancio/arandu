@@ -153,6 +153,12 @@ func runServer(cmd *cobra.Command, args []string) error {
 		if err := db.PingContext(ctx); err != nil {
 			return fmt.Errorf("failed to ping database: %w", err)
 		}
+
+		db.SetMaxOpenConns(25)
+		db.SetMaxIdleConns(5)
+		db.SetConnMaxLifetime(5 * time.Minute)
+		db.SetConnMaxIdleTime(3 * time.Minute)
+
 		pgSessionStore := &session.PostgresStore{DB: db}
 		if err := pgSessionStore.EnsureSchema(ctx); err != nil {
 			return fmt.Errorf("failed to ensure session schema: %w", err)
