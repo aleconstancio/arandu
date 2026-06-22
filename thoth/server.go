@@ -50,6 +50,9 @@ type Server struct {
 	learningDispatcher *agent.LearningDispatcher
 	gw                 *gateway.Gateway
 	toolRegistry       *gateway.DefaultToolRegistry
+	orchestrator       interface{}
+	costTracker        interface{}
+	approvalGate       interface{}
 }
 
 // NewServer creates a new Thoth server with the given options.
@@ -161,6 +164,10 @@ func (s *Server) wire() error {
 		Validator:        &agent.NoOpValidator{},
 		Logger:           s.logger,
 	}
+
+	s.orchestrator = s.config.Orchestrator
+	s.costTracker = s.config.CostTracker
+	s.approvalGate = s.config.ApprovalGate
 
 	if err := s.wireCompliance(); err != nil {
 		return err

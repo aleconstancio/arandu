@@ -28,6 +28,10 @@ type Config struct {
 	ComplianceProfile string                   `yaml:"compliance_profile" json:"compliance_profile"`
 	LearningEnabled  bool                      `yaml:"learning_enabled" json:"learning_enabled"`
 
+	Orchestrator  interface{}            `yaml:"-" json:"-"`
+	CostTracker   interface{}            `yaml:"-" json:"-"`
+	ApprovalGate  interface{}            `yaml:"-" json:"-"`
+
 	sessionStore   session.Store         `yaml:"-" json:"-"`
 	memoryProvider memory.MemoryProvider `yaml:"-" json:"-"`
 }

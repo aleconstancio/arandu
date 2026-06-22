@@ -122,6 +122,21 @@ func WithLearning() Option {
 	return func(c *Config) { c.LearningEnabled = true }
 }
 
+// WithOrchestrator sets a multi-agent orchestrator.
+func WithOrchestrator(orch interface{}) Option {
+	return func(c *Config) { c.Orchestrator = orch }
+}
+
+// WithCostTracker sets the cost tracking system.
+func WithCostTracker(tracker interface{}) Option {
+	return func(c *Config) { c.CostTracker = tracker }
+}
+
+// WithApprovalGate enables human-in-the-loop approval.
+func WithApprovalGate(gate interface{}) Option {
+	return func(c *Config) { c.ApprovalGate = gate }
+}
+
 // WithDebug enables debug logging.
 func WithDebug() Option {
 	return func(c *Config) { c.Debug = true }
