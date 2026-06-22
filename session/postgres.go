@@ -5,10 +5,20 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"time"
 
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/google/uuid"
 )
+
+var validTableName = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
+
+func validateTableName(name string) error {
+	if !validTableName.MatchString(name) {
+		return fmt.Errorf("invalid table name: %q", name)
+	}
+	return nil
+}
 
 // PostgresStore implements session.Store backed by PostgreSQL.
 type PostgresStore struct {
@@ -29,6 +39,10 @@ func (s *PostgresStore) turnsTable() string {
 
 // EnsureSchema creates the sessions and turns tables.
 func (s *PostgresStore) EnsureSchema(ctx context.Context) error {
+	if err := validateTableName(s.TableName); err != nil {
+		return err
+	}
+
 	sessionsTable := s.table()
 	turnsTable := s.turnsTable()
 
@@ -62,7 +76,7 @@ func (s *PostgresStore) EnsureSchema(ctx context.Context) error {
 }
 
 func (s *PostgresStore) Create(ctx context.Context, tenantID string) (*Session, error) {
-	id := fmt.Sprintf("sess_%d", time.Now().UnixNano())
+	id := "sess_" + uuid.New().String()
 	now := time.Now()
 
 	query := fmt.Sprintf(`INSERT INTO %s (id, tenant_id, status, created_at, updated_at) VALUES ($1, $2, $3, $4, $5)`, s.table())
@@ -130,6 +144,10 @@ func (s *PostgresStore) Get(ctx context.Context, tenantID, sessionID string) (*S
 		sesh.Turns = make([]Turn, 0)
 	}
 
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate turns: %w", err)
+	}
+
 	return &sesh, nil
 }
 
@@ -151,14 +169,30 @@ func (s *PostgresStore) List(ctx context.Context, tenantID string) ([]Session, e
 		sessions = append(sessions, sesh)
 	}
 
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate sessions: %w", err)
+	}
+
 	return sessions, nil
 }
 
 func (s *PostgresStore) AddTurn(ctx context.Context, tenantID, sessionID string, turn Turn, maxTurns int) error {
-	// Verify session exists and belongs to tenant
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	// Check existence
 	var exists bool
-	checkQuery := fmt.Sprintf(`SELECT EXISTS(SELECT 1 FROM %s WHERE id = $1 AND tenant_id = $2)`, s.table())
-	if err := s.DB.QueryRowContext(ctx, checkQuery, sessionID, tenantID).Scan(&exists); err != nil || !exists {
+	err = tx.QueryRowContext(ctx,
+		fmt.Sprintf(`SELECT EXISTS(SELECT 1 FROM %s WHERE id = $1 AND tenant_id = $2)`, s.table()),
+		sessionID, tenantID,
+	).Scan(&exists)
+	if err != nil {
+		return fmt.Errorf("check session: %w", err)
+	}
+	if !exists {
 		return ErrSessionNotFound
 	}
 
@@ -171,33 +205,37 @@ func (s *PostgresStore) AddTurn(ctx context.Context, tenantID, sessionID string,
 		return fmt.Errorf("marshal tool_results: %w", err)
 	}
 
-	query := fmt.Sprintf(`INSERT INTO %s (id, session_id, role, content, tool_calls, tool_results, timestamp) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7)`, s.turnsTable())
-	_, err = s.DB.ExecContext(ctx, query,
+	// Insert turn
+	_, err = tx.ExecContext(ctx,
+		fmt.Sprintf(`INSERT INTO %s (id, session_id, role, content, tool_calls, tool_results, timestamp) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7)`, s.turnsTable()),
 		turn.ID, sessionID, turn.Role, turn.Content,
 		toolCallsJSON, toolResultsJSON, turn.Timestamp,
 	)
 	if err != nil {
-		return fmt.Errorf("add turn: %w", err)
+		return fmt.Errorf("insert turn: %w", err)
 	}
 
-	// Enforce max turns: delete oldest turns if limit exceeded
+	// Evict old turns if maxTurns limit
 	if maxTurns > 0 {
-		trimQuery := fmt.Sprintf(`
-			DELETE FROM %s WHERE session_id = $1 AND id NOT IN (
-				SELECT id FROM %s WHERE session_id = $1 ORDER BY timestamp DESC LIMIT $2
-			)`, s.turnsTable(), s.turnsTable())
-		if _, err := s.DB.ExecContext(ctx, trimQuery, sessionID, maxTurns); err != nil {
-			return fmt.Errorf("trim turns: %w", err)
+		_, err = tx.ExecContext(ctx,
+			fmt.Sprintf(`DELETE FROM %s WHERE session_id = $1 AND id NOT IN (SELECT id FROM %s WHERE session_id = $1 ORDER BY timestamp DESC LIMIT $2)`, s.turnsTable(), s.turnsTable()),
+			sessionID, maxTurns,
+		)
+		if err != nil {
+			return fmt.Errorf("evict turns: %w", err)
 		}
 	}
 
-	// Update session updated_at
-	updateQuery := fmt.Sprintf(`UPDATE %s SET updated_at = NOW() WHERE id = $1`, s.table())
-	if _, err := s.DB.ExecContext(ctx, updateQuery, sessionID); err != nil {
-		return fmt.Errorf("update session timestamp: %w", err)
+	// Update timestamp
+	_, err = tx.ExecContext(ctx,
+		fmt.Sprintf(`UPDATE %s SET updated_at = $1 WHERE id = $2`, s.table()),
+		time.Now(), sessionID,
+	)
+	if err != nil {
+		return fmt.Errorf("update timestamp: %w", err)
 	}
 
-	return nil
+	return tx.Commit()
 }
 
 func (s *PostgresStore) Delete(ctx context.Context, tenantID, sessionID string) error {
@@ -241,6 +279,3 @@ func (s *PostgresStore) CleanupExpired(ctx context.Context, maxAge time.Duration
 }
 
 var _ Store = (*PostgresStore)(nil)
-
-// Suppress unused import
-var _ = llmiface.ToolCall{}
