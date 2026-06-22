@@ -65,29 +65,27 @@ func (cb *CircuitBreaker) Execute(ctx context.Context, fn func() error) error {
 		// Normal path
 	}
 
+	wasHalfOpen := cb.state == StateHalfOpen
+
 	cb.mu.Unlock()
 
 	err := fn()
 
-	if cb.state == StateHalfOpen {
-		cb.halfOpenInFlight.Add(-1)
-	}
-
 	cb.mu.Lock()
 	defer cb.mu.Unlock()
 
-	switch cb.state {
-	case StateHalfOpen:
+	if wasHalfOpen {
+		cb.halfOpenInFlight.Add(-1)
 		if err != nil {
 			cb.state = StateOpen
 			cb.lastFailure = time.Now()
 			cb.failCount = cb.threshold
-			return err
+		} else {
+			cb.state = StateClosed
+			cb.failCount = 0
+			cb.successCount = 0
 		}
-		cb.state = StateClosed
-		cb.failCount = 0
-		cb.successCount = 0
-	case StateClosed:
+	} else if cb.state == StateClosed {
 		if err != nil {
 			cb.failCount++
 			if cb.failCount >= cb.threshold {
