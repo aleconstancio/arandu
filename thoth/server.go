@@ -48,6 +48,8 @@ type Server struct {
 	memoryProvider     memoryProvider
 	complianceAnonymizer *compliance.PipelineAnonymizer
 	learningDispatcher *agent.LearningDispatcher
+	gw                 *gateway.Gateway
+	toolRegistry       *gateway.DefaultToolRegistry
 }
 
 // NewServer creates a new Thoth server with the given options.
@@ -146,6 +148,9 @@ func (s *Server) wire() error {
 	registry := gateway.NewToolRegistry(slog.Default())
 	contextEngine := maat.NewEngine(nil)
 	personaResolver := minotaur.NewResolver(nil)
+
+	s.gw = gw
+	s.toolRegistry = registry
 
 	s.agent = &agent.Agent{
 		Ingester:         &staticIngester{},
@@ -259,12 +264,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	fmt.Fprintf(w, "data: {\"type\":\"connected\"}\n\n")
-}
+
 
 func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
 	const tenantID = "default"
