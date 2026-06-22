@@ -42,7 +42,6 @@ jobs:
           - infra/resilience
           - infra/streaming
           - util/errors
-          - util/middleware
           - util/idgen
           - util/timeutil
           - util/ctxutil
@@ -52,8 +51,9 @@ jobs:
           - util/tracing
           - util/brformat
           - util/httperror
-          - util/pagination
-          - util/vcr
+          - infra/cost
+          - security
+          - .
           - video
     steps:
       - uses: actions/checkout@v4
