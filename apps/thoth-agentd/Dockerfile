@@ -2,15 +2,12 @@ FROM golang:1.26-alpine AS builder
 
 WORKDIR /app
 
-COPY go.work* ./
-COPY apps/thoth-agentd/go.mod apps/thoth-agentd/go.sum apps/thoth-agentd/
-COPY go-libs/ go-libs/
-
-RUN cd apps/thoth-agentd && go mod download
+COPY go.mod go.sum ./
+RUN go mod download
 
 COPY . .
 
-RUN cd apps/thoth-agentd && CGO_ENABLED=0 go build -o /thoth-agentd .
+RUN CGO_ENABLED=0 go build -o /thoth-agentd ./apps/thoth-agentd
 
 FROM alpine:3.20
 

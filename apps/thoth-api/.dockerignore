@@ -1,9 +1,0 @@
-.git
-.github
-*.md
-!README.md
-.env*
-node_modules
-.svelte-kit
-build
-dist
