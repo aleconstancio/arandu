@@ -10,10 +10,14 @@ import (
 
 // mockToolExecutor implements ToolExecutor for testing.
 type mockToolExecutor struct {
-	tools map[string]func(ctx context.Context, params map[string]any) (any, error)
+	tools      map[string]func(ctx context.Context, params map[string]any) (any, error)
+	executeFunc func(ctx context.Context, name string, params map[string]any) (any, error)
 }
 
 func (m *mockToolExecutor) ExecuteTool(ctx context.Context, name string, params map[string]any) (any, error) {
+	if m.executeFunc != nil {
+		return m.executeFunc(ctx, name, params)
+	}
 	if fn, ok := m.tools[name]; ok {
 		return fn(ctx, params)
 	}
@@ -471,6 +475,155 @@ func TestExecuteParallelToolSteps(t *testing.T) {
 	// Parallel should be faster than sequential
 	if elapsed > 50*time.Millisecond {
 		t.Errorf("parallel execution took too long: %v", elapsed)
+	}
+}
+
+func TestChainStep_ParallelExecution(t *testing.T) {
+	chain := &ChainDefinition{
+		Name: "parallel_chain",
+		Steps: []ChainStep{
+			{Tool: "tool1", Parallel: true},
+			{Tool: "tool2", Parallel: true},
+			{Tool: "tool3", Parallel: false},
+		},
+	}
+
+	registry := NewChainRegistry()
+	registry.Register(chain)
+
+	var mu sync.Mutex
+	var order []string
+	var concurrentCount int
+	var maxConcurrent int
+
+	executor := &mockToolExecutor{
+		executeFunc: func(ctx context.Context, name string, params map[string]any) (any, error) {
+			mu.Lock()
+			order = append(order, name+"_start")
+			concurrentCount++
+			if concurrentCount > maxConcurrent {
+				maxConcurrent = concurrentCount
+			}
+			mu.Unlock()
+
+			time.Sleep(10 * time.Millisecond)
+
+			mu.Lock()
+			order = append(order, name+"_end")
+			concurrentCount--
+			mu.Unlock()
+
+			return name + "_result", nil
+		},
+	}
+
+	chainExec := NewToolChainExecutor(registry, executor)
+	start := time.Now()
+	result, err := chainExec.ExecuteChain(context.Background(), "parallel_chain", nil)
+	elapsed := time.Since(start)
+
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if result.Error != nil {
+		t.Fatalf("chain error: %v", result.Error)
+	}
+	if len(result.Steps) != 3 {
+		t.Errorf("expected 3 steps, got %d", len(result.Steps))
+	}
+
+	// Verify parallel execution: tool1 and tool2 ran concurrently
+	if maxConcurrent < 2 {
+		t.Errorf("expected at least 2 concurrent goroutines, got %d", maxConcurrent)
+	}
+
+	// Verify total time is less than sequential (3 * 10ms = 30ms)
+	// Parallel: max(tool1,tool2) + tool3 = ~20ms
+	if elapsed > 25*time.Millisecond {
+		t.Errorf("parallel execution took too long: %v (expected < 25ms)", elapsed)
+	}
+}
+
+func TestChainStep_ParallelExecution_ErrorAggregation(t *testing.T) {
+	chain := &ChainDefinition{
+		Name: "parallel_fail_chain",
+		Steps: []ChainStep{
+			{Tool: "fail1", Parallel: true},
+			{Tool: "fail2", Parallel: true},
+		},
+	}
+
+	registry := NewChainRegistry()
+	registry.Register(chain)
+
+	executor := &mockToolExecutor{
+		executeFunc: func(ctx context.Context, name string, params map[string]any) (any, error) {
+			return nil, fmt.Errorf("%s failed", name)
+		},
+	}
+
+	chainExec := NewToolChainExecutor(registry, executor)
+	result, err := chainExec.ExecuteChain(context.Background(), "parallel_fail_chain", nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if result.Error == nil {
+		t.Fatal("expected chain error from parallel failures")
+	}
+	if len(result.Steps) != 2 {
+		t.Errorf("expected 2 steps, got %d", len(result.Steps))
+	}
+}
+
+func TestChainStep_ParallelWithSequential(t *testing.T) {
+	chain := &ChainDefinition{
+		Name: "mixed_chain",
+		Steps: []ChainStep{
+			{Tool: "setup", Parallel: false},
+			{Tool: "task1", Parallel: true},
+			{Tool: "task2", Parallel: true},
+			{Tool: "task3", Parallel: true},
+			{Tool: "teardown", Parallel: false},
+		},
+	}
+
+	registry := NewChainRegistry()
+	registry.Register(chain)
+
+	var mu sync.Mutex
+	var order []string
+
+	executor := &mockToolExecutor{
+		executeFunc: func(ctx context.Context, name string, params map[string]any) (any, error) {
+			mu.Lock()
+			order = append(order, name)
+			mu.Unlock()
+			time.Sleep(5 * time.Millisecond)
+			return name + "_done", nil
+		},
+	}
+
+	chainExec := NewToolChainExecutor(registry, executor)
+	result, err := chainExec.ExecuteChain(context.Background(), "mixed_chain", nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if result.Error != nil {
+		t.Fatalf("chain error: %v", result.Error)
+	}
+	if len(result.Steps) != 5 {
+		t.Errorf("expected 5 steps, got %d", len(result.Steps))
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	// setup must be first
+	if order[0] != "setup" {
+		t.Errorf("expected setup first, got %v", order)
+	}
+	// teardown must be last
+	if order[len(order)-1] != "teardown" {
+		t.Errorf("expected teardown last, got %v", order)
 	}
 }
 

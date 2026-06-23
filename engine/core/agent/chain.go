@@ -249,7 +249,9 @@ func (e *ToolChainExecutor) executeChain(ctx context.Context, chain *ChainDefini
 		outputs[k] = v
 	}
 
-	for i, step := range chain.Steps {
+	for i := 0; i < len(chain.Steps); i++ {
+		step := chain.Steps[i]
+
 		// Check condition
 		if step.Condition != "" && !evalCondition(step.Condition, outputs) {
 			result.Steps = append(result.Steps, StepResult{
@@ -271,20 +273,81 @@ func (e *ToolChainExecutor) executeChain(ctx context.Context, chain *ChainDefini
 			stepParams[k] = v
 		}
 
-		// Execute step with retries
-		stepResult := e.executeStepWithRetry(ctx, step, stepParams, i)
-		result.Steps = append(result.Steps, stepResult)
-		outputs[step.Tool] = stepResult.Output
+		if step.Parallel {
+			// Collect all consecutive parallel steps
+			parallelSteps := []struct {
+				step   ChainStep
+				params map[string]any
+				index  int
+			}{}
+			for j := i; j < len(chain.Steps) && chain.Steps[j].Parallel; j++ {
+				p := make(map[string]any)
+				for k, v := range outputs {
+					p[k] = v
+				}
+				for k, v := range chain.Steps[j].Params {
+					p[k] = v
+				}
+				parallelSteps = append(parallelSteps, struct {
+					step   ChainStep
+					params map[string]any
+					index  int
+				}{step: chain.Steps[j], params: p, index: j})
+				i = j // Skip parallel steps in main loop
+			}
 
-		if stepResult.Error != nil {
-			if step.OnError == "skip" {
-				// Clear the error for skip behavior
-				stepResult.Error = nil
-				result.Steps[len(result.Steps)-1].Error = nil
-			} else {
-				result.Error = stepResult.Error
+			if e.emitter != nil {
+				e.emitter.Emit(ChainEvent{Type: ChainEventParallel, Step: parallelSteps[0].index, Tool: parallelSteps[0].step.Tool})
+			}
+
+			// Execute parallel steps concurrently
+			var wg sync.WaitGroup
+			var mu sync.Mutex
+			var errs []error
+
+			for _, ps := range parallelSteps {
+				wg.Add(1)
+				go func(ps struct {
+					step   ChainStep
+					params map[string]any
+					index  int
+				}) {
+					defer wg.Done()
+					stepResult := e.executeStepWithRetry(ctx, ps.step, ps.params, ps.index)
+					mu.Lock()
+					result.Steps = append(result.Steps, stepResult)
+					if stepResult.Error != nil {
+						errs = append(errs, stepResult.Error)
+					} else {
+						outputs[ps.step.Tool] = stepResult.Output
+					}
+					mu.Unlock()
+				}(ps)
+			}
+
+			wg.Wait()
+
+			if len(errs) > 0 {
+				result.Error = fmt.Errorf("parallel execution failed: %v", errs)
 				result.Duration = time.Since(startTime)
 				return result, nil
+			}
+		} else {
+			// Execute sequential step
+			stepResult := e.executeStepWithRetry(ctx, step, stepParams, i)
+			result.Steps = append(result.Steps, stepResult)
+			outputs[step.Tool] = stepResult.Output
+
+			if stepResult.Error != nil {
+				if step.OnError == "skip" {
+					// Clear the error for skip behavior
+					stepResult.Error = nil
+					result.Steps[len(result.Steps)-1].Error = nil
+				} else {
+					result.Error = stepResult.Error
+					result.Duration = time.Since(startTime)
+					return result, nil
+				}
 			}
 		}
 	}
