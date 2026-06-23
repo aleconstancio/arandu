@@ -40,9 +40,10 @@ func ClaimsFromContext(ctx context.Context) *Claims {
 //	    Department: "engineering",
 //	}
 type Claims struct {
-	UserID   string `json:"user_id"`
+	UserID         string `json:"user_id"`
 	OrganizationID string `json:"organization_id"`
-	Role     string `json:"role"`
+	Role           string `json:"role"`
+	IsSuperAdmin   bool   `json:"is_super_admin"`
 	golangJwt.RegisteredClaims
 }
 
