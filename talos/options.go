@@ -19,7 +19,7 @@ import (
 	"github.com/aleconstancio/talos/core/agent/snapshot"
 	"github.com/aleconstancio/talos/core/agent/tools"
 	"github.com/aleconstancio/talos/core/context/compact"
-	"github.com/aleconstancio/talos/infra/cost"
+	"github.com/aleconstancio/minos/cost"
 	"github.com/aleconstancio/talos/memory"
 	"github.com/aleconstancio/talos/memory/vector"
 	"github.com/aleconstancio/talos/session"

@@ -18,7 +18,7 @@ import (
 	"github.com/aleconstancio/talos/session"
 	"github.com/aleconstancio/talos/core/agent"
 	"github.com/aleconstancio/talos/core/gateway/mcp"
-	"github.com/aleconstancio/talos/infra/health"
+	"github.com/aleconstancio/minos/health"
 	"github.com/aleconstancio/talos/learning"
 	"github.com/aleconstancio/talos/providers/llmiface"
 	_ "github.com/aleconstancio/talos/providers/gemini"
@@ -32,7 +32,7 @@ import (
 	middlewaresentry "github.com/aleconstancio/talos/util/middleware/sentry"
 	"github.com/aleconstancio/talos/util/sse"
 	"github.com/aleconstancio/talos/util/tracing"
-	"github.com/aleconstancio/talos/infra/worker"
+	"github.com/aleconstancio/minos/worker"
 	_ "github.com/lib/pq"
 	"github.com/spf13/cobra"
 )

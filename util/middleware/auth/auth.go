@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/aleconstancio/talos/infra/auth"
+	"github.com/aleconstancio/minos/auth"
 	"github.com/aleconstancio/talos/util/httperror"
 )
 

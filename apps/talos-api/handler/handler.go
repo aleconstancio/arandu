@@ -2,7 +2,7 @@ package handler
 
 import (
 	"github.com/aleconstancio/talos/apps/talos-api/service"
-	"github.com/aleconstancio/talos/infra/health"
+	"github.com/aleconstancio/minos/health"
 	"github.com/aleconstancio/talos/util/sse"
 )
 

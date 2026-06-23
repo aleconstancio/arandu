@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/aleconstancio/talos/apps/talos-api/repository"
-	"github.com/aleconstancio/talos/infra/auth"
+	"github.com/aleconstancio/minos/auth"
 	"github.com/aleconstancio/talos/util/idgen"
 )
 

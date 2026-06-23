@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/talos/infra/cost"
+	"github.com/aleconstancio/minos/cost"
 	"github.com/aleconstancio/talos/providers/llmiface"
 )
 

@@ -10,7 +10,7 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"go.opentelemetry.io/otel/attribute"
 
-	"github.com/aleconstancio/talos/infra/health"
+	"github.com/aleconstancio/minos/health"
 	authmw "github.com/aleconstancio/talos/util/middleware/auth"
 	"github.com/aleconstancio/talos/util/middleware/cors"
 	"github.com/aleconstancio/talos/util/middleware/ratelimit"

@@ -19,7 +19,7 @@ import (
 	"github.com/aleconstancio/talos/core/agent/tools"
 	maat "github.com/aleconstancio/talos/core/context"
 	"github.com/aleconstancio/talos/core/gateway"
-	"github.com/aleconstancio/talos/infra/db"
+	"github.com/aleconstancio/minos/db"
 	"github.com/aleconstancio/talos/learning"
 	"github.com/aleconstancio/talos/memory"
 	"github.com/aleconstancio/talos/memory/compilers"
@@ -29,10 +29,10 @@ import (
 	"github.com/aleconstancio/talos/providers/llmiface"
 	"github.com/aleconstancio/talos/providers/openrouter"
 	"github.com/aleconstancio/talos/session"
-	"github.com/aleconstancio/talos/siren/admin"
-	"github.com/aleconstancio/talos/siren/billing"
-	"github.com/aleconstancio/talos/siren/notifications"
-	"github.com/aleconstancio/talos/siren/webhooks"
+	"github.com/aleconstancio/siren/talos-domain/admin"
+	"github.com/aleconstancio/siren/talos-domain/billing"
+	"github.com/aleconstancio/siren/talos-domain/notifications"
+	"github.com/aleconstancio/siren/talos-domain/webhooks"
 	"github.com/aleconstancio/talos/util/sse"
 )
 

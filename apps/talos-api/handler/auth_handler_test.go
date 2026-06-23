@@ -11,7 +11,7 @@ import (
 
 	"github.com/aleconstancio/talos/apps/talos-api/repository"
 	"github.com/aleconstancio/talos/apps/talos-api/service"
-	"github.com/aleconstancio/talos/infra/auth"
+	"github.com/aleconstancio/minos/auth"
 )
 
 type handlerMockAuthRepo struct {

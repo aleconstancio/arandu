@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/aleconstancio/talos/apps/talos-api/repository"
-	"github.com/aleconstancio/talos/infra/auth"
+	"github.com/aleconstancio/minos/auth"
 )
 
 type mockAuthRepo struct {

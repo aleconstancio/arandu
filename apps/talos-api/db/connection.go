@@ -6,7 +6,7 @@ import (
 	"time"
 
 	_ "github.com/lib/pq"
-	"github.com/aleconstancio/talos/infra/db"
+	"github.com/aleconstancio/minos/db"
 )
 
 type ConnectOption = db.ConnectOption

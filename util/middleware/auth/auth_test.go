@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/aleconstancio/talos/infra/auth"
+	"github.com/aleconstancio/minos/auth"
 )
 
 func TestAuthAllowsValidToken(t *testing.T) {

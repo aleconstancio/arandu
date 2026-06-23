@@ -6,8 +6,8 @@ import (
 	"log"
 	"time"
 
-	"github.com/aleconstancio/talos/infra/auth"
-	"github.com/aleconstancio/talos/infra/db"
+	"github.com/aleconstancio/minos/auth"
+	"github.com/aleconstancio/minos/db"
 	"github.com/aleconstancio/talos/util/idgen"
 )
 
