@@ -14,6 +14,6 @@ func writeJSONError(w http.ResponseWriter, statusCode int, code string, message 
 	json.NewEncoder(w).Encode(map[string]string{"code": code, "message": message})
 }
 
-func getTenantID(r *http.Request) string {
-	return authmw.GetTenantID(r.Context())
+func getOrganizationID(r *http.Request) string {
+	return authmw.GetOrganizationID(r.Context())
 }

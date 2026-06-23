@@ -16,7 +16,7 @@ import (
 
 type handlerMockAuthRepo struct {
 	loginUser *repository.UserRow
-	tenants   []repository.TenantRow
+	organizations   []repository.OrganizationRow
 	role      string
 }
 
@@ -24,15 +24,15 @@ func (m *handlerMockAuthRepo) GetUserByEmail(_ context.Context, email string) (*
 	return m.loginUser, nil
 }
 
-func (m *handlerMockAuthRepo) ListTenantsForUser(_ context.Context, userID string) ([]repository.TenantRow, error) {
-	return m.tenants, nil
+func (m *handlerMockAuthRepo) ListOrganizationsForUser(_ context.Context, userID string) ([]repository.OrganizationRow, error) {
+	return m.organizations, nil
 }
 
-func (m *handlerMockAuthRepo) UserInTenant(_ context.Context, userID, tenantID string) (string, error) {
+func (m *handlerMockAuthRepo) UserInOrganization(_ context.Context, userID, organizationID string) (string, error) {
 	return m.role, nil
 }
 
-func (m *handlerMockAuthRepo) CreateSession(_ context.Context, sessionID, userID, tenantID, token string, expiresAt time.Time) error {
+func (m *handlerMockAuthRepo) CreateSession(_ context.Context, sessionID, userID, organizationID, token string, expiresAt time.Time) error {
 	return nil
 }
 
@@ -65,7 +65,7 @@ func TestLogin_InvalidBody(t *testing.T) {
 	hash, _ := auth.HashPassword("pass123")
 	repo := &handlerMockAuthRepo{
 		loginUser: &repository.UserRow{ID: "u1", Email: "test@test.com", PasswordHash: hash},
-		tenants:   []repository.TenantRow{{ID: "t1", Name: "Test", Slug: "test"}},
+		organizations:   []repository.OrganizationRow{{ID: "t1", Name: "Test", Slug: "test"}},
 		role:      "admin",
 	}
 	authSvc := service.NewAuthService(repo, []byte("test-secret-key-32-chars-long!!"))
@@ -88,7 +88,7 @@ func TestLogin_InvalidEmail(t *testing.T) {
 	hash, _ := auth.HashPassword("pass123")
 	repo := &handlerMockAuthRepo{
 		loginUser: &repository.UserRow{ID: "u1", Email: "test@test.com", PasswordHash: hash},
-		tenants:   []repository.TenantRow{{ID: "t1", Name: "Test", Slug: "test"}},
+		organizations:   []repository.OrganizationRow{{ID: "t1", Name: "Test", Slug: "test"}},
 		role:      "admin",
 	}
 	authSvc := service.NewAuthService(repo, []byte("test-secret-key-32-chars-long!!"))
@@ -111,7 +111,7 @@ func TestLogin_Success(t *testing.T) {
 	hash, _ := auth.HashPassword("pass123")
 	repo := &handlerMockAuthRepo{
 		loginUser: &repository.UserRow{ID: "u1", Email: "test@test.com", Name: "Test", PasswordHash: hash},
-		tenants:   []repository.TenantRow{{ID: "t1", Name: "Test Tenant", Slug: "test"}},
+		organizations:   []repository.OrganizationRow{{ID: "t1", Name: "Test Organization", Slug: "test"}},
 		role:      "admin",
 	}
 	authSvc := service.NewAuthService(repo, []byte("test-secret-key-32-chars-long!!"))

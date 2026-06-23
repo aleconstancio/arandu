@@ -10,12 +10,12 @@ import (
 
 func TestSubscribeAndBroadcast(t *testing.T) {
 	b := NewSSEBroker()
-	ch, _, _, _, err := b.Subscribe("tenant1", "")
+	ch, _, _, _, err := b.Subscribe("organization1", "")
 	if err != nil {
 		t.Fatalf("Subscribe: %v", err)
 	}
 
-	b.Broadcast("tenant1", "test_event", "hello")
+	b.Broadcast("organization1", "test_event", "hello")
 	select {
 	case ev := <-ch:
 		if ev.Type != "test_event" {
@@ -29,22 +29,22 @@ func TestSubscribeAndBroadcast(t *testing.T) {
 	}
 }
 
-func TestBroadcastOnlyReachesCorrectTenant(t *testing.T) {
+func TestBroadcastOnlyReachesCorrectOrganization(t *testing.T) {
 	b := NewSSEBroker()
-	ch1, _, _, _, _ := b.Subscribe("tenant1", "")
-	ch2, _, _, _, _ := b.Subscribe("tenant2", "")
+	ch1, _, _, _, _ := b.Subscribe("organization1", "")
+	ch2, _, _, _, _ := b.Subscribe("organization2", "")
 
-	b.Broadcast("tenant1", "msg", nil)
+	b.Broadcast("organization1", "msg", nil)
 
 	select {
 	case <-ch1:
 	default:
-		t.Fatal("tenant1 should receive event")
+		t.Fatal("organization1 should receive event")
 	}
 
 	select {
 	case <-ch2:
-		t.Fatal("tenant2 should NOT receive event")
+		t.Fatal("organization2 should NOT receive event")
 	default:
 	}
 }
@@ -120,7 +120,7 @@ func TestClientCount(t *testing.T) {
 }
 
 func TestConnectionLimits(t *testing.T) {
-	b := NewSSEBroker(WithMaxClientsPerTenant(1), WithMaxTotalClients(2))
+	b := NewSSEBroker(WithMaxClientsPerOrganization(1), WithMaxTotalClients(2))
 
 	_, _, _, _, err := b.Subscribe("t1", "")
 	if err != nil {
@@ -129,7 +129,7 @@ func TestConnectionLimits(t *testing.T) {
 
 	_, _, _, _, err = b.Subscribe("t1", "")
 	if err == nil {
-		t.Fatal("expected error for second tenant subscribe")
+		t.Fatal("expected error for second organization subscribe")
 	}
 }
 
@@ -207,7 +207,7 @@ func TestUnsubscribeNonexistent(t *testing.T) {
 	b.Unsubscribe("t1", ch) // should not panic
 }
 
-func TestBroadcastToEmptyTenant(t *testing.T) {
+func TestBroadcastToEmptyOrganization(t *testing.T) {
 	b := NewSSEBroker()
 	ev := b.Broadcast("empty", "test", "data")
 	if ev.Type != "test" {

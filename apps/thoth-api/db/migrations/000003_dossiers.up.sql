@@ -5,10 +5,10 @@ CREATE TABLE IF NOT EXISTS dossiers (
     origem TEXT NOT NULL DEFAULT '',
     status_contexto TEXT NOT NULL DEFAULT 'insufficient',
     status_sync TEXT NOT NULL DEFAULT 'synced',
-    tenant_id UUID NOT NULL REFERENCES tenants(id),
+    organization_id UUID NOT NULL REFERENCES organizations(id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_dossiers_tenant ON dossiers(tenant_id);
+CREATE INDEX IF NOT EXISTS idx_dossiers_organization ON dossiers(organization_id);
 CREATE INDEX IF NOT EXISTS idx_dossiers_processo ON dossiers(processo_id);

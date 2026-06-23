@@ -29,39 +29,39 @@ func (t *InMemoryTracker) RecordUsage(ctx context.Context, usage TokenUsage) err
 	return nil
 }
 
-func (t *InMemoryTracker) GetTenantCost(ctx context.Context, tenantID string, period time.Duration) (float64, error) {
+func (t *InMemoryTracker) GetOrganizationCost(ctx context.Context, organizationID string, period time.Duration) (float64, error) {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 
 	cutoff := time.Now().Add(-period)
 	var total float64
 	for _, u := range t.usages {
-		if u.TenantID == tenantID && u.Timestamp.After(cutoff) {
+		if u.OrganizationID == organizationID && u.Timestamp.After(cutoff) {
 			total += u.CostUSD
 		}
 	}
 	return total, nil
 }
 
-func (t *InMemoryTracker) CheckBudget(ctx context.Context, tenantID string) (*BudgetStatus, error) {
+func (t *InMemoryTracker) CheckBudget(ctx context.Context, organizationID string) (*BudgetStatus, error) {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 
-	budget, ok := t.budgets[tenantID]
+	budget, ok := t.budgets[organizationID]
 	if !ok {
-		return &BudgetStatus{TenantID: tenantID, Exceeded: false}, nil
+		return &BudgetStatus{OrganizationID: organizationID, Exceeded: false}, nil
 	}
 
 	cutoff := time.Now().Add(-budget.Period)
 	var total float64
 	for _, u := range t.usages {
-		if u.TenantID == tenantID && u.Timestamp.After(cutoff) {
+		if u.OrganizationID == organizationID && u.Timestamp.After(cutoff) {
 			total += u.CostUSD
 		}
 	}
 
 	return &BudgetStatus{
-		TenantID:    tenantID,
+		OrganizationID:    organizationID,
 		PeriodStart: time.Now().Add(-budget.Period),
 		PeriodEnd:   time.Now(),
 		TotalCost:   total,
@@ -73,6 +73,6 @@ func (t *InMemoryTracker) CheckBudget(ctx context.Context, tenantID string) (*Bu
 func (t *InMemoryTracker) SetBudget(ctx context.Context, limit BudgetLimit) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.budgets[limit.TenantID] = limit
+	t.budgets[limit.OrganizationID] = limit
 	return nil
 }

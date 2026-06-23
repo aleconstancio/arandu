@@ -8,6 +8,6 @@ import (
 )
 
 func (h *Handler) SSEStream(w http.ResponseWriter, r *http.Request) {
-	tenantID := authmw.GetTenantID(r.Context())
-	sse.ServeStream(h.broker, w, r, tenantID)
+	organizationID := authmw.GetOrganizationID(r.Context())
+	sse.ServeStream(h.broker, w, r, organizationID)
 }

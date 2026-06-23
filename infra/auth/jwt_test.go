@@ -11,7 +11,7 @@ import (
 
 func TestGenerateAndValidate(t *testing.T) {
 	secret := []byte("test-secret-32-chars-long-for-hmac!!")
-	claims := NewClaims("user_1", "tenant_a", "admin")
+	claims := NewClaims("user_1", "organization_a", "admin")
 
 	token, err := GenerateToken(claims, secret)
 	if err != nil {
@@ -28,8 +28,8 @@ func TestGenerateAndValidate(t *testing.T) {
 	if parsed.UserID != "user_1" {
 		t.Errorf("UserID = %q, want %q", parsed.UserID, "user_1")
 	}
-	if parsed.TenantID != "tenant_a" {
-		t.Errorf("TenantID = %q, want %q", parsed.TenantID, "tenant_a")
+	if parsed.OrganizationID != "organization_a" {
+		t.Errorf("OrganizationID = %q, want %q", parsed.OrganizationID, "organization_a")
 	}
 }
 
@@ -88,7 +88,7 @@ func TestGenerateAndValidateRSA(t *testing.T) {
 		t.Fatalf("generate key: %v", err)
 	}
 
-	claims := NewClaims("user_rsa", "tenant_rsa", "editor")
+	claims := NewClaims("user_rsa", "organization_rsa", "editor")
 	token, err := GenerateRSA(claims, priv)
 	if err != nil {
 		t.Fatalf("GenerateRSA: %v", err)
@@ -104,8 +104,8 @@ func TestGenerateAndValidateRSA(t *testing.T) {
 	if parsed.UserID != "user_rsa" {
 		t.Errorf("UserID = %q, want %q", parsed.UserID, "user_rsa")
 	}
-	if parsed.TenantID != "tenant_rsa" {
-		t.Errorf("TenantID = %q, want %q", parsed.TenantID, "tenant_rsa")
+	if parsed.OrganizationID != "organization_rsa" {
+		t.Errorf("OrganizationID = %q, want %q", parsed.OrganizationID, "organization_rsa")
 	}
 	if parsed.Role != "editor" {
 		t.Errorf("Role = %q, want %q", parsed.Role, "editor")

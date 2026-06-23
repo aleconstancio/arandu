@@ -6,7 +6,7 @@ import "time"
 type TokenCost struct {
 	ID           string    `json:"id"`
 	TurnID       string    `json:"turn_id"`
-	TenantID     string    `json:"tenant_id"`
+	OrganizationID     string    `json:"organization_id"`
 	Model        string    `json:"model"`
 	InputTokens  int       `json:"input_tokens"`
 	OutputTokens int       `json:"output_tokens"`
@@ -16,7 +16,7 @@ type TokenCost struct {
 
 // BudgetLimit defines a spending cap for a scope over a time window.
 type BudgetLimit struct {
-	Key        string        `json:"key"`         // e.g. "tenant:X", "channel:Y", "user:Z"
+	Key        string        `json:"key"`         // e.g. "organization:X", "channel:Y", "user:Z"
 	MaxCostUSD float64       `json:"max_cost_usd"`
 	Period     time.Duration `json:"period"`      // e.g. 24h, 30d
 	AlertAt    float64       `json:"alert_at"`    // fraction (0.8 = alert at 80%)

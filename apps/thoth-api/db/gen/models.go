@@ -21,7 +21,7 @@ type AuditLog struct {
 	Operator  string    `json:"operator"`
 	Integrity string    `json:"integrity"`
 	Status    string    `json:"status"`
-	TenantID  uuid.UUID `json:"tenant_id"`
+	OrganizationID  uuid.UUID `json:"organization_id"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
@@ -32,7 +32,7 @@ type Dossier struct {
 	Origem            string    `json:"origem"`
 	StatusContexto    string    `json:"status_contexto"`
 	StatusSync        string    `json:"status_sync"`
-	TenantID          uuid.UUID `json:"tenant_id"`
+	OrganizationID          uuid.UUID `json:"organization_id"`
 	CreatedAt         time.Time `json:"created_at"`
 	UpdatedAt         time.Time `json:"updated_at"`
 }
@@ -48,7 +48,7 @@ type Event struct {
 	Status           string         `json:"status"`
 	Cnj              sql.NullString `json:"cnj"`
 	PromotedAt       sql.NullTime   `json:"promoted_at"`
-	TenantID         uuid.UUID      `json:"tenant_id"`
+	OrganizationID         uuid.UUID      `json:"organization_id"`
 	CreatedAt        time.Time      `json:"created_at"`
 }
 
@@ -58,7 +58,7 @@ type IngestionAlert struct {
 	Title       string    `json:"title"`
 	Description string    `json:"description"`
 	Source      string    `json:"source"`
-	TenantID    uuid.UUID `json:"tenant_id"`
+	OrganizationID    uuid.UUID `json:"organization_id"`
 	CreatedAt   time.Time `json:"created_at"`
 }
 
@@ -70,7 +70,7 @@ type IngestionSource struct {
 	LastSuccess sql.NullTime `json:"last_success"`
 	Mode        string       `json:"mode"`
 	Ownership   string       `json:"ownership"`
-	TenantID    uuid.UUID    `json:"tenant_id"`
+	OrganizationID    uuid.UUID    `json:"organization_id"`
 	CreatedAt   time.Time    `json:"created_at"`
 	UpdatedAt   time.Time    `json:"updated_at"`
 }
@@ -90,13 +90,13 @@ type Outbox struct {
 type Session struct {
 	ID        uuid.UUID `json:"id"`
 	UserID    uuid.UUID `json:"user_id"`
-	TenantID  uuid.UUID `json:"tenant_id"`
+	OrganizationID  uuid.UUID `json:"organization_id"`
 	Token     string    `json:"token"`
 	ExpiresAt time.Time `json:"expires_at"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
-type Tenant struct {
+type Organization struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
 	Slug      string    `json:"slug"`
@@ -112,8 +112,8 @@ type User struct {
 	CreatedAt    time.Time `json:"created_at"`
 }
 
-type UserTenant struct {
+type UserOrganization struct {
 	UserID   uuid.UUID `json:"user_id"`
-	TenantID uuid.UUID `json:"tenant_id"`
+	OrganizationID uuid.UUID `json:"organization_id"`
 	Role     string    `json:"role"`
 }

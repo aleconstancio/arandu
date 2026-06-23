@@ -15,27 +15,27 @@ func NewIngestionService(repo repository.IngestionRepository) *IngestionService 
 	return &IngestionService{repo: repo}
 }
 
-func (s *IngestionService) Get(ctx context.Context, tenantID string) (*IngestionData, error) {
-	if tenantID == "" {
-		return nil, errors.New("missing tenant")
+func (s *IngestionService) Get(ctx context.Context, organizationID string) (*IngestionData, error) {
+	if organizationID == "" {
+		return nil, errors.New("missing organization")
 	}
 
-	sources, err := s.repo.ListSources(ctx, tenantID)
+	sources, err := s.repo.ListSources(ctx, organizationID)
 	if err != nil {
 		return nil, err
 	}
 
-	alerts, err := s.repo.ListAlerts(ctx, tenantID)
+	alerts, err := s.repo.ListAlerts(ctx, organizationID)
 	if err != nil {
 		return nil, err
 	}
 
-	pendingTriage, err := s.repo.CountPendingTriage(ctx, tenantID)
+	pendingTriage, err := s.repo.CountPendingTriage(ctx, organizationID)
 	if err != nil {
 		return nil, err
 	}
 
-	eventsPerDay, err := s.repo.CountEventsPerDay(ctx, tenantID)
+	eventsPerDay, err := s.repo.CountEventsPerDay(ctx, organizationID)
 	if err != nil {
 		return nil, err
 	}

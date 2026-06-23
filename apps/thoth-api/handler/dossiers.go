@@ -12,8 +12,8 @@ import (
 func (h *Handler) ListDossiers(w http.ResponseWriter, r *http.Request) {
 	limit, offset := pagination.Parse(r, 50, 200)
 
-	tenantID := authmw.GetTenantID(r.Context())
-	dossiers, err := h.dossiers.List(r.Context(), tenantID, limit, offset)
+	organizationID := authmw.GetOrganizationID(r.Context())
+	dossiers, err := h.dossiers.List(r.Context(), organizationID, limit, offset)
 	if err != nil {
 		httperror.SendInternalError(w, r, "DOSSIERS_LIST_FAILED", err, http.StatusInternalServerError)
 		return

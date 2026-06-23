@@ -13,7 +13,7 @@ import (
 )
 
 // SQLiteProvider implements memory.MemoryProvider backed by SQLite.
-// Designed for local development and single-tenant deployments.
+// Designed for local development and single-organization deployments.
 type SQLiteProvider struct {
 	DB        *sql.DB
 	TableName string

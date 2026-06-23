@@ -7,11 +7,11 @@ import (
 )
 
 type Store interface {
-	Create(ctx context.Context, tenantID string) (*Session, error)
-	Get(ctx context.Context, tenantID, sessionID string) (*Session, error)
-	List(ctx context.Context, tenantID string) ([]Session, error)
-	AddTurn(ctx context.Context, tenantID, sessionID string, turn Turn, maxTurns int) error
-	Delete(ctx context.Context, tenantID, sessionID string) error
-	UpdateStatus(ctx context.Context, tenantID, sessionID string, status Status) error
+	Create(ctx context.Context, organizationID string) (*Session, error)
+	Get(ctx context.Context, organizationID, sessionID string) (*Session, error)
+	List(ctx context.Context, organizationID string) ([]Session, error)
+	AddTurn(ctx context.Context, organizationID, sessionID string, turn Turn, maxTurns int) error
+	Delete(ctx context.Context, organizationID, sessionID string) error
+	UpdateStatus(ctx context.Context, organizationID, sessionID string, status Status) error
 	CleanupExpired(ctx context.Context, maxAge time.Duration) (int, error)
 }

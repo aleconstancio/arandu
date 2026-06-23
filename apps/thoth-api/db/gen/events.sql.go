@@ -17,13 +17,13 @@ const listEvents = `-- name: ListEvents :many
 SELECT id, assunto, remetente, recebido_em, teor, confianca,
        COALESCE(processo_sugerido, '') AS processo_sugerido
 FROM events
-WHERE tenant_id = $1 AND status = 'pending'
+WHERE organization_id = $1 AND status = 'pending'
 ORDER BY recebido_em DESC
 LIMIT $2 OFFSET $3
 `
 
 type ListEventsParams struct {
-	TenantID uuid.UUID `json:"tenant_id"`
+	OrganizationID uuid.UUID `json:"organization_id"`
 	Limit    int32     `json:"limit"`
 	Offset   int32     `json:"offset"`
 }
@@ -39,7 +39,7 @@ type ListEventsRow struct {
 }
 
 func (q *Queries) ListEvents(ctx context.Context, arg ListEventsParams) ([]ListEventsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listEvents, arg.TenantID, arg.Limit, arg.Offset)
+	rows, err := q.db.QueryContext(ctx, listEvents, arg.OrganizationID, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -71,16 +71,16 @@ func (q *Queries) ListEvents(ctx context.Context, arg ListEventsParams) ([]ListE
 
 const promoteEvent = `-- name: PromoteEvent :exec
 UPDATE events SET status = 'promoted', cnj = $1, promoted_at = NOW()
-WHERE id = $2 AND tenant_id = $3
+WHERE id = $2 AND organization_id = $3
 `
 
 type PromoteEventParams struct {
 	Cnj      sql.NullString `json:"cnj"`
 	ID       uuid.UUID      `json:"id"`
-	TenantID uuid.UUID      `json:"tenant_id"`
+	OrganizationID uuid.UUID      `json:"organization_id"`
 }
 
 func (q *Queries) PromoteEvent(ctx context.Context, arg PromoteEventParams) error {
-	_, err := q.db.ExecContext(ctx, promoteEvent, arg.Cnj, arg.ID, arg.TenantID)
+	_, err := q.db.ExecContext(ctx, promoteEvent, arg.Cnj, arg.ID, arg.OrganizationID)
 	return err
 }

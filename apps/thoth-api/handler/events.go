@@ -13,8 +13,8 @@ import (
 func (h *Handler) ListEvents(w http.ResponseWriter, r *http.Request) {
 	limit, offset := pagination.Parse(r, 50, 200)
 
-	tenantID := authmw.GetTenantID(r.Context())
-	events, err := h.events.List(r.Context(), tenantID, limit, offset)
+	organizationID := authmw.GetOrganizationID(r.Context())
+	events, err := h.events.List(r.Context(), organizationID, limit, offset)
 	if err != nil {
 		httperror.SendInternalError(w, r, "EVENTS_LIST_FAILED", err, http.StatusInternalServerError)
 		return
@@ -29,8 +29,8 @@ func (h *Handler) PromoteEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tenantID := authmw.GetTenantID(r.Context())
-	if err := h.events.Promote(r.Context(), tenantID, req); err != nil {
+	organizationID := authmw.GetOrganizationID(r.Context())
+	if err := h.events.Promote(r.Context(), organizationID, req); err != nil {
 		httperror.SendInternalError(w, r, "EVENT_PROMOTE_FAILED", err, http.StatusInternalServerError)
 		return
 	}

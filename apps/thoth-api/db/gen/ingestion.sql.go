@@ -13,22 +13,22 @@ import (
 )
 
 const countEventsPerDay = `-- name: CountEventsPerDay :one
-SELECT COUNT(*) FROM events WHERE tenant_id = $1 AND recebido_em > NOW() - INTERVAL '24 hours'
+SELECT COUNT(*) FROM events WHERE organization_id = $1 AND recebido_em > NOW() - INTERVAL '24 hours'
 `
 
-func (q *Queries) CountEventsPerDay(ctx context.Context, tenantID uuid.UUID) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countEventsPerDay, tenantID)
+func (q *Queries) CountEventsPerDay(ctx context.Context, organizationID uuid.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countEventsPerDay, organizationID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
 }
 
 const countPendingTriage = `-- name: CountPendingTriage :one
-SELECT COUNT(*) FROM events WHERE tenant_id = $1 AND status = 'pending'
+SELECT COUNT(*) FROM events WHERE organization_id = $1 AND status = 'pending'
 `
 
-func (q *Queries) CountPendingTriage(ctx context.Context, tenantID uuid.UUID) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countPendingTriage, tenantID)
+func (q *Queries) CountPendingTriage(ctx context.Context, organizationID uuid.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countPendingTriage, organizationID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -37,7 +37,7 @@ func (q *Queries) CountPendingTriage(ctx context.Context, tenantID uuid.UUID) (i
 const listAlerts = `-- name: ListAlerts :many
 SELECT id, severity, title, description, source, created_at
 FROM ingestion_alerts
-WHERE tenant_id = $1
+WHERE organization_id = $1
 ORDER BY created_at DESC
 LIMIT 20
 `
@@ -51,8 +51,8 @@ type ListAlertsRow struct {
 	CreatedAt   time.Time `json:"created_at"`
 }
 
-func (q *Queries) ListAlerts(ctx context.Context, tenantID uuid.UUID) ([]ListAlertsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listAlerts, tenantID)
+func (q *Queries) ListAlerts(ctx context.Context, organizationID uuid.UUID) ([]ListAlertsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listAlerts, organizationID)
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +86,7 @@ SELECT id, address, provider, status,
        COALESCE(last_success, created_at) AS last_success,
        mode, ownership
 FROM ingestion_sources
-WHERE tenant_id = $1
+WHERE organization_id = $1
 ORDER BY created_at DESC
 `
 
@@ -100,8 +100,8 @@ type ListSourcesRow struct {
 	Ownership   string    `json:"ownership"`
 }
 
-func (q *Queries) ListSources(ctx context.Context, tenantID uuid.UUID) ([]ListSourcesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listSources, tenantID)
+func (q *Queries) ListSources(ctx context.Context, organizationID uuid.UUID) ([]ListSourcesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSources, organizationID)
 	if err != nil {
 		return nil, err
 	}

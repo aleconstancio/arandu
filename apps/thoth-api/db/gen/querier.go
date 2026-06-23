@@ -11,21 +11,21 @@ import (
 )
 
 type Querier interface {
-	CountEventsPerDay(ctx context.Context, tenantID uuid.UUID) (int64, error)
-	CountPendingTriage(ctx context.Context, tenantID uuid.UUID) (int64, error)
+	CountEventsPerDay(ctx context.Context, organizationID uuid.UUID) (int64, error)
+	CountPendingTriage(ctx context.Context, organizationID uuid.UUID) (int64, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) error
 	DeleteSession(ctx context.Context, token string) error
 	GetSessionByToken(ctx context.Context, token string) (GetSessionByTokenRow, error)
 	GetUser(ctx context.Context, id uuid.UUID) (GetUserRow, error)
 	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
-	ListAlerts(ctx context.Context, tenantID uuid.UUID) ([]ListAlertsRow, error)
+	ListAlerts(ctx context.Context, organizationID uuid.UUID) ([]ListAlertsRow, error)
 	ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([]ListAuditLogsRow, error)
 	ListDossiers(ctx context.Context, arg ListDossiersParams) ([]ListDossiersRow, error)
 	ListEvents(ctx context.Context, arg ListEventsParams) ([]ListEventsRow, error)
-	ListSources(ctx context.Context, tenantID uuid.UUID) ([]ListSourcesRow, error)
-	ListTenantsForUser(ctx context.Context, userID uuid.UUID) ([]ListTenantsForUserRow, error)
+	ListSources(ctx context.Context, organizationID uuid.UUID) ([]ListSourcesRow, error)
+	ListOrganizationsForUser(ctx context.Context, userID uuid.UUID) ([]ListOrganizationsForUserRow, error)
 	PromoteEvent(ctx context.Context, arg PromoteEventParams) error
-	UserInTenant(ctx context.Context, arg UserInTenantParams) (string, error)
+	UserInOrganization(ctx context.Context, arg UserInOrganizationParams) (string, error)
 }
 
 var _ Querier = (*Queries)(nil)

@@ -97,7 +97,7 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 	if !ok || processoID == "" {
 		return nil, nil // No dossier files to fetch if no process is linked
 	}
-	tenantID := params["tenant_id"]
+	organizationID := params["organization_id"]
 	pubID := params["publicacao_id"]
 
 	logger.Info("starting hybrid dossier search and snippet extraction",
@@ -105,17 +105,17 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 		"publicacao_id", pubID,
 	)
 
-	// 1. Start a transaction to establish current tenant context for RLS
+	// 1. Start a transaction to establish current organization context for RLS
 	tx, err := r.DB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return nil, errors.E("HibridoSearchRetriever.Retrieve", "failed to start transaction", err)
 	}
 	defer tx.Rollback()
 
-	if tenantID != "" {
-		_, err = tx.ExecContext(ctx, "SELECT set_config('app.current_tenant', $1, true)", tenantID)
+	if organizationID != "" {
+		_, err = tx.ExecContext(ctx, "SELECT set_config('app.current_organization', $1, true)", organizationID)
 		if err != nil {
-			return nil, errors.E("HibridoSearchRetriever.Retrieve", "failed to set tenant context", err)
+			return nil, errors.E("HibridoSearchRetriever.Retrieve", "failed to set organization context", err)
 		}
 	}
 
@@ -123,8 +123,8 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 	var queryText string
 	if pubID != "" {
 		err := tx.QueryRowContext(ctx, `
-			SELECT identidade_canonica FROM publicacoes WHERE id = $1 AND tenant_id = $2
-		`, pubID, tenantID).Scan(&queryText)
+			SELECT identidade_canonica FROM publicacoes WHERE id = $1 AND organization_id = $2
+		`, pubID, organizationID).Scan(&queryText)
 		if err != nil {
 			logger.Warn("failed to load trigger publication for query terms, using default keywords",
 				"error", err,
@@ -137,8 +137,8 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 		SELECT a.id, a.caminho_local
 		FROM arquivos_indexados a
 		JOIN dossies_processuais d ON a.dossie_id = d.id
-		WHERE d.processo_id = $1 AND d.tenant_id = $2
-	`, processoID, tenantID)
+		WHERE d.processo_id = $1 AND d.organization_id = $2
+	`, processoID, organizationID)
 	if err != nil {
 		return nil, errors.E("HibridoSearchRetriever.Retrieve", "failed querying arquivos_indexados", err)
 	}
@@ -157,8 +157,8 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 		var storagePath string
 		err := tx.QueryRowContext(ctx, `
 			SELECT storage_path FROM artefatos
-			WHERE processo_id = $1 AND nome_original = $2 AND tenant_id = $3
-		`, processoID, filepath.Base(caminhoLocal), tenantID).Scan(&storagePath)
+			WHERE processo_id = $1 AND nome_original = $2 AND organization_id = $3
+		`, processoID, filepath.Base(caminhoLocal), organizationID).Scan(&storagePath)
 
 		var fullPath string
 		if err == nil && storagePath != "" {

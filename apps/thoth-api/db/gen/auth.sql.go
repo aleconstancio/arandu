@@ -13,13 +13,13 @@ import (
 )
 
 const createSession = `-- name: CreateSession :exec
-INSERT INTO sessions (id, user_id, tenant_id, token, expires_at) VALUES ($1, $2, $3, $4, $5)
+INSERT INTO sessions (id, user_id, organization_id, token, expires_at) VALUES ($1, $2, $3, $4, $5)
 `
 
 type CreateSessionParams struct {
 	ID        uuid.UUID `json:"id"`
 	UserID    uuid.UUID `json:"user_id"`
-	TenantID  uuid.UUID `json:"tenant_id"`
+	OrganizationID  uuid.UUID `json:"organization_id"`
 	Token     string    `json:"token"`
 	ExpiresAt time.Time `json:"expires_at"`
 }
@@ -28,7 +28,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 	_, err := q.db.ExecContext(ctx, createSession,
 		arg.ID,
 		arg.UserID,
-		arg.TenantID,
+		arg.OrganizationID,
 		arg.Token,
 		arg.ExpiresAt,
 	)
@@ -45,19 +45,19 @@ func (q *Queries) DeleteSession(ctx context.Context, token string) error {
 }
 
 const getSessionByToken = `-- name: GetSessionByToken :one
-SELECT user_id, tenant_id, expires_at FROM sessions WHERE token = $1 AND expires_at > NOW()
+SELECT user_id, organization_id, expires_at FROM sessions WHERE token = $1 AND expires_at > NOW()
 `
 
 type GetSessionByTokenRow struct {
 	UserID    uuid.UUID `json:"user_id"`
-	TenantID  uuid.UUID `json:"tenant_id"`
+	OrganizationID  uuid.UUID `json:"organization_id"`
 	ExpiresAt time.Time `json:"expires_at"`
 }
 
 func (q *Queries) GetSessionByToken(ctx context.Context, token string) (GetSessionByTokenRow, error) {
 	row := q.db.QueryRowContext(ctx, getSessionByToken, token)
 	var i GetSessionByTokenRow
-	err := row.Scan(&i.UserID, &i.TenantID, &i.ExpiresAt)
+	err := row.Scan(&i.UserID, &i.OrganizationID, &i.ExpiresAt)
 	return i, err
 }
 
@@ -107,25 +107,25 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 	return i, err
 }
 
-const listTenantsForUser = `-- name: ListTenantsForUser :many
-SELECT t.id, t.name, t.slug FROM tenants t JOIN user_tenants ut ON ut.tenant_id = t.id WHERE ut.user_id = $1 ORDER BY t.name
+const listOrganizationsForUser = `-- name: ListOrganizationsForUser :many
+SELECT t.id, t.name, t.slug FROM organizations t JOIN user_organizations ut ON ut.organization_id = t.id WHERE ut.user_id = $1 ORDER BY t.name
 `
 
-type ListTenantsForUserRow struct {
+type ListOrganizationsForUserRow struct {
 	ID   uuid.UUID `json:"id"`
 	Name string    `json:"name"`
 	Slug string    `json:"slug"`
 }
 
-func (q *Queries) ListTenantsForUser(ctx context.Context, userID uuid.UUID) ([]ListTenantsForUserRow, error) {
-	rows, err := q.db.QueryContext(ctx, listTenantsForUser, userID)
+func (q *Queries) ListOrganizationsForUser(ctx context.Context, userID uuid.UUID) ([]ListOrganizationsForUserRow, error) {
+	rows, err := q.db.QueryContext(ctx, listOrganizationsForUser, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListTenantsForUserRow{}
+	items := []ListOrganizationsForUserRow{}
 	for rows.Next() {
-		var i ListTenantsForUserRow
+		var i ListOrganizationsForUserRow
 		if err := rows.Scan(&i.ID, &i.Name, &i.Slug); err != nil {
 			return nil, err
 		}
@@ -140,17 +140,17 @@ func (q *Queries) ListTenantsForUser(ctx context.Context, userID uuid.UUID) ([]L
 	return items, nil
 }
 
-const userInTenant = `-- name: UserInTenant :one
-SELECT role FROM user_tenants WHERE user_id = $1 AND tenant_id = $2
+const userInOrganization = `-- name: UserInOrganization :one
+SELECT role FROM user_organizations WHERE user_id = $1 AND organization_id = $2
 `
 
-type UserInTenantParams struct {
+type UserInOrganizationParams struct {
 	UserID   uuid.UUID `json:"user_id"`
-	TenantID uuid.UUID `json:"tenant_id"`
+	OrganizationID uuid.UUID `json:"organization_id"`
 }
 
-func (q *Queries) UserInTenant(ctx context.Context, arg UserInTenantParams) (string, error) {
-	row := q.db.QueryRowContext(ctx, userInTenant, arg.UserID, arg.TenantID)
+func (q *Queries) UserInOrganization(ctx context.Context, arg UserInOrganizationParams) (string, error) {
+	row := q.db.QueryRowContext(ctx, userInOrganization, arg.UserID, arg.OrganizationID)
 	var role string
 	err := row.Scan(&role)
 	return role, err

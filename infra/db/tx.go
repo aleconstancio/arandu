@@ -13,7 +13,7 @@ type TxFunc func(tx *sql.Tx) error
 //
 // An optional contextFn is called after the transaction begins, allowing
 // callers to set session-level configuration (e.g. PostgreSQL SET statements
-// for RLS or tenant context). If contextFn is nil it is skipped.
+// for RLS or organization context). If contextFn is nil it is skipped.
 //
 // Usage:
 //
@@ -24,13 +24,13 @@ type TxFunc func(tx *sql.Tx) error
 //	    return err
 //	})
 //
-// With tenant context:
+// With organization context:
 //
 //	err := db.RunInTx(conn, ctx, func(tx *sql.Tx) error {
-//	    _, err := tx.ExecContext(ctx, "SELECT set_config('app.current_tenant', $1, true)", tenantID)
+//	    _, err := tx.ExecContext(ctx, "SELECT set_config('app.current_organization', $1, true)", organizationID)
 //	    return nil
 //	}, func(tx *sql.Tx) error {
-//	    // ... queries that depend on app.current_tenant
+//	    // ... queries that depend on app.current_organization
 //	})
 func RunInTx(db *sql.DB, ctx context.Context, fn TxFunc) (err error) {
 	tx, err := db.BeginTx(ctx, nil)

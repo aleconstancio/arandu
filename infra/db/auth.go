@@ -6,8 +6,8 @@ import (
 	"time"
 )
 
-// AuthRepository provides typed methods for the Thoth auth schema (tenants,
-// users, user_tenants, sessions).
+// AuthRepository provides typed methods for the Thoth auth schema (organizations,
+// users, user_organizations, sessions).
 type AuthRepository struct {
 	db *sql.DB
 }
@@ -27,8 +27,8 @@ type User struct {
 	CreatedAt    time.Time
 }
 
-// Tenant represents a row in the tenants table.
-type Tenant struct {
+// Organization represents a row in the organizations table.
+type Organization struct {
 	ID        string
 	Name      string
 	Slug      string
@@ -39,7 +39,7 @@ type Tenant struct {
 type Session struct {
 	ID        string
 	UserID    string
-	TenantID  string
+	OrganizationID  string
 	Token     string
 	ExpiresAt time.Time
 	CreatedAt time.Time
@@ -86,20 +86,20 @@ func (r *AuthRepository) GetUser(ctx context.Context, id string) (*User, error) 
 	return u, nil
 }
 
-// CreateTenant inserts a new tenant.
-func (r *AuthRepository) CreateTenant(ctx context.Context, id, name, slug string) error {
+// CreateOrganization inserts a new organization.
+func (r *AuthRepository) CreateOrganization(ctx context.Context, id, name, slug string) error {
 	_, err := r.db.ExecContext(ctx,
-		`INSERT INTO tenants (id, name, slug) VALUES ($1, $2, $3)`,
+		`INSERT INTO organizations (id, name, slug) VALUES ($1, $2, $3)`,
 		id, name, slug,
 	)
 	return err
 }
 
-// GetTenantBySlug looks up a tenant by its slug.
-func (r *AuthRepository) GetTenantBySlug(ctx context.Context, slug string) (*Tenant, error) {
-	t := &Tenant{}
+// GetOrganizationBySlug looks up a organization by its slug.
+func (r *AuthRepository) GetOrganizationBySlug(ctx context.Context, slug string) (*Organization, error) {
+	t := &Organization{}
 	err := r.db.QueryRowContext(ctx,
-		`SELECT id, name, slug, created_at FROM tenants WHERE slug = $1`,
+		`SELECT id, name, slug, created_at FROM organizations WHERE slug = $1`,
 		slug,
 	).Scan(&t.ID, &t.Name, &t.Slug, &t.CreatedAt)
 	if err == sql.ErrNoRows {
@@ -111,21 +111,21 @@ func (r *AuthRepository) GetTenantBySlug(ctx context.Context, slug string) (*Ten
 	return t, nil
 }
 
-// AddUserToTenant adds a user to a tenant with a role.
-func (r *AuthRepository) AddUserToTenant(ctx context.Context, userID, tenantID, role string) error {
+// AddUserToOrganization adds a user to a organization with a role.
+func (r *AuthRepository) AddUserToOrganization(ctx context.Context, userID, organizationID, role string) error {
 	_, err := r.db.ExecContext(ctx,
-		`INSERT INTO user_tenants (user_id, tenant_id, role) VALUES ($1, $2, $3)`,
-		userID, tenantID, role,
+		`INSERT INTO user_organizations (user_id, organization_id, role) VALUES ($1, $2, $3)`,
+		userID, organizationID, role,
 	)
 	return err
 }
 
-// UserInTenant returns the user's role in a tenant, or empty string if not a member.
-func (r *AuthRepository) UserInTenant(ctx context.Context, userID, tenantID string) (string, error) {
+// UserInOrganization returns the user's role in a organization, or empty string if not a member.
+func (r *AuthRepository) UserInOrganization(ctx context.Context, userID, organizationID string) (string, error) {
 	var role string
 	err := r.db.QueryRowContext(ctx,
-		`SELECT role FROM user_tenants WHERE user_id = $1 AND tenant_id = $2`,
-		userID, tenantID,
+		`SELECT role FROM user_organizations WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationID,
 	).Scan(&role)
 	if err == sql.ErrNoRows {
 		return "", nil
@@ -137,10 +137,10 @@ func (r *AuthRepository) UserInTenant(ctx context.Context, userID, tenantID stri
 }
 
 // CreateSession inserts a new session.
-func (r *AuthRepository) CreateSession(ctx context.Context, id, userID, tenantID, token string, expiresAt time.Time) error {
+func (r *AuthRepository) CreateSession(ctx context.Context, id, userID, organizationID, token string, expiresAt time.Time) error {
 	_, err := r.db.ExecContext(ctx,
-		`INSERT INTO sessions (id, user_id, tenant_id, token, expires_at) VALUES ($1, $2, $3, $4, $5)`,
-		id, userID, tenantID, token, expiresAt,
+		`INSERT INTO sessions (id, user_id, organization_id, token, expires_at) VALUES ($1, $2, $3, $4, $5)`,
+		id, userID, organizationID, token, expiresAt,
 	)
 	return err
 }
@@ -150,9 +150,9 @@ func (r *AuthRepository) CreateSession(ctx context.Context, id, userID, tenantID
 func (r *AuthRepository) GetSessionByToken(ctx context.Context, token string) (*Session, error) {
 	s := &Session{}
 	err := r.db.QueryRowContext(ctx,
-		`SELECT id, user_id, tenant_id, token, expires_at, created_at FROM sessions WHERE token = $1 AND expires_at > NOW()`,
+		`SELECT id, user_id, organization_id, token, expires_at, created_at FROM sessions WHERE token = $1 AND expires_at > NOW()`,
 		token,
-	).Scan(&s.ID, &s.UserID, &s.TenantID, &s.Token, &s.ExpiresAt, &s.CreatedAt)
+	).Scan(&s.ID, &s.UserID, &s.OrganizationID, &s.Token, &s.ExpiresAt, &s.CreatedAt)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -168,11 +168,11 @@ func (r *AuthRepository) DeleteSession(ctx context.Context, token string) error 
 	return err
 }
 
-// ListTenantsForUser returns all tenants a user belongs to.
-func (r *AuthRepository) ListTenantsForUser(ctx context.Context, userID string) ([]Tenant, error) {
+// ListOrganizationsForUser returns all organizations a user belongs to.
+func (r *AuthRepository) ListOrganizationsForUser(ctx context.Context, userID string) ([]Organization, error) {
 	rows, err := r.db.QueryContext(ctx,
-		`SELECT t.id, t.name, t.slug, t.created_at FROM tenants t
-		 JOIN user_tenants ut ON ut.tenant_id = t.id
+		`SELECT t.id, t.name, t.slug, t.created_at FROM organizations t
+		 JOIN user_organizations ut ON ut.organization_id = t.id
 		 WHERE ut.user_id = $1 ORDER BY t.name`,
 		userID,
 	)
@@ -181,15 +181,15 @@ func (r *AuthRepository) ListTenantsForUser(ctx context.Context, userID string) 
 	}
 	defer rows.Close()
 
-	var tenants []Tenant
+	var organizations []Organization
 	for rows.Next() {
-		var t Tenant
+		var t Organization
 		if err := rows.Scan(&t.ID, &t.Name, &t.Slug, &t.CreatedAt); err != nil {
 			return nil, err
 		}
-		tenants = append(tenants, t)
+		organizations = append(organizations, t)
 	}
-	return tenants, rows.Err()
+	return organizations, rows.Err()
 }
 
 func (r *AuthRepository) CleanupExpiredSessions(ctx context.Context) (int64, error) {

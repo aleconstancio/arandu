@@ -11,7 +11,7 @@ import (
 
 func TestAuthAllowsValidToken(t *testing.T) {
 	secret := []byte("test-secret-32-chars-long-for-hmac!!")
-	claims := auth.NewClaims("user1", "tenant1", "admin")
+	claims := auth.NewClaims("user1", "organization1", "admin")
 	token, err := auth.GenerateToken(claims, secret)
 	if err != nil {
 		t.Fatal(err)
@@ -19,12 +19,12 @@ func TestAuthAllowsValidToken(t *testing.T) {
 
 	handler := Auth(secret)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		uid := GetUserID(r.Context())
-		tid := GetTenantID(r.Context())
+		tid := GetOrganizationID(r.Context())
 		if uid != "user1" {
 			t.Errorf("UserID = %q, want %q", uid, "user1")
 		}
-		if tid != "tenant1" {
-			t.Errorf("TenantID = %q, want %q", tid, "tenant1")
+		if tid != "organization1" {
+			t.Errorf("OrganizationID = %q, want %q", tid, "organization1")
 		}
 		w.WriteHeader(http.StatusOK)
 	}))
@@ -74,8 +74,8 @@ func TestGetUserIDEmptyContext(t *testing.T) {
 	}
 }
 
-func TestGetTenantIDEmptyContext(t *testing.T) {
-	if tid := GetTenantID(context.Background()); tid != "" {
+func TestGetOrganizationIDEmptyContext(t *testing.T) {
+	if tid := GetOrganizationID(context.Background()); tid != "" {
 		t.Errorf("expected empty, got %q", tid)
 	}
 }
@@ -88,7 +88,7 @@ func TestGetRoleEmptyContext(t *testing.T) {
 
 func TestAuthExtractsRole(t *testing.T) {
 	secret := []byte("test-secret-32-chars-long-for-hmac!!")
-	claims := auth.NewClaims("user1", "tenant1", "admin")
+	claims := auth.NewClaims("user1", "organization1", "admin")
 	token, err := auth.GenerateToken(claims, secret)
 	if err != nil {
 		t.Fatal(err)
@@ -114,7 +114,7 @@ func TestAuthExtractsRole(t *testing.T) {
 
 func TestAuthTokenFromQueryParam(t *testing.T) {
 	secret := []byte("test-secret-32-chars-long-for-hmac!!")
-	claims := auth.NewClaims("sse_user", "sse_tenant", "viewer")
+	claims := auth.NewClaims("sse_user", "sse_organization", "viewer")
 	token, err := auth.GenerateToken(claims, secret)
 	if err != nil {
 		t.Fatal(err)

@@ -23,7 +23,7 @@ const createBudgetEventsTable = `
 CREATE TABLE IF NOT EXISTS budget_events (
 	id            TEXT PRIMARY KEY,
 	turn_id       TEXT NOT NULL,
-	tenant_id     TEXT NOT NULL,
+	organization_id     TEXT NOT NULL,
 	model         TEXT NOT NULL,
 	input_tokens  INT  NOT NULL,
 	output_tokens INT  NOT NULL,
@@ -31,8 +31,8 @@ CREATE TABLE IF NOT EXISTS budget_events (
 	created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_budget_events_tenant_time
-	ON budget_events (tenant_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_budget_events_organization_time
+	ON budget_events (organization_id, created_at);
 
 CREATE INDEX IF NOT EXISTS idx_budget_events_turn
 	ON budget_events (turn_id);
@@ -58,35 +58,35 @@ func (p *PostgresTracker) Migrate(ctx context.Context) error {
 	return nil
 }
 
-func (p *PostgresTracker) RecordTurn(ctx context.Context, turnID, tenantID, model string, inputTokens, outputTokens int, costUSD float64) error {
+func (p *PostgresTracker) RecordTurn(ctx context.Context, turnID, organizationID, model string, inputTokens, outputTokens int, costUSD float64) error {
 	const q = `
-		INSERT INTO budget_events (id, turn_id, tenant_id, model, input_tokens, output_tokens, cost_usd, created_at)
+		INSERT INTO budget_events (id, turn_id, organization_id, model, input_tokens, output_tokens, cost_usd, created_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`
-	_, err := p.db.ExecContext(ctx, q, idgen.NewID(), turnID, tenantID, model, inputTokens, outputTokens, costUSD, time.Now().UTC())
+	_, err := p.db.ExecContext(ctx, q, idgen.NewID(), turnID, organizationID, model, inputTokens, outputTokens, costUSD, time.Now().UTC())
 	if err != nil {
 		return fmt.Errorf("record turn: %w", err)
 	}
 	return nil
 }
 
-func (p *PostgresTracker) GetTenantCost(ctx context.Context, tenantID string, period time.Duration) (float64, error) {
-	const q = `SELECT COALESCE(SUM(cost_usd), 0) FROM budget_events WHERE tenant_id = $1 AND created_at >= $2`
+func (p *PostgresTracker) GetOrganizationCost(ctx context.Context, organizationID string, period time.Duration) (float64, error) {
+	const q = `SELECT COALESCE(SUM(cost_usd), 0) FROM budget_events WHERE organization_id = $1 AND created_at >= $2`
 	var total float64
 	since := time.Now().UTC().Add(-period)
-	err := p.db.QueryRowContext(ctx, q, tenantID, since).Scan(&total)
+	err := p.db.QueryRowContext(ctx, q, organizationID, since).Scan(&total)
 	if err != nil {
-		return 0, fmt.Errorf("get tenant cost: %w", err)
+		return 0, fmt.Errorf("get organization cost: %w", err)
 	}
 	return total, nil
 }
 
 func (p *PostgresTracker) GetTurnCost(ctx context.Context, turnID string) (*TokenCost, error) {
 	const q = `
-		SELECT turn_id, tenant_id, model, input_tokens, output_tokens, cost_usd, created_at
+		SELECT turn_id, organization_id, model, input_tokens, output_tokens, cost_usd, created_at
 		FROM budget_events WHERE turn_id = $1 LIMIT 1`
 	tc := &TokenCost{}
 	err := p.db.QueryRowContext(ctx, q, turnID).Scan(
-		&tc.TurnID, &tc.TenantID, &tc.Model,
+		&tc.TurnID, &tc.OrganizationID, &tc.Model,
 		&tc.InputTokens, &tc.OutputTokens, &tc.CostUSD, &tc.Timestamp,
 	)
 	if err == sql.ErrNoRows {
@@ -98,10 +98,10 @@ func (p *PostgresTracker) GetTurnCost(ctx context.Context, turnID string) (*Toke
 	return tc, nil
 }
 
-func (p *PostgresTracker) CheckBudget(ctx context.Context, tenantID string) (*BudgetStatus, error) {
+func (p *PostgresTracker) CheckBudget(ctx context.Context, organizationID string) (*BudgetStatus, error) {
 	var limit BudgetLimit
 	const getLimit = `SELECT key, max_cost_usd, period_sec, alert_at FROM budget_limits WHERE key = $1`
-	err := p.db.QueryRowContext(ctx, getLimit, tenantID).Scan(
+	err := p.db.QueryRowContext(ctx, getLimit, organizationID).Scan(
 		&limit.Key, &limit.MaxCostUSD, &limit.Period, &limit.AlertAt,
 	)
 	if err == sql.ErrNoRows {
@@ -111,9 +111,9 @@ func (p *PostgresTracker) CheckBudget(ctx context.Context, tenantID string) (*Bu
 		return nil, fmt.Errorf("get budget limit: %w", err)
 	}
 
-	current, err := p.GetTenantCost(ctx, tenantID, limit.Period)
+	current, err := p.GetOrganizationCost(ctx, organizationID, limit.Period)
 	if err != nil {
-		return nil, fmt.Errorf("get tenant cost for budget check: %w", err)
+		return nil, fmt.Errorf("get organization cost for budget check: %w", err)
 	}
 
 	remaining := limit.MaxCostUSD - current

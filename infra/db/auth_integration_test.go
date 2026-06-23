@@ -67,30 +67,30 @@ func TestAuthIntegration_GetUserByEmail_missing(t *testing.T) {
 	}
 }
 
-func TestAuthIntegration_CreateAndGetTenant(t *testing.T) {
+func TestAuthIntegration_CreateAndGetOrganization(t *testing.T) {
 	repo, cleanup := withAuthDB(t)
 	defer cleanup()
 	ctx := context.Background()
 
 	id := uuid.NewString()
-	err := repo.CreateTenant(ctx, id, "Test Org", "test-org")
+	err := repo.CreateOrganization(ctx, id, "Test Org", "test-org")
 	if err != nil {
-		t.Fatalf("CreateTenant: %v", err)
+		t.Fatalf("CreateOrganization: %v", err)
 	}
 
-	tn, err := repo.GetTenantBySlug(ctx, "test-org")
+	tn, err := repo.GetOrganizationBySlug(ctx, "test-org")
 	if err != nil {
-		t.Fatalf("GetTenantBySlug: %v", err)
+		t.Fatalf("GetOrganizationBySlug: %v", err)
 	}
 	if tn == nil {
-		t.Fatal("expected tenant, got nil")
+		t.Fatal("expected organization, got nil")
 	}
 	if tn.ID != id || tn.Name != "Test Org" || tn.Slug != "test-org" {
-		t.Errorf("tenant fields mismatch: %+v", tn)
+		t.Errorf("organization fields mismatch: %+v", tn)
 	}
 }
 
-func TestAuthIntegration_AddUserToTenant(t *testing.T) {
+func TestAuthIntegration_AddUserToOrganization(t *testing.T) {
 	repo, cleanup := withAuthDB(t)
 	defer cleanup()
 	ctx := context.Background()
@@ -98,29 +98,29 @@ func TestAuthIntegration_AddUserToTenant(t *testing.T) {
 	uid := uuid.NewString()
 	_ = repo.CreateUser(ctx, uid, "bob@example.com", "hash", "Bob")
 	tid := uuid.NewString()
-	_ = repo.CreateTenant(ctx, tid, "Acme", "acme")
+	_ = repo.CreateOrganization(ctx, tid, "Acme", "acme")
 
-	err := repo.AddUserToTenant(ctx, uid, tid, "admin")
+	err := repo.AddUserToOrganization(ctx, uid, tid, "admin")
 	if err != nil {
-		t.Fatalf("AddUserToTenant: %v", err)
+		t.Fatalf("AddUserToOrganization: %v", err)
 	}
 
-	role, err := repo.UserInTenant(ctx, uid, tid)
+	role, err := repo.UserInOrganization(ctx, uid, tid)
 	if err != nil {
-		t.Fatalf("UserInTenant: %v", err)
+		t.Fatalf("UserInOrganization: %v", err)
 	}
 	if role != "admin" {
 		t.Errorf("expected admin role, got %q", role)
 	}
 }
 
-func TestAuthIntegration_UserInTenant_nonMember(t *testing.T) {
+func TestAuthIntegration_UserInOrganization_nonMember(t *testing.T) {
 	repo, cleanup := withAuthDB(t)
 	defer cleanup()
 
-	role, err := repo.UserInTenant(context.Background(), "nonexistent-user", "nonexistent-tenant")
+	role, err := repo.UserInOrganization(context.Background(), "nonexistent-user", "nonexistent-organization")
 	if err != nil {
-		t.Fatalf("UserInTenant: %v", err)
+		t.Fatalf("UserInOrganization: %v", err)
 	}
 	if role != "" {
 		t.Errorf("expected empty role, got %q", role)
@@ -135,7 +135,7 @@ func TestAuthIntegration_CreateSessionAndGetByToken(t *testing.T) {
 	uid := uuid.NewString()
 	_ = repo.CreateUser(ctx, uid, "carol@example.com", "hash", "Carol")
 	tid := uuid.NewString()
-	_ = repo.CreateTenant(ctx, tid, "Beta", "beta")
+	_ = repo.CreateOrganization(ctx, tid, "Beta", "beta")
 
 	err := repo.CreateSession(ctx, uuid.NewString(), uid, tid, "token-abc", time.Now().Add(1*time.Hour))
 	if err != nil {
@@ -149,7 +149,7 @@ func TestAuthIntegration_CreateSessionAndGetByToken(t *testing.T) {
 	if s == nil {
 		t.Fatal("expected session, got nil")
 	}
-	if s.UserID != uid || s.TenantID != tid || s.Token != "token-abc" {
+	if s.UserID != uid || s.OrganizationID != tid || s.Token != "token-abc" {
 		t.Errorf("session fields mismatch: %+v", s)
 	}
 }
@@ -162,7 +162,7 @@ func TestAuthIntegration_GetSessionByToken_expired(t *testing.T) {
 	uid := uuid.NewString()
 	_ = repo.CreateUser(ctx, uid, "dave@example.com", "hash", "Dave")
 	tid := uuid.NewString()
-	_ = repo.CreateTenant(ctx, tid, "Gamma", "gamma")
+	_ = repo.CreateOrganization(ctx, tid, "Gamma", "gamma")
 
 	err := repo.CreateSession(ctx, uuid.NewString(), uid, tid, "token-expired", time.Now().Add(-1*time.Hour))
 	if err != nil {
@@ -178,7 +178,7 @@ func TestAuthIntegration_GetSessionByToken_expired(t *testing.T) {
 	}
 }
 
-func TestAuthIntegration_ListTenantsForUser(t *testing.T) {
+func TestAuthIntegration_ListOrganizationsForUser(t *testing.T) {
 	repo, cleanup := withAuthDB(t)
 	defer cleanup()
 	ctx := context.Background()
@@ -187,18 +187,18 @@ func TestAuthIntegration_ListTenantsForUser(t *testing.T) {
 	_ = repo.CreateUser(ctx, uid, "eve@example.com", "hash", "Eve")
 
 	t1, t2 := uuid.NewString(), uuid.NewString()
-	_ = repo.CreateTenant(ctx, t1, "Org A", "org-a")
-	_ = repo.CreateTenant(ctx, t2, "Org B", "org-b")
+	_ = repo.CreateOrganization(ctx, t1, "Org A", "org-a")
+	_ = repo.CreateOrganization(ctx, t2, "Org B", "org-b")
 
-	_ = repo.AddUserToTenant(ctx, uid, t1, "viewer")
-	_ = repo.AddUserToTenant(ctx, uid, t2, "editor")
+	_ = repo.AddUserToOrganization(ctx, uid, t1, "viewer")
+	_ = repo.AddUserToOrganization(ctx, uid, t2, "editor")
 
-	tenants, err := repo.ListTenantsForUser(ctx, uid)
+	organizations, err := repo.ListOrganizationsForUser(ctx, uid)
 	if err != nil {
-		t.Fatalf("ListTenantsForUser: %v", err)
+		t.Fatalf("ListOrganizationsForUser: %v", err)
 	}
-	if len(tenants) != 2 {
-		t.Fatalf("expected 2 tenants, got %d", len(tenants))
+	if len(organizations) != 2 {
+		t.Fatalf("expected 2 organizations, got %d", len(organizations))
 	}
 }
 
@@ -222,7 +222,7 @@ func TestAuthIntegration_DeleteSession(t *testing.T) {
 	uid := uuid.NewString()
 	_ = repo.CreateUser(ctx, uid, "frank@example.com", "hash", "Frank")
 	tid := uuid.NewString()
-	_ = repo.CreateTenant(ctx, tid, "Delta", "delta")
+	_ = repo.CreateOrganization(ctx, tid, "Delta", "delta")
 
 	_ = repo.CreateSession(ctx, uuid.NewString(), uid, tid, "token-del", time.Now().Add(1*time.Hour))
 

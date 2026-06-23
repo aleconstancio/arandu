@@ -13,7 +13,7 @@ type mockDossierRepo struct {
 	dossiers []Dossier
 }
 
-func (m *mockDossierRepo) List(_ context.Context, tenantID string, limit, offset int) ([]Dossier, error) {
+func (m *mockDossierRepo) List(_ context.Context, organizationID string, limit, offset int) ([]Dossier, error) {
 	if m.dossiers == nil {
 		return nil, errors.New("db error")
 	}
@@ -27,7 +27,7 @@ func TestDossierService_List_Success(t *testing.T) {
 		},
 	}
 	svc := NewDossierService(repo)
-	dossiers, err := svc.List(context.Background(), "tenant-1", 50, 0)
+	dossiers, err := svc.List(context.Background(), "organization-1", 50, 0)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
@@ -42,17 +42,17 @@ func TestDossierService_List_Success(t *testing.T) {
 func TestDossierService_List_DBError(t *testing.T) {
 	repo := &mockDossierRepo{}
 	svc := NewDossierService(repo)
-	_, err := svc.List(context.Background(), "tenant-1", 50, 0)
+	_, err := svc.List(context.Background(), "organization-1", 50, 0)
 	if err == nil {
 		t.Fatal("expected error from db")
 	}
 }
 
-func TestDossierService_List_MissingTenant(t *testing.T) {
+func TestDossierService_List_MissingOrganization(t *testing.T) {
 	repo := &mockDossierRepo{dossiers: []Dossier{{ID: "d1"}}}
 	svc := NewDossierService(repo)
 	_, err := svc.List(context.Background(), "", 50, 0)
-	if err == nil || err.Error() != "missing tenant" {
-		t.Fatalf("expected 'missing tenant', got %v", err)
+	if err == nil || err.Error() != "missing organization" {
+		t.Fatalf("expected 'missing organization', got %v", err)
 	}
 }

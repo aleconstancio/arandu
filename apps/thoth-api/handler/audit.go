@@ -12,8 +12,8 @@ import (
 func (h *Handler) ListAuditLogs(w http.ResponseWriter, r *http.Request) {
 	limit, offset := pagination.Parse(r, 50, 200)
 
-	tenantID := authmw.GetTenantID(r.Context())
-	logs, err := h.audit.List(r.Context(), tenantID, limit, offset)
+	organizationID := authmw.GetOrganizationID(r.Context())
+	logs, err := h.audit.List(r.Context(), organizationID, limit, offset)
 	if err != nil {
 		httperror.SendInternalError(w, r, "AUDIT_LIST_FAILED", err, http.StatusInternalServerError)
 		return

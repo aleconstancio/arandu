@@ -36,22 +36,22 @@ func ClaimsFromContext(ctx context.Context) *Claims {
 //	}
 //
 //	claims := AppClaims{
-//	    Claims: auth.NewClaims("user_123", "tenant_abc", "admin"),
+//	    Claims: auth.NewClaims("user_123", "organization_abc", "admin"),
 //	    Department: "engineering",
 //	}
 type Claims struct {
 	UserID   string `json:"user_id"`
-	TenantID string `json:"tenant_id"`
+	OrganizationID string `json:"organization_id"`
 	Role     string `json:"role"`
 	golangJwt.RegisteredClaims
 }
 
 // NewClaims creates standard claims with the current time as IssuedAt and
 // a 24-hour expiry.
-func NewClaims(userID, tenantID, role string) Claims {
+func NewClaims(userID, organizationID, role string) Claims {
 	return Claims{
 		UserID:   userID,
-		TenantID: tenantID,
+		OrganizationID: organizationID,
 		Role:     role,
 		RegisteredClaims: golangJwt.RegisteredClaims{
 			ExpiresAt: golangJwt.NewNumericDate(time.Now().Add(24 * time.Hour)),

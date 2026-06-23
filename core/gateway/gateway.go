@@ -6,8 +6,10 @@ package gateway
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
+	"github.com/aleconstancio/thoth/infra/cost"
 	"github.com/aleconstancio/thoth/providers/llmiface"
 )
 
@@ -34,15 +36,32 @@ func WithMaxHistory(n int) GatewayOption {
 	}
 }
 
+func WithCostTracker(tracker cost.CostTracker, organizationID string) GatewayOption {
+	return func(g *Gateway) {
+		g.costTracker = tracker
+		g.organizationID = organizationID
+	}
+}
+
+func WithLogger(logger *slog.Logger) GatewayOption {
+	return func(g *Gateway) {
+		g.logger = logger
+	}
+}
+
 type Gateway struct {
 	llm                llmiface.LLMClient
 	maxHistoryMessages int
+	costTracker        cost.CostTracker
+	organizationID           string
+	logger             *slog.Logger
 }
 
 func NewGateway(llmClient llmiface.LLMClient, opts ...GatewayOption) *Gateway {
 	g := &Gateway{
 		llm:                llmClient,
 		maxHistoryMessages: DefaultMaxHistoryMessages,
+		logger:             slog.Default(),
 	}
 	for _, opt := range opts {
 		opt(g)
@@ -71,7 +90,13 @@ func (g *Gateway) ExecuteStructured(
 		{Role: "user", Content: userPrompt},
 	}
 
-	return g.llm.Complete(ctx, messages, nil, requestOpts)
+	completion, err := g.llm.Complete(ctx, messages, nil, requestOpts)
+	if err != nil {
+		return llmiface.Completion{}, err
+	}
+
+	g.recordUsage(ctx, model, completion)
+	return completion, nil
 }
 
 func (g *Gateway) ExecuteWithTools(
@@ -109,6 +134,8 @@ func (g *Gateway) ExecuteWithTools(
 		if err != nil {
 			return llmiface.Completion{}, fmt.Errorf("LLM call failed (round %d): %w", round, err)
 		}
+
+		g.recordUsage(ctx, model, completion)
 
 		if len(completion.ToolCalls) == 0 {
 			return completion, nil
@@ -152,6 +179,7 @@ func (g *Gateway) ExecuteWithTools(
 	if err != nil {
 		return llmiface.Completion{}, fmt.Errorf("LLM call failed after max rounds: %w", err)
 	}
+	g.recordUsage(ctx, model, completion)
 	return completion, nil
 }
 
@@ -165,4 +193,40 @@ func trimMessages(messages []llmiface.Message, max int) []llmiface.Message {
 	start := len(messages) - max
 	trimmed = append(trimmed, messages[start:]...)
 	return trimmed
+}
+
+// recordUsage tracks token consumption if a cost tracker is configured.
+func (g *Gateway) recordUsage(ctx context.Context, model string, completion llmiface.Completion) {
+	if g.costTracker == nil {
+		return
+	}
+
+	inputTokens := estimateTokens(completion.Text)
+	outputTokens := len(completion.Text) / 4
+	if outputTokens == 0 && completion.Text != "" {
+		outputTokens = 1
+	}
+
+	usage := cost.TokenUsage{
+		OrganizationID:     g.organizationID,
+		Model:        model,
+		InputTokens:  inputTokens,
+		OutputTokens: outputTokens,
+		Timestamp:    time.Now(),
+	}
+
+	if err := g.costTracker.RecordUsage(ctx, usage); err != nil {
+		g.logger.Warn("failed to record token usage", "error", err)
+	}
+}
+
+func estimateTokens(text string) int {
+	if text == "" {
+		return 0
+	}
+	n := len(text) / 4
+	if n == 0 {
+		n = 1
+	}
+	return n
 }

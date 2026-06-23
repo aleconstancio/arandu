@@ -147,13 +147,27 @@ func (s *Server) wire() error {
 		return fmt.Errorf("thoth: no LLM providers configured")
 	}
 
-	gw := gateway.NewGateway(defaultClient)
+	gw := gateway.NewGateway(defaultClient,
+		gateway.WithLogger(s.logger),
+	)
+	if s.config.CostTracker != nil {
+		gw = gateway.NewGateway(defaultClient,
+			gateway.WithLogger(s.logger),
+			gateway.WithCostTracker(s.config.CostTracker, "default"),
+		)
+	}
 	registry := gateway.NewToolRegistry(slog.Default())
 	contextEngine := maat.NewEngine(nil)
 	personaResolver := minotaur.NewResolver(nil)
 
 	s.gw = gw
 	s.toolRegistry = registry
+
+	if s.config.CostTracker != nil && s.config.BudgetLimit != nil {
+		if err := s.config.CostTracker.SetBudget(context.Background(), *s.config.BudgetLimit); err != nil {
+			s.logger.Warn("failed to set budget limit", "error", err)
+		}
+	}
 
 	s.agent = &agent.Agent{
 		Ingester:         &staticIngester{},
@@ -193,6 +207,16 @@ func (s *Server) wire() error {
 	mux.HandleFunc("GET /api/v1/agent/chat/{id}/stream", s.handleStream)
 	mux.HandleFunc("GET /api/v1/agent/sessions", s.handleListSessions)
 	mux.HandleFunc("GET /api/v1/agent/sessions/{id}", s.handleGetSession)
+
+	if s.config.CostTracker != nil {
+		mux.HandleFunc("GET /api/v1/agent/costs", s.handleGetCosts)
+		mux.HandleFunc("GET /api/v1/agent/costs/budget", s.handleCheckBudget)
+	}
+
+	if s.config.Orchestrator != nil {
+		mux.HandleFunc("POST /api/v1/agent/orchestrate", s.handleOrchestrate)
+		mux.HandleFunc("POST /api/v1/agent/orchestrate/stream", s.handleStreamOrchestrate)
+	}
 
 	handler := applyMiddleware(mux,
 		requestIDMiddleware,
@@ -235,10 +259,10 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	const tenantID = "default"
+	const organizationID = "default"
 
 	if req.SessionID == "" {
-		sesh, err := s.sessionStore.Create(r.Context(), tenantID)
+		sesh, err := s.sessionStore.Create(r.Context(), organizationID)
 		if err != nil {
 			writeError(w, NewInternalError("failed to create session"))
 			return
@@ -252,13 +276,13 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_ = s.sessionStore.AddTurn(r.Context(), tenantID, req.SessionID, session.Turn{
+	_ = s.sessionStore.AddTurn(r.Context(), organizationID, req.SessionID, session.Turn{
 		Role:    "user",
 		Content: req.Message,
 		Timestamp: time.Now(),
 	}, s.config.SessionMaxTurns)
 
-	_ = s.sessionStore.AddTurn(r.Context(), tenantID, req.SessionID, session.Turn{
+	_ = s.sessionStore.AddTurn(r.Context(), organizationID, req.SessionID, session.Turn{
 		Role:    "assistant",
 		Content: result.Generated.ReplyText,
 		Timestamp: time.Now(),
@@ -274,8 +298,8 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 
 
 func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
-	const tenantID = "default"
-	sessions, err := s.sessionStore.List(r.Context(), tenantID)
+	const organizationID = "default"
+	sessions, err := s.sessionStore.List(r.Context(), organizationID)
 	if err != nil {
 		writeError(w, NewInternalError("failed to list sessions"))
 		return
@@ -291,8 +315,8 @@ func (s *Server) handleGetSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	const tenantID = "default"
-	sesh, err := s.sessionStore.Get(r.Context(), tenantID, sessionID)
+	const organizationID = "default"
+	sesh, err := s.sessionStore.Get(r.Context(), organizationID, sessionID)
 	if err != nil {
 		writeError(w, NewNotFoundError("session not found"))
 		return
@@ -308,10 +332,10 @@ func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 		return nil, fmt.Errorf("thoth: wire: %w", err)
 	}
 
-	const tenantID = "default"
+	const organizationID = "default"
 
 	if req.SessionID == "" {
-		sesh, err := s.sessionStore.Create(ctx, tenantID)
+		sesh, err := s.sessionStore.Create(ctx, organizationID)
 		if err != nil {
 			return nil, fmt.Errorf("thoth: create session: %w", err)
 		}
@@ -323,13 +347,13 @@ func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 		return nil, fmt.Errorf("thoth: agent run: %w", err)
 	}
 
-	_ = s.sessionStore.AddTurn(ctx, tenantID, req.SessionID, session.Turn{
+	_ = s.sessionStore.AddTurn(ctx, organizationID, req.SessionID, session.Turn{
 		Role:      "user",
 		Content:   req.Message,
 		Timestamp: time.Now(),
 	}, s.config.SessionMaxTurns)
 
-	_ = s.sessionStore.AddTurn(ctx, tenantID, req.SessionID, session.Turn{
+	_ = s.sessionStore.AddTurn(ctx, organizationID, req.SessionID, session.Turn{
 		Role:      "assistant",
 		Content:   result.Generated.ReplyText,
 		Timestamp: time.Now(),
@@ -342,9 +366,20 @@ func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 }
 
 // Stream sends a message and returns a channel of streaming events.
+// Uses real token-by-token streaming via the gateway's streaming support.
 func (s *Server) Stream(ctx context.Context, sessionID string, message string) (<-chan StreamEvent, error) {
 	if err := s.wire(); err != nil {
 		return nil, fmt.Errorf("thoth: wire: %w", err)
+	}
+
+	const organizationID = "default"
+
+	if sessionID == "" {
+		sesh, err := s.sessionStore.Create(ctx, organizationID)
+		if err != nil {
+			return nil, fmt.Errorf("thoth: create session: %w", err)
+		}
+		sessionID = sesh.ID
 	}
 
 	ch := make(chan StreamEvent, 64)
@@ -352,19 +387,46 @@ func (s *Server) Stream(ctx context.Context, sessionID string, message string) (
 	go func() {
 		defer close(ch)
 
-		req := ChatRequest{
-			SessionID: sessionID,
-			Message:   message,
+		streamCfg := gateway.StreamConfig{
+			SystemPrompt: "",
+			UserPrompt:   message,
+			MaxRounds:    10,
 		}
 
-		resp, err := s.Chat(ctx, req)
-		if err != nil {
-			ch <- StreamEvent{Type: "error", Content: err.Error()}
-			return
-		}
+		gatewayEvents := s.gw.ExecuteWithToolsStream(ctx, nil, streamCfg)
 
-		ch <- StreamEvent{Type: "chunk", Content: resp.Reply}
-		ch <- StreamEvent{Type: "done", Content: resp.SessionID}
+		for event := range gatewayEvents {
+			switch event.Type {
+			case gateway.StreamEventTextDelta:
+				payload, _ := event.Payload.(gateway.TextDeltaPayload)
+				ch <- StreamEvent{Type: "chunk", Content: payload.Text}
+
+			case gateway.StreamEventDone:
+				payload, _ := event.Payload.(gateway.DonePayload)
+			_ = s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
+				Role:      "user",
+				Content:   message,
+				Timestamp: time.Now(),
+			}, s.config.SessionMaxTurns)
+			_ = s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
+					Role:      "assistant",
+					Content:   payload.Text,
+					Timestamp: time.Now(),
+				}, s.config.SessionMaxTurns)
+				ch <- StreamEvent{Type: "done", Content: sessionID}
+
+			case gateway.StreamEventError:
+				payload, _ := event.Payload.(gateway.ErrorPayload)
+				ch <- StreamEvent{Type: "error", Content: payload.Message}
+
+			case gateway.StreamEventToolCallStart:
+				ch <- StreamEvent{Type: "tool_call_start", Content: fmt.Sprintf("%v", event.Payload)}
+			case gateway.StreamEventToolCallEnd:
+				ch <- StreamEvent{Type: "tool_call_end", Content: fmt.Sprintf("%v", event.Payload)}
+			case gateway.StreamEventToolResult:
+				ch <- StreamEvent{Type: "tool_result", Content: fmt.Sprintf("%v", event.Payload)}
+			}
+		}
 	}()
 
 	return ch, nil

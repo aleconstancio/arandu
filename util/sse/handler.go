@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// ServeStream is an HTTP handler that streams SSE events for the given tenantID
+// ServeStream is an HTTP handler that streams SSE events for the given organizationID
 // to a connected client. It sets standard SSE headers, subscribes via the broker,
 // replays any catch-up events, sends heartbeats, and cleans up on disconnect.
 //
@@ -16,10 +16,10 @@ import (
 //
 //	broker := sse.NewSSEBroker()
 //	http.HandleFunc("/api/v1/realtime/stream", func(w http.ResponseWriter, r *http.Request) {
-//	    tenantID := extractTenantFromContext(r.Context())
-//	    sse.ServeStream(broker, w, r, tenantID)
+//	    organizationID := extractOrganizationFromContext(r.Context())
+//	    sse.ServeStream(broker, w, r, organizationID)
 //	})
-func ServeStream(broker *SSEBroker, w http.ResponseWriter, r *http.Request, tenantID string) {
+func ServeStream(broker *SSEBroker, w http.ResponseWriter, r *http.Request, organizationID string) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		http.Error(w, "Streaming unsupported", http.StatusInternalServerError)
@@ -32,13 +32,13 @@ func ServeStream(broker *SSEBroker, w http.ResponseWriter, r *http.Request, tena
 	w.Header().Set("X-Accel-Buffering", "no")
 	flusher.Flush()
 
-	messageChan, doneChan, replayedEvents, replayGap, err := broker.Subscribe(tenantID, r.Header.Get("Last-Event-ID"))
+	messageChan, doneChan, replayedEvents, replayGap, err := broker.Subscribe(organizationID, r.Header.Get("Last-Event-ID"))
 	if err != nil {
-		slog.Error("sse subscribe failed", "tenant_id", tenantID, "error", err)
+		slog.Error("sse subscribe failed", "organization_id", organizationID, "error", err)
 		http.Error(w, "Service Unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	defer broker.Unsubscribe(tenantID, messageChan)
+	defer broker.Unsubscribe(organizationID, messageChan)
 
 	for _, event := range replayedEvents {
 		if err := writeEvent(w, event); err != nil {

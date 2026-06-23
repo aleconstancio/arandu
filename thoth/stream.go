@@ -34,8 +34,8 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 
 	s.writeSSE(w, flusher, "connected", map[string]string{"session_id": sessionID})
 
-	const tenantID = "default"
-	sesh, err := s.sessionStore.Get(r.Context(), tenantID, sessionID)
+	const organizationID = "default"
+	sesh, err := s.sessionStore.Get(r.Context(), organizationID, sessionID)
 	if err != nil {
 		s.writeSSE(w, flusher, "error", map[string]string{"message": "session not found"})
 		return
@@ -47,10 +47,10 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.streamAgentResponse(r.Context(), w, flusher, sessionID, tenantID, lastUserMsg)
+	s.streamAgentResponse(r.Context(), w, flusher, sessionID, organizationID, lastUserMsg)
 }
 
-func (s *Server) streamAgentResponse(ctx context.Context, w http.ResponseWriter, flusher http.Flusher, sessionID, tenantID, message string) {
+func (s *Server) streamAgentResponse(ctx context.Context, w http.ResponseWriter, flusher http.Flusher, sessionID, organizationID, message string) {
 	streamCfg := gateway.StreamConfig{
 		SystemPrompt: "",
 		UserPrompt:   message,
@@ -67,12 +67,12 @@ func (s *Server) streamAgentResponse(ctx context.Context, w http.ResponseWriter,
 
 		case gateway.StreamEventDone:
 			payload, _ := event.Payload.(gateway.DonePayload)
-			_ = s.sessionStore.AddTurn(ctx, tenantID, sessionID, session.Turn{
+			_ = s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
 				Role:      "user",
 				Content:   message,
 				Timestamp: time.Now(),
 			}, s.config.SessionMaxTurns)
-			_ = s.sessionStore.AddTurn(ctx, tenantID, sessionID, session.Turn{
+			_ = s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
 				Role:      "assistant",
 				Content:   payload.Text,
 				Timestamp: time.Now(),

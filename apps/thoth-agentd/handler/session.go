@@ -10,11 +10,11 @@ import (
 )
 
 func (h *Handler) ListSessions(w http.ResponseWriter, r *http.Request) {
-	tenantID := getTenantID(r)
+	organizationID := getOrganizationID(r)
 
-	sessions, err := h.agent.ListSessions(r.Context(), tenantID)
+	sessions, err := h.agent.ListSessions(r.Context(), organizationID)
 	if err != nil {
-		h.logger.Error("list sessions error", "error", err, "tenant_id", tenantID)
+		h.logger.Error("list sessions error", "error", err, "organization_id", organizationID)
 		httperror.SendInternalError(w, r, "LIST_ERROR", err, http.StatusInternalServerError)
 		return
 	}
@@ -24,7 +24,7 @@ func (h *Handler) ListSessions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) GetSession(w http.ResponseWriter, r *http.Request) {
-	tenantID := getTenantID(r)
+	organizationID := getOrganizationID(r)
 
 	sessionID := chi.URLParam(r, "sessionID")
 	if sessionID == "" {
@@ -32,9 +32,9 @@ func (h *Handler) GetSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	info, err := h.agent.GetSession(r.Context(), tenantID, sessionID)
+	info, err := h.agent.GetSession(r.Context(), organizationID, sessionID)
 	if err != nil {
-		h.logger.Error("get session error", "error", err, "tenant_id", tenantID, "session_id", sessionID)
+		h.logger.Error("get session error", "error", err, "organization_id", organizationID, "session_id", sessionID)
 		httperror.SendError(w, "NOT_FOUND", "Session not found", http.StatusNotFound)
 		return
 	}

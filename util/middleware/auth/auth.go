@@ -9,7 +9,7 @@ import (
 )
 
 // Auth returns HTTP middleware that validates a Bearer JWT token and injects
-// the parsed claims (user_id, tenant_id, role) into the request context.
+// the parsed claims (user_id, organization_id, role) into the request context.
 // The token is extracted from the Authorization header (Bearer <token>) or
 // the "token" query parameter (for SSE EventSource compatibility).
 // If the token is missing or invalid, it responds with 401 Unauthorized.
@@ -55,10 +55,10 @@ func GetUserID(ctx context.Context) string {
 	return ""
 }
 
-// GetTenantID extracts the tenant ID from the context.
-func GetTenantID(ctx context.Context) string {
+// GetOrganizationID extracts the organization ID from the context.
+func GetOrganizationID(ctx context.Context) string {
 	if claims := auth.ClaimsFromContext(ctx); claims != nil {
-		return claims.TenantID
+		return claims.OrganizationID
 	}
 	return ""
 }

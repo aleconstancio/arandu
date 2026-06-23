@@ -11,8 +11,8 @@ import (
 func (h *Handler) GetIngestion(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 
-	tenantID := authmw.GetTenantID(r.Context())
-	data, err := h.ingestion.Get(r.Context(), tenantID)
+	organizationID := authmw.GetOrganizationID(r.Context())
+	data, err := h.ingestion.Get(r.Context(), organizationID)
 	if err != nil {
 		httperror.SendInternalError(w, r, "INGESTION_GET_FAILED", err, http.StatusInternalServerError)
 		return

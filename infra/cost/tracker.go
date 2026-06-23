@@ -8,14 +8,14 @@ import (
 // CostTracker tracks token usage and enforces budget limits.
 type CostTracker interface {
 	RecordUsage(ctx context.Context, usage TokenUsage) error
-	GetTenantCost(ctx context.Context, tenantID string, period time.Duration) (float64, error)
-	CheckBudget(ctx context.Context, tenantID string) (*BudgetStatus, error)
+	GetOrganizationCost(ctx context.Context, organizationID string, period time.Duration) (float64, error)
+	CheckBudget(ctx context.Context, organizationID string) (*BudgetStatus, error)
 	SetBudget(ctx context.Context, limit BudgetLimit) error
 }
 
 // TokenUsage records a single LLM API call's token consumption.
 type TokenUsage struct {
-	TenantID     string
+	OrganizationID     string
 	Model        string
 	InputTokens  int
 	OutputTokens int
@@ -25,7 +25,7 @@ type TokenUsage struct {
 
 // BudgetStatus reports current budget consumption.
 type BudgetStatus struct {
-	TenantID    string
+	OrganizationID    string
 	PeriodStart time.Time
 	PeriodEnd   time.Time
 	TotalCost   float64
@@ -33,9 +33,9 @@ type BudgetStatus struct {
 	Exceeded    bool
 }
 
-// BudgetLimit sets a spending limit for a tenant.
+// BudgetLimit sets a spending limit for a organization.
 type BudgetLimit struct {
-	TenantID string
+	OrganizationID string
 	MaxCost  float64
 	Period   time.Duration
 }

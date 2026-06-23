@@ -66,7 +66,7 @@ func New(cfg Config, agentSvc *service.AgentService) *http.Server {
 
 	r.Group(func(r chi.Router) {
 		r.Use(authmw.Auth(cfg.JWTSecret))
-		r.Use(authmw.RequireTenant)
+		r.Use(authmw.RequireOrganization)
 		r.Use(rbac.RequireRole("admin", "lawyer", "reviewer", "viewer"))
 		r.Use(cfg.RateLimiter.Middleware)
 

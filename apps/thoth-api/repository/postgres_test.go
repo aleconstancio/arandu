@@ -60,7 +60,7 @@ func TestSessionRowFields(t *testing.T) {
 	now := time.Now()
 	s := SessionRow{
 		UserID:    "u1",
-		TenantID:  "t1",
+		OrganizationID:  "t1",
 		ExpiresAt: now,
 	}
 	if s.UserID != "u1" {

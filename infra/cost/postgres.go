@@ -1,0 +1,116 @@
+package cost
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"time"
+)
+
+// PostgresTracker is a PostgreSQL-backed cost tracker.
+type PostgresTracker struct {
+	db *sql.DB
+}
+
+// NewPostgresTracker creates a Postgres-backed cost tracker.
+// The caller must ensure the token_usage and budget_limits tables exist.
+func NewPostgresTracker(db *sql.DB) *PostgresTracker {
+	return &PostgresTracker{db: db}
+}
+
+// CreateTables creates the required tables if they don't exist.
+func (t *PostgresTracker) CreateTables(ctx context.Context) error {
+	_, err := t.db.ExecContext(ctx, `
+		CREATE TABLE IF NOT EXISTS token_usage (
+			id            BIGSERIAL PRIMARY KEY,
+			organization_id     TEXT NOT NULL,
+			model         TEXT NOT NULL,
+			input_tokens  INTEGER NOT NULL,
+			output_tokens INTEGER NOT NULL,
+			cost_usd      DOUBLE PRECISION NOT NULL,
+			created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		);
+		CREATE INDEX IF NOT EXISTS idx_token_usage_organization_time
+			ON token_usage (organization_id, created_at);
+		CREATE TABLE IF NOT EXISTS budget_limits (
+			organization_id TEXT PRIMARY KEY,
+			max_cost  DOUBLE PRECISION NOT NULL,
+			period    BIGINT NOT NULL,
+			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		);
+	`)
+	return err
+}
+
+func (t *PostgresTracker) RecordUsage(ctx context.Context, usage TokenUsage) error {
+	if usage.Timestamp.IsZero() {
+		usage.Timestamp = time.Now()
+	}
+	_, err := t.db.ExecContext(ctx,
+		`INSERT INTO token_usage (organization_id, model, input_tokens, output_tokens, cost_usd, created_at)
+		 VALUES ($1, $2, $3, $4, $5, $6)`,
+		usage.OrganizationID, usage.Model, usage.InputTokens, usage.OutputTokens,
+		usage.CostUSD, usage.Timestamp,
+	)
+	return err
+}
+
+func (t *PostgresTracker) GetOrganizationCost(ctx context.Context, organizationID string, period time.Duration) (float64, error) {
+	var total float64
+	cutoff := time.Now().Add(-period)
+	err := t.db.QueryRowContext(ctx,
+		`SELECT COALESCE(SUM(cost_usd), 0) FROM token_usage
+		 WHERE organization_id = $1 AND created_at >= $2`,
+		organizationID, cutoff,
+	).Scan(&total)
+	if err != nil {
+		return 0, fmt.Errorf("get organization cost: %w", err)
+	}
+	return total, nil
+}
+
+func (t *PostgresTracker) CheckBudget(ctx context.Context, organizationID string) (*BudgetStatus, error) {
+	var limit float64
+	var periodNs int64
+	err := t.db.QueryRowContext(ctx,
+		`SELECT max_cost, period FROM budget_limits WHERE organization_id = $1`,
+		organizationID,
+	).Scan(&limit, &periodNs)
+	if err == sql.ErrNoRows {
+		return &BudgetStatus{OrganizationID: organizationID, Exceeded: false}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("check budget: %w", err)
+	}
+
+	period := time.Duration(periodNs)
+	cutoff := time.Now().Add(-period)
+	var total float64
+	err = t.db.QueryRowContext(ctx,
+		`SELECT COALESCE(SUM(cost_usd), 0) FROM token_usage
+		 WHERE organization_id = $1 AND created_at >= $2`,
+		organizationID, cutoff,
+	).Scan(&total)
+	if err != nil {
+		return nil, fmt.Errorf("check budget usage: %w", err)
+	}
+
+	return &BudgetStatus{
+		OrganizationID:    organizationID,
+		PeriodStart: cutoff,
+		PeriodEnd:   time.Now(),
+		TotalCost:   total,
+		Limit:       limit,
+		Exceeded:    total >= limit,
+	}, nil
+}
+
+func (t *PostgresTracker) SetBudget(ctx context.Context, limit BudgetLimit) error {
+	_, err := t.db.ExecContext(ctx,
+		`INSERT INTO budget_limits (organization_id, max_cost, period, updated_at)
+		 VALUES ($1, $2, $3, NOW())
+		 ON CONFLICT (organization_id) DO UPDATE SET max_cost = $2, period = $3, updated_at = NOW()`,
+		limit.OrganizationID, limit.MaxCost, limit.Period.Nanoseconds(),
+	)
+	return err
+}

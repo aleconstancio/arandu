@@ -49,14 +49,14 @@ func NewAuthRepository(db *sql.DB) AuthRepository {
 
 // EventRepository
 
-func (r *eventRepo) List(ctx context.Context, tenantID string, limit, offset int) ([]Event, error) {
+func (r *eventRepo) List(ctx context.Context, organizationID string, limit, offset int) ([]Event, error) {
 	rows, err := r.db.QueryContext(ctx,
 		`SELECT id, assunto, remetente, recebido_em, teor, confianca,
 		        COALESCE(processo_sugerido, '') AS processo_sugerido
 		 FROM events
-		 WHERE tenant_id = $1 AND status = 'pending'
+		 WHERE organization_id = $1 AND status = 'pending'
 		 ORDER BY recebido_em DESC
-		 LIMIT $2 OFFSET $3`, tenantID, limit, offset)
+		 LIMIT $2 OFFSET $3`, organizationID, limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list events: %w", err)
 	}
@@ -76,10 +76,10 @@ func (r *eventRepo) List(ctx context.Context, tenantID string, limit, offset int
 	return events, rows.Err()
 }
 
-func (r *eventRepo) Promote(ctx context.Context, id, cnj, tenantID string) error {
+func (r *eventRepo) Promote(ctx context.Context, id, cnj, organizationID string) error {
 	result, err := r.db.ExecContext(ctx,
 		`UPDATE events SET status = 'promoted', cnj = $1, promoted_at = NOW()
-		 WHERE id = $2 AND tenant_id = $3`, cnj, id, tenantID)
+		 WHERE id = $2 AND organization_id = $3`, cnj, id, organizationID)
 	if err != nil {
 		return fmt.Errorf("failed to promote event: %w", err)
 	}
@@ -95,14 +95,14 @@ func (r *eventRepo) Promote(ctx context.Context, id, cnj, tenantID string) error
 
 // DossierRepository
 
-func (r *dossierRepo) List(ctx context.Context, tenantID string, limit, offset int) ([]Dossier, error) {
+func (r *dossierRepo) List(ctx context.Context, organizationID string, limit, offset int) ([]Dossier, error) {
 	rows, err := r.db.QueryContext(ctx,
 		`SELECT id, processo_id, modo_sincronizacao, origem,
 		        status_contexto, status_sync, updated_at
 		 FROM dossiers
-		 WHERE tenant_id = $1
+		 WHERE organization_id = $1
 		 ORDER BY updated_at DESC
-		 LIMIT $2 OFFSET $3`, tenantID, limit, offset)
+		 LIMIT $2 OFFSET $3`, organizationID, limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list dossiers: %w", err)
 	}
@@ -126,14 +126,14 @@ func (r *dossierRepo) List(ctx context.Context, tenantID string, limit, offset i
 
 // IngestionRepository
 
-func (r *ingestionRepo) ListSources(ctx context.Context, tenantID string) ([]EmailSource, error) {
+func (r *ingestionRepo) ListSources(ctx context.Context, organizationID string) ([]EmailSource, error) {
 	rows, err := r.db.QueryContext(ctx,
 		`SELECT id, address, provider, status,
 		        COALESCE(last_success, created_at) AS last_success,
 		        mode, ownership
 		 FROM ingestion_sources
-		 WHERE tenant_id = $1
-		 ORDER BY created_at DESC`, tenantID)
+		 WHERE organization_id = $1
+		 ORDER BY created_at DESC`, organizationID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list ingestion sources: %w", err)
 	}
@@ -154,13 +154,13 @@ func (r *ingestionRepo) ListSources(ctx context.Context, tenantID string) ([]Ema
 	return sources, rows.Err()
 }
 
-func (r *ingestionRepo) ListAlerts(ctx context.Context, tenantID string) ([]IngestionAlert, error) {
+func (r *ingestionRepo) ListAlerts(ctx context.Context, organizationID string) ([]IngestionAlert, error) {
 	rows, err := r.db.QueryContext(ctx,
 		`SELECT id, severity, title, description, source, created_at
 		 FROM ingestion_alerts
-		 WHERE tenant_id = $1
+		 WHERE organization_id = $1
 		 ORDER BY created_at DESC
-		 LIMIT 20`, tenantID)
+		 LIMIT 20`, organizationID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list ingestion alerts: %w", err)
 	}
@@ -180,20 +180,20 @@ func (r *ingestionRepo) ListAlerts(ctx context.Context, tenantID string) ([]Inge
 	return alerts, rows.Err()
 }
 
-func (r *ingestionRepo) CountPendingTriage(ctx context.Context, tenantID string) (int, error) {
+func (r *ingestionRepo) CountPendingTriage(ctx context.Context, organizationID string) (int, error) {
 	var count int
 	err := r.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM events WHERE tenant_id = $1 AND status = 'pending'`, tenantID).Scan(&count)
+		`SELECT COUNT(*) FROM events WHERE organization_id = $1 AND status = 'pending'`, organizationID).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("failed to count pending triage: %w", err)
 	}
 	return count, nil
 }
 
-func (r *ingestionRepo) CountEventsPerDay(ctx context.Context, tenantID string) (int, error) {
+func (r *ingestionRepo) CountEventsPerDay(ctx context.Context, organizationID string) (int, error) {
 	var count int
 	err := r.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM events WHERE tenant_id = $1 AND recebido_em > NOW() - INTERVAL '24 hours'`, tenantID).Scan(&count)
+		`SELECT COUNT(*) FROM events WHERE organization_id = $1 AND recebido_em > NOW() - INTERVAL '24 hours'`, organizationID).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("failed to count events per day: %w", err)
 	}
@@ -202,13 +202,13 @@ func (r *ingestionRepo) CountEventsPerDay(ctx context.Context, tenantID string) 
 
 // AuditRepository
 
-func (r *auditRepo) List(ctx context.Context, tenantID string, limit, offset int) ([]AuditLog, error) {
+func (r *auditRepo) List(ctx context.Context, organizationID string, limit, offset int) ([]AuditLog, error) {
 	rows, err := r.db.QueryContext(ctx,
 		`SELECT id, processo, action, detail, operator, integrity, status, created_at
 		 FROM audit_logs
-		 WHERE tenant_id = $1
+		 WHERE organization_id = $1
 		 ORDER BY created_at DESC
-		 LIMIT $2 OFFSET $3`, tenantID, limit, offset)
+		 LIMIT $2 OFFSET $3`, organizationID, limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list audit logs: %w", err)
 	}
@@ -245,48 +245,48 @@ func (r *authRepo) GetUserByEmail(ctx context.Context, email string) (*UserRow, 
 	return u, nil
 }
 
-func (r *authRepo) ListTenantsForUser(ctx context.Context, userID string) ([]TenantRow, error) {
+func (r *authRepo) ListOrganizationsForUser(ctx context.Context, userID string) ([]OrganizationRow, error) {
 	rows, err := r.db.QueryContext(ctx,
-		`SELECT t.id, t.name, t.slug FROM tenants t
-		 JOIN user_tenants ut ON ut.tenant_id = t.id
+		`SELECT t.id, t.name, t.slug FROM organizations t
+		 JOIN user_organizations ut ON ut.organization_id = t.id
 		 WHERE ut.user_id = $1 ORDER BY t.name`,
 		userID,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("failed to list tenants for user: %w", err)
+		return nil, fmt.Errorf("failed to list organizations for user: %w", err)
 	}
 	defer rows.Close()
 
-	var tenants []TenantRow
+	var organizations []OrganizationRow
 	for rows.Next() {
-		var t TenantRow
+		var t OrganizationRow
 		if err := rows.Scan(&t.ID, &t.Name, &t.Slug); err != nil {
-			return nil, fmt.Errorf("failed to scan tenant: %w", err)
+			return nil, fmt.Errorf("failed to scan organization: %w", err)
 		}
-		tenants = append(tenants, t)
+		organizations = append(organizations, t)
 	}
-	return tenants, rows.Err()
+	return organizations, rows.Err()
 }
 
-func (r *authRepo) UserInTenant(ctx context.Context, userID, tenantID string) (string, error) {
+func (r *authRepo) UserInOrganization(ctx context.Context, userID, organizationID string) (string, error) {
 	var role string
 	err := r.db.QueryRowContext(ctx,
-		`SELECT role FROM user_tenants WHERE user_id = $1 AND tenant_id = $2`,
-		userID, tenantID,
+		`SELECT role FROM user_organizations WHERE user_id = $1 AND organization_id = $2`,
+		userID, organizationID,
 	).Scan(&role)
 	if err == sql.ErrNoRows {
 		return "", nil
 	}
 	if err != nil {
-		return "", fmt.Errorf("failed to get user role in tenant: %w", err)
+		return "", fmt.Errorf("failed to get user role in organization: %w", err)
 	}
 	return role, nil
 }
 
-func (r *authRepo) CreateSession(ctx context.Context, sessionID, userID, tenantID, token string, expiresAt time.Time) error {
+func (r *authRepo) CreateSession(ctx context.Context, sessionID, userID, organizationID, token string, expiresAt time.Time) error {
 	_, err := r.db.ExecContext(ctx,
-		`INSERT INTO sessions (id, user_id, tenant_id, token, expires_at) VALUES ($1, $2, $3, $4, $5)`,
-		sessionID, userID, tenantID, token, expiresAt,
+		`INSERT INTO sessions (id, user_id, organization_id, token, expires_at) VALUES ($1, $2, $3, $4, $5)`,
+		sessionID, userID, organizationID, token, expiresAt,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to create session: %w", err)
@@ -297,9 +297,9 @@ func (r *authRepo) CreateSession(ctx context.Context, sessionID, userID, tenantI
 func (r *authRepo) GetSessionByToken(ctx context.Context, token string) (*SessionRow, error) {
 	s := &SessionRow{}
 	err := r.db.QueryRowContext(ctx,
-		`SELECT user_id, tenant_id, expires_at FROM sessions WHERE token = $1 AND expires_at > NOW()`,
+		`SELECT user_id, organization_id, expires_at FROM sessions WHERE token = $1 AND expires_at > NOW()`,
 		token,
-	).Scan(&s.UserID, &s.TenantID, &s.ExpiresAt)
+	).Scan(&s.UserID, &s.OrganizationID, &s.ExpiresAt)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}

@@ -134,6 +134,8 @@ func (g *Gateway) streamAgentLoop(
 
 		toolCalls, text := g.consumeStream(ctx, completion, events)
 
+		g.recordUsage(ctx, cfg.Model, llmiface.Completion{Text: text})
+
 		if len(toolCalls) == 0 {
 			sendDone(events, text, "")
 			return
@@ -188,6 +190,7 @@ func (g *Gateway) streamAgentLoop(
 	}
 
 	toolCalls, text := g.consumeStream(ctx, completion, events)
+	g.recordUsage(ctx, cfg.Model, llmiface.Completion{Text: text})
 	sendDone(events, text, "")
 	_ = toolCalls // final round, tool calls ignored
 }

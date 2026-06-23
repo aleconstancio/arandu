@@ -10,7 +10,7 @@ import (
 // PipelineInput is the normalized input after ingestion.
 type PipelineInput struct {
 	TurnID        string            `json:"turn_id"`
-	TenantID      string            `json:"tenant_id"`
+	OrganizationID      string            `json:"organization_id"`
 	ParticipantID string            `json:"participant_id"`
 	ChannelID     string            `json:"channel_id"`
 	Content       string            `json:"content"`

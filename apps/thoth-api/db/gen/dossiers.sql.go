@@ -16,13 +16,13 @@ const listDossiers = `-- name: ListDossiers :many
 SELECT id, processo_id, modo_sincronizacao, origem,
        status_contexto, status_sync, updated_at
 FROM dossiers
-WHERE tenant_id = $1
+WHERE organization_id = $1
 ORDER BY updated_at DESC
 LIMIT $2 OFFSET $3
 `
 
 type ListDossiersParams struct {
-	TenantID uuid.UUID `json:"tenant_id"`
+	OrganizationID uuid.UUID `json:"organization_id"`
 	Limit    int32     `json:"limit"`
 	Offset   int32     `json:"offset"`
 }
@@ -38,7 +38,7 @@ type ListDossiersRow struct {
 }
 
 func (q *Queries) ListDossiers(ctx context.Context, arg ListDossiersParams) ([]ListDossiersRow, error) {
-	rows, err := q.db.QueryContext(ctx, listDossiers, arg.TenantID, arg.Limit, arg.Offset)
+	rows, err := q.db.QueryContext(ctx, listDossiers, arg.OrganizationID, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}

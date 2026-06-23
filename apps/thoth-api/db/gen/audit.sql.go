@@ -15,13 +15,13 @@ import (
 const listAuditLogs = `-- name: ListAuditLogs :many
 SELECT id, processo, action, detail, operator, integrity, status, created_at
 FROM audit_logs
-WHERE tenant_id = $1
+WHERE organization_id = $1
 ORDER BY created_at DESC
 LIMIT $2 OFFSET $3
 `
 
 type ListAuditLogsParams struct {
-	TenantID uuid.UUID `json:"tenant_id"`
+	OrganizationID uuid.UUID `json:"organization_id"`
 	Limit    int32     `json:"limit"`
 	Offset   int32     `json:"offset"`
 }
@@ -38,7 +38,7 @@ type ListAuditLogsRow struct {
 }
 
 func (q *Queries) ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([]ListAuditLogsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listAuditLogs, arg.TenantID, arg.Limit, arg.Offset)
+	rows, err := q.db.QueryContext(ctx, listAuditLogs, arg.OrganizationID, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}

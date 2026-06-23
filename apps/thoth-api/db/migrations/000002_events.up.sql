@@ -9,8 +9,8 @@ CREATE TABLE IF NOT EXISTS events (
     status TEXT NOT NULL DEFAULT 'pending',
     cnj TEXT,
     promoted_at TIMESTAMPTZ,
-    tenant_id UUID NOT NULL REFERENCES tenants(id),
+    organization_id UUID NOT NULL REFERENCES organizations(id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_events_tenant_status ON events(tenant_id, status);
+CREATE INDEX IF NOT EXISTS idx_events_organization_status ON events(organization_id, status);

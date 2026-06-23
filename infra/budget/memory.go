@@ -13,7 +13,7 @@ import (
 // development, testing, and single-process deployments.
 type InMemoryTracker struct {
 	mu     sync.RWMutex
-	costs  map[string][]TokenCost // keyed by tenantID
+	costs  map[string][]TokenCost // keyed by organizationID
 	budgets map[string]BudgetLimit // keyed by limit key
 }
 
@@ -25,35 +25,35 @@ func NewInMemoryTracker() *InMemoryTracker {
 	}
 }
 
-func (t *InMemoryTracker) RecordTurn(_ context.Context, turnID, tenantID, model string, inputTokens, outputTokens int, costUSD float64) error {
+func (t *InMemoryTracker) RecordTurn(_ context.Context, turnID, organizationID, model string, inputTokens, outputTokens int, costUSD float64) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
 	tc := TokenCost{
 		ID:           idgen.NewID(),
 		TurnID:       turnID,
-		TenantID:     tenantID,
+		OrganizationID:     organizationID,
 		Model:        model,
 		InputTokens:  inputTokens,
 		OutputTokens: outputTokens,
 		CostUSD:      costUSD,
 		Timestamp:    time.Now().UTC(),
 	}
-	t.costs[tenantID] = append(t.costs[tenantID], tc)
-	const maxEntriesPerTenant = 1000
-	if len(t.costs[tenantID]) > maxEntriesPerTenant {
-		t.costs[tenantID] = t.costs[tenantID][len(t.costs[tenantID])-maxEntriesPerTenant:]
+	t.costs[organizationID] = append(t.costs[organizationID], tc)
+	const maxEntriesPerOrganization = 1000
+	if len(t.costs[organizationID]) > maxEntriesPerOrganization {
+		t.costs[organizationID] = t.costs[organizationID][len(t.costs[organizationID])-maxEntriesPerOrganization:]
 	}
 	return nil
 }
 
-func (t *InMemoryTracker) GetTenantCost(_ context.Context, tenantID string, period time.Duration) (float64, error) {
+func (t *InMemoryTracker) GetOrganizationCost(_ context.Context, organizationID string, period time.Duration) (float64, error) {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 
 	cutoff := time.Now().UTC().Add(-period)
 	var total float64
-	for _, tc := range t.costs[tenantID] {
+	for _, tc := range t.costs[organizationID] {
 		if tc.Timestamp.After(cutoff) {
 			total += tc.CostUSD
 		}
@@ -76,18 +76,18 @@ func (t *InMemoryTracker) GetTurnCost(_ context.Context, turnID string) (*TokenC
 	return nil, fmt.Errorf("turn %s not found", turnID)
 }
 
-func (t *InMemoryTracker) CheckBudget(_ context.Context, tenantID string) (*BudgetStatus, error) {
+func (t *InMemoryTracker) CheckBudget(_ context.Context, organizationID string) (*BudgetStatus, error) {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 
-	limit, ok := t.budgets[tenantID]
+	limit, ok := t.budgets[organizationID]
 	if !ok {
 		return &BudgetStatus{Exceeded: false}, nil
 	}
 
 	cutoff := time.Now().UTC().Add(-limit.Period)
 	var current float64
-	for _, tc := range t.costs[tenantID] {
+	for _, tc := range t.costs[organizationID] {
 		if tc.Timestamp.After(cutoff) {
 			current += tc.CostUSD
 		}

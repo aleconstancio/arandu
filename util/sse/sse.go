@@ -19,8 +19,8 @@ type clientEntry struct {
 	done chan struct{}
 }
 
-// SSEBroker is a generic server-sent events hub. It manages per-tenant client
-// subscriptions, broadcasts events with tenant-scoped monotonic sequence numbers,
+// SSEBroker is a generic server-sent events hub. It manages per-organization client
+// subscriptions, broadcasts events with organization-scoped monotonic sequence numbers,
 // retains a sliding history for replay on reconnection, and optionally sends
 // heartbeats. All methods are safe for concurrent use.
 type SSEBroker struct {
@@ -29,7 +29,7 @@ type SSEBroker struct {
 	seqs                map[string]int
 	historyLimit        int
 	heartbeatEvery      time.Duration
-	maxClientsPerTenant int
+	maxClientsPerOrganization int
 	maxTotalClients     int
 	mu                  sync.RWMutex
 }
@@ -37,7 +37,7 @@ type SSEBroker struct {
 // SSEBrokerOption configures an SSEBroker.
 type SSEBrokerOption func(*SSEBroker)
 
-// WithHistoryLimit sets the maximum number of events retained per tenant for
+// WithHistoryLimit sets the maximum number of events retained per organization for
 // replay. Default is 256.
 func WithHistoryLimit(n int) SSEBrokerOption {
 	return func(b *SSEBroker) { b.historyLimit = n }
@@ -49,12 +49,12 @@ func WithHeartbeat(d time.Duration) SSEBrokerOption {
 	return func(b *SSEBroker) { b.heartbeatEvery = d }
 }
 
-// WithMaxClientsPerTenant limits concurrent subscribers per tenant. Default is 50.
-func WithMaxClientsPerTenant(n int) SSEBrokerOption {
-	return func(b *SSEBroker) { b.maxClientsPerTenant = n }
+// WithMaxClientsPerOrganization limits concurrent subscribers per organization. Default is 50.
+func WithMaxClientsPerOrganization(n int) SSEBrokerOption {
+	return func(b *SSEBroker) { b.maxClientsPerOrganization = n }
 }
 
-// WithMaxTotalClients limits concurrent subscribers across all tenants. Default is 10000.
+// WithMaxTotalClients limits concurrent subscribers across all organizations. Default is 10000.
 func WithMaxTotalClients(n int) SSEBrokerOption {
 	return func(b *SSEBroker) { b.maxTotalClients = n }
 }
@@ -67,7 +67,7 @@ func NewSSEBroker(opts ...SSEBrokerOption) *SSEBroker {
 		seqs:                make(map[string]int),
 		historyLimit:        256,
 		heartbeatEvery:      25 * time.Second,
-		maxClientsPerTenant: 50,
+		maxClientsPerOrganization: 50,
 		maxTotalClients:     10000,
 	}
 	for _, opt := range opts {
@@ -76,21 +76,21 @@ func NewSSEBroker(opts ...SSEBrokerOption) *SSEBroker {
 	return b
 }
 
-// Subscribe registers a client channel for the given tenant. If lastEventID is
+// Subscribe registers a client channel for the given organization. If lastEventID is
 // non-empty, the broker replays any events after that ID from its history.
 // Returns the message channel, a done channel (closed on unsubscribe), replayed
 // events, whether a sequence gap was detected (true when lastEventID was not
 // found in history), and any error (connection limits exceeded).
-func (b *SSEBroker) Subscribe(tenantID, lastEventID string) (chan Event, chan struct{}, []Event, bool, error) {
+func (b *SSEBroker) Subscribe(organizationID, lastEventID string) (chan Event, chan struct{}, []Event, bool, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
-	if _, ok := b.clients[tenantID]; !ok {
-		b.clients[tenantID] = make(map[chan Event]*clientEntry)
+	if _, ok := b.clients[organizationID]; !ok {
+		b.clients[organizationID] = make(map[chan Event]*clientEntry)
 	}
 
-	if len(b.clients[tenantID]) >= b.maxClientsPerTenant {
-		return nil, nil, nil, false, fmt.Errorf("tenant connection limit reached")
+	if len(b.clients[organizationID]) >= b.maxClientsPerOrganization {
+		return nil, nil, nil, false, fmt.Errorf("organization connection limit reached")
 	}
 
 	totalClients := 0
@@ -101,74 +101,74 @@ func (b *SSEBroker) Subscribe(tenantID, lastEventID string) (chan Event, chan st
 		return nil, nil, nil, false, fmt.Errorf("global connection limit reached")
 	}
 
-	replayedEvents, replayGap := b.replayAfterLocked(tenantID, lastEventID)
+	replayedEvents, replayGap := b.replayAfterLocked(organizationID, lastEventID)
 	ch := make(chan Event, 32)
 	done := make(chan struct{})
-	b.clients[tenantID][ch] = &clientEntry{ch: ch, done: done}
+	b.clients[organizationID][ch] = &clientEntry{ch: ch, done: done}
 	return ch, done, replayedEvents, replayGap, nil
 }
 
 // Unsubscribe removes a client channel and closes its done signal.
-func (b *SSEBroker) Unsubscribe(tenantID string, ch chan Event) {
+func (b *SSEBroker) Unsubscribe(organizationID string, ch chan Event) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
-	tenantClients, ok := b.clients[tenantID]
+	organizationClients, ok := b.clients[organizationID]
 	if !ok {
 		return
 	}
 
-	entry, ok := tenantClients[ch]
+	entry, ok := organizationClients[ch]
 	if !ok {
 		return
 	}
 
-	delete(tenantClients, ch)
+	delete(organizationClients, ch)
 	close(entry.done)
 
-	if len(tenantClients) == 0 {
-		delete(b.clients, tenantID)
+	if len(organizationClients) == 0 {
+		delete(b.clients, organizationID)
 	}
 }
 
-// Broadcast sends eventType with the given data to all subscribers of tenantID.
-// The event is stamped with a tenant-scoped monotonic sequence number and appended
+// Broadcast sends eventType with the given data to all subscribers of organizationID.
+// The event is stamped with a organization-scoped monotonic sequence number and appended
 // to the history ring for future replays. Non-blocking sends are used; clients
 // with full buffers are considered stale and unsubscribed.
-func (b *SSEBroker) Broadcast(tenantID, eventType string, data any) Event {
-	return b.broadcast(tenantID, eventType, func(_ int) any { return data })
+func (b *SSEBroker) Broadcast(organizationID, eventType string, data any) Event {
+	return b.broadcast(organizationID, eventType, func(_ int) any { return data })
 }
 
-// broadcast is the core dispatch. It increments the tenant sequence, builds the
+// broadcast is the core dispatch. It increments the organization sequence, builds the
 // Event, appends to history, and fans out to all subscriber channels.
-func (b *SSEBroker) broadcast(tenantID, eventType string, dataFactory func(seq int) any) Event {
+func (b *SSEBroker) broadcast(organizationID, eventType string, dataFactory func(seq int) any) Event {
 	b.mu.Lock()
-	b.seqs[tenantID]++
-	tenantSeq := b.seqs[tenantID]
+	b.seqs[organizationID]++
+	organizationSeq := b.seqs[organizationID]
 
 	event := Event{
-		ID:   fmt.Sprintf("ev_%s_%d", tenantID, tenantSeq),
+		ID:   fmt.Sprintf("ev_%s_%d", organizationID, organizationSeq),
 		Type: eventType,
-		Seq:  tenantSeq,
+		Seq:  organizationSeq,
 	}
-	event.Data = dataFactory(tenantSeq)
+	event.Data = dataFactory(organizationSeq)
 
-	if _, ok := b.clients[tenantID]; !ok {
-		b.clients[tenantID] = make(map[chan Event]*clientEntry)
+	if _, ok := b.clients[organizationID]; !ok {
+		b.clients[organizationID] = make(map[chan Event]*clientEntry)
 	}
 
 	type sendTarget struct {
 		ch   chan Event
 		done chan struct{}
 	}
-	targets := make([]sendTarget, 0, len(b.clients[tenantID]))
-	for ch, entry := range b.clients[tenantID] {
+	targets := make([]sendTarget, 0, len(b.clients[organizationID]))
+	for ch, entry := range b.clients[organizationID] {
 		targets = append(targets, sendTarget{ch: ch, done: entry.done})
 	}
 
-	b.history[tenantID] = append(b.history[tenantID], event)
-	if len(b.history[tenantID]) > b.historyLimit {
-		b.history[tenantID] = b.history[tenantID][len(b.history[tenantID])-b.historyLimit:]
+	b.history[organizationID] = append(b.history[organizationID], event)
+	if len(b.history[organizationID]) > b.historyLimit {
+		b.history[organizationID] = b.history[organizationID][len(b.history[organizationID])-b.historyLimit:]
 	}
 	b.mu.Unlock()
 
@@ -184,7 +184,7 @@ func (b *SSEBroker) broadcast(tenantID, eventType string, dataFactory func(seq i
 	}
 
 	for _, ch := range stale {
-		b.Unsubscribe(tenantID, ch)
+		b.Unsubscribe(organizationID, ch)
 	}
 
 	return event
@@ -193,12 +193,12 @@ func (b *SSEBroker) broadcast(tenantID, eventType string, dataFactory func(seq i
 // replayAfterLocked returns all events in history after lastEventID.
 // Returns replayGap=true if lastEventID was not found (history was pruned).
 // Must be called with b.mu held.
-func (b *SSEBroker) replayAfterLocked(tenantID, lastEventID string) ([]Event, bool) {
+func (b *SSEBroker) replayAfterLocked(organizationID, lastEventID string) ([]Event, bool) {
 	if lastEventID == "" {
 		return nil, false
 	}
 
-	history := b.history[tenantID]
+	history := b.history[organizationID]
 	for idx, event := range history {
 		if event.ID == lastEventID {
 			replayed := make([]Event, len(history[idx+1:]))
@@ -210,14 +210,14 @@ func (b *SSEBroker) replayAfterLocked(tenantID, lastEventID string) ([]Event, bo
 	return nil, len(history) > 0
 }
 
-// ClientCount returns the total number of connected subscribers across all tenants.
+// ClientCount returns the total number of connected subscribers across all organizations.
 func (b *SSEBroker) ClientCount() int {
 	b.mu.RLock()
 	defer b.mu.RUnlock()
 
 	total := 0
-	for _, tenantClients := range b.clients {
-		total += len(tenantClients)
+	for _, organizationClients := range b.clients {
+		total += len(organizationClients)
 	}
 	return total
 }

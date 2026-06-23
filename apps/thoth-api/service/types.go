@@ -20,7 +20,7 @@ type LoginRequest struct {
 type LoginResponse struct {
 	Token  string     `json:"token"`
 	User   UserInfo   `json:"user"`
-	Tenant TenantInfo `json:"tenant"`
+	Organization OrganizationInfo `json:"organization"`
 }
 type UserInfo struct {
 	ID    string `json:"id"`
@@ -28,7 +28,7 @@ type UserInfo struct {
 	Name  string `json:"name"`
 	Role  string `json:"role"`
 }
-type TenantInfo struct {
+type OrganizationInfo struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	Slug string `json:"slug"`

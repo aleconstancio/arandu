@@ -16,25 +16,25 @@ type mockIngestionRepo struct {
 	eventsPerDay  int
 }
 
-func (m *mockIngestionRepo) ListSources(_ context.Context, tenantID string) ([]EmailSource, error) {
+func (m *mockIngestionRepo) ListSources(_ context.Context, organizationID string) ([]EmailSource, error) {
 	if m.sources == nil {
 		return nil, errors.New("db error")
 	}
 	return m.sources, nil
 }
 
-func (m *mockIngestionRepo) ListAlerts(_ context.Context, tenantID string) ([]IngestionAlert, error) {
+func (m *mockIngestionRepo) ListAlerts(_ context.Context, organizationID string) ([]IngestionAlert, error) {
 	if m.alerts == nil {
 		return nil, errors.New("db error")
 	}
 	return m.alerts, nil
 }
 
-func (m *mockIngestionRepo) CountPendingTriage(_ context.Context, tenantID string) (int, error) {
+func (m *mockIngestionRepo) CountPendingTriage(_ context.Context, organizationID string) (int, error) {
 	return m.pendingTriage, nil
 }
 
-func (m *mockIngestionRepo) CountEventsPerDay(_ context.Context, tenantID string) (int, error) {
+func (m *mockIngestionRepo) CountEventsPerDay(_ context.Context, organizationID string) (int, error) {
 	return m.eventsPerDay, nil
 }
 
@@ -46,7 +46,7 @@ func TestIngestionService_Get_Success(t *testing.T) {
 		eventsPerDay:  12,
 	}
 	svc := NewIngestionService(repo)
-	data, err := svc.Get(context.Background(), "tenant-1")
+	data, err := svc.Get(context.Background(), "organization-1")
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
@@ -64,19 +64,19 @@ func TestIngestionService_Get_Success(t *testing.T) {
 	}
 }
 
-func TestIngestionService_Get_MissingTenant(t *testing.T) {
+func TestIngestionService_Get_MissingOrganization(t *testing.T) {
 	repo := &mockIngestionRepo{}
 	svc := NewIngestionService(repo)
 	_, err := svc.Get(context.Background(), "")
-	if err == nil || err.Error() != "missing tenant" {
-		t.Fatalf("expected 'missing tenant', got %v", err)
+	if err == nil || err.Error() != "missing organization" {
+		t.Fatalf("expected 'missing organization', got %v", err)
 	}
 }
 
 func TestIngestionService_Get_SourcesError(t *testing.T) {
 	repo := &mockIngestionRepo{}
 	svc := NewIngestionService(repo)
-	_, err := svc.Get(context.Background(), "tenant-1")
+	_, err := svc.Get(context.Background(), "organization-1")
 	if err == nil {
 		t.Fatal("expected error from sources")
 	}

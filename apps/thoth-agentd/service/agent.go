@@ -32,7 +32,7 @@ type AgentService struct {
 	defaultProvider string
 	logger          *slog.Logger
 	mu              sync.RWMutex
-	tools           map[string]map[string]gateway.Tool // tenantID → toolName → tool
+	tools           map[string]map[string]gateway.Tool // organizationID → toolName → tool
 	dispatcher      *agent.LearningDispatcher
 
 	// Optional dependencies for full pipeline wiring
@@ -198,16 +198,16 @@ func (s *AgentService) LoadMCP(ctx context.Context, servers map[string]config.MC
 	return nil
 }
 
-func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatRequest) (*ChatResponse, error) {
+func (s *AgentService) Chat(ctx context.Context, organizationID string, req ChatRequest) (*ChatResponse, error) {
 	if req.Prompt == "" {
 		return nil, fmt.Errorf("prompt is required")
 	}
-	if tenantID == "" {
-		return nil, fmt.Errorf("tenant_id is required")
+	if organizationID == "" {
+		return nil, fmt.Errorf("organization_id is required")
 	}
 
 	// 1. Get or create session
-	sesh, err := s.getOrCreateSession(ctx, tenantID, req.SessionID)
+	sesh, err := s.getOrCreateSession(ctx, organizationID, req.SessionID)
 	if err != nil {
 		return nil, fmt.Errorf("session: %w", err)
 	}
@@ -219,8 +219,8 @@ func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatReques
 	}
 
 	// 3. Build tool definitions from registered tools
-	tenantTools := s.getTenantTools(tenantID)
-	toolDefs := compileToolDefinitions(tenantTools)
+	organizationTools := s.getOrganizationTools(organizationID)
+	toolDefs := compileToolDefinitions(organizationTools)
 	if s.mcpRegistry != nil {
 		toolDefs = append(toolDefs, s.mcpRegistry.ListAllTools()...)
 	}
@@ -233,9 +233,9 @@ func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatReques
 
 	// 5. Create pipeline stages
 	gw := gateway.NewGateway(llm)
-	toolExec := &toolExecutorAdapter{agentSvc: s, tenantID: tenantID}
+	toolExec := &toolExecutorAdapter{agentSvc: s, organizationID: organizationID}
 
-	ingester := newChatIngester(turns, req, tenantID)
+	ingester := newChatIngester(turns, req, organizationID)
 	classifier := agent.NewDefaultIntelligenceClassifier()
 
 	// Context assembler: use maat engine if available, else simple fallback
@@ -296,7 +296,7 @@ func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatReques
 	if s.broker != nil {
 		pipelineOpts = append(pipelineOpts, agent.WithEmitter(&brokerEmitter{
 			broker:   s.broker,
-			tenantID: tenantID,
+			organizationID: organizationID,
 		}))
 	}
 
@@ -324,7 +324,7 @@ func (s *AgentService) Chat(ctx context.Context, tenantID string, req ChatReques
 	}
 
 	// 8. Persist turns (including tool calls for conversation history)
-	if err := s.persistTurns(ctx, sesh, tenantID, req.Prompt, replyText, toolCalls); err != nil {
+	if err := s.persistTurns(ctx, sesh, organizationID, req.Prompt, replyText, toolCalls); err != nil {
 		s.logger.Error("failed to persist turns", "error", err)
 	}
 
@@ -351,20 +351,20 @@ func (s *AgentService) resolveBlueprint(turns []sessionTurn) *maat.Blueprint {
 
 // getOrCreateSession retrieves an existing session or creates a new one.
 // Only falls through to Create on "not found" errors; other errors are propagated.
-func (s *AgentService) getOrCreateSession(ctx context.Context, tenantID, sessionID string) (*session.Session, error) {
+func (s *AgentService) getOrCreateSession(ctx context.Context, organizationID, sessionID string) (*session.Session, error) {
 	if sessionID != "" {
-		sesh, err := s.sessionStore.Get(ctx, tenantID, sessionID)
+		sesh, err := s.sessionStore.Get(ctx, organizationID, sessionID)
 		if err == nil {
 			return sesh, nil
 		}
 		// Only create new session if the error is "not found" (session doesn't exist).
 		// Propagate all other errors (timeout, DB error, context cancelled).
 		if errors.Is(err, session.ErrSessionNotFound) {
-			return s.sessionStore.Create(ctx, tenantID)
+			return s.sessionStore.Create(ctx, organizationID)
 		}
 		return nil, fmt.Errorf("get session: %w", err)
 	}
-	return s.sessionStore.Create(ctx, tenantID)
+	return s.sessionStore.Create(ctx, organizationID)
 }
 
 // resolveProvider selects the LLM client and model ID for a request.
@@ -384,24 +384,24 @@ func (s *AgentService) resolveProvider(req ChatRequest) (llmiface.LLMClient, str
 	return llm, modelID, nil
 }
 
-// getTenantTools returns registered tools for a tenant.
-func (s *AgentService) getTenantTools(tenantID string) map[string]gateway.Tool {
+// getOrganizationTools returns registered tools for a organization.
+func (s *AgentService) getOrganizationTools(organizationID string) map[string]gateway.Tool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return s.tools[tenantID]
+	return s.tools[organizationID]
 }
 
 // persistTurns saves user and assistant turns to the session store.
 // Tool calls from the assistant turn are persisted so they appear in
 // subsequent conversation history.
-func (s *AgentService) persistTurns(ctx context.Context, sesh *session.Session, tenantID, prompt, reply string, toolCalls []llmiface.ToolCall) error {
+func (s *AgentService) persistTurns(ctx context.Context, sesh *session.Session, organizationID, prompt, reply string, toolCalls []llmiface.ToolCall) error {
 	userTurn := session.Turn{
 		ID:        uuid.New().String(),
 		Role:      "user",
 		Content:   prompt,
 		Timestamp: time.Now(),
 	}
-	if err := s.sessionStore.AddTurn(ctx, tenantID, sesh.ID, userTurn, s.maxTurns); err != nil {
+	if err := s.sessionStore.AddTurn(ctx, organizationID, sesh.ID, userTurn, s.maxTurns); err != nil {
 		return err
 	}
 
@@ -414,15 +414,15 @@ func (s *AgentService) persistTurns(ctx context.Context, sesh *session.Session, 
 	if len(toolCalls) > 0 {
 		assistantTurn.ToolCalls = toolCalls
 	}
-	if err := s.sessionStore.AddTurn(ctx, tenantID, sesh.ID, assistantTurn, s.maxTurns); err != nil {
+	if err := s.sessionStore.AddTurn(ctx, organizationID, sesh.ID, assistantTurn, s.maxTurns); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-func (s *AgentService) GetSession(ctx context.Context, tenantID, sessionID string) (*SessionInfo, error) {
-	sesh, err := s.sessionStore.Get(ctx, tenantID, sessionID)
+func (s *AgentService) GetSession(ctx context.Context, organizationID, sessionID string) (*SessionInfo, error) {
+	sesh, err := s.sessionStore.Get(ctx, organizationID, sessionID)
 	if err != nil {
 		return nil, err
 	}
@@ -434,8 +434,8 @@ func (s *AgentService) GetSession(ctx context.Context, tenantID, sessionID strin
 	}, nil
 }
 
-func (s *AgentService) ListSessions(ctx context.Context, tenantID string) ([]SessionInfo, error) {
-	sessions, err := s.sessionStore.List(ctx, tenantID)
+func (s *AgentService) ListSessions(ctx context.Context, organizationID string) ([]SessionInfo, error) {
+	sessions, err := s.sessionStore.List(ctx, organizationID)
 	if err != nil {
 		return nil, err
 	}
@@ -451,36 +451,36 @@ func (s *AgentService) ListSessions(ctx context.Context, tenantID string) ([]Ses
 	return infos, nil
 }
 
-func (s *AgentService) RegisterTool(tenantID string, tool gateway.Tool) {
+func (s *AgentService) RegisterTool(organizationID string, tool gateway.Tool) {
 	if tool == nil || tool.Name() == "" {
 		return
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.tools[tenantID] == nil {
-		s.tools[tenantID] = make(map[string]gateway.Tool)
+	if s.tools[organizationID] == nil {
+		s.tools[organizationID] = make(map[string]gateway.Tool)
 	}
-	s.tools[tenantID][tool.Name()] = tool
+	s.tools[organizationID][tool.Name()] = tool
 }
 
-func (s *AgentService) UnregisterTool(tenantID, name string) bool {
+func (s *AgentService) UnregisterTool(organizationID, name string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if tenantTools, ok := s.tools[tenantID]; ok {
-		if _, ok := tenantTools[name]; ok {
-			delete(tenantTools, name)
+	if organizationTools, ok := s.tools[organizationID]; ok {
+		if _, ok := organizationTools[name]; ok {
+			delete(organizationTools, name)
 			return true
 		}
 	}
 	return false
 }
 
-func (s *AgentService) ListTools(tenantID string) []llmiface.ToolDefinition {
+func (s *AgentService) ListTools(organizationID string) []llmiface.ToolDefinition {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	tenantTools := s.tools[tenantID]
-	defs := make([]llmiface.ToolDefinition, 0, len(tenantTools))
-	for _, tool := range tenantTools {
+	organizationTools := s.tools[organizationID]
+	defs := make([]llmiface.ToolDefinition, 0, len(organizationTools))
+	for _, tool := range organizationTools {
 		defs = append(defs, llmiface.ToolDefinition{
 			Type: "function",
 			Function: llmiface.Function{
@@ -493,7 +493,7 @@ func (s *AgentService) ListTools(tenantID string) []llmiface.ToolDefinition {
 	return defs
 }
 
-func (s *AgentService) ExecuteTool(ctx context.Context, tenantID string, call llmiface.ToolCall) (llmiface.ToolResult, error) {
+func (s *AgentService) ExecuteTool(ctx context.Context, organizationID string, call llmiface.ToolCall) (llmiface.ToolResult, error) {
 	// Check MCP registry first
 	if s.mcpRegistry != nil {
 		for _, tool := range s.mcpRegistry.ListAllTools() {
@@ -504,8 +504,8 @@ func (s *AgentService) ExecuteTool(ctx context.Context, tenantID string, call ll
 	}
 
 	s.mu.RLock()
-	tenantTools := s.tools[tenantID]
-	tool, ok := tenantTools[call.Function.Name]
+	organizationTools := s.tools[organizationID]
+	tool, ok := organizationTools[call.Function.Name]
 	s.mu.RUnlock()
 	if !ok {
 		return llmiface.ToolResult{

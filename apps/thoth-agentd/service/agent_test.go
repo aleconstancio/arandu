@@ -40,7 +40,7 @@ func TestChatFullPipeline(t *testing.T) {
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 
-	resp, err := svc.Chat(context.Background(), "tenant-1", ChatRequest{
+	resp, err := svc.Chat(context.Background(), "organization-1", ChatRequest{
 		Prompt:    "Hi there",
 		SessionID: "",
 		ChannelID: "ch-1",
@@ -66,7 +66,7 @@ func TestChatCreatesSession(t *testing.T) {
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 
-	resp, err := svc.Chat(context.Background(), "tenant-1", ChatRequest{
+	resp, err := svc.Chat(context.Background(), "organization-1", ChatRequest{
 		Prompt: "test",
 	})
 	if err != nil {
@@ -74,7 +74,7 @@ func TestChatCreatesSession(t *testing.T) {
 	}
 
 	// Verify session was created
-	sesh, err := store.Get(context.Background(), "tenant-1", resp.SessionID)
+	sesh, err := store.Get(context.Background(), "organization-1", resp.SessionID)
 	if err != nil {
 		t.Fatalf("Get() error: %v", err)
 	}
@@ -96,9 +96,9 @@ func TestChatWithExistingSession(t *testing.T) {
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 
 	// Create a session first
-	sesh, _ := store.Create(context.Background(), "tenant-1")
+	sesh, _ := store.Create(context.Background(), "organization-1")
 
-	resp, err := svc.Chat(context.Background(), "tenant-1", ChatRequest{
+	resp, err := svc.Chat(context.Background(), "organization-1", ChatRequest{
 		Prompt:    "follow-up question",
 		SessionID: sesh.ID,
 	})
@@ -113,24 +113,24 @@ func TestChatWithExistingSession(t *testing.T) {
 
 func TestChatEmptyPromptReturnsError(t *testing.T) {
 	svc := NewAgentService(nil, nil, "", "", nil)
-	_, err := svc.Chat(context.Background(), "tenant-1", ChatRequest{Prompt: ""})
+	_, err := svc.Chat(context.Background(), "organization-1", ChatRequest{Prompt: ""})
 	if err == nil {
 		t.Fatal("expected error for empty prompt")
 	}
 }
 
-func TestChatEmptyTenantReturnsError(t *testing.T) {
+func TestChatEmptyOrganizationReturnsError(t *testing.T) {
 	svc := NewAgentService(nil, nil, "", "", nil)
 	_, err := svc.Chat(context.Background(), "", ChatRequest{Prompt: "test"})
 	if err == nil {
-		t.Fatal("expected error for empty tenant")
+		t.Fatal("expected error for empty organization")
 	}
 }
 
 func TestChatUnknownProviderReturnsError(t *testing.T) {
 	store := 	session.NewMemoryStore()
 	svc := NewAgentService(store, map[string]llmiface.LLMClient{}, "", "", nil)
-	_, err := svc.Chat(context.Background(), "tenant-1", ChatRequest{
+	_, err := svc.Chat(context.Background(), "organization-1", ChatRequest{
 		Prompt:   "test",
 		Provider: "nonexistent",
 	})
@@ -160,7 +160,7 @@ func TestChatToolCall(t *testing.T) {
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 
-	resp, err := svc.Chat(context.Background(), "tenant-1", ChatRequest{
+	resp, err := svc.Chat(context.Background(), "organization-1", ChatRequest{
 		Prompt: "What's the weather?",
 	})
 	if err != nil {
@@ -186,7 +186,7 @@ func TestChatWithMaatEngine(t *testing.T) {
 	svc := NewAgentService(store, providers, "test-model", "test", nil).
 		WithMaatEngine(engine)
 
-	resp, err := svc.Chat(context.Background(), "tenant-1", ChatRequest{
+	resp, err := svc.Chat(context.Background(), "organization-1", ChatRequest{
 		Prompt:    "test with maat",
 		ChannelID: "ch-1",
 	})
@@ -209,7 +209,7 @@ func TestChatWithPersonaResolver(t *testing.T) {
 	svc := NewAgentService(store, providers, "test-model", "test", nil).
 		WithPersonaResolver(nil) // nil repo = fallback defaults
 
-	resp, err := svc.Chat(context.Background(), "tenant-1", ChatRequest{
+	resp, err := svc.Chat(context.Background(), "organization-1", ChatRequest{
 		Prompt:    "test with persona",
 		ChannelID: "ch-1",
 	})
@@ -227,10 +227,10 @@ func TestRegisterAndListTools(t *testing.T) {
 
 	// Register a tool
 	tool := &mockTool{name: "test-tool", description: "A test tool"}
-	svc.RegisterTool("tenant-1", tool)
+	svc.RegisterTool("organization-1", tool)
 
 	// List tools
-	defs := svc.ListTools("tenant-1")
+	defs := svc.ListTools("organization-1")
 	if len(defs) != 1 {
 		t.Fatalf("expected 1 tool, got %d", len(defs))
 	}
@@ -243,13 +243,13 @@ func TestUnregisterTool(t *testing.T) {
 	svc := NewAgentService(nil, nil, "", "", nil)
 
 	tool := &mockTool{name: "test-tool", description: "A test tool"}
-	svc.RegisterTool("tenant-1", tool)
+	svc.RegisterTool("organization-1", tool)
 
-	if !svc.UnregisterTool("tenant-1", "test-tool") {
+	if !svc.UnregisterTool("organization-1", "test-tool") {
 		t.Error("expected UnregisterTool to return true")
 	}
 
-	defs := svc.ListTools("tenant-1")
+	defs := svc.ListTools("organization-1")
 	if len(defs) != 0 {
 		t.Errorf("expected 0 tools after unregister, got %d", len(defs))
 	}
@@ -258,7 +258,7 @@ func TestUnregisterTool(t *testing.T) {
 func TestExecuteToolNotFound(t *testing.T) {
 	svc := NewAgentService(nil, nil, "", "", nil)
 
-	_, err := svc.ExecuteTool(context.Background(), "tenant-1", llmiface.ToolCall{
+	_, err := svc.ExecuteTool(context.Background(), "organization-1", llmiface.ToolCall{
 		Function: llmiface.FunctionCall{Name: "nonexistent"},
 	})
 	if err == nil {
@@ -276,14 +276,14 @@ func TestSessionTurnsAppearInContext(t *testing.T) {
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 
 	// Create session with history
-	sesh, _ := store.Create(context.Background(), "tenant-1")
-	store.AddTurn(context.Background(), "tenant-1", sesh.ID, session.Turn{
+	sesh, _ := store.Create(context.Background(), "organization-1")
+	store.AddTurn(context.Background(), "organization-1", sesh.ID, session.Turn{
 		ID:        "t1",
 		Role:      "user",
 		Content:   "previous question",
 		Timestamp: time.Now(),
 	}, 0)
-	store.AddTurn(context.Background(), "tenant-1", sesh.ID, session.Turn{
+	store.AddTurn(context.Background(), "organization-1", sesh.ID, session.Turn{
 		ID:        "t2",
 		Role:      "assistant",
 		Content:   "previous answer",
@@ -291,7 +291,7 @@ func TestSessionTurnsAppearInContext(t *testing.T) {
 	}, 0)
 
 	// Chat with existing session — history should be in the pipeline
-	resp, err := svc.Chat(context.Background(), "tenant-1", ChatRequest{
+	resp, err := svc.Chat(context.Background(), "organization-1", ChatRequest{
 		Prompt:    "follow-up",
 		SessionID: sesh.ID,
 	})

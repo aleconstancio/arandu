@@ -49,12 +49,12 @@ func (s *PostgresStore) EnsureSchema(ctx context.Context) error {
 	queries := []string{
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
 			id TEXT PRIMARY KEY,
-			tenant_id TEXT NOT NULL,
+			organization_id TEXT NOT NULL,
 			status TEXT NOT NULL DEFAULT 'active',
 			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`, sessionsTable),
-		fmt.Sprintf(`CREATE INDEX IF NOT EXISTS idx_%s_tenant ON %s(tenant_id)`, sessionsTable, sessionsTable),
+		fmt.Sprintf(`CREATE INDEX IF NOT EXISTS idx_%s_organization ON %s(organization_id)`, sessionsTable, sessionsTable),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
 			id TEXT PRIMARY KEY,
 			session_id TEXT NOT NULL REFERENCES %s(id) ON DELETE CASCADE,
@@ -75,19 +75,19 @@ func (s *PostgresStore) EnsureSchema(ctx context.Context) error {
 	return nil
 }
 
-func (s *PostgresStore) Create(ctx context.Context, tenantID string) (*Session, error) {
+func (s *PostgresStore) Create(ctx context.Context, organizationID string) (*Session, error) {
 	id := "sess_" + uuid.New().String()
 	now := time.Now()
 
-	query := fmt.Sprintf(`INSERT INTO %s (id, tenant_id, status, created_at, updated_at) VALUES ($1, $2, $3, $4, $5)`, s.table())
-	_, err := s.DB.ExecContext(ctx, query, id, tenantID, StatusActive, now, now)
+	query := fmt.Sprintf(`INSERT INTO %s (id, organization_id, status, created_at, updated_at) VALUES ($1, $2, $3, $4, $5)`, s.table())
+	_, err := s.DB.ExecContext(ctx, query, id, organizationID, StatusActive, now, now)
 	if err != nil {
 		return nil, fmt.Errorf("create session: %w", err)
 	}
 
 	return &Session{
 		ID:        id,
-		TenantID:  tenantID,
+		OrganizationID:  organizationID,
 		CreatedAt: now,
 		UpdatedAt: now,
 		Turns:     make([]Turn, 0),
@@ -95,12 +95,12 @@ func (s *PostgresStore) Create(ctx context.Context, tenantID string) (*Session, 
 	}, nil
 }
 
-func (s *PostgresStore) Get(ctx context.Context, tenantID, sessionID string) (*Session, error) {
-	query := fmt.Sprintf(`SELECT id, tenant_id, status, created_at, updated_at FROM %s WHERE id = $1 AND tenant_id = $2`, s.table())
+func (s *PostgresStore) Get(ctx context.Context, organizationID, sessionID string) (*Session, error) {
+	query := fmt.Sprintf(`SELECT id, organization_id, status, created_at, updated_at FROM %s WHERE id = $1 AND organization_id = $2`, s.table())
 
 	var sesh Session
-	err := s.DB.QueryRowContext(ctx, query, sessionID, tenantID).Scan(
-		&sesh.ID, &sesh.TenantID, &sesh.Status, &sesh.CreatedAt, &sesh.UpdatedAt,
+	err := s.DB.QueryRowContext(ctx, query, sessionID, organizationID).Scan(
+		&sesh.ID, &sesh.OrganizationID, &sesh.Status, &sesh.CreatedAt, &sesh.UpdatedAt,
 	)
 	if err == sql.ErrNoRows {
 		return nil, ErrSessionNotFound
@@ -151,10 +151,10 @@ func (s *PostgresStore) Get(ctx context.Context, tenantID, sessionID string) (*S
 	return &sesh, nil
 }
 
-func (s *PostgresStore) List(ctx context.Context, tenantID string) ([]Session, error) {
-	query := fmt.Sprintf(`SELECT id, tenant_id, status, created_at, updated_at FROM %s WHERE tenant_id = $1 ORDER BY created_at DESC`, s.table())
+func (s *PostgresStore) List(ctx context.Context, organizationID string) ([]Session, error) {
+	query := fmt.Sprintf(`SELECT id, organization_id, status, created_at, updated_at FROM %s WHERE organization_id = $1 ORDER BY created_at DESC`, s.table())
 
-	rows, err := s.DB.QueryContext(ctx, query, tenantID)
+	rows, err := s.DB.QueryContext(ctx, query, organizationID)
 	if err != nil {
 		return nil, fmt.Errorf("list sessions: %w", err)
 	}
@@ -163,7 +163,7 @@ func (s *PostgresStore) List(ctx context.Context, tenantID string) ([]Session, e
 	var sessions []Session
 	for rows.Next() {
 		var sesh Session
-		if err := rows.Scan(&sesh.ID, &sesh.TenantID, &sesh.Status, &sesh.CreatedAt, &sesh.UpdatedAt); err != nil {
+		if err := rows.Scan(&sesh.ID, &sesh.OrganizationID, &sesh.Status, &sesh.CreatedAt, &sesh.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("scan session: %w", err)
 		}
 		sessions = append(sessions, sesh)
@@ -176,7 +176,7 @@ func (s *PostgresStore) List(ctx context.Context, tenantID string) ([]Session, e
 	return sessions, nil
 }
 
-func (s *PostgresStore) AddTurn(ctx context.Context, tenantID, sessionID string, turn Turn, maxTurns int) error {
+func (s *PostgresStore) AddTurn(ctx context.Context, organizationID, sessionID string, turn Turn, maxTurns int) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin transaction: %w", err)
@@ -186,8 +186,8 @@ func (s *PostgresStore) AddTurn(ctx context.Context, tenantID, sessionID string,
 	// Check existence
 	var exists bool
 	err = tx.QueryRowContext(ctx,
-		fmt.Sprintf(`SELECT EXISTS(SELECT 1 FROM %s WHERE id = $1 AND tenant_id = $2)`, s.table()),
-		sessionID, tenantID,
+		fmt.Sprintf(`SELECT EXISTS(SELECT 1 FROM %s WHERE id = $1 AND organization_id = $2)`, s.table()),
+		sessionID, organizationID,
 	).Scan(&exists)
 	if err != nil {
 		return fmt.Errorf("check session: %w", err)
@@ -238,15 +238,15 @@ func (s *PostgresStore) AddTurn(ctx context.Context, tenantID, sessionID string,
 	return tx.Commit()
 }
 
-func (s *PostgresStore) Delete(ctx context.Context, tenantID, sessionID string) error {
-	query := fmt.Sprintf(`DELETE FROM %s WHERE id = $1 AND tenant_id = $2`, s.table())
-	_, err := s.DB.ExecContext(ctx, query, sessionID, tenantID)
+func (s *PostgresStore) Delete(ctx context.Context, organizationID, sessionID string) error {
+	query := fmt.Sprintf(`DELETE FROM %s WHERE id = $1 AND organization_id = $2`, s.table())
+	_, err := s.DB.ExecContext(ctx, query, sessionID, organizationID)
 	return err
 }
 
-func (s *PostgresStore) UpdateStatus(ctx context.Context, tenantID, sessionID string, status Status) error {
-	query := fmt.Sprintf(`UPDATE %s SET status = $1, updated_at = NOW() WHERE id = $2 AND tenant_id = $3`, s.table())
-	result, err := s.DB.ExecContext(ctx, query, status, sessionID, tenantID)
+func (s *PostgresStore) UpdateStatus(ctx context.Context, organizationID, sessionID string, status Status) error {
+	query := fmt.Sprintf(`UPDATE %s SET status = $1, updated_at = NOW() WHERE id = $2 AND organization_id = $3`, s.table())
+	result, err := s.DB.ExecContext(ctx, query, status, sessionID, organizationID)
 	if err != nil {
 		return fmt.Errorf("update status: %w", err)
 	}

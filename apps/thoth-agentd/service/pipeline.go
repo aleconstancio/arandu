@@ -22,7 +22,7 @@ import (
 type chatIngester struct {
 	turns    []sessionTurn
 	req      ChatRequest
-	tenantID string
+	organizationID string
 }
 
 type sessionTurn struct {
@@ -30,8 +30,8 @@ type sessionTurn struct {
 	Content string
 }
 
-func newChatIngester(turns []sessionTurn, req ChatRequest, tenantID string) *chatIngester {
-	return &chatIngester{turns: turns, req: req, tenantID: tenantID}
+func newChatIngester(turns []sessionTurn, req ChatRequest, organizationID string) *chatIngester {
+	return &chatIngester{turns: turns, req: req, organizationID: organizationID}
 }
 
 func (i *chatIngester) Ingest(_ context.Context, _ any) (*agent.PipelineInput, error) {
@@ -40,7 +40,7 @@ func (i *chatIngester) Ingest(_ context.Context, _ any) (*agent.PipelineInput, e
 		ChannelID: i.req.ChannelID,
 		Content:   i.req.Prompt,
 		Metadata: map[string]string{
-			"tenant_id":  i.tenantID,
+			"organization_id":  i.organizationID,
 			"session_id": i.req.SessionID,
 			"model":      i.req.Model,
 			"provider":   i.req.Provider,
@@ -206,11 +206,11 @@ func (g *gatewayGenerator) Generate(
 // toolExecutorAdapter adapts AgentService's tool registry to gateway.ToolExecutor.
 type toolExecutorAdapter struct {
 	agentSvc *AgentService
-	tenantID string
+	organizationID string
 }
 
 func (a *toolExecutorAdapter) ExecuteTool(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error) {
-	return a.agentSvc.ExecuteTool(ctx, a.tenantID, call)
+	return a.agentSvc.ExecuteTool(ctx, a.organizationID, call)
 }
 
 // defaultBlueprint creates a general-purpose Blueprint for thoth-agentd.
@@ -363,14 +363,14 @@ func blueprintFromPack(bp *maat.Blueprint, memStore memory.MemoryProvider, turns
 // brokerEmitter forwards pipeline stage events to the SSE broker.
 type brokerEmitter struct {
 	broker   *sse.SSEBroker
-	tenantID string
+	organizationID string
 }
 
 func (e *brokerEmitter) Emit(event agent.StageEvent) {
 	if e.broker == nil {
 		return
 	}
-	e.broker.Broadcast(e.tenantID, string(event.Type), map[string]any{
+	e.broker.Broadcast(e.organizationID, string(event.Type), map[string]any{
 		"turn_id":  event.TurnID,
 		"stage":    event.Stage,
 		"type":     string(event.Type),

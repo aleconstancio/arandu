@@ -36,28 +36,28 @@ func (s *AuthService) Login(ctx context.Context, req LoginRequest) (*LoginRespon
 		return nil, ErrInvalidCredentials
 	}
 
-	tenants, err := s.repo.ListTenantsForUser(ctx, user.ID)
+	organizations, err := s.repo.ListOrganizationsForUser(ctx, user.ID)
 	if err != nil {
 		return nil, err
 	}
-	if len(tenants) == 0 {
-		return nil, errors.New("user has no tenant")
+	if len(organizations) == 0 {
+		return nil, errors.New("user has no organization")
 	}
-	tenant := tenants[0]
+	organization := organizations[0]
 
-	role, err := s.repo.UserInTenant(ctx, user.ID, tenant.ID)
+	role, err := s.repo.UserInOrganization(ctx, user.ID, organization.ID)
 	if err != nil {
 		return nil, err
 	}
 
-	claims := auth.NewClaims(user.ID, tenant.ID, role)
+	claims := auth.NewClaims(user.ID, organization.ID, role)
 	tokenString, err := auth.GenerateToken(claims, s.jwtSecret)
 	if err != nil {
 		return nil, err
 	}
 
 	sessionID := idgen.NewID()
-	err = s.repo.CreateSession(ctx, sessionID, user.ID, tenant.ID, tokenString, claims.ExpiresAt.Time)
+	err = s.repo.CreateSession(ctx, sessionID, user.ID, organization.ID, tokenString, claims.ExpiresAt.Time)
 	if err != nil {
 		return nil, err
 	}
@@ -70,10 +70,10 @@ func (s *AuthService) Login(ctx context.Context, req LoginRequest) (*LoginRespon
 			Name:  user.Name,
 			Role:  role,
 		},
-		Tenant: TenantInfo{
-			ID:   tenant.ID,
-			Name: tenant.Name,
-			Slug: tenant.Slug,
+		Organization: OrganizationInfo{
+			ID:   organization.ID,
+			Name: organization.Name,
+			Slug: organization.Slug,
 		},
 	}, nil
 }
@@ -87,19 +87,19 @@ func (s *AuthService) RefreshToken(ctx context.Context, token string) (*LoginRes
 		return nil, errors.New("invalid or expired session")
 	}
 
-	role, err := s.repo.UserInTenant(ctx, session.UserID, session.TenantID)
+	role, err := s.repo.UserInOrganization(ctx, session.UserID, session.OrganizationID)
 	if err != nil {
 		return nil, err
 	}
 
-	claims := auth.NewClaims(session.UserID, session.TenantID, role)
+	claims := auth.NewClaims(session.UserID, session.OrganizationID, role)
 	tokenString, err := auth.GenerateToken(claims, s.jwtSecret)
 	if err != nil {
 		return nil, err
 	}
 
 	newSessionID := idgen.NewID()
-	err = s.repo.CreateSession(ctx, newSessionID, session.UserID, session.TenantID, tokenString, claims.ExpiresAt.Time)
+	err = s.repo.CreateSession(ctx, newSessionID, session.UserID, session.OrganizationID, tokenString, claims.ExpiresAt.Time)
 	if err != nil {
 		return nil, err
 	}
@@ -111,15 +111,15 @@ func (s *AuthService) RefreshToken(ctx context.Context, token string) (*LoginRes
 		return nil, err
 	}
 
-	tenants, err := s.repo.ListTenantsForUser(ctx, session.UserID)
+	organizations, err := s.repo.ListOrganizationsForUser(ctx, session.UserID)
 	if err != nil {
 		return nil, err
 	}
 
-	var tenantInfo TenantInfo
-	for _, t := range tenants {
-		if t.ID == session.TenantID {
-			tenantInfo = TenantInfo{ID: t.ID, Name: t.Name, Slug: t.Slug}
+	var organizationInfo OrganizationInfo
+	for _, t := range organizations {
+		if t.ID == session.OrganizationID {
+			organizationInfo = OrganizationInfo{ID: t.ID, Name: t.Name, Slug: t.Slug}
 			break
 		}
 	}
@@ -132,7 +132,7 @@ func (s *AuthService) RefreshToken(ctx context.Context, token string) (*LoginRes
 			Name:  user.Name,
 			Role:  role,
 		},
-		Tenant: tenantInfo,
+		Organization: organizationInfo,
 	}, nil
 }
 

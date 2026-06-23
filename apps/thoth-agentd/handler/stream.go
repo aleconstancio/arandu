@@ -10,7 +10,7 @@ import (
 )
 
 func (h *Handler) Stream(w http.ResponseWriter, r *http.Request) {
-	tenantID := getTenantID(r)
+	organizationID := getOrganizationID(r)
 
 	sessionID := chi.URLParam(r, "sessionID")
 	if sessionID == "" {
@@ -18,10 +18,10 @@ func (h *Handler) Stream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := h.agent.GetSession(r.Context(), tenantID, sessionID); err != nil {
+	if _, err := h.agent.GetSession(r.Context(), organizationID, sessionID); err != nil {
 		httperror.SendError(w, "NOT_FOUND", "Session not found", http.StatusNotFound)
 		return
 	}
 
-	sse.ServeStream(h.broker, w, r, tenantID)
+	sse.ServeStream(h.broker, w, r, organizationID)
 }

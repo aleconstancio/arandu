@@ -14,7 +14,7 @@ type mockAuthRepo struct {
 	repository.AuthRepository
 	users    map[string]*repository.UserRow
 	sessions map[string]*repository.SessionRow
-	tenants  map[string][]repository.TenantRow
+	organizations  map[string][]repository.OrganizationRow
 	roles    map[string]string
 }
 
@@ -22,7 +22,7 @@ func newMockAuthRepo() *mockAuthRepo {
 	return &mockAuthRepo{
 		users:    make(map[string]*repository.UserRow),
 		sessions: make(map[string]*repository.SessionRow),
-		tenants:  make(map[string][]repository.TenantRow),
+		organizations:  make(map[string][]repository.OrganizationRow),
 		roles:    make(map[string]string),
 	}
 }
@@ -36,16 +36,16 @@ func (m *mockAuthRepo) GetUserByEmail(_ context.Context, email string) (*reposit
 	return nil, nil
 }
 
-func (m *mockAuthRepo) ListTenantsForUser(_ context.Context, userID string) ([]repository.TenantRow, error) {
-	return m.tenants[userID], nil
+func (m *mockAuthRepo) ListOrganizationsForUser(_ context.Context, userID string) ([]repository.OrganizationRow, error) {
+	return m.organizations[userID], nil
 }
 
-func (m *mockAuthRepo) UserInTenant(_ context.Context, userID, tenantID string) (string, error) {
-	return m.roles[userID+":"+tenantID], nil
+func (m *mockAuthRepo) UserInOrganization(_ context.Context, userID, organizationID string) (string, error) {
+	return m.roles[userID+":"+organizationID], nil
 }
 
-func (m *mockAuthRepo) CreateSession(_ context.Context, sessionID, userID, tenantID, token string, expiresAt time.Time) error {
-	m.sessions[sessionID] = &repository.SessionRow{UserID: userID, TenantID: tenantID}
+func (m *mockAuthRepo) CreateSession(_ context.Context, sessionID, userID, organizationID, token string, expiresAt time.Time) error {
+	m.sessions[sessionID] = &repository.SessionRow{UserID: userID, OrganizationID: organizationID}
 	return nil
 }
 
@@ -65,7 +65,7 @@ func TestAuthService_Login_Success(t *testing.T) {
 	repo := newMockAuthRepo()
 	hash, _ := auth.HashPassword("password123")
 	repo.users["u1"] = &repository.UserRow{ID: "u1", Email: "test@example.com", Name: "Test", PasswordHash: hash}
-	repo.tenants["u1"] = []repository.TenantRow{{ID: "t1", Name: "Test Tenant", Slug: "test"}}
+	repo.organizations["u1"] = []repository.OrganizationRow{{ID: "t1", Name: "Test Organization", Slug: "test"}}
 	repo.roles["u1:t1"] = "admin"
 
 	svc := NewAuthService(repo, []byte("test-secret-key-32-chars-long!!"))
@@ -79,8 +79,8 @@ func TestAuthService_Login_Success(t *testing.T) {
 	if resp.User.Email != "test@example.com" {
 		t.Fatalf("expected test@example.com, got %s", resp.User.Email)
 	}
-	if resp.Tenant.Name != "Test Tenant" {
-		t.Fatalf("expected Test Tenant, got %s", resp.Tenant.Name)
+	if resp.Organization.Name != "Test Organization" {
+		t.Fatalf("expected Test Organization, got %s", resp.Organization.Name)
 	}
 }
 
@@ -88,7 +88,7 @@ func TestAuthService_Login_InvalidPassword(t *testing.T) {
 	repo := newMockAuthRepo()
 	hash, _ := auth.HashPassword("password123")
 	repo.users["u1"] = &repository.UserRow{ID: "u1", Email: "test@example.com", Name: "Test", PasswordHash: hash}
-	repo.tenants["u1"] = []repository.TenantRow{{ID: "t1", Name: "Test Tenant", Slug: "test"}}
+	repo.organizations["u1"] = []repository.OrganizationRow{{ID: "t1", Name: "Test Organization", Slug: "test"}}
 	repo.roles["u1:t1"] = "admin"
 
 	svc := NewAuthService(repo, []byte("test-secret-key-32-chars-long!!"))
@@ -107,15 +107,15 @@ func TestAuthService_Login_UserNotFound(t *testing.T) {
 	}
 }
 
-func TestAuthService_Login_NoTenant(t *testing.T) {
+func TestAuthService_Login_NoOrganization(t *testing.T) {
 	repo := newMockAuthRepo()
 	hash, _ := auth.HashPassword("password123")
 	repo.users["u1"] = &repository.UserRow{ID: "u1", Email: "test@example.com", Name: "Test", PasswordHash: hash}
 
 	svc := NewAuthService(repo, []byte("test-secret-key-32-chars-long!!"))
 	_, err := svc.Login(context.Background(), LoginRequest{Email: "test@example.com", Password: "password123"})
-	if err == nil || err.Error() != "user has no tenant" {
-		t.Fatalf("expected 'user has no tenant', got %v", err)
+	if err == nil || err.Error() != "user has no organization" {
+		t.Fatalf("expected 'user has no organization', got %v", err)
 	}
 }
 

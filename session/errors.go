@@ -12,6 +12,6 @@ var (
 	// ErrMaxTurnsExceeded is returned when a session exceeds MaxTurns.
 	ErrMaxTurnsExceeded = errors.New("max turns exceeded")
 
-	// ErrUnauthorizedAccess is returned when tenantID doesn't match session.
+	// ErrUnauthorizedAccess is returned when organizationID doesn't match session.
 	ErrUnauthorizedAccess = errors.New("unauthorized access to session")
 )

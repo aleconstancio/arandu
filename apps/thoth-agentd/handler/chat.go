@@ -20,18 +20,18 @@ func (h *Handler) Chat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tenantID := getTenantID(r)
+	organizationID := getOrganizationID(r)
 	ctx := r.Context()
 
-	resp, err := h.agent.Chat(ctx, tenantID, req)
+	resp, err := h.agent.Chat(ctx, organizationID, req)
 	if err != nil {
-		h.logger.Error("chat handler error", "error", err, "tenant_id", tenantID)
+		h.logger.Error("chat handler error", "error", err, "organization_id", organizationID)
 		writeJSONError(w, http.StatusInternalServerError, "CHAT_ERROR", "Failed to process chat request")
 		return
 	}
 
 	if h.broker != nil {
-		h.broker.Broadcast(tenantID, "turn_complete", map[string]any{
+		h.broker.Broadcast(organizationID, "turn_complete", map[string]any{
 			"session_id": resp.SessionID,
 			"reply_text": resp.ReplyText,
 			"tool_calls": resp.ToolCalls,

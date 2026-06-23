@@ -6,11 +6,11 @@ import (
 	"github.com/aleconstancio/thoth/util/httperror"
 )
 
-func RequireTenant(next http.Handler) http.Handler {
+func RequireOrganization(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		tenantID := GetTenantID(r.Context())
-		if tenantID == "" {
-			httperror.SendError(w, "TENANT_REQUIRED", "Tenant ID not found in token", http.StatusUnauthorized)
+		organizationID := GetOrganizationID(r.Context())
+		if organizationID == "" {
+			httperror.SendError(w, "ORGANIZATION_REQUIRED", "Organization ID not found in token", http.StatusUnauthorized)
 			return
 		}
 		next.ServeHTTP(w, r)

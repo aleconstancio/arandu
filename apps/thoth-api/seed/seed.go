@@ -19,17 +19,17 @@ type Config struct {
 func Run(ctx context.Context, database *sql.DB, cfg Config) error {
 	repo := db.NewAuthRepository(database)
 
-	tenant, err := repo.GetTenantBySlug(ctx, "default")
+	organization, err := repo.GetOrganizationBySlug(ctx, "default")
 	if err != nil {
 		return err
 	}
-	if tenant != nil {
-		log.Println("seed: default tenant already exists, skipping")
+	if organization != nil {
+		log.Println("seed: default organization already exists, skipping")
 		return nil
 	}
 
-	tenantID := idgen.NewID()
-	err = repo.CreateTenant(ctx, tenantID, "Default", "default")
+	organizationID := idgen.NewID()
+	err = repo.CreateOrganization(ctx, organizationID, "Default", "default")
 	if err != nil {
 		return err
 	}
@@ -44,23 +44,23 @@ func Run(ctx context.Context, database *sql.DB, cfg Config) error {
 		return err
 	}
 
-	err = repo.AddUserToTenant(ctx, userID, tenantID, "admin")
+	err = repo.AddUserToOrganization(ctx, userID, organizationID, "admin")
 	if err != nil {
 		return err
 	}
 
-	log.Printf("seed: created default tenant (%s) and admin user (%s)", tenantID, cfg.AdminEmail)
+	log.Printf("seed: created default organization (%s) and admin user (%s)", organizationID, cfg.AdminEmail)
 
-	if err := seedEvents(ctx, database, tenantID); err != nil {
+	if err := seedEvents(ctx, database, organizationID); err != nil {
 		return err
 	}
-	if err := seedDossiers(ctx, database, tenantID); err != nil {
+	if err := seedDossiers(ctx, database, organizationID); err != nil {
 		return err
 	}
-	if err := seedIngestion(ctx, database, tenantID); err != nil {
+	if err := seedIngestion(ctx, database, organizationID); err != nil {
 		return err
 	}
-	if err := seedAuditLogs(ctx, database, tenantID); err != nil {
+	if err := seedAuditLogs(ctx, database, organizationID); err != nil {
 		return err
 	}
 
@@ -68,7 +68,7 @@ func Run(ctx context.Context, database *sql.DB, cfg Config) error {
 	return nil
 }
 
-func seedEvents(ctx context.Context, db *sql.DB, tenantID string) error {
+func seedEvents(ctx context.Context, db *sql.DB, organizationID string) error {
 	now := time.Now()
 	events := []struct {
 		id       string
@@ -104,10 +104,10 @@ func seedEvents(ctx context.Context, db *sql.DB, tenantID string) error {
 
 	for _, e := range events {
 		_, err := db.ExecContext(ctx,
-			`INSERT INTO events (id, assunto, remetente, recebido_em, teor, confianca, processo_sugerido, status, tenant_id)
+			`INSERT INTO events (id, assunto, remetente, recebido_em, teor, confianca, processo_sugerido, status, organization_id)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8)
 			 ON CONFLICT DO NOTHING`,
-			e.id, e.assunto, e.remetente, e.recebido, e.teor, e.confianca, e.processo, tenantID)
+			e.id, e.assunto, e.remetente, e.recebido, e.teor, e.confianca, e.processo, organizationID)
 		if err != nil {
 			return err
 		}
@@ -115,7 +115,7 @@ func seedEvents(ctx context.Context, db *sql.DB, tenantID string) error {
 	return nil
 }
 
-func seedDossiers(ctx context.Context, db *sql.DB, tenantID string) error {
+func seedDossiers(ctx context.Context, db *sql.DB, organizationID string) error {
 	now := time.Now()
 	dossiers := []struct {
 		id               string
@@ -131,10 +131,10 @@ func seedDossiers(ctx context.Context, db *sql.DB, tenantID string) error {
 
 	for _, d := range dossiers {
 		_, err := db.ExecContext(ctx,
-			`INSERT INTO dossiers (id, processo_id, modo_sincronizacao, origem, status_contexto, status_sync, tenant_id, updated_at)
+			`INSERT INTO dossiers (id, processo_id, modo_sincronizacao, origem, status_contexto, status_sync, organization_id, updated_at)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			 ON CONFLICT DO NOTHING`,
-			d.id, d.processoID, d.modoSincronizacao, d.origem, d.statusContexto, d.statusSync, tenantID, now)
+			d.id, d.processoID, d.modoSincronizacao, d.origem, d.statusContexto, d.statusSync, organizationID, now)
 		if err != nil {
 			return err
 		}
@@ -142,7 +142,7 @@ func seedDossiers(ctx context.Context, db *sql.DB, tenantID string) error {
 	return nil
 }
 
-func seedIngestion(ctx context.Context, db *sql.DB, tenantID string) error {
+func seedIngestion(ctx context.Context, db *sql.DB, organizationID string) error {
 	now := time.Now()
 
 	sources := []struct {
@@ -158,10 +158,10 @@ func seedIngestion(ctx context.Context, db *sql.DB, tenantID string) error {
 
 	for _, s := range sources {
 		_, err := db.ExecContext(ctx,
-			`INSERT INTO ingestion_sources (id, address, provider, status, last_success, mode, ownership, tenant_id)
+			`INSERT INTO ingestion_sources (id, address, provider, status, last_success, mode, ownership, organization_id)
 			 VALUES ($1, $2, $3, $4, $5, $6, 'individual', $7)
 			 ON CONFLICT DO NOTHING`,
-			s.id, s.address, s.provider, s.status, now.Add(-5*time.Minute), s.mode, tenantID)
+			s.id, s.address, s.provider, s.status, now.Add(-5*time.Minute), s.mode, organizationID)
 		if err != nil {
 			return err
 		}
@@ -182,10 +182,10 @@ func seedIngestion(ctx context.Context, db *sql.DB, tenantID string) error {
 
 	for _, a := range alerts {
 		_, err := db.ExecContext(ctx,
-			`INSERT INTO ingestion_alerts (id, severity, title, description, source, tenant_id, created_at)
+			`INSERT INTO ingestion_alerts (id, severity, title, description, source, organization_id, created_at)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7)
 			 ON CONFLICT DO NOTHING`,
-			a.id, a.severity, a.title, a.description, a.source, tenantID, now.Add(-30*time.Minute))
+			a.id, a.severity, a.title, a.description, a.source, organizationID, now.Add(-30*time.Minute))
 		if err != nil {
 			return err
 		}
@@ -193,7 +193,7 @@ func seedIngestion(ctx context.Context, db *sql.DB, tenantID string) error {
 	return nil
 }
 
-func seedAuditLogs(ctx context.Context, db *sql.DB, tenantID string) error {
+func seedAuditLogs(ctx context.Context, db *sql.DB, organizationID string) error {
 	now := time.Now()
 	logs := []struct {
 		id        string
@@ -214,10 +214,10 @@ func seedAuditLogs(ctx context.Context, db *sql.DB, tenantID string) error {
 
 	for _, l := range logs {
 		_, err := db.ExecContext(ctx,
-			`INSERT INTO audit_logs (id, processo, action, detail, operator, integrity, status, tenant_id, created_at)
+			`INSERT INTO audit_logs (id, processo, action, detail, operator, integrity, status, organization_id, created_at)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 			 ON CONFLICT DO NOTHING`,
-			l.id, l.processo, l.action, l.detail, l.operator, "sha256:seeded", l.status, tenantID, l.createdAt)
+			l.id, l.processo, l.action, l.detail, l.operator, "sha256:seeded", l.status, organizationID, l.createdAt)
 		if err != nil {
 			return err
 		}

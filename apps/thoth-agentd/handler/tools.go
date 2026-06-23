@@ -18,7 +18,7 @@ type toolRegisterRequest struct {
 }
 
 func (h *Handler) RegisterTool(w http.ResponseWriter, r *http.Request) {
-	tenantID := getTenantID(r)
+	organizationID := getOrganizationID(r)
 
 	var req toolRegisterRequest
 	if err := httperror.DecodeBody(r, 1<<20, &req); err != nil {
@@ -31,7 +31,7 @@ func (h *Handler) RegisterTool(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.agent.RegisterDynamicTool(tenantID, req.Name, req.Description, req.Parameters, req.WebhookURL, req.AuthHeader); err != nil {
+	if err := h.agent.RegisterDynamicTool(organizationID, req.Name, req.Description, req.Parameters, req.WebhookURL, req.AuthHeader); err != nil {
 		writeJSONError(w, http.StatusBadRequest, "INVALID_WEBHOOK", err.Error())
 		return
 	}
@@ -41,16 +41,16 @@ func (h *Handler) RegisterTool(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) ListTools(w http.ResponseWriter, r *http.Request) {
-	tenantID := getTenantID(r)
+	organizationID := getOrganizationID(r)
 
-	tools := h.agent.ListTools(tenantID)
+	tools := h.agent.ListTools(organizationID)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(tools)
 }
 
 func (h *Handler) DeleteTool(w http.ResponseWriter, r *http.Request) {
-	tenantID := getTenantID(r)
+	organizationID := getOrganizationID(r)
 
 	name := chi.URLParam(r, "name")
 	if name == "" {
@@ -58,7 +58,7 @@ func (h *Handler) DeleteTool(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if ok := h.agent.UnregisterTool(tenantID, name); !ok {
+	if ok := h.agent.UnregisterTool(organizationID, name); !ok {
 		writeJSONError(w, http.StatusNotFound, "NOT_FOUND", "Tool not found")
 		return
 	}

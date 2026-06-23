@@ -3,7 +3,10 @@ package thoth
 import (
 	"time"
 
+	"github.com/aleconstancio/thoth/core/agent/orchestrate"
+	"github.com/aleconstancio/thoth/infra/cost"
 	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/thoth/memory/vector"
 	"github.com/aleconstancio/thoth/session"
 )
 
@@ -123,13 +126,40 @@ func WithLearning() Option {
 }
 
 // WithOrchestrator sets a multi-agent orchestrator.
-func WithOrchestrator(orch interface{}) Option {
+func WithOrchestrator(orch orchestrate.Orchestrator) Option {
 	return func(c *Config) { c.Orchestrator = orch }
 }
 
 // WithCostTracker sets the cost tracking system.
-func WithCostTracker(tracker interface{}) Option {
+func WithCostTracker(tracker cost.CostTracker) Option {
 	return func(c *Config) { c.CostTracker = tracker }
+}
+
+// WithBudgetLimit sets a spending limit for the default organization.
+func WithBudgetLimit(maxCost float64, period time.Duration) Option {
+	return func(c *Config) {
+		c.BudgetLimit = &cost.BudgetLimit{
+			OrganizationID: "default",
+			MaxCost:        maxCost,
+			Period:         period,
+		}
+	}
+}
+
+// WithBudgetLimitForOrganization sets a spending limit for a specific organization.
+func WithBudgetLimitForOrganization(organizationID string, maxCost float64, period time.Duration) Option {
+	return func(c *Config) {
+		c.BudgetLimit = &cost.BudgetLimit{
+			OrganizationID: organizationID,
+			MaxCost:        maxCost,
+			Period:         period,
+		}
+	}
+}
+
+// WithVectorStore sets a vector store for semantic memory recall.
+func WithVectorStore(store vector.VectorProvider) Option {
+	return func(c *Config) { c.vectorStore = store }
 }
 
 // WithApprovalGate enables human-in-the-loop approval.

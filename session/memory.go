@@ -20,7 +20,7 @@ func NewMemoryStore() *MemoryStore {
 	}
 }
 
-func (s *MemoryStore) Create(ctx context.Context, tenantID string) (*Session, error) {
+func (s *MemoryStore) Create(ctx context.Context, organizationID string) (*Session, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -28,30 +28,30 @@ func (s *MemoryStore) Create(ctx context.Context, tenantID string) (*Session, er
 
 	sesh := &Session{
 		ID:        id,
-		TenantID:  tenantID,
+		OrganizationID:  organizationID,
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 		Turns:     make([]Turn, 0),
 		Status:    StatusActive,
 	}
 
-	if _, ok := s.store[tenantID]; !ok {
-		s.store[tenantID] = make(map[string]*Session)
+	if _, ok := s.store[organizationID]; !ok {
+		s.store[organizationID] = make(map[string]*Session)
 	}
-	s.store[tenantID][id] = sesh
+	s.store[organizationID][id] = sesh
 
 	return sesh, nil
 }
 
-func (s *MemoryStore) Get(ctx context.Context, tenantID, sessionID string) (*Session, error) {
+func (s *MemoryStore) Get(ctx context.Context, organizationID, sessionID string) (*Session, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	tenant, ok := s.store[tenantID]
+	organization, ok := s.store[organizationID]
 	if !ok {
 		return nil, ErrSessionNotFound
 	}
-	sesh, ok := tenant[sessionID]
+	sesh, ok := organization[sessionID]
 	if !ok {
 		return nil, ErrSessionNotFound
 	}
@@ -67,17 +67,17 @@ func (s *MemoryStore) Get(ctx context.Context, tenantID, sessionID string) (*Ses
 	return &copied, nil
 }
 
-func (s *MemoryStore) List(ctx context.Context, tenantID string) ([]Session, error) {
+func (s *MemoryStore) List(ctx context.Context, organizationID string) ([]Session, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	tenant, ok := s.store[tenantID]
+	organization, ok := s.store[organizationID]
 	if !ok {
 		return nil, nil
 	}
 
-	sessions := make([]Session, 0, len(tenant))
-	for _, sesh := range tenant {
+	sessions := make([]Session, 0, len(organization))
+	for _, sesh := range organization {
 		light := *sesh
 		light.Turns = nil
 		sessions = append(sessions, light)
@@ -85,15 +85,15 @@ func (s *MemoryStore) List(ctx context.Context, tenantID string) ([]Session, err
 	return sessions, nil
 }
 
-func (s *MemoryStore) AddTurn(ctx context.Context, tenantID, sessionID string, turn Turn, maxTurns int) error {
+func (s *MemoryStore) AddTurn(ctx context.Context, organizationID, sessionID string, turn Turn, maxTurns int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	tenant, ok := s.store[tenantID]
+	organization, ok := s.store[organizationID]
 	if !ok {
 		return ErrSessionNotFound
 	}
-	sesh, ok := tenant[sessionID]
+	sesh, ok := organization[sessionID]
 	if !ok {
 		return ErrSessionNotFound
 	}
@@ -110,27 +110,27 @@ func (s *MemoryStore) AddTurn(ctx context.Context, tenantID, sessionID string, t
 	return nil
 }
 
-func (s *MemoryStore) Delete(ctx context.Context, tenantID, sessionID string) error {
+func (s *MemoryStore) Delete(ctx context.Context, organizationID, sessionID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	tenant, ok := s.store[tenantID]
+	organization, ok := s.store[organizationID]
 	if !ok {
 		return ErrSessionNotFound
 	}
-	delete(tenant, sessionID)
+	delete(organization, sessionID)
 	return nil
 }
 
-func (s *MemoryStore) UpdateStatus(ctx context.Context, tenantID, sessionID string, status Status) error {
+func (s *MemoryStore) UpdateStatus(ctx context.Context, organizationID, sessionID string, status Status) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	tenant, ok := s.store[tenantID]
+	organization, ok := s.store[organizationID]
 	if !ok {
 		return ErrSessionNotFound
 	}
-	sesh, ok := tenant[sessionID]
+	sesh, ok := organization[sessionID]
 	if !ok {
 		return ErrSessionNotFound
 	}
@@ -150,15 +150,15 @@ func (s *MemoryStore) CleanupExpired(_ context.Context, maxAge time.Duration) (i
 	cutoff := time.Now().Add(-maxAge)
 	removed := 0
 
-	for tenantID, tenant := range s.store {
-		for sessionID, sess := range tenant {
+	for organizationID, organization := range s.store {
+		for sessionID, sess := range organization {
 			if sess.UpdatedAt.Before(cutoff) {
-				delete(tenant, sessionID)
+				delete(organization, sessionID)
 				removed++
 			}
 		}
-		if len(tenant) == 0 {
-			delete(s.store, tenantID)
+		if len(organization) == 0 {
+			delete(s.store, organizationID)
 		}
 	}
 	return removed, nil

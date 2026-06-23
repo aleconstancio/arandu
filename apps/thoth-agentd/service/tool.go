@@ -88,7 +88,7 @@ func (t *DynamicTool) executeViaWebhook(ctx context.Context, input json.RawMessa
 
 var _ gateway.Tool = (*DynamicTool)(nil)
 
-func (s *AgentService) RegisterDynamicTool(tenantID, name, description string, parameters map[string]any, webhookURL, authHeader string) error {
+func (s *AgentService) RegisterDynamicTool(organizationID, name, description string, parameters map[string]any, webhookURL, authHeader string) error {
 	if webhookURL != "" {
 		if err := ValidateWebhookURL(webhookURL); err != nil {
 			return err
@@ -104,7 +104,7 @@ func (s *AgentService) RegisterDynamicTool(tenantID, name, description string, p
 		httpClient:  &http.Client{Timeout: 30 * time.Second},
 	}
 
-	s.RegisterTool(tenantID, tool)
+	s.RegisterTool(organizationID, tool)
 	return nil
 }
 

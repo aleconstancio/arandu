@@ -10,27 +10,27 @@ func TestInMemoryTrackerRecordAndGetCost(t *testing.T) {
 	tr := NewInMemoryTracker()
 	ctx := context.Background()
 
-	if err := tr.RecordTurn(ctx, "turn-1", "tenant-A", "gpt-4", 100, 50, 0.05); err != nil {
+	if err := tr.RecordTurn(ctx, "turn-1", "organization-A", "gpt-4", 100, 50, 0.05); err != nil {
 		t.Fatalf("RecordTurn: %v", err)
 	}
-	if err := tr.RecordTurn(ctx, "turn-2", "tenant-A", "gpt-4", 200, 100, 0.12); err != nil {
+	if err := tr.RecordTurn(ctx, "turn-2", "organization-A", "gpt-4", 200, 100, 0.12); err != nil {
 		t.Fatalf("RecordTurn: %v", err)
 	}
 
-	total, err := tr.GetTenantCost(ctx, "tenant-A", 1*time.Minute)
+	total, err := tr.GetOrganizationCost(ctx, "organization-A", 1*time.Minute)
 	if err != nil {
-		t.Fatalf("GetTenantCost: %v", err)
+		t.Fatalf("GetOrganizationCost: %v", err)
 	}
 	if diff := total - 0.17; diff > 0.0001 || diff < -0.0001 {
 		t.Errorf("total = %f, want 0.17", total)
 	}
 }
 
-func TestInMemoryTrackerGetTenantCostEmpty(t *testing.T) {
+func TestInMemoryTrackerGetOrganizationCostEmpty(t *testing.T) {
 	tr := NewInMemoryTracker()
-	total, err := tr.GetTenantCost(context.Background(), "unknown", 1*time.Minute)
+	total, err := tr.GetOrganizationCost(context.Background(), "unknown", 1*time.Minute)
 	if err != nil {
-		t.Fatalf("GetTenantCost: %v", err)
+		t.Fatalf("GetOrganizationCost: %v", err)
 	}
 	if total != 0 {
 		t.Errorf("total = %f, want 0", total)
@@ -41,14 +41,14 @@ func TestInMemoryTrackerGetTurnCost(t *testing.T) {
 	tr := NewInMemoryTracker()
 	ctx := context.Background()
 
-	_ = tr.RecordTurn(ctx, "turn-42", "tenant-B", "gpt-4", 10, 5, 0.01)
+	_ = tr.RecordTurn(ctx, "turn-42", "organization-B", "gpt-4", 10, 5, 0.01)
 
 	tc, err := tr.GetTurnCost(ctx, "turn-42")
 	if err != nil {
 		t.Fatalf("GetTurnCost: %v", err)
 	}
-	if tc.TenantID != "tenant-B" {
-		t.Errorf("TenantID = %q, want %q", tc.TenantID, "tenant-B")
+	if tc.OrganizationID != "organization-B" {
+		t.Errorf("OrganizationID = %q, want %q", tc.OrganizationID, "organization-B")
 	}
 	if tc.CostUSD != 0.01 {
 		t.Errorf("CostUSD = %f, want 0.01", tc.CostUSD)
@@ -65,7 +65,7 @@ func TestInMemoryTrackerGetTurnCostNotFound(t *testing.T) {
 
 func TestInMemoryTrackerCheckBudgetNoLimit(t *testing.T) {
 	tr := NewInMemoryTracker()
-	status, err := tr.CheckBudget(context.Background(), "tenant-X")
+	status, err := tr.CheckBudget(context.Background(), "organization-X")
 	if err != nil {
 		t.Fatalf("CheckBudget: %v", err)
 	}
@@ -79,14 +79,14 @@ func TestInMemoryTrackerCheckBudgetWithinLimit(t *testing.T) {
 	ctx := context.Background()
 
 	_ = tr.SetBudget(ctx, BudgetLimit{
-		Key:        "tenant-Y",
+		Key:        "organization-Y",
 		MaxCostUSD: 1.00,
 		Period:     24 * time.Hour,
 		AlertAt:    0.8,
 	})
-	_ = tr.RecordTurn(ctx, "t1", "tenant-Y", "gpt-4", 10, 5, 0.50)
+	_ = tr.RecordTurn(ctx, "t1", "organization-Y", "gpt-4", 10, 5, 0.50)
 
-	status, err := tr.CheckBudget(ctx, "tenant-Y")
+	status, err := tr.CheckBudget(ctx, "organization-Y")
 	if err != nil {
 		t.Fatalf("CheckBudget: %v", err)
 	}
@@ -109,14 +109,14 @@ func TestInMemoryTrackerCheckBudgetExceeded(t *testing.T) {
 	ctx := context.Background()
 
 	_ = tr.SetBudget(ctx, BudgetLimit{
-		Key:        "tenant-Z",
+		Key:        "organization-Z",
 		MaxCostUSD: 1.00,
 		Period:     24 * time.Hour,
 		AlertAt:    0.5,
 	})
-	_ = tr.RecordTurn(ctx, "t1", "tenant-Z", "gpt-4", 10, 5, 1.50)
+	_ = tr.RecordTurn(ctx, "t1", "organization-Z", "gpt-4", 10, 5, 1.50)
 
-	status, err := tr.CheckBudget(ctx, "tenant-Z")
+	status, err := tr.CheckBudget(ctx, "organization-Z")
 	if err != nil {
 		t.Fatalf("CheckBudget: %v", err)
 	}
@@ -133,14 +133,14 @@ func TestInMemoryTrackerCheckBudgetAlertFiredNotExceeded(t *testing.T) {
 	ctx := context.Background()
 
 	_ = tr.SetBudget(ctx, BudgetLimit{
-		Key:        "tenant-W",
+		Key:        "organization-W",
 		MaxCostUSD: 1.00,
 		Period:     24 * time.Hour,
 		AlertAt:    0.8,
 	})
-	_ = tr.RecordTurn(ctx, "t1", "tenant-W", "gpt-4", 10, 5, 0.90)
+	_ = tr.RecordTurn(ctx, "t1", "organization-W", "gpt-4", 10, 5, 0.90)
 
-	status, err := tr.CheckBudget(ctx, "tenant-W")
+	status, err := tr.CheckBudget(ctx, "organization-W")
 	if err != nil {
 		t.Fatalf("CheckBudget: %v", err)
 	}
@@ -152,15 +152,15 @@ func TestInMemoryTrackerCheckBudgetAlertFiredNotExceeded(t *testing.T) {
 	}
 }
 
-func TestInMemoryTrackerMultipleTenants(t *testing.T) {
+func TestInMemoryTrackerMultipleOrganizations(t *testing.T) {
 	tr := NewInMemoryTracker()
 	ctx := context.Background()
 
 	_ = tr.RecordTurn(ctx, "t1", "A", "gpt-4", 10, 5, 0.10)
 	_ = tr.RecordTurn(ctx, "t2", "B", "gpt-4", 10, 5, 0.20)
 
-	costA, _ := tr.GetTenantCost(ctx, "A", 1*time.Minute)
-	costB, _ := tr.GetTenantCost(ctx, "B", 1*time.Minute)
+	costA, _ := tr.GetOrganizationCost(ctx, "A", 1*time.Minute)
+	costB, _ := tr.GetOrganizationCost(ctx, "B", 1*time.Minute)
 
 	if costA != 0.10 {
 		t.Errorf("costA = %f, want 0.10", costA)

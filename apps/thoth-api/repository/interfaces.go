@@ -88,7 +88,7 @@ type UserRow struct {
 	PasswordHash string
 }
 
-type TenantRow struct {
+type OrganizationRow struct {
 	ID   string
 	Name string
 	Slug string
@@ -96,37 +96,37 @@ type TenantRow struct {
 
 type SessionRow struct {
 	UserID    string
-	TenantID  string
+	OrganizationID  string
 	ExpiresAt time.Time
 }
 
 // Repository interfaces
 
 type EventRepository interface {
-	List(ctx context.Context, tenantID string, limit, offset int) ([]Event, error)
-	Promote(ctx context.Context, id, cnj, tenantID string) error
+	List(ctx context.Context, organizationID string, limit, offset int) ([]Event, error)
+	Promote(ctx context.Context, id, cnj, organizationID string) error
 }
 
 type DossierRepository interface {
-	List(ctx context.Context, tenantID string, limit, offset int) ([]Dossier, error)
+	List(ctx context.Context, organizationID string, limit, offset int) ([]Dossier, error)
 }
 
 type IngestionRepository interface {
-	ListSources(ctx context.Context, tenantID string) ([]EmailSource, error)
-	ListAlerts(ctx context.Context, tenantID string) ([]IngestionAlert, error)
-	CountPendingTriage(ctx context.Context, tenantID string) (int, error)
-	CountEventsPerDay(ctx context.Context, tenantID string) (int, error)
+	ListSources(ctx context.Context, organizationID string) ([]EmailSource, error)
+	ListAlerts(ctx context.Context, organizationID string) ([]IngestionAlert, error)
+	CountPendingTriage(ctx context.Context, organizationID string) (int, error)
+	CountEventsPerDay(ctx context.Context, organizationID string) (int, error)
 }
 
 type AuditRepository interface {
-	List(ctx context.Context, tenantID string, limit, offset int) ([]AuditLog, error)
+	List(ctx context.Context, organizationID string, limit, offset int) ([]AuditLog, error)
 }
 
 type AuthRepository interface {
 	GetUserByEmail(ctx context.Context, email string) (*UserRow, error)
-	ListTenantsForUser(ctx context.Context, userID string) ([]TenantRow, error)
-	UserInTenant(ctx context.Context, userID, tenantID string) (string, error)
-	CreateSession(ctx context.Context, sessionID, userID, tenantID, token string, expiresAt time.Time) error
+	ListOrganizationsForUser(ctx context.Context, userID string) ([]OrganizationRow, error)
+	UserInOrganization(ctx context.Context, userID, organizationID string) (string, error)
+	CreateSession(ctx context.Context, sessionID, userID, organizationID, token string, expiresAt time.Time) error
 	GetSessionByToken(ctx context.Context, token string) (*SessionRow, error)
 	GetUser(ctx context.Context, userID string) (*UserRow, error)
 	DeleteSession(ctx context.Context, token string) error
