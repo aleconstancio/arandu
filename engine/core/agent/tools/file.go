@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -15,6 +16,8 @@ import (
 
 	"github.com/bmatcuk/doublestar/v4"
 )
+
+var errSearchLimitReached = errors.New("search limit reached")
 
 // fileTracker tracks read/write timestamps for staleness detection.
 type fileTracker struct {
@@ -386,7 +389,7 @@ func (t *GrepTool) Run(ctx context.Context, params json.RawMessage) (ToolRespons
 			if re.MatchString(line) {
 				matches = append(matches, fmt.Sprintf("%s:%d: %s", path, lineNum, strings.TrimSpace(line)))
 				if len(matches) >= 100 {
-					return filepath.SkipDir
+					return errSearchLimitReached
 				}
 			}
 		}
@@ -402,7 +405,7 @@ func (t *GrepTool) Run(ctx context.Context, params json.RawMessage) (ToolRespons
 		return nil
 	})
 
-	if err != nil {
+	if err != nil && !errors.Is(err, errSearchLimitReached) {
 		return ErrorResponse(fmt.Sprintf("search failed: %v", err)), nil
 	}
 
