@@ -18,6 +18,9 @@ import (
 	"github.com/aleconstancio/thoth/infra/worker"
 	"github.com/aleconstancio/thoth/core/gateway"
 	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/thoth/providers/telegram"
+	"github.com/aleconstancio/thoth/providers/twitter"
+	"github.com/aleconstancio/thoth/providers/bluesky"
 
 	"github.com/aleconstancio/thoth/apps/thoth-api/config"
 	appDB "github.com/aleconstancio/thoth/apps/thoth-api/db"
@@ -109,6 +112,17 @@ func main() {
 		} else {
 			llmGateway = gateway.NewGateway(llmClient)
 		}
+	}
+
+	// Initialize social media providers
+	if p := telegram.New(); p != nil {
+		slog.Info("telegram provider initialized")
+	}
+	if p := twitter.New(); p != nil {
+		slog.Info("twitter provider initialized")
+	}
+	if p := bluesky.New(); p != nil {
+		slog.Info("bluesky provider initialized")
 	}
 
 	srv := server.New(server.Config{
