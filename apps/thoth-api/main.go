@@ -16,6 +16,8 @@ import (
 	"github.com/aleconstancio/thoth/util/sse"
 	"github.com/aleconstancio/thoth/util/tracing"
 	"github.com/aleconstancio/thoth/infra/worker"
+	"github.com/aleconstancio/thoth/core/gateway"
+	"github.com/aleconstancio/thoth/providers/llmiface"
 
 	"github.com/aleconstancio/thoth/apps/thoth-api/config"
 	appDB "github.com/aleconstancio/thoth/apps/thoth-api/db"
@@ -96,6 +98,19 @@ func main() {
 	})
 	go cleanupWorker.Run(ctx)
 
+	var llmGateway *gateway.Gateway
+	if cfg.LLMAPIKey != "" {
+		llmClient, err := llmiface.NewProvider(llmiface.ProviderConfig{
+			Type:   cfg.LLMProvider,
+			APIKey: cfg.LLMAPIKey,
+		})
+		if err != nil {
+			slog.Warn("failed to create LLM provider", "error", err)
+		} else {
+			llmGateway = gateway.NewGateway(llmClient)
+		}
+	}
+
 	srv := server.New(server.Config{
 		Port:            cfg.Port,
 		JWTSecret:       []byte(cfg.JWTSecret),
@@ -104,6 +119,7 @@ func main() {
 		CORSOrigins:     cfg.CORSOrigins,
 		RateLimiter:     limiter,
 		AuthRateLimiter: authRateLimiter,
+		LLMGateway:      llmGateway,
 	})
 
 	go func() {

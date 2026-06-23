@@ -25,9 +25,11 @@ import (
 	"github.com/aleconstancio/thoth/apps/thoth-api/handler"
 	"github.com/aleconstancio/thoth/apps/thoth-api/repository"
 	"github.com/aleconstancio/thoth/apps/thoth-api/service"
+	"github.com/aleconstancio/thoth/siren/copilot"
 	"github.com/aleconstancio/thoth/siren/posts"
 	"github.com/aleconstancio/thoth/siren/scheduler"
 	sirenv "github.com/aleconstancio/thoth/siren/video"
+	"github.com/aleconstancio/thoth/core/gateway"
 	"github.com/aleconstancio/thoth/infra/worker"
 )
 
@@ -39,6 +41,7 @@ type Config struct {
 	CORSOrigins     []string
 	RateLimiter     *ratelimit.RateLimiter
 	AuthRateLimiter *ratelimit.RateLimiter
+	LLMGateway      *gateway.Gateway
 }
 
 func New(cfg Config) *http.Server {
@@ -110,6 +113,12 @@ func New(cfg Config) *http.Server {
 		videoRepo := sirenv.NewRepository(cfg.DB)
 		videoHandler := sirenv.NewHandler(videoRepo)
 		r.Mount("/api/video", videoHandler.Routes())
+
+		if cfg.LLMGateway != nil {
+			agentRunner := copilot.NewThothAgentRunner(cfg.LLMGateway)
+			copilotHandler := copilot.NewHandler(agentRunner)
+			r.Mount("/api/copilot", copilotHandler.Routes())
+		}
 	})
 
 	// Event worker for outbox processing

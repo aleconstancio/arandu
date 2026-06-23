@@ -16,6 +16,9 @@ type Config struct {
 	CORSOrigins    []string
 	DBMaxOpenConns int
 	DBMaxIdleConns int
+	LLMProvider    string
+	LLMAPIKey      string
+	LLMModel       string
 }
 
 func Load() *Config {
@@ -39,6 +42,9 @@ func Load() *Config {
 		CORSOrigins:    corsOrigins,
 		DBMaxOpenConns: getEnvInt("DB_MAX_OPEN_CONNS", 10),
 		DBMaxIdleConns: getEnvInt("DB_MAX_IDLE_CONNS", 5),
+		LLMProvider:    getEnv("LLM_PROVIDER", "gemini"),
+		LLMAPIKey:      getEnv("LLM_API_KEY", ""),
+		LLMModel:       getEnv("LLM_MODEL", "gemini-2.5-flash"),
 	}
 	return cfg
 }
