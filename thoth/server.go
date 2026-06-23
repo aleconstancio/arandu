@@ -1,17 +1,8 @@
-// Package thoth provides the Go Agentic Framework entry point.
-//
-// Thoth makes it easy to build production-ready LLM agents in Go.
-// The simplest usage:
-//
-//	s := thoth.NewServer(
-//	    thoth.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-//	    thoth.WithDefaults(),
-//	)
-//	s.Run(ctx)
 package thoth
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -23,8 +14,11 @@ import (
 
 	"github.com/aleconstancio/thoth/compliance"
 	"github.com/aleconstancio/thoth/core/agent"
+	"github.com/aleconstancio/thoth/core/agent/permission"
+	"github.com/aleconstancio/thoth/core/agent/tools"
 	maat "github.com/aleconstancio/thoth/core/context"
 	"github.com/aleconstancio/thoth/core/gateway"
+	"github.com/aleconstancio/thoth/infra/db"
 	"github.com/aleconstancio/thoth/learning"
 	"github.com/aleconstancio/thoth/memory"
 	"github.com/aleconstancio/thoth/memory/compilers"
@@ -34,25 +28,31 @@ import (
 	"github.com/aleconstancio/thoth/providers/llmiface"
 	"github.com/aleconstancio/thoth/providers/openrouter"
 	"github.com/aleconstancio/thoth/session"
+	"github.com/aleconstancio/thoth/siren/admin"
+	"github.com/aleconstancio/thoth/siren/billing"
+	"github.com/aleconstancio/thoth/siren/notifications"
+	"github.com/aleconstancio/thoth/siren/webhooks"
 	"github.com/aleconstancio/thoth/util/sse"
 )
 
 // Server is the main Thoth framework entry point.
 type Server struct {
-	config             *Config
-	logger             *slog.Logger
-	server             *http.Server
-	broker             *sse.SSEBroker
-	agent              *agent.Agent
-	sessionStore       session.Store
-	memoryProvider     memoryProvider
+	config               *Config
+	logger               *slog.Logger
+	server               *http.Server
+	broker               *sse.SSEBroker
+	agent                *agent.Agent
+	sessionStore         session.Store
+	memoryProvider       memoryProvider
 	complianceAnonymizer *compliance.PipelineAnonymizer
-	learningDispatcher *agent.LearningDispatcher
-	gw                 *gateway.Gateway
-	toolRegistry       *gateway.DefaultToolRegistry
-	orchestrator       interface{}
-	costTracker        interface{}
-	approvalGate       interface{}
+	learningDispatcher   *agent.LearningDispatcher
+	gw                   *gateway.Gateway
+	toolRegistry         *gateway.DefaultToolRegistry
+	orchestrator         interface{}
+	costTracker          interface{}
+	approvalGate         interface{}
+	permService          permission.Service
+	db                   *sql.DB
 }
 
 // NewServer creates a new Thoth server with the given options.
@@ -169,6 +169,12 @@ func (s *Server) wire() error {
 		}
 	}
 
+	// Wire permission system
+	s.wirePermissions()
+
+	// Register builtin tools with the registry
+	s.wireBuiltinTools()
+
 	s.agent = &agent.Agent{
 		Ingester:         &staticIngester{},
 		ContextAssembler: &maatAssembler{engine: contextEngine},
@@ -182,6 +188,16 @@ func (s *Server) wire() error {
 	s.orchestrator = s.config.Orchestrator
 	s.costTracker = s.config.CostTracker
 	s.approvalGate = s.config.ApprovalGate
+
+	// Open database connection if configured
+	if s.config.DatabaseURL != "" {
+		conn, err := db.Connect(s.config.DatabaseURL)
+		if err != nil {
+			return fmt.Errorf("thoth: database connect: %w", err)
+		}
+		s.db = conn
+		s.logger.Info("database connected")
+	}
 
 	if err := s.wireCompliance(); err != nil {
 		return err
@@ -218,6 +234,25 @@ func (s *Server) wire() error {
 		mux.HandleFunc("POST /api/v1/agent/orchestrate/stream", s.handleStreamOrchestrate)
 	}
 
+	// Wire siren domain routes if database is available
+	if s.db != nil {
+		billingRepo := billing.NewRepository(s.db)
+		billingHandler := billing.NewHandler(billingRepo)
+		mux.Handle("/api/billing/*", billingHandler.Routes())
+
+		webhooksRepo := webhooks.NewRepository(s.db)
+		webhooksHandler := webhooks.NewHandler(webhooksRepo)
+		mux.Handle("/api/webhooks/*", webhooksHandler.Routes())
+
+		notificationsRepo := notifications.NewRepository(s.db)
+		notificationsHandler := notifications.NewHandler(notificationsRepo)
+		mux.Handle("/api/notifications/*", notificationsHandler.Routes())
+
+		adminRepo := admin.NewRepository(s.db)
+		adminHandler := admin.NewHandler(adminRepo)
+		mux.Handle("/api/admin/*", adminHandler.Routes())
+	}
+
 	handler := applyMiddleware(mux,
 		requestIDMiddleware,
 		loggingMiddleware(s.logger),
@@ -232,6 +267,34 @@ func (s *Server) wire() error {
 	}
 
 	return nil
+}
+
+// wirePermissions creates the permission service from config.
+func (s *Server) wirePermissions() {
+	mode := s.config.PermMode
+	if mode == "" {
+		mode = permission.ModeDisabled
+	}
+	approver := s.config.PermApprover
+	if approver == nil {
+		approver = func(req permission.Request) bool { return true }
+	}
+	s.permService = permission.NewInMemoryService(mode, approver)
+	s.logger.Info("permission system wired", "mode", mode)
+}
+
+// wireBuiltinTools registers configured tools with the gateway registry.
+func (s *Server) wireBuiltinTools() {
+	if len(s.config.BuiltinTools) == 0 {
+		return
+	}
+
+	for _, bt := range s.config.BuiltinTools {
+		// Convert tools.BaseTool to gateway.Tool via adapter
+		adapter := &baseToolAdapter{inner: bt}
+		s.toolRegistry.Register(adapter)
+		s.logger.Info("registered builtin tool", "name", bt.Info().Name)
+	}
 }
 
 func (s *Server) createProvider(name string, cfg ProviderConfig) (llmiface.LLMClient, error) {
@@ -270,6 +333,18 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		req.SessionID = sesh.ID
 	}
 
+	// Auto-compact check before running
+	if s.config.Compactor != nil {
+		shouldCompact, err := s.config.Compactor.ShouldCompact(r.Context(), req.SessionID)
+		if err != nil {
+			s.logger.Warn("compact check failed", "error", err)
+		} else if shouldCompact {
+			if err := s.config.Compactor.Compact(r.Context(), req.SessionID); err != nil {
+				s.logger.Warn("compaction failed", "error", err)
+			}
+		}
+	}
+
 	result, err := s.agent.Run(r.Context(), req.Message)
 	if err != nil {
 		writeError(w, NewInternalError("agent run failed"))
@@ -277,14 +352,14 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	_ = s.sessionStore.AddTurn(r.Context(), organizationID, req.SessionID, session.Turn{
-		Role:    "user",
-		Content: req.Message,
+		Role:      "user",
+		Content:   req.Message,
 		Timestamp: time.Now(),
 	}, s.config.SessionMaxTurns)
 
 	_ = s.sessionStore.AddTurn(r.Context(), organizationID, req.SessionID, session.Turn{
-		Role:    "assistant",
-		Content: result.Generated.ReplyText,
+		Role:      "assistant",
+		Content:   result.Generated.ReplyText,
 		Timestamp: time.Now(),
 	}, s.config.SessionMaxTurns)
 
@@ -294,8 +369,6 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		Reply:     result.Generated.ReplyText,
 	})
 }
-
-
 
 func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
 	const organizationID = "default"
@@ -342,6 +415,14 @@ func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 		req.SessionID = sesh.ID
 	}
 
+	// Auto-compact check
+	if s.config.Compactor != nil {
+		shouldCompact, err := s.config.Compactor.ShouldCompact(ctx, req.SessionID)
+		if err == nil && shouldCompact {
+			_ = s.config.Compactor.Compact(ctx, req.SessionID)
+		}
+	}
+
 	result, err := s.agent.Run(ctx, req.Message)
 	if err != nil {
 		return nil, fmt.Errorf("thoth: agent run: %w", err)
@@ -366,7 +447,6 @@ func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 }
 
 // Stream sends a message and returns a channel of streaming events.
-// Uses real token-by-token streaming via the gateway's streaming support.
 func (s *Server) Stream(ctx context.Context, sessionID string, message string) (<-chan StreamEvent, error) {
 	if err := s.wire(); err != nil {
 		return nil, fmt.Errorf("thoth: wire: %w", err)
@@ -380,6 +460,14 @@ func (s *Server) Stream(ctx context.Context, sessionID string, message string) (
 			return nil, fmt.Errorf("thoth: create session: %w", err)
 		}
 		sessionID = sesh.ID
+	}
+
+	// Auto-compact check
+	if s.config.Compactor != nil {
+		shouldCompact, err := s.config.Compactor.ShouldCompact(ctx, sessionID)
+		if err == nil && shouldCompact {
+			_ = s.config.Compactor.Compact(ctx, sessionID)
+		}
 	}
 
 	ch := make(chan StreamEvent, 64)
@@ -403,12 +491,12 @@ func (s *Server) Stream(ctx context.Context, sessionID string, message string) (
 
 			case gateway.StreamEventDone:
 				payload, _ := event.Payload.(gateway.DonePayload)
-			_ = s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
-				Role:      "user",
-				Content:   message,
-				Timestamp: time.Now(),
-			}, s.config.SessionMaxTurns)
-			_ = s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
+				_ = s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
+					Role:      "user",
+					Content:   message,
+					Timestamp: time.Now(),
+				}, s.config.SessionMaxTurns)
+				_ = s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
 					Role:      "assistant",
 					Content:   payload.Text,
 					Timestamp: time.Now(),
@@ -443,11 +531,11 @@ func (gg *gatewayGenerator) Generate(ctx context.Context, input *agent.PipelineI
 		systemPrompt = assembledCtx.Prompt
 	}
 
-	var tools []llmiface.ToolDefinition
+	var toolDefs []llmiface.ToolDefinition
 	if gg.registry != nil {
-		tools = gg.registry.ListTools()
+		toolDefs = gg.registry.ListTools()
 	}
-	completion, err := gg.gateway.ExecuteWithTools(ctx, "", systemPrompt, input.Content, tools, nil, 10)
+	completion, err := gg.gateway.ExecuteWithTools(ctx, "", systemPrompt, input.Content, toolDefs, gg.registry, 10)
 	if err != nil {
 		return nil, err
 	}
@@ -490,6 +578,37 @@ func (ps *personaSelector) Select(ctx context.Context, input *agent.PipelineInpu
 
 // memoryProvider is a type alias to keep the import clean.
 type memoryProvider = memory.MemoryProvider
+
+// baseToolAdapter adapts tools.BaseTool to gateway.Tool.
+type baseToolAdapter struct {
+	inner tools.BaseTool
+}
+
+func (a *baseToolAdapter) Name() string        { return a.inner.Info().Name }
+func (a *baseToolAdapter) Description() string  { return a.inner.Info().Description }
+func (a *baseToolAdapter) Schema() map[string]any { return a.inner.Info().Parameters }
+
+func (a *baseToolAdapter) Execute(ctx context.Context, input json.RawMessage) (llmiface.ToolResult, error) {
+	resp, err := a.inner.Run(ctx, input)
+	if err != nil {
+		return llmiface.ToolResult{
+			Output:  marshalOrError(err.Error()),
+			IsError: true,
+		}, nil
+	}
+	return llmiface.ToolResult{
+		Output:  marshalOrError(resp.Content),
+		IsError: resp.IsError,
+	}, nil
+}
+
+func marshalOrError(v any) json.RawMessage {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return json.RawMessage(`"marshal error"`)
+	}
+	return raw
+}
 
 func (s *Server) wireCompliance() error {
 	if s.config.ComplianceProfile == "" {
