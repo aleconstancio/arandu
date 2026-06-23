@@ -2,6 +2,7 @@ package orchestrate
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 )
@@ -88,6 +89,28 @@ func TestBroadcast(t *testing.T) {
 		if got.ID != "bcast" {
 			t.Errorf("agent %s got ID %q, want %q", name, got.ID, "bcast")
 		}
+	}
+}
+
+func TestMailbox_BufferSize(t *testing.T) {
+	mb := NewMailbox(10)
+	mb.Register("test")
+
+	sent := 0
+	for i := 0; i < 15; i++ {
+		err := mb.Send(&Message{ID: fmt.Sprintf("msg_%d", i), To: "test"})
+		if err == nil {
+			sent++
+		}
+	}
+
+	if sent != 10 {
+		t.Errorf("expected 10 messages sent, got: %d", sent)
+	}
+
+	extra := mb.Send(&Message{ID: "overflow", To: "test"})
+	if extra == nil {
+		t.Error("expected error sending to full mailbox")
 	}
 }
 

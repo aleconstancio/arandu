@@ -27,19 +27,23 @@ type Message struct {
 }
 
 type Mailbox struct {
-	mu       sync.RWMutex
-	channels map[string]chan *Message
+	mu         sync.RWMutex
+	channels   map[string]chan *Message
+	bufferSize int
 }
 
 func NewMailbox(bufferSize int) *Mailbox {
-	return &Mailbox{channels: make(map[string]chan *Message)}
+	return &Mailbox{
+		channels:   make(map[string]chan *Message),
+		bufferSize: bufferSize,
+	}
 }
 
 func (m *Mailbox) Register(name string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if _, exists := m.channels[name]; !exists {
-		m.channels[name] = make(chan *Message, 100)
+		m.channels[name] = make(chan *Message, m.bufferSize)
 	}
 }
 
