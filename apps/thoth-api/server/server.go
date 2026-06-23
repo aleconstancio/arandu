@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"database/sql"
 	"net/http"
 	"time"
@@ -19,10 +20,15 @@ import (
 	"github.com/aleconstancio/thoth/util/tracing"
 	"github.com/aleconstancio/thoth/util/idgen"
 
+	"log/slog"
+
 	"github.com/aleconstancio/thoth/apps/thoth-api/handler"
 	"github.com/aleconstancio/thoth/apps/thoth-api/repository"
 	"github.com/aleconstancio/thoth/apps/thoth-api/service"
 	"github.com/aleconstancio/thoth/siren/posts"
+	"github.com/aleconstancio/thoth/siren/scheduler"
+	sirenv "github.com/aleconstancio/thoth/siren/video"
+	"github.com/aleconstancio/thoth/infra/worker"
 )
 
 type Config struct {
@@ -100,7 +106,39 @@ func New(cfg Config) *http.Server {
 		postsRepo := posts.NewRepository(cfg.DB)
 		postsHandler := posts.NewHandler(postsRepo)
 		r.Mount("/api/posts", postsHandler.Routes())
+
+		videoRepo := sirenv.NewRepository(cfg.DB)
+		videoHandler := sirenv.NewHandler(videoRepo)
+		r.Mount("/api/video", videoHandler.Routes())
 	})
+
+	// Event worker for outbox processing
+	logger := slog.Default().With("component", "thoth-api")
+	eventRouter := &scheduler.SimpleRouter{}
+	eventWorker := worker.NewWorker(make(chan worker.Event, 100), eventRouter, worker.WithLogger(logger))
+
+	postScheduler := scheduler.NewPostScheduler(cfg.DB, eventWorker, logger)
+	postPublishHandler := scheduler.NewPostPublishHandler(postScheduler, logger)
+	tokenRefreshHandler := scheduler.NewTokenRefreshHandler(postScheduler, logger)
+	emailSendHandler := scheduler.NewEmailSendHandler(postScheduler, logger)
+
+	eventWorker.Register("post.publish", postPublishHandler)
+	eventWorker.Register("integration.refresh_token", tokenRefreshHandler)
+	eventWorker.Register("email.send", emailSendHandler)
+
+	// Start background workers
+	go eventWorker.Run(context.Background())
+
+	outboxProcessor := worker.NewOutboxProcessor(cfg.DB, func(ctx context.Context, event worker.Event) error {
+		_, err := eventWorker.ProcessEvent(ctx, event)
+		return err
+	}, 5*time.Second)
+	go outboxProcessor.Run(context.Background())
+
+	missingPostsWorker := worker.NewBackgroundWorker("missing-posts-checker", 1*time.Hour, func(ctx context.Context) {
+		postScheduler.CheckMissingPosts(ctx)
+	})
+	go missingPostsWorker.Run(context.Background())
 
 	return &http.Server{
 		Addr:         ":" + cfg.Port,

@@ -114,7 +114,16 @@ func (w *Worker) Run(ctx context.Context) {
 	}
 }
 
+// ProcessEvent classifies and handles a single event, returning the result.
+func (w *Worker) ProcessEvent(ctx context.Context, event Event) (*EventResult, error) {
+	return w.processEventResult(ctx, event)
+}
+
 func (w *Worker) processEvent(ctx context.Context, event Event) {
+	w.processEventResult(ctx, event)
+}
+
+func (w *Worker) processEventResult(ctx context.Context, event Event) (*EventResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, w.timeout)
 	defer cancel()
 
@@ -127,7 +136,7 @@ func (w *Worker) processEvent(ctx context.Context, event Event) {
 	w.mu.RUnlock()
 	if !ok {
 		w.logger.Warn("no handler for route", "key", routeKey)
-		return
+		return nil, nil
 	}
 
 	result, err := handler.Handle(ctx, event)
@@ -147,4 +156,6 @@ func (w *Worker) processEvent(ctx context.Context, event Event) {
 	if w.metrics != nil {
 		w.metrics.RecordEvent(routeKey, duration, err)
 	}
+
+	return result, err
 }
