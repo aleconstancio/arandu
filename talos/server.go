@@ -29,10 +29,6 @@ import (
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	"github.com/aleconstancio/talos/engine/providers/openrouter"
 	"github.com/aleconstancio/talos/behavior/session"
-	"github.com/aleconstancio/siren/talos-domain/admin"
-	"github.com/aleconstancio/siren/talos-domain/billing"
-	"github.com/aleconstancio/siren/talos-domain/notifications"
-	"github.com/aleconstancio/siren/talos-domain/webhooks"
 	"github.com/aleconstancio/talos/util/sse"
 )
 
@@ -273,23 +269,9 @@ func (s *Server) wire() error {
 		mux.HandleFunc("POST /api/v1/acp", s.handleACP)
 	}
 
-	// Wire siren domain routes if database is available
-	if s.db != nil {
-		billingRepo := billing.NewRepository(s.db)
-		billingHandler := billing.NewHandler(billingRepo)
-		mux.Handle("/api/billing/*", billingHandler.Routes())
-
-		webhooksRepo := webhooks.NewRepository(s.db)
-		webhooksHandler := webhooks.NewHandler(webhooksRepo)
-		mux.Handle("/api/webhooks/*", webhooksHandler.Routes())
-
-		notificationsRepo := notifications.NewRepository(s.db)
-		notificationsHandler := notifications.NewHandler(notificationsRepo)
-		mux.Handle("/api/notifications/*", notificationsHandler.Routes())
-
-		adminRepo := admin.NewRepository(s.db)
-		adminHandler := admin.NewHandler(adminRepo)
-		mux.Handle("/api/admin/*", adminHandler.Routes())
+	// Wire domain-specific routes (products implement DomainRouter)
+	for _, dr := range s.config.DomainRoutes {
+		dr.RegisterRoutes(mux, s.db)
 	}
 
 	handler := applyMiddleware(mux,

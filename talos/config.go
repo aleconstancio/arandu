@@ -1,7 +1,9 @@
 package talos
 
 import (
+	"database/sql"
 	"fmt"
+	"net/http"
 	"os"
 	"time"
 
@@ -69,10 +71,17 @@ type Config struct {
 	InitService   *projinit.FileService       `yaml:"-" json:"-"`
 	DisabledTools []string                    `yaml:"-" json:"-"`
 	DisabledSkills []string                   `yaml:"-" json:"-"`
+	DomainRoutes  []DomainRouter              `yaml:"-" json:"-"`
 
 	sessionStore   session.Store             `yaml:"-" json:"-"`
 	memoryProvider memory.MemoryProvider     `yaml:"-" json:"-"`
 	vectorStore    vector.VectorProvider     `yaml:"-" json:"-"`
+}
+
+// DomainRouter is the interface that products implement to register their routes.
+// This decouples the framework from specific product implementations.
+type DomainRouter interface {
+	RegisterRoutes(mux *http.ServeMux, db *sql.DB)
 }
 
 // ProviderConfig holds LLM provider configuration.

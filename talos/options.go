@@ -295,3 +295,9 @@ func WithDisabledTools(tools ...string) Option {
 func WithDisabledSkills(skills ...string) Option {
 	return func(c *Config) { c.DisabledSkills = skills }
 }
+
+// WithDomainRoutes adds domain-specific route registrars.
+// Products implement DomainRouter to register their routes with the framework.
+func WithDomainRoutes(routers ...DomainRouter) Option {
+	return func(c *Config) { c.DomainRoutes = append(c.DomainRoutes, routers...) }
+}
