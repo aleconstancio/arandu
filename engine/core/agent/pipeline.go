@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -182,6 +183,11 @@ func (p *Pipeline) Run(ctx context.Context, raw any) (*TurnResult, error) {
 			p.metrics.RecordStage(name, duration, err)
 			p.metrics.RecordTurn(state.TurnID, time.Since(startTime), false)
 			p.log().ErrorContext(ctx, "pipeline: stage failed", "stage", name, "duration", duration, "error", err)
+
+			if errors.Is(err, context.DeadlineExceeded) && pipeCtx.Err() == context.DeadlineExceeded {
+				err = fmt.Errorf("%w: %v", ErrStageTimeout, err)
+			}
+
 			if p.emitter != nil {
 				p.emitter.Emit(StageEvent{
 					TurnID: state.TurnID,
