@@ -8,10 +8,10 @@ import (
 	"sort"
 	"strings"
 
-	maat "github.com/aleconstancio/talos/core/context"
-	evalpkg "github.com/aleconstancio/talos/packs/eval"
-	"github.com/aleconstancio/talos/packs"
-	minotaur "github.com/aleconstancio/talos/persona"
+	maat "github.com/aleconstancio/talos/engine/core/context"
+	evalpkg "github.com/aleconstancio/talos/extensions/packs/eval"
+	"github.com/aleconstancio/talos/extensions/packs"
+	minotaur "github.com/aleconstancio/talos/behavior/persona"
 )
 
 func runValidate(dir string) error {

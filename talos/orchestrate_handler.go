@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/aleconstancio/talos/core/agent/orchestrate"
+	"github.com/aleconstancio/talos/engine/core/agent/orchestrate"
 )
 
 // OrchestrateRequest is the request body for the orchestrate endpoint.

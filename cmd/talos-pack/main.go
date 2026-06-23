@@ -16,10 +16,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/talos/core/context"
-	evalpkg "github.com/aleconstancio/talos/packs/eval"
-	"github.com/aleconstancio/talos/packs"
-	"github.com/aleconstancio/talos/persona"
+	"github.com/aleconstancio/talos/engine/core/context"
+	evalpkg "github.com/aleconstancio/talos/extensions/packs/eval"
+	"github.com/aleconstancio/talos/extensions/packs"
+	"github.com/aleconstancio/talos/behavior/persona"
 )
 
 const usage = `talos-pack — Talos Domain Pack CLI

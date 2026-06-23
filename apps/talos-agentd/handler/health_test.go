@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/aleconstancio/talos/apps/talos-agentd/service"
-	"github.com/aleconstancio/talos/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 type mockHealthChecker struct {

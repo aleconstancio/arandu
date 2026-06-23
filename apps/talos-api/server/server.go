@@ -40,7 +40,7 @@ import (
 	"github.com/aleconstancio/siren/talos-domain/projects"
 	"github.com/aleconstancio/siren/talos-domain/settings"
 	"github.com/aleconstancio/siren/talos-domain/analytics"
-	"github.com/aleconstancio/talos/core/gateway"
+	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/minos/worker"
 )
 

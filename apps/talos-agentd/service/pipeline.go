@@ -9,12 +9,12 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/aleconstancio/talos/core/agent"
-	"github.com/aleconstancio/talos/core/gateway"
-	"github.com/aleconstancio/talos/providers/llmiface"
-	"github.com/aleconstancio/talos/core/context"
-	"github.com/aleconstancio/talos/memory"
-	"github.com/aleconstancio/talos/persona"
+	"github.com/aleconstancio/talos/engine/core/agent"
+	"github.com/aleconstancio/talos/engine/core/gateway"
+	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/core/context"
+	"github.com/aleconstancio/talos/engine/memory"
+	"github.com/aleconstancio/talos/behavior/persona"
 	"github.com/aleconstancio/talos/util/sse"
 )
 

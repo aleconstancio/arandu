@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/aleconstancio/talos/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 var (

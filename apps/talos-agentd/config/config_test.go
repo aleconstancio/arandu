@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/aleconstancio/talos/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 func TestValidate_MissingJWTSecret(t *testing.T) {

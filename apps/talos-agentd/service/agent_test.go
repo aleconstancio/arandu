@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/session"
-	"github.com/aleconstancio/talos/providers/llmiface"
-	"github.com/aleconstancio/talos/core/context"
+	"github.com/aleconstancio/talos/behavior/session"
+	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/core/context"
 )
 
 // mockLLMClient is a test double that returns predefined completions.
