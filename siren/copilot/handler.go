@@ -68,9 +68,9 @@ func (h *Handler) Chat(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) ListThreads(w http.ResponseWriter, r *http.Request) {
-	httperror.WriteJSON(w, http.StatusOK, map[string]any{"threads": []any{}})
+	httperror.WriteJSON(w, http.StatusOK, []any{})
 }
 
 func (h *Handler) GetThreadMessages(w http.ResponseWriter, r *http.Request) {
-	httperror.WriteJSON(w, http.StatusOK, map[string]any{"messages": []any{}})
+	httperror.WriteJSON(w, http.StatusOK, []any{})
 }

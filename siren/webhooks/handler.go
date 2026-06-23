@@ -55,7 +55,10 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		}
 		webhooks = append(webhooks, map[string]any{"id": id, "url": url, "events": events, "status": status})
 	}
-	httperror.WriteJSON(w, http.StatusOK, map[string]any{"webhooks": webhooks})
+	if webhooks == nil {
+		webhooks = []map[string]any{}
+	}
+	httperror.WriteJSON(w, http.StatusOK, webhooks)
 }
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {

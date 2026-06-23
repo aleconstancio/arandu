@@ -60,6 +60,24 @@ func (r *Repository) List(ctx context.Context, orgID string) ([]Integration, err
 func (r *Repository) Get(ctx context.Context, id string) (*Integration, error) {
 	var i Integration
 	err := r.db.QueryRowContext(ctx,
+		`SELECT id, organization_id, project_id, provider_identifier, nickname, is_disabled,
+		        settings, posting_times, created_at, updated_at
+		 FROM integrations WHERE id = $1 AND deleted_at IS NULL`, id,
+	).Scan(&i.ID, &i.OrganizationID, &i.ProjectID, &i.ProviderIdentifier,
+		&i.Nickname, &i.IsDisabled, &i.Settings, &i.PostingTimes,
+		&i.CreatedAt, &i.UpdatedAt)
+	if err == sql.ErrNoRows {
+		return nil, fmt.Errorf("integration not found")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to get integration: %w", err)
+	}
+	return &i, nil
+}
+
+func (r *Repository) GetWithTokens(ctx context.Context, id string) (*Integration, error) {
+	var i Integration
+	err := r.db.QueryRowContext(ctx,
 		`SELECT id, organization_id, project_id, provider_identifier, access_token, refresh_token,
 		        token_expires, nickname, is_disabled, settings, posting_times, created_at, updated_at
 		 FROM integrations WHERE id = $1 AND deleted_at IS NULL`, id,

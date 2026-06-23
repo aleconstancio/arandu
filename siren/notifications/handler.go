@@ -57,7 +57,10 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 			"id": id, "type": ntype, "title": title, "message": message, "isRead": isRead, "createdAt": createdAt,
 		})
 	}
-	httperror.WriteJSON(w, http.StatusOK, map[string]any{"notifications": notifications})
+	if notifications == nil {
+		notifications = []map[string]any{}
+	}
+	httperror.WriteJSON(w, http.StatusOK, notifications)
 }
 
 func (h *Handler) MarkRead(w http.ResponseWriter, r *http.Request) {

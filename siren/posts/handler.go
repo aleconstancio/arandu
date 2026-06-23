@@ -130,14 +130,26 @@ func (h *Handler) Reschedule(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 
 	var body struct {
-		PublishDate time.Time `json:"publishDate"`
+		Date        string `json:"date"`
+		PublishDate string `json:"publishDate"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		httperror.SendError(w, "INVALID_REQUEST", "Invalid request body", http.StatusBadRequest)
 		return
 	}
 
-	if err := h.repo.Reschedule(r.Context(), id, body.PublishDate); err != nil {
+	dateStr := body.PublishDate
+	if dateStr == "" {
+		dateStr = body.Date
+	}
+
+	publishDate, err := time.Parse(time.RFC3339, dateStr)
+	if err != nil {
+		httperror.SendError(w, "INVALID_DATE", "Invalid date format, use RFC3339", http.StatusBadRequest)
+		return
+	}
+
+	if err := h.repo.Reschedule(r.Context(), id, publishDate); err != nil {
 		httperror.SendError(w, "POST_RESCHEDULE_FAILED", err.Error(), http.StatusInternalServerError)
 		return
 	}
