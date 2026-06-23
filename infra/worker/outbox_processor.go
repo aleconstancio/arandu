@@ -63,12 +63,22 @@ func (op *OutboxProcessor) Run(ctx context.Context) {
 }
 
 // ProcessPending queries, parses, dispatches, and marks pending outbox events.
+// It uses FOR UPDATE SKIP LOCKED to guarantee safety across multiple processor
+// instances. Events whose scheduled_for is in the future are skipped.
 func (op *OutboxProcessor) ProcessPending(ctx context.Context) error {
-	rows, err := op.db.QueryContext(ctx,
+	tx, err := op.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("outbox begin tx: %w", err)
+	}
+	defer tx.Rollback()
+
+	rows, err := tx.QueryContext(ctx,
 		`SELECT id, type, payload, metadata, attempts 
 		 FROM outbox 
 		 WHERE status = 'pending' AND attempts < $1
-		 ORDER BY created_at ASC LIMIT 50`, op.maxAttempts)
+		   AND (scheduled_for IS NULL OR scheduled_for <= NOW())
+		 ORDER BY created_at ASC LIMIT 50
+		 FOR UPDATE SKIP LOCKED`, op.maxAttempts)
 	if err != nil {
 		return fmt.Errorf("outbox list pending: %w", err)
 	}
@@ -84,11 +94,15 @@ func (op *OutboxProcessor) ProcessPending(ctx context.Context) error {
 		ev.Metadata = meta
 		events = append(events, ev)
 	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("outbox rows: %w", err)
+	}
+	rows.Close()
 
 	for _, ev := range events {
 		var payloadMap any
 		if err := json.Unmarshal(ev.Payload, &payloadMap); err != nil {
-			op.markFailed(ctx, ev.ID, fmt.Sprintf("json unmarshal payload: %s", err.Error()), ev.Attempts+1)
+			op.scheduleRetry(ctx, tx, ev.ID, fmt.Sprintf("json unmarshal payload: %s", err.Error()), ev.Attempts+1)
 			continue
 		}
 
@@ -112,32 +126,42 @@ func (op *OutboxProcessor) ProcessPending(ctx context.Context) error {
 		}
 
 		if err := op.dispatcher(ctx, workEvent); err != nil {
-			op.markFailed(ctx, ev.ID, err.Error(), ev.Attempts+1)
+			op.scheduleRetry(ctx, tx, ev.ID, err.Error(), ev.Attempts+1)
 		} else {
-			op.markProcessed(ctx, ev.ID)
+			op.markProcessed(ctx, tx, ev.ID)
 		}
 	}
 
-	return nil
+	return tx.Commit()
 }
 
-func (op *OutboxProcessor) markProcessed(ctx context.Context, id string) {
-	_, err := op.db.ExecContext(ctx,
+func (op *OutboxProcessor) markProcessed(ctx context.Context, tx *sql.Tx, id string) {
+	_, err := tx.ExecContext(ctx,
 		`UPDATE outbox SET status = 'processed', processed_at = NOW() WHERE id = $1`, id)
 	if err != nil {
 		op.logger.Error("failed to mark outbox event processed", "id", id, "error", err)
 	}
 }
 
-func (op *OutboxProcessor) markFailed(ctx context.Context, id string, reason string, attempts int) {
-	status := "pending"
+// scheduleRetry applies exponential backoff: 30s, 60s, 120s, ...
+// and marks the event as permanently failed once maxAttempts is exceeded.
+func (op *OutboxProcessor) scheduleRetry(ctx context.Context, tx *sql.Tx, id string, reason string, attempts int) {
 	if attempts >= op.maxAttempts {
-		status = "failed"
+		_, err := tx.ExecContext(ctx,
+			`UPDATE outbox SET status = 'failed', attempts = $1, last_error = $2, processed_at = NOW() WHERE id = $3`,
+			attempts, reason, id)
+		if err != nil {
+			op.logger.Error("failed to mark outbox event failed", "id", id, "error", err)
+		}
+		return
 	}
-	_, err := op.db.ExecContext(ctx,
-		`UPDATE outbox SET status = $1, attempts = $2, last_error = $3, processed_at = CASE WHEN $1 = 'failed' THEN NOW() ELSE NULL END WHERE id = $4`,
-		status, attempts, reason, id)
+
+	backoff := time.Duration(1<<uint(attempts-1)) * 30 * time.Second
+	nextRun := time.Now().Add(backoff)
+	_, err := tx.ExecContext(ctx,
+		`UPDATE outbox SET status = 'pending', attempts = $1, last_error = $2, scheduled_for = $3, processed_at = NULL WHERE id = $4`,
+		attempts, reason, nextRun, id)
 	if err != nil {
-		op.logger.Error("failed to update failed outbox event status", "id", id, "error", err)
+		op.logger.Error("failed to schedule outbox retry", "id", id, "error", err)
 	}
 }

@@ -40,9 +40,9 @@ func TestEnqueueOutbox_Integration(t *testing.T) {
 	defer tx.Rollback()
 
 	payload := map[string]string{"item_id": "test-123"}
-	metadata := map[string]string{"tenant_id": "t-1"}
+	metadata := map[string]string{"organization_id": "t-1"}
 
-	if err := EnqueueOutbox(context.Background(), tx, "ITEM_TRANSITIONED", payload, metadata); err != nil {
+	if err := EnqueueOutbox(context.Background(), tx, "ITEM_TRANSITIONED", payload, metadata, nil); err != nil {
 		t.Fatalf("EnqueueOutbox: %v", err)
 	}
 
@@ -84,7 +84,7 @@ func TestEnqueueOutbox_RollbackDiscards(t *testing.T) {
 		t.Fatalf("begin tx: %v", err)
 	}
 
-	if err := EnqueueOutbox(context.Background(), tx, "TEST_EVENT", map[string]string{"key": "val"}, nil); err != nil {
+	if err := EnqueueOutbox(context.Background(), tx, "TEST_EVENT", map[string]string{"key": "val"}, nil, nil); err != nil {
 		t.Fatalf("EnqueueOutbox: %v", err)
 	}
 
@@ -111,7 +111,7 @@ func TestEnqueueOutbox_NilMetadata(t *testing.T) {
 	}
 	defer tx.Rollback()
 
-	if err := EnqueueOutbox(context.Background(), tx, "NO_METADATA", struct{}{}, nil); err != nil {
+	if err := EnqueueOutbox(context.Background(), tx, "NO_METADATA", struct{}{}, nil, nil); err != nil {
 		t.Fatalf("EnqueueOutbox with nil metadata: %v", err)
 	}
 
