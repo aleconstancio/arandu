@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/bmatcuk/doublestar/v4"
 )
 
 // fileTracker tracks read/write timestamps for staleness detection.
@@ -258,9 +260,34 @@ func NewGlobTool() BaseTool {
 			}
 
 			fullPattern := filepath.Join(params.Path, params.Pattern)
-			matches, err := filepath.Glob(fullPattern)
-			if err != nil {
-				return ErrorResponse(fmt.Sprintf("invalid glob pattern: %v", err)), nil
+			var matches []string
+
+			if strings.Contains(params.Pattern, "**") {
+				err := filepath.Walk(params.Path, func(path string, info os.FileInfo, err error) error {
+					if err != nil {
+						return nil
+					}
+					if info.IsDir() {
+						return nil
+					}
+					matched, err := doublestar.PathMatch(fullPattern, path)
+					if err != nil {
+						return nil
+					}
+					if matched {
+						matches = append(matches, path)
+					}
+					return nil
+				})
+				if err != nil {
+					return ErrorResponse(fmt.Sprintf("glob walk failed: %v", err)), nil
+				}
+			} else {
+				var err error
+				matches, err = filepath.Glob(fullPattern)
+				if err != nil {
+					return ErrorResponse(fmt.Sprintf("invalid glob pattern: %v", err)), nil
+				}
 			}
 
 			if len(matches) == 0 {
