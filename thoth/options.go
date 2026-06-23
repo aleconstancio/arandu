@@ -4,6 +4,9 @@ import (
 	"time"
 
 	"github.com/aleconstancio/thoth/core/agent/orchestrate"
+	"github.com/aleconstancio/thoth/core/agent/permission"
+	"github.com/aleconstancio/thoth/core/agent/tools"
+	"github.com/aleconstancio/thoth/core/context/compact"
 	"github.com/aleconstancio/thoth/infra/cost"
 	"github.com/aleconstancio/thoth/memory"
 	"github.com/aleconstancio/thoth/memory/vector"
@@ -147,10 +150,10 @@ func WithBudgetLimit(maxCost float64, period time.Duration) Option {
 }
 
 // WithBudgetLimitForOrganization sets a spending limit for a specific organization.
-func WithBudgetLimitForOrganization(organizationID string, maxCost float64, period time.Duration) Option {
+func WithBudgetLimitForOrganization(orgID string, maxCost float64, period time.Duration) Option {
 	return func(c *Config) {
 		c.BudgetLimit = &cost.BudgetLimit{
-			OrganizationID: organizationID,
+			OrganizationID: orgID,
 			MaxCost:        maxCost,
 			Period:         period,
 		}
@@ -160,6 +163,31 @@ func WithBudgetLimitForOrganization(organizationID string, maxCost float64, peri
 // WithVectorStore sets a vector store for semantic memory recall.
 func WithVectorStore(store vector.VectorProvider) Option {
 	return func(c *Config) { c.vectorStore = store }
+}
+
+// WithPermissionMode sets the permission mode for tool execution.
+func WithPermissionMode(mode permission.PermissionMode) Option {
+	return func(c *Config) { c.PermMode = mode }
+}
+
+// WithPermissionApprover sets a custom approver callback for permission requests.
+func WithPermissionApprover(approver permission.Approver) Option {
+	return func(c *Config) { c.PermApprover = approver }
+}
+
+// WithBuiltinTools enables built-in agent tools (bash, file read/write/edit, glob, grep).
+func WithBuiltinTools(toolList ...tools.BaseTool) Option {
+	return func(c *Config) {
+		if len(toolList) == 0 {
+			toolList = tools.BuiltinTools()
+		}
+		c.BuiltinTools = toolList
+	}
+}
+
+// WithAutoCompact enables automatic session compaction when approaching context limits.
+func WithAutoCompact(compactor *compact.Compactor) Option {
+	return func(c *Config) { c.Compactor = compactor }
 }
 
 // WithApprovalGate enables human-in-the-loop approval.

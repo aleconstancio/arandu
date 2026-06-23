@@ -49,35 +49,40 @@ func (t *PostgresTracker) RecordUsage(ctx context.Context, usage TokenUsage) err
 	_, err := t.db.ExecContext(ctx,
 		`INSERT INTO token_usage (organization_id, model, input_tokens, output_tokens, cost_usd, created_at)
 		 VALUES ($1, $2, $3, $4, $5, $6)`,
-		usage.OrganizationID, usage.Model, usage.InputTokens, usage.OutputTokens,
+		usage.TenantID, usage.Model, usage.InputTokens, usage.OutputTokens,
 		usage.CostUSD, usage.Timestamp,
 	)
 	return err
 }
 
-func (t *PostgresTracker) GetOrganizationCost(ctx context.Context, organizationID string, period time.Duration) (float64, error) {
+func (t *PostgresTracker) RecordSessionUsage(ctx context.Context, sessionID string, usage TokenUsage) error {
+	usage.SessionID = sessionID
+	return t.RecordUsage(ctx, usage)
+}
+
+func (t *PostgresTracker) GetTenantCost(ctx context.Context, tenantID string, period time.Duration) (float64, error) {
 	var total float64
 	cutoff := time.Now().Add(-period)
 	err := t.db.QueryRowContext(ctx,
 		`SELECT COALESCE(SUM(cost_usd), 0) FROM token_usage
 		 WHERE organization_id = $1 AND created_at >= $2`,
-		organizationID, cutoff,
+		tenantID, cutoff,
 	).Scan(&total)
 	if err != nil {
-		return 0, fmt.Errorf("get organization cost: %w", err)
+		return 0, fmt.Errorf("get tenant cost: %w", err)
 	}
 	return total, nil
 }
 
-func (t *PostgresTracker) CheckBudget(ctx context.Context, organizationID string) (*BudgetStatus, error) {
+func (t *PostgresTracker) CheckBudget(ctx context.Context, tenantID string) (*BudgetStatus, error) {
 	var limit float64
 	var periodNs int64
 	err := t.db.QueryRowContext(ctx,
 		`SELECT max_cost, period FROM budget_limits WHERE organization_id = $1`,
-		organizationID,
+		tenantID,
 	).Scan(&limit, &periodNs)
 	if err == sql.ErrNoRows {
-		return &BudgetStatus{OrganizationID: organizationID, Exceeded: false}, nil
+		return &BudgetStatus{OrganizationID: tenantID, Exceeded: false}, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("check budget: %w", err)
@@ -89,19 +94,19 @@ func (t *PostgresTracker) CheckBudget(ctx context.Context, organizationID string
 	err = t.db.QueryRowContext(ctx,
 		`SELECT COALESCE(SUM(cost_usd), 0) FROM token_usage
 		 WHERE organization_id = $1 AND created_at >= $2`,
-		organizationID, cutoff,
+		tenantID, cutoff,
 	).Scan(&total)
 	if err != nil {
 		return nil, fmt.Errorf("check budget usage: %w", err)
 	}
 
 	return &BudgetStatus{
-		OrganizationID:    organizationID,
-		PeriodStart: cutoff,
-		PeriodEnd:   time.Now(),
-		TotalCost:   total,
-		Limit:       limit,
-		Exceeded:    total >= limit,
+		OrganizationID: tenantID,
+		PeriodStart:    cutoff,
+		PeriodEnd:      time.Now(),
+		TotalCost:      total,
+		Limit:          limit,
+		Exceeded:       total >= limit,
 	}, nil
 }
 

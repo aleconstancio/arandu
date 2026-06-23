@@ -98,3 +98,8 @@ func (r *DefaultToolRegistry) Execute(ctx context.Context, call llmiface.ToolCal
 	r.logger.Debug("executing tool", "name", call.Function.Name)
 	return tool.Execute(ctx, json.RawMessage(call.Function.Arguments))
 }
+
+// ExecuteTool implements the gateway.ToolExecutor interface.
+func (r *DefaultToolRegistry) ExecuteTool(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error) {
+	return r.Execute(ctx, call)
+}

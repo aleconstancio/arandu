@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	authmw "github.com/aleconstancio/thoth/util/middleware/auth"
 	"github.com/aleconstancio/thoth/util/httperror"
 )
 
@@ -26,7 +27,7 @@ func (h *Handler) Routes() chi.Router {
 }
 
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
-	orgID := r.Context().Value("organizationId").(string)
+	orgID := authmw.GetOrganizationID(r.Context())
 
 	videos, err := h.repo.List(r.Context(), orgID)
 	if err != nil {
@@ -45,7 +46,7 @@ type GenerateRequest struct {
 }
 
 func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
-	orgID := r.Context().Value("organizationId").(string)
+	orgID := authmw.GetOrganizationID(r.Context())
 
 	var req GenerateRequest
 	if err := httperror.DecodeBody(r, 1<<20, &req); err != nil {

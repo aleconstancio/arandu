@@ -11,13 +11,13 @@ func TestRecordAndGetCost(t *testing.T) {
 	ctx := context.Background()
 
 	tracker.RecordUsage(ctx, TokenUsage{
-		OrganizationID:  "organization-1",
-		Model:     "gpt-4o",
-		CostUSD:   0.05,
-		Timestamp: time.Now(),
+		TenantID:   "organization-1",
+		Model:      "gpt-4o",
+		CostUSD:    0.05,
+		Timestamp:  time.Now(),
 	})
 
-	cost, err := tracker.GetOrganizationCost(ctx, "organization-1", time.Hour)
+	cost, err := tracker.GetTenantCost(ctx, "organization-1", time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,9 +37,9 @@ func TestBudgetCheck(t *testing.T) {
 	})
 
 	tracker.RecordUsage(ctx, TokenUsage{
-		OrganizationID:  "organization-1",
-		CostUSD:   0.05,
-		Timestamp: time.Now(),
+		TenantID:   "organization-1",
+		CostUSD:    0.05,
+		Timestamp:  time.Now(),
 	})
 
 	status, err := tracker.CheckBudget(ctx, "organization-1")
@@ -51,9 +51,9 @@ func TestBudgetCheck(t *testing.T) {
 	}
 
 	tracker.RecordUsage(ctx, TokenUsage{
-		OrganizationID:  "organization-1",
-		CostUSD:   0.06,
-		Timestamp: time.Now(),
+		TenantID:   "organization-1",
+		CostUSD:    0.06,
+		Timestamp:  time.Now(),
 	})
 
 	status, _ = tracker.CheckBudget(ctx, "organization-1")

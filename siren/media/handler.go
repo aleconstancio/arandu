@@ -62,7 +62,14 @@ func (h *Handler) Upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fileName := header.Filename
+	fileName := filepath.Base(header.Filename)
+	if fileName == "." || fileName == ".." {
+		httperror.SendError(w, "INVALID_FILENAME", "Invalid filename", http.StatusBadRequest)
+		return
+	}
+	if len(fileName) > 255 {
+		fileName = fileName[len(fileName)-255:]
+	}
 	destPath := filepath.Join(h.uploadDir, fileName)
 
 	dest, err := os.Create(destPath)

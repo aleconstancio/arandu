@@ -433,6 +433,14 @@ func (c *Client) toCompletion(resp geminiResponse) llmiface.Completion {
 		}
 	}
 
+	if resp.UsageMetadata != nil {
+		comp.Usage = &llmiface.Usage{
+			PromptTokens:     resp.UsageMetadata.PromptTokenCount,
+			CompletionTokens: resp.UsageMetadata.CandidatesTokenCount,
+			TotalTokens:      resp.UsageMetadata.TotalTokenCount,
+		}
+	}
+
 	return comp
 }
 
@@ -491,8 +499,15 @@ type geminiGenerationConfig struct {
 }
 
 type geminiResponse struct {
-	Candidates     []geminiCandidate  `json:"candidates"`
+	Candidates     []geminiCandidate     `json:"candidates"`
+	UsageMetadata  *geminiUsageMetadata  `json:"usageMetadata,omitempty"`
 	PromptFeedback *geminiPromptFeedback `json:"promptFeedback,omitempty"`
+}
+
+type geminiUsageMetadata struct {
+	PromptTokenCount   int `json:"promptTokenCount"`
+	CandidatesTokenCount int `json:"candidatesTokenCount"`
+	TotalTokenCount    int `json:"totalTokenCount"`
 }
 
 type geminiPromptFeedback struct {

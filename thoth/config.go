@@ -6,6 +6,9 @@ import (
 	"time"
 
 	"github.com/aleconstancio/thoth/core/agent/orchestrate"
+	"github.com/aleconstancio/thoth/core/agent/permission"
+	"github.com/aleconstancio/thoth/core/agent/tools"
+	"github.com/aleconstancio/thoth/core/context/compact"
 	"github.com/aleconstancio/thoth/infra/cost"
 	"github.com/aleconstancio/thoth/memory"
 	"github.com/aleconstancio/thoth/memory/vector"
@@ -31,10 +34,14 @@ type Config struct {
 	ComplianceProfile string                   `yaml:"compliance_profile" json:"compliance_profile"`
 	LearningEnabled  bool                      `yaml:"learning_enabled" json:"learning_enabled"`
 
-	Orchestrator  orchestrate.Orchestrator   `yaml:"-" json:"-"`
-	CostTracker   cost.CostTracker           `yaml:"-" json:"-"`
-	ApprovalGate  interface{}                `yaml:"-" json:"-"`
-	BudgetLimit   *cost.BudgetLimit          `yaml:"-" json:"-"`
+	Orchestrator  orchestrate.Orchestrator    `yaml:"-" json:"-"`
+	CostTracker   cost.CostTracker            `yaml:"-" json:"-"`
+	ApprovalGate  interface{}                 `yaml:"-" json:"-"`
+	BudgetLimit   *cost.BudgetLimit           `yaml:"-" json:"-"`
+	PermMode      permission.PermissionMode   `yaml:"-" json:"-"`
+	PermApprover  permission.Approver         `yaml:"-" json:"-"`
+	BuiltinTools  []tools.BaseTool            `yaml:"-" json:"-"`
+	Compactor     *compact.Compactor          `yaml:"-" json:"-"`
 
 	sessionStore   session.Store             `yaml:"-" json:"-"`
 	memoryProvider memory.MemoryProvider     `yaml:"-" json:"-"`

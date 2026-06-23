@@ -15,12 +15,16 @@ const (
 )
 
 type Session struct {
-	ID        string    `json:"id"`
-	OrganizationID  string    `json:"organization_id"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
-	Turns     []Turn    `json:"turns"`
-	Status    Status    `json:"status"`
+	ID               string    `json:"id"`
+	OrganizationID   string    `json:"organization_id"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
+	Turns            []Turn    `json:"turns"`
+	Status           Status    `json:"status"`
+	PromptTokens     int64     `json:"prompt_tokens"`
+	CompletionTokens int64     `json:"completion_tokens"`
+	Cost             float64   `json:"cost"`
+	SummaryMessageID string    `json:"summary_message_id,omitempty"`
 }
 
 type Turn struct {

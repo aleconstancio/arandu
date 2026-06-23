@@ -38,7 +38,7 @@ func (s *Server) handleGetCosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	total, err := s.config.CostTracker.GetOrganizationCost(r.Context(), organizationID, period)
+	total, err := s.config.CostTracker.GetTenantCost(r.Context(), organizationID, period)
 	if err != nil {
 		writeError(w, NewInternalError("failed to get cost"))
 		return

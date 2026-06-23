@@ -196,19 +196,27 @@ func trimMessages(messages []llmiface.Message, max int) []llmiface.Message {
 }
 
 // recordUsage tracks token consumption if a cost tracker is configured.
+// Uses actual API-reported token counts when available, falls back to estimation.
 func (g *Gateway) recordUsage(ctx context.Context, model string, completion llmiface.Completion) {
 	if g.costTracker == nil {
 		return
 	}
 
-	inputTokens := estimateTokens(completion.Text)
-	outputTokens := len(completion.Text) / 4
-	if outputTokens == 0 && completion.Text != "" {
-		outputTokens = 1
+	var inputTokens, outputTokens int
+
+	if completion.Usage != nil {
+		inputTokens = completion.Usage.PromptTokens
+		outputTokens = completion.Usage.CompletionTokens
+	} else {
+		inputTokens = estimateTokens(completion.Text)
+		outputTokens = len(completion.Text) / 4
+		if outputTokens == 0 && completion.Text != "" {
+			outputTokens = 1
+		}
 	}
 
 	usage := cost.TokenUsage{
-		OrganizationID:     g.organizationID,
+		TenantID:     g.organizationID,
 		Model:        model,
 		InputTokens:  inputTokens,
 		OutputTokens: outputTokens,

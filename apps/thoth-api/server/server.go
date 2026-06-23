@@ -25,12 +25,16 @@ import (
 	"github.com/aleconstancio/thoth/apps/thoth-api/handler"
 	"github.com/aleconstancio/thoth/apps/thoth-api/repository"
 	"github.com/aleconstancio/thoth/apps/thoth-api/service"
+	"github.com/aleconstancio/thoth/siren/admin"
+	"github.com/aleconstancio/thoth/siren/billing"
 	"github.com/aleconstancio/thoth/siren/copilot"
 	"github.com/aleconstancio/thoth/siren/integrations"
 	"github.com/aleconstancio/thoth/siren/media"
+	"github.com/aleconstancio/thoth/siren/notifications"
 	"github.com/aleconstancio/thoth/siren/posts"
 	"github.com/aleconstancio/thoth/siren/scheduler"
 	sirenv "github.com/aleconstancio/thoth/siren/video"
+	"github.com/aleconstancio/thoth/siren/webhooks"
 	"github.com/aleconstancio/thoth/core/gateway"
 	"github.com/aleconstancio/thoth/infra/worker"
 )
@@ -123,6 +127,22 @@ func New(cfg Config) *http.Server {
 		mediaRepo := media.NewRepository(cfg.DB)
 		mediaHandler := media.NewHandler(mediaRepo, "/uploads")
 		r.Mount("/api/media", mediaHandler.Routes())
+
+		billingRepo := billing.NewRepository(cfg.DB)
+		billingHandler := billing.NewHandler(billingRepo)
+		r.Mount("/api/billing", billingHandler.Routes())
+
+		webhooksRepo := webhooks.NewRepository(cfg.DB)
+		webhooksHandler := webhooks.NewHandler(webhooksRepo)
+		r.Mount("/api/webhooks", webhooksHandler.Routes())
+
+		notificationsRepo := notifications.NewRepository(cfg.DB)
+		notificationsHandler := notifications.NewHandler(notificationsRepo)
+		r.Mount("/api/notifications", notificationsHandler.Routes())
+
+		adminRepo := admin.NewRepository(cfg.DB)
+		adminHandler := admin.NewHandler(adminRepo)
+		r.Mount("/api/admin", adminHandler.Routes())
 
 		if cfg.LLMGateway != nil {
 			agentRunner := copilot.NewThothAgentRunner(cfg.LLMGateway)
