@@ -30,12 +30,20 @@ func (g *ApprovalGate) RequestApproval(ctx context.Context, req *ApprovalRequest
 
 	select {
 	case <-ctx.Done():
+		g.mu.Lock()
+		req.Status = HITLTimeout
+		delete(g.requests, req.ID)
+		g.mu.Unlock()
 		return nil, ctx.Err()
 	case resp := <-req.done:
+		g.mu.Lock()
+		delete(g.requests, req.ID)
+		g.mu.Unlock()
 		return &resp, nil
 	case <-time.After(g.timeout):
 		g.mu.Lock()
 		req.Status = HITLTimeout
+		delete(g.requests, req.ID)
 		g.mu.Unlock()
 		return &ApprovalResponse{Status: HITLTimeout}, fmt.Errorf("approval timeout for %s", req.ID)
 	}
@@ -59,13 +67,20 @@ func (g *ApprovalGate) Approve(requestID string, response ApprovalResponse) erro
 }
 
 func (g *ApprovalGate) GetPending() []*ApprovalRequest {
-	g.mu.RLock()
-	defer g.mu.RUnlock()
+	g.mu.Lock()
+	defer g.mu.Unlock()
 	var pending []*ApprovalRequest
-	for _, req := range g.requests {
-		if req.Status == HITLPending {
-			pending = append(pending, req)
+	for id, req := range g.requests {
+		if req.Status != HITLPending {
+			delete(g.requests, id)
+			continue
 		}
+		if time.Since(req.CreatedAt) > g.timeout {
+			req.Status = HITLTimeout
+			delete(g.requests, id)
+			continue
+		}
+		pending = append(pending, req)
 	}
 	return pending
 }
