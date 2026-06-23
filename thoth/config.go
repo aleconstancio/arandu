@@ -6,10 +6,14 @@ import (
 	"time"
 
 	"github.com/aleconstancio/thoth/core/agent/acp"
+	agentctx "github.com/aleconstancio/thoth/core/agent/context"
+	"github.com/aleconstancio/thoth/core/agent/hooks"
+	"github.com/aleconstancio/thoth/core/agent/lsp"
 	"github.com/aleconstancio/thoth/core/agent/mode"
 	"github.com/aleconstancio/thoth/core/agent/orchestrate"
 	"github.com/aleconstancio/thoth/core/agent/permission"
 	"github.com/aleconstancio/thoth/core/agent/policy"
+	"github.com/aleconstancio/thoth/core/agent/projinit"
 	"github.com/aleconstancio/thoth/core/agent/question"
 	"github.com/aleconstancio/thoth/core/agent/reference"
 	"github.com/aleconstancio/thoth/core/agent/share"
@@ -59,6 +63,12 @@ type Config struct {
 	QuestionSvc   question.Service            `yaml:"-" json:"-"`
 	ACPSvc        acp.Service                 `yaml:"-" json:"-"`
 	SearchProvider tools.SearchProvider        `yaml:"-" json:"-"`
+	LSPService    lsp.Service                 `yaml:"-" json:"-"`
+	HookService   hooks.Service               `yaml:"-" json:"-"`
+	CtxService    agentctx.Service            `yaml:"-" json:"-"`
+	InitService   *projinit.FileService       `yaml:"-" json:"-"`
+	DisabledTools []string                    `yaml:"-" json:"-"`
+	DisabledSkills []string                   `yaml:"-" json:"-"`
 
 	sessionStore   session.Store             `yaml:"-" json:"-"`
 	memoryProvider memory.MemoryProvider     `yaml:"-" json:"-"`

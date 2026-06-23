@@ -4,10 +4,14 @@ import (
 	"time"
 
 	"github.com/aleconstancio/thoth/core/agent/acp"
+	agentctx "github.com/aleconstancio/thoth/core/agent/context"
+	"github.com/aleconstancio/thoth/core/agent/hooks"
+	"github.com/aleconstancio/thoth/core/agent/lsp"
 	"github.com/aleconstancio/thoth/core/agent/mode"
 	"github.com/aleconstancio/thoth/core/agent/orchestrate"
 	"github.com/aleconstancio/thoth/core/agent/permission"
 	"github.com/aleconstancio/thoth/core/agent/policy"
+	"github.com/aleconstancio/thoth/core/agent/projinit"
 	"github.com/aleconstancio/thoth/core/agent/question"
 	"github.com/aleconstancio/thoth/core/agent/reference"
 	"github.com/aleconstancio/thoth/core/agent/share"
@@ -260,4 +264,34 @@ func WithACP(svc acp.Service) Option {
 // WithSearchProvider sets the web search provider.
 func WithSearchProvider(provider tools.SearchProvider) Option {
 	return func(c *Config) { c.SearchProvider = provider }
+}
+
+// WithLSP sets the LSP service for code diagnostics.
+func WithLSP(svc lsp.Service) Option {
+	return func(c *Config) { c.LSPService = svc }
+}
+
+// WithHooks sets the lifecycle hooks service.
+func WithHooks(svc hooks.Service) Option {
+	return func(c *Config) { c.HookService = svc }
+}
+
+// WithContext sets the global/project context service.
+func WithContext(svc agentctx.Service) Option {
+	return func(c *Config) { c.CtxService = svc }
+}
+
+// WithInit sets the project initialization service.
+func WithInit(svc *projinit.FileService) Option {
+	return func(c *Config) { c.InitService = svc }
+}
+
+// WithDisabledTools disables specific tools.
+func WithDisabledTools(tools ...string) Option {
+	return func(c *Config) { c.DisabledTools = tools }
+}
+
+// WithDisabledSkills disables specific skills.
+func WithDisabledSkills(skills ...string) Option {
+	return func(c *Config) { c.DisabledSkills = skills }
 }

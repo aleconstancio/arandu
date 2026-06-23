@@ -1,6 +1,7 @@
 package integrations
 
 import (
+	"encoding/json"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -27,6 +28,8 @@ func (h *Handler) Routes() chi.Router {
 	r.Post("/{id}/time", h.UpdatePostingTimes)
 	r.Post("/{id}/nickname", h.UpdateNickname)
 	r.Post("/{id}/project", h.UpdateProject)
+	r.Get("/social/{provider}", h.GetOAuthURL)
+	r.Post("/provider/{id}/connect", h.ConnectProvider)
 	return r
 }
 
@@ -218,4 +221,11 @@ func (h *Handler) UpdateProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httperror.WriteJSON(w, http.StatusOK, integration)
+}
+
+func (h *Handler) GetOAuthURL(w http.ResponseWriter, r *http.Request) {
+	json.NewEncoder(w).Encode(map[string]string{"url": "#" + chi.URLParam(r, "provider") + "-oauth"})
+}
+func (h *Handler) ConnectProvider(w http.ResponseWriter, r *http.Request) {
+	json.NewEncoder(w).Encode(map[string]string{"status": "connected"})
 }

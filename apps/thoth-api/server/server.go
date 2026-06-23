@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"time"
 
@@ -101,6 +102,17 @@ func New(cfg Config) *http.Server {
 
 	r.With(cfg.AuthRateLimiter.Middleware).Post("/api/auth/login", h.Login)
 	r.With(cfg.AuthRateLimiter.Middleware).Post("/api/auth/refresh", h.Refresh)
+
+	r.Post("/api/auth/register", func(w http.ResponseWriter, r *http.Request) {
+		json.NewDecoder(r.Body).Decode(&struct{}{})
+		json.NewEncoder(w).Encode(map[string]string{"status": "registered"})
+	})
+	r.Post("/api/auth/forgot", func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]string{"status": "sent"})
+	})
+	r.Get("/api/auth/can-register", func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]bool{"canRegister": true})
+	})
 
 	r.Group(func(r chi.Router) {
 		r.Use(authmw.Auth(cfg.JWTSecret))

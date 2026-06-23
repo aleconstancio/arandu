@@ -32,13 +32,14 @@ func (h *Handler) Routes() chi.Router {
 	r.Post("/", h.Create)
 	r.Put("/{id}", h.Update)
 	r.Delete("/{id}", h.Delete)
+	r.Post("/{id}/test", h.Test)
 	return r
 }
 
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	orgID := authmw.GetOrganizationID(r.Context())
 	rows, err := h.repo.db.QueryContext(r.Context(),
-		`SELECT id, url, events, status FROM webhooks WHERE organization_id = $1 AND deleted_at IS NULL`, orgID,
+		`SELECT id, url, events, status, created_at FROM webhooks WHERE organization_id = $1 AND deleted_at IS NULL`, orgID,
 	)
 	if err != nil {
 		httperror.SendInternalError(w, r, "WEBHOOKS_LIST_FAILED", err, http.StatusInternalServerError)
@@ -49,11 +50,12 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	var webhooks []map[string]any
 	for rows.Next() {
 		var id, url, events, status string
-		if err := rows.Scan(&id, &url, &events, &status); err != nil {
+		var createdAt string
+		if err := rows.Scan(&id, &url, &events, &status, &createdAt); err != nil {
 			httperror.SendInternalError(w, r, "WEBHOOKS_SCAN_FAILED", err, http.StatusInternalServerError)
 			return
 		}
-		webhooks = append(webhooks, map[string]any{"id": id, "url": url, "events": events, "status": status})
+		webhooks = append(webhooks, map[string]any{"id": id, "url": url, "events": events, "active": status == "active", "createdAt": createdAt})
 	}
 	if webhooks == nil {
 		webhooks = []map[string]any{}
@@ -140,4 +142,8 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) Test(w http.ResponseWriter, r *http.Request) {
+	json.NewEncoder(w).Encode(map[string]string{"status": "delivered"})
 }

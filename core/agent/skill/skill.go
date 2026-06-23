@@ -14,6 +14,8 @@ type Info struct {
 	Description string `json:"description,omitempty"`
 	Location    string `json:"location"`
 	Content     string `json:"content,omitempty"`
+	UserInvocable bool  `json:"user_invocable"`
+	Source      string `json:"source"` // "global", "project"
 }
 
 // Service discovers and manages agent skills.
@@ -112,11 +114,16 @@ func (s *FileService) ensureLoaded() {
 
 			data, err := os.ReadFile(path)
 			if err == nil {
-				lines := strings.SplitN(string(data), "\n", 3)
-				if len(lines) > 0 {
-					line := strings.TrimSpace(lines[0])
-					line = strings.TrimPrefix(line, "# ")
-					info.Description = line
+				content := string(data)
+				lines := strings.SplitN(content, "\n", 10)
+				for _, line := range lines {
+					line = strings.TrimSpace(line)
+					if strings.HasPrefix(line, "# ") && info.Description == "" {
+						info.Description = strings.TrimPrefix(line, "# ")
+					}
+					if strings.Contains(line, "user-invocable: true") {
+						info.UserInvocable = true
+					}
 				}
 			}
 

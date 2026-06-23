@@ -15,8 +15,8 @@ type Media struct {
 	ProjectID      *string   `json:"projectId"`
 	UserID         *string   `json:"userId"`
 	URL            string    `json:"url"`
-	FileName       string    `json:"fileName"`
-	MimeType       string    `json:"mimeType"`
+	FileName       string    `json:"name"`
+	MimeType       string    `json:"type"`
 	Size           int       `json:"size"`
 	CreatedAt      time.Time `json:"createdAt"`
 	UpdatedAt      time.Time `json:"updatedAt"`

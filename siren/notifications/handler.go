@@ -54,7 +54,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		notifications = append(notifications, map[string]any{
-			"id": id, "type": ntype, "title": title, "message": message, "isRead": isRead, "createdAt": createdAt,
+			"id": id, "type": ntype, "title": title, "message": message, "read": isRead, "createdAt": createdAt,
 		})
 	}
 	if notifications == nil {

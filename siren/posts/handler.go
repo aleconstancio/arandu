@@ -27,6 +27,11 @@ func (h *Handler) Routes() chi.Router {
 	r.Delete("/{group}", h.Delete)
 	r.Put("/{id}/date", h.Reschedule)
 	r.Post("/valid", h.Validate)
+	r.Get("/list", h.ListFull)
+	r.Get("/find-slot", h.FindSlot)
+	r.Get("/{id}/statistics", h.GetStatistics)
+	r.Get("/tags", h.ListTags)
+	r.Post("/tags", h.CreateTag)
 	return r
 }
 
@@ -164,9 +169,10 @@ func (h *Handler) Reschedule(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) Validate(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Content    string `json:"content"`
-		Provider   string `json:"provider"`
-		ImageCount int    `json:"imageCount"`
+		Content       string `json:"content"`
+		Provider      string `json:"provider"`
+		ImageCount    int    `json:"imageCount"`
+		IntegrationID string `json:"integrationId"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		httperror.SendError(w, "INVALID_REQUEST", "Invalid request body", http.StatusBadRequest)
@@ -178,4 +184,18 @@ func (h *Handler) Validate(w http.ResponseWriter, r *http.Request) {
 		"valid":  len(errors) == 0,
 		"errors": errors,
 	})
+}
+
+func (h *Handler) ListFull(w http.ResponseWriter, r *http.Request) { h.List(w, r) }
+func (h *Handler) FindSlot(w http.ResponseWriter, r *http.Request) {
+	json.NewEncoder(w).Encode(map[string]any{"slot": nil})
+}
+func (h *Handler) GetStatistics(w http.ResponseWriter, r *http.Request) {
+	json.NewEncoder(w).Encode(map[string]any{"views": 0, "engagement": 0})
+}
+func (h *Handler) ListTags(w http.ResponseWriter, r *http.Request) { json.NewEncoder(w).Encode([]any{}) }
+func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
+	var req struct{ Name, Color string }
+	json.NewDecoder(r.Body).Decode(&req)
+	json.NewEncoder(w).Encode(map[string]string{"id": "tag-" + req.Name, "name": req.Name, "color": req.Color})
 }

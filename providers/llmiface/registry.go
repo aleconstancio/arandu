@@ -14,10 +14,13 @@ type ProviderConfig struct {
 }
 
 type ModelInfo struct {
-	ID            string `json:"id" jsonschema:"description=Model identifier"`
-	Name          string `json:"name" jsonschema:"description=Model display name"`
-	ContextWindow int    `json:"context_window" jsonschema:"description=Maximum context window in tokens"`
-	MaxTokens     int    `json:"max_tokens,omitempty" jsonschema:"description=Maximum output tokens"`
+	ID            string  `json:"id" jsonschema:"description=Model identifier"`
+	Name          string  `json:"name" jsonschema:"description=Model display name"`
+	ContextWindow int     `json:"context_window" jsonschema:"description=Maximum context window in tokens"`
+	MaxTokens     int     `json:"max_tokens,omitempty" jsonschema:"description=Maximum output tokens"`
+	CostPer1MIn   float64 `json:"cost_per_1m_in,omitempty" jsonschema:"description=Cost per 1M input tokens (USD)"`
+	CostPer1MOut  float64 `json:"cost_per_1m_out,omitempty" jsonschema:"description=Cost per 1M output tokens (USD)"`
+	CanReason     bool    `json:"can_reason,omitempty" jsonschema:"description=Model supports reasoning/thinking"`
 }
 
 type ProviderFactory func(cfg ProviderConfig) (LLMClient, error)
