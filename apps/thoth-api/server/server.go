@@ -26,6 +26,8 @@ import (
 	"github.com/aleconstancio/thoth/apps/thoth-api/repository"
 	"github.com/aleconstancio/thoth/apps/thoth-api/service"
 	"github.com/aleconstancio/thoth/siren/copilot"
+	"github.com/aleconstancio/thoth/siren/integrations"
+	"github.com/aleconstancio/thoth/siren/media"
 	"github.com/aleconstancio/thoth/siren/posts"
 	"github.com/aleconstancio/thoth/siren/scheduler"
 	sirenv "github.com/aleconstancio/thoth/siren/video"
@@ -113,6 +115,14 @@ func New(cfg Config) *http.Server {
 		videoRepo := sirenv.NewRepository(cfg.DB)
 		videoHandler := sirenv.NewHandler(videoRepo)
 		r.Mount("/api/video", videoHandler.Routes())
+
+		integrationsRepo := integrations.NewRepository(cfg.DB)
+		integrationsHandler := integrations.NewHandler(integrationsRepo)
+		r.Mount("/api/integrations", integrationsHandler.Routes())
+
+		mediaRepo := media.NewRepository(cfg.DB)
+		mediaHandler := media.NewHandler(mediaRepo, "/uploads")
+		r.Mount("/api/media", mediaHandler.Routes())
 
 		if cfg.LLMGateway != nil {
 			agentRunner := copilot.NewThothAgentRunner(cfg.LLMGateway)
