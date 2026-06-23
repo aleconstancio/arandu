@@ -66,32 +66,54 @@ talos/
 ## Package Dependency Chain
 
 ```
-providers/llmiface (foundation types)
+engine/core/tool (canonical Tool interface)
   ↑
-core/gateway (uses llmiface, adds tool system + MCP)
+engine/core/agent/tools (tool implementations)
   ↑
-core/agent (uses gateway, classify, core/context, persona — orchestrates pipeline)
+engine/core/gateway (uses tool, adds LLM integration)
   ↑
-core/context (context engineering, uses memory for MemoryRetriever)
+engine/core/agent (orchestrates pipeline)
+  ↑
+engine/core/context (context engineering)
 
-classify (independent classifier)
-persona (independent identity)
-identity (independent event sourcing)
-memory (independent memory)
-infra/worker (independent event processing)
-learning (DefaultLearningExecutor — composes memory, identity, persona)
-infra/auth (JWT + password hashing)
-infra/db (database + migrations)
+engine/classify (independent classifier)
+engine/behavior/persona (independent identity)
+engine/behavior/identity (independent event sourcing)
+engine/behavior/memory (independent memory)
+engine/behavior/session (session management)
+engine/extensions/* (extensions)
 util/* (foundation utilities)
-providers/* (provider implementations implementing llmiface)
 ```
 
 ## Cross-Project Consumers
 
 | Consumer | Imports |
 |----------|---------|
-| vico | infra/auth, infra/db, providers/llmiface, core/context, infra/worker, util/middleware, providers/gemini, providers/openrouter |
-| maze | infra/db, core/gateway, identity, classify, persona, util/timeutil |
+| vico | engine/core/tool, engine/core/agent, engine/core/gateway, engine/core/context |
+| maze | engine/core/gateway, engine/behavior/identity, engine/classify, engine/behavior/persona |
+
+## Package Overview
+
+### engine/core/
+- `tool/` - Canonical Tool interface and adapters
+- `agent/` - Agent orchestration pipeline
+- `gateway/` - LLM gateway and tool execution
+- `context/` - Context engineering and assembly
+
+### engine/behavior/
+- `identity/` - Event-sourced participant identity
+- `persona/` - Identity profiles and style overlays
+- `session/` - Session management
+- `memory/` - Episodic/semantic memory
+- `learning/` - Learning pipeline
+
+### engine/classify/
+- Content classifier (27 categories)
+
+### engine/extensions/
+- `compliance/` - PII anonymization and grounding validation
+- `packs/` - Domain Pack loader and validation
+- `video/` - Video processing utilities
 
 ## Learning System & Feedback Loop
 
