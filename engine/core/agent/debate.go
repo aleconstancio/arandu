@@ -5,18 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"regexp"
 	"strings"
 	"time"
 
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/core/agent/llmutil"
 	"github.com/aleconstancio/talos/engine/core/context"
 	"github.com/aleconstancio/talos/behavior/persona"
-)
-
-var (
-	reTrailingCommaObject = regexp.MustCompile(`,\s*}`)
-	reTrailingCommaArray  = regexp.MustCompile(`,\s*]`)
 )
 
 // DebateConfig configures the Analyst-Critic debate loop.
@@ -343,7 +338,7 @@ func (g *DebateGenerator) RunDebate(ctx context.Context, prompt string) (*Debate
 		}
 
 		analystText := analystResp.Text
-		if err := parseJSON(analystText, &finalAnalyst); err != nil {
+		if err := llmutil.ParseJSON(analystText, &finalAnalyst); err != nil {
 			return nil, fmt.Errorf("debate round %d: analyst unmarshal failed: %w (raw: %s)", round, err, analystText)
 		}
 
@@ -379,7 +374,7 @@ func (g *DebateGenerator) RunDebate(ctx context.Context, prompt string) (*Debate
 		}
 
 		criticText := criticResp.Text
-		if err := parseJSON(criticText, &finalCritic); err != nil {
+		if err := llmutil.ParseJSON(criticText, &finalCritic); err != nil {
 			return nil, fmt.Errorf("debate round %d: critic unmarshal failed: %w (raw: %s)", round, err, criticText)
 		}
 
@@ -445,44 +440,6 @@ func (g *DebateGenerator) RunDebate(ctx context.Context, prompt string) (*Debate
 		DebateHistory:      debateHistory,
 		Duration:           time.Since(startTime),
 	}, nil
-}
-
-// parseJSON attempts to parse JSON from LLM output.
-func parseJSON(s string, v any) error {
-	cleaned := cleanLLMJSON(s)
-	if err := json.Unmarshal([]byte(cleaned), v); err != nil {
-		return fmt.Errorf("json parse failed: %w", err)
-	}
-	return nil
-}
-
-// cleanLLMJSON cleans LLM JSON output.
-func cleanLLMJSON(s string) string {
-	cleaned := strings.TrimSpace(s)
-
-	if strings.HasPrefix(cleaned, "```json") {
-		cleaned = strings.TrimPrefix(cleaned, "```json")
-		cleaned = strings.TrimSuffix(cleaned, "```")
-	} else if strings.HasPrefix(cleaned, "```") {
-		cleaned = strings.TrimPrefix(cleaned, "```")
-		cleaned = strings.TrimSuffix(cleaned, "```")
-	}
-	cleaned = strings.TrimSpace(cleaned)
-
-	if leftBrace := strings.Index(cleaned, "{"); leftBrace != -1 {
-		if rightBrace := strings.LastIndex(cleaned, "}"); rightBrace > leftBrace {
-			cleaned = cleaned[leftBrace : rightBrace+1]
-		}
-	} else if leftBracket := strings.Index(cleaned, "["); leftBracket != -1 {
-		if rightBracket := strings.LastIndex(cleaned, "]"); rightBracket > leftBracket {
-			cleaned = cleaned[leftBracket : rightBracket+1]
-		}
-	}
-
-	cleaned = reTrailingCommaObject.ReplaceAllString(cleaned, "}")
-	cleaned = reTrailingCommaArray.ReplaceAllString(cleaned, "]")
-
-	return strings.TrimSpace(cleaned)
 }
 
 func float64Ptr(f float64) *float64 { return &f }

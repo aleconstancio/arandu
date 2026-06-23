@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/core/agent/llmutil"
 	"github.com/aleconstancio/talos/engine/core/context"
 )
 
@@ -189,9 +190,9 @@ func TestCleanLLMJSON(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := cleanLLMJSON(tt.input)
+			got := llmutil.CleanLLMJSON(tt.input)
 			if got != tt.want {
-				t.Errorf("cleanLLMJSON() = %q, want %q", got, tt.want)
+				t.Errorf("CleanLLMJSON() = %q, want %q", got, tt.want)
 			}
 		})
 	}
