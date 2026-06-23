@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"fmt"
+	"sync"
 	"testing"
 	"time"
 )
@@ -471,4 +472,28 @@ func TestExecuteParallelToolSteps(t *testing.T) {
 	if elapsed > 50*time.Millisecond {
 		t.Errorf("parallel execution took too long: %v", elapsed)
 	}
+}
+
+func TestChainRegistry_ConcurrentAccess(t *testing.T) {
+	reg := NewChainRegistry()
+	var wg sync.WaitGroup
+
+	for i := 0; i < 100; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			chain := &ChainDefinition{Name: fmt.Sprintf("chain_%d", i)}
+			reg.Register(chain)
+		}(i)
+	}
+
+	for i := 0; i < 100; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			reg.MatchChain(fmt.Sprintf("test_%d", i))
+		}(i)
+	}
+
+	wg.Wait()
 }

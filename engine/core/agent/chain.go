@@ -31,7 +31,10 @@ type ChainDefinition struct {
 }
 
 // ChainRegistry holds all available chain definitions and matches user intent.
+// ChainRegistry is goroutine-safe. All public methods are protected by sync.RWMutex.
+// Register uses write lock, read methods use read locks.
 type ChainRegistry struct {
+	mu       sync.RWMutex
 	chains   map[string]*ChainDefinition
 	patterns map[string]*regexp.Regexp
 	logger   *slog.Logger
@@ -48,6 +51,8 @@ func NewChainRegistry() *ChainRegistry {
 
 // Register adds a chain definition to the registry.
 func (r *ChainRegistry) Register(chain *ChainDefinition) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	if chain == nil || chain.Name == "" {
 		return
 	}
@@ -64,6 +69,8 @@ func (r *ChainRegistry) Register(chain *ChainDefinition) {
 
 // MatchChain finds the first chain whose trigger matches the user's message.
 func (r *ChainRegistry) MatchChain(message string) *ChainDefinition {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	for name, re := range r.patterns {
 		if re.MatchString(message) {
 			return r.chains[name]
@@ -74,12 +81,16 @@ func (r *ChainRegistry) MatchChain(message string) *ChainDefinition {
 
 // GetChain returns a chain by name.
 func (r *ChainRegistry) GetChain(name string) (*ChainDefinition, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	chain, ok := r.chains[name]
 	return chain, ok
 }
 
 // ListChains returns all registered chain names.
 func (r *ChainRegistry) ListChains() []string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	names := make([]string, 0, len(r.chains))
 	for name := range r.chains {
 		names = append(names, name)
@@ -89,6 +100,8 @@ func (r *ChainRegistry) ListChains() []string {
 
 // MatchChainByKeywords matches by keyword presence when no regex matches.
 func (r *ChainRegistry) MatchChainByKeywords(message string) *ChainDefinition {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	lower := strings.ToLower(message)
 	for _, chain := range r.chains {
 		keywords := extractKeywords(chain.Trigger)
