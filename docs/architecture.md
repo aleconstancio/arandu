@@ -6,58 +6,47 @@
 
 ```
 talos/
-├── core/
-│   ├── agent/                 # 7-stage pipeline orchestrator + LearningDispatcher
-│   ├── context/               # MMU / context engineering engine (Blueprint DSL)
-│   └── gateway/               # LLM gateway + tool system + MCP
-│       └── mcp/               # Model Context Protocol adapter
-├── providers/
-│   ├── llmiface/              # Platform-agnostic LLM interface + provider registry
-│   ├── openrouter/            # OpenRouter (OpenAI-compat) client
-│   ├── gemini/                # Google Gemini client
-│   └── shared/                # Shared HTTP utils + retry + error sentinels
-├── infra/
-│   ├── auth/                  # JWT + bcrypt
-│   ├── budget/                # Token budget management
-│   ├── cost/                  # Token cost tracking
-│   ├── db/                    # Database + migrations + test helpers
-│   ├── health/                # Health check handlers
-│   ├── resilience/            # Circuit breaker, retry, rate limiting
-│   ├── streaming/             # SSE streaming infrastructure
-│   └── worker/                # Event-driven worker pattern
-├── memory/                    # Episodic/semantic memory (providers, compilers, recall)
-├── identity/                  # Event-sourced participant identity
-├── persona/                   # Identity profiles + style overlays
-├── session/                   # Session management (memory + Postgres stores)
-├── learning/                  # Learning pipeline (DefaultLearningExecutor)
-├── classify/                  # Content classifier (27 categories)
-├── compliance/                # PII anonymization + grounding validation
-├── packs/                     # Domain Pack loader + validation + eval harness
-│   ├── eval/                  # Pack evaluation harness
-│   └── reference/             # Reference domain packs (discord, support, sales, marketing)
-├── video/                     # Video processing utilities
+├── engine/
+│   ├── core/
+│   │   ├── agent/             # 7-stage pipeline orchestrator + LearningDispatcher
+│   │   ├── context/           # MMU / context engineering engine (Blueprint DSL)
+│   │   ├── gateway/           # LLM gateway + tool system + MCP
+│   │   └── tool/              # Canonical Tool interface and adapters
+│   ├── classify/              # Content classifier (27 categories)
+│   ├── memory/                # Episodic/semantic memory (providers, compilers, recall)
+│   └── providers/
+│       ├── llmiface/          # Platform-agnostic LLM interface + provider registry
+│       ├── openrouter/        # OpenRouter (OpenAI-compat) client
+│       ├── gemini/            # Google Gemini client
+│       ├── bluesky/           # Bluesky client
+│       ├── telegram/          # Telegram client
+│       ├── twitter/           # Twitter client
+│       ├── socialiface/       # Social media interface abstraction
+│       └── shared/            # Shared HTTP utils + retry + error sentinels
+├── behavior/
+│   ├── identity/              # Event-sourced participant identity
+│   ├── persona/               # Identity profiles + style overlays
+│   ├── session/               # Session management (memory + Postgres stores)
+│   └── learning/              # Learning pipeline (DefaultLearningExecutor)
+├── extensions/
+│   ├── compliance/            # PII anonymization + grounding validation
+│   ├── packs/                 # Domain Pack loader + validation + eval harness
+│   │   ├── eval/              # Pack evaluation harness
+│   │   └── reference/         # Reference domain packs (discord, support, sales, marketing)
+│   └── video/                 # Video processing utilities
 ├── util/
-│   ├── errors/                # Op + Msg + Err structured errors
-│   ├── httperror/             # HTTP error responses
 │   ├── middleware/             # HTTP middleware (auth, logging, sentry)
-│   ├── idgen/                 # ID generation
-│   ├── timeutil/              # Time utilities
-│   ├── ctxutil/               # Context utilities
-│   ├── env/                   # Environment variable helpers
-│   ├── sse/                   # SSE broker
-│   ├── retry/                 # Retry utilities
-│   ├── tracing/               # OpenTelemetry tracing
-│   ├── brformat/              # Byte rate formatting
-│   ├── pagination/            # Pagination utilities
 │   └── vcr/                   # VCR test framework
 ├── apps/
 │   ├── talos-api/             # REST API server (chi router, JWT auth, RBAC, SSE)
 │   └── talos-agentd/          # Agentic runtime daemon (agent pipeline + LLM gateway)
 ├── cmd/
+│   ├── talos/                 # Main binary
 │   └── talos-pack/            # Domain Pack CLI (validate, dump, schema)
 ├── templates/starter/         # Starter project template
 ├── docs/                      # Architecture docs, specs, plans
 ├── Taskfile.yaml              # Canonical build system
+├── Makefile                   # Build commands
 ├── docker-compose.yml         # 3 services (postgres, api, agentd)
 ├── biome.json                 # JS/TS linting
 └── flake.nix                  # Nix dev shell
@@ -77,11 +66,11 @@ engine/core/agent (orchestrates pipeline)
 engine/core/context (context engineering)
 
 engine/classify (independent classifier)
-engine/behavior/persona (independent identity)
-engine/behavior/identity (independent event sourcing)
-engine/behavior/memory (independent memory)
-engine/behavior/session (session management)
-engine/extensions/* (extensions)
+behavior/persona (independent identity)
+behavior/identity (independent event sourcing)
+engine/memory (independent memory)
+behavior/session (session management)
+extensions/* (extensions)
 util/* (foundation utilities)
 ```
 
@@ -90,7 +79,7 @@ util/* (foundation utilities)
 | Consumer | Imports |
 |----------|---------|
 | vico | engine/core/tool, engine/core/agent, engine/core/gateway, engine/core/context |
-| maze | engine/core/gateway, engine/behavior/identity, engine/classify, engine/behavior/persona |
+| maze | engine/core/gateway, behavior/identity, engine/classify, behavior/persona |
 
 ## Package Overview
 
@@ -100,17 +89,29 @@ util/* (foundation utilities)
 - `gateway/` - LLM gateway and tool execution
 - `context/` - Context engineering and assembly
 
-### engine/behavior/
-- `identity/` - Event-sourced participant identity
-- `persona/` - Identity profiles and style overlays
-- `session/` - Session management
-- `memory/` - Episodic/semantic memory
-- `learning/` - Learning pipeline
-
 ### engine/classify/
 - Content classifier (27 categories)
 
-### engine/extensions/
+### engine/memory/
+- Episodic/semantic memory (providers, compilers, recall)
+
+### engine/providers/
+- `llmiface/` - Platform-agnostic LLM interface + provider registry
+- `openrouter/` - OpenRouter (OpenAI-compat) client
+- `gemini/` - Google Gemini client
+- `bluesky/` - Bluesky client
+- `telegram/` - Telegram client
+- `twitter/` - Twitter client
+- `socialiface/` - Social media interface abstraction
+- `shared/` - Shared HTTP utils + retry + error sentinels
+
+### behavior/
+- `identity/` - Event-sourced participant identity
+- `persona/` - Identity profiles and style overlays
+- `session/` - Session management
+- `learning/` - Learning pipeline
+
+### extensions/
 - `compliance/` - PII anonymization and grounding validation
 - `packs/` - Domain Pack loader and validation
 - `video/` - Video processing utilities
@@ -146,21 +147,21 @@ Agent Pipeline (Run)
   │                   │
   │                   └── PersonaMemoryStore.Update()
   │
-  └──→ MemoryRetriever (core/context layer)
+  └──→ MemoryRetriever (engine/core/context layer)
             │
-            └── MemoryProvider.Recall() → context assembly via core/context.Engine
+            └── MemoryProvider.Recall() → context assembly via engine/core/context.Engine
 ```
 
 ### Key Components
 
 | Component | Package | Purpose |
 |-----------|---------|---------|
-| `LearningExecutor` | `core/agent` | Interface for processing learning results |
-| `DefaultLearningExecutor` | `learning` | Orchestrates memory, stance, persona adaptation |
-| `LearningDispatcher` | `core/agent` | Background goroutine launcher for learning |
-| `MemoryRetriever` | `core/context` | Bridges memory into context assembly as a Blueprint layer |
-| `SalienceConsolidator` | `memory` | Merges related memory units |
-| `TimeSegmenter` | `memory` | Groups observations by time windows |
+| `LearningExecutor` | `engine/core/agent` | Interface for processing learning results |
+| `DefaultLearningExecutor` | `behavior/learning` | Orchestrates memory, stance, persona adaptation |
+| `LearningDispatcher` | `engine/core/agent` | Background goroutine launcher for learning |
+| `MemoryRetriever` | `engine/core/context` | Bridges memory into context assembly as a Blueprint layer |
+| `SalienceConsolidator` | `engine/memory` | Merges related memory units |
+| `TimeSegmenter` | `engine/memory` | Groups observations by time windows |
 
 ### Data Flow
 
@@ -170,15 +171,15 @@ Agent Pipeline (Run)
 4. **Stance extraction** — Observations with source "stance_update" become `StanceEvent` writes
 5. **Persona adaptation** — Observations with source "persona_adjust" update `AdaptivePersonaMemory`
 6. **Consolidation** — Background loop periodically merges related episodic memories by topic
-7. **Recall integration** — `core/context.MemoryRetriever` retrieves stored memories as a Blueprint layer in context assembly (the feedback loop)
+7. **Recall integration** — `engine/core/context.MemoryRetriever` retrieves stored memories as a Blueprint layer in context assembly (the feedback loop)
 
 ### Consumer Wiring
 
 ```go
 import (
-    "github.com/aleconstancio/talos/core/context"
-    "github.com/aleconstancio/talos/memory"
-    "github.com/aleconstancio/talos/learning"
+    "github.com/aleconstancio/talos/engine/core/context"
+    "github.com/aleconstancio/talos/engine/memory"
+    "github.com/aleconstancio/talos/behavior/learning"
 )
 
 // Create memory stack
@@ -225,9 +226,9 @@ dispatcher.Dispatch(ctx, *result.Learning)
 
 ### Module Boundaries
 
-- `core/agent` defines `LearningExecutor` interface and depends on `classify`, `core/context`, `persona` for concrete types
-- `learning` package implements `LearningExecutor` by composing memory, identity, persona
-- `core/context.MemoryRetriever` bridges memory into context assembly — recall is a core/context concern, not a pipeline stage
+- `engine/core/agent` defines `LearningExecutor` interface and depends on `engine/classify`, `engine/core/context`, `behavior/persona` for concrete types
+- `behavior/learning` package implements `LearningExecutor` by composing memory, identity, persona
+- `engine/core/context.MemoryRetriever` bridges memory into context assembly — recall is a core/context concern, not a pipeline stage
 - Consumer wires everything together at startup
 
 ## Session Management
