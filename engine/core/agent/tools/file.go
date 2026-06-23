@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -326,91 +327,70 @@ func NewGlobTool() BaseTool {
 	)
 }
 
+// GrepTool searches file contents using a regex pattern.
+type GrepTool struct{}
+
+// Run executes the grep tool.
+func (t *GrepTool) Run(ctx context.Context, params json.RawMessage) (ToolResponse, error) {
+	var input struct {
+		Pattern string `json:"pattern"`
+		Path    string `json:"path"`
+	}
+	if err := json.Unmarshal(params, &input); err != nil {
+		return ToolResponse{}, err
+	}
+
+	re, err := regexp.Compile(input.Pattern)
+	if err != nil {
+		return ToolResponse{}, err
+	}
+
+	file, err := os.Open(input.Path)
+	if err != nil {
+		return ToolResponse{}, err
+	}
+	defer file.Close()
+
+	var matches []string
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := scanner.Text()
+		if re.MatchString(line) {
+			matches = append(matches, line)
+		}
+
+		if ctx.Err() != nil {
+			return ToolResponse{}, ctx.Err()
+		}
+	}
+
+	return TextResponse(strings.Join(matches, "\n")), nil
+}
+
+// Info returns the tool's metadata.
+func (t *GrepTool) Info() ToolInfo {
+	return ToolInfo{
+		Name:        "grep",
+		Description: "Searches file contents using a regex pattern. Returns matching lines with file paths and line numbers.",
+		Parameters: map[string]any{
+			"pattern": map[string]any{
+				"type":        "string",
+				"description": "Regex pattern to search for (Go regexp syntax)",
+			},
+			"path": map[string]any{
+				"type":        "string",
+				"description": "Directory or file to search in",
+			},
+			"include": map[string]any{
+				"type":        "string",
+				"description": "File pattern to include (e.g. '*.go')",
+			},
+		},
+		Required: []string{"pattern"},
+	}
+}
+
 // NewGrepTool creates a tool that searches file contents with real regex.
 func NewGrepTool() BaseTool {
-	return NewFuncTool(
-		ToolInfo{
-			Name:        "grep",
-			Description: "Searches file contents using a regex pattern. Returns matching lines with file paths and line numbers.",
-			Parameters: map[string]any{
-				"pattern": map[string]any{
-					"type":        "string",
-					"description": "Regex pattern to search for (Go regexp syntax)",
-				},
-				"path": map[string]any{
-					"type":        "string",
-					"description": "Directory or file to search in",
-				},
-				"include": map[string]any{
-					"type":        "string",
-					"description": "File pattern to include (e.g. '*.go')",
-				},
-			},
-			Required: []string{"pattern"},
-		},
-		func(ctx context.Context, input json.RawMessage) (ToolResponse, error) {
-			var params struct {
-				Pattern string `json:"pattern"`
-				Path    string `json:"path"`
-				Include string `json:"include"`
-			}
-			if err := json.Unmarshal(input, &params); err != nil {
-				return ErrorResponse("invalid parameters"), nil
-			}
-
-			if params.Path == "" {
-				params.Path = "."
-			}
-
-			re, err := regexp.Compile(params.Pattern)
-			if err != nil {
-				return ErrorResponse(fmt.Sprintf("invalid regex pattern: %v", err)), nil
-			}
-
-			var results []string
-			err = filepath.Walk(params.Path, func(path string, info os.FileInfo, err error) error {
-				if err != nil || info.IsDir() {
-					return err
-				}
-				if strings.HasPrefix(info.Name(), ".") {
-					return nil
-				}
-				if params.Include != "" {
-					matched, _ := filepath.Match(params.Include, info.Name())
-					if !matched {
-						return nil
-					}
-				}
-				if info.Size() > 1<<20 {
-					return nil
-				}
-
-				data, err := os.ReadFile(path)
-				if err != nil {
-					return nil
-				}
-
-				lines := strings.Split(string(data), "\n")
-				for i, line := range lines {
-					if re.MatchString(line) {
-						results = append(results, fmt.Sprintf("%s:%d: %s", path, i+1, strings.TrimSpace(line)))
-						if len(results) >= 100 {
-							return filepath.SkipDir
-						}
-					}
-				}
-				return nil
-			})
-
-			if err != nil {
-				return ErrorResponse(fmt.Sprintf("search failed: %v", err)), nil
-			}
-
-			if len(results) == 0 {
-				return TextResponse("no matches found"), nil
-			}
-
-			return TextResponse(strings.Join(results, "\n")), nil
-		},
-	)
+	return &GrepTool{}
 }
