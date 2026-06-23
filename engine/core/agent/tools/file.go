@@ -335,33 +335,79 @@ func (t *GrepTool) Run(ctx context.Context, params json.RawMessage) (ToolRespons
 	var input struct {
 		Pattern string `json:"pattern"`
 		Path    string `json:"path"`
+		Include string `json:"include"`
 	}
 	if err := json.Unmarshal(params, &input); err != nil {
-		return ToolResponse{}, err
+		return ErrorResponse("invalid parameters"), nil
+	}
+
+	if input.Path == "" {
+		input.Path = "."
 	}
 
 	re, err := regexp.Compile(input.Pattern)
 	if err != nil {
-		return ToolResponse{}, err
+		return ErrorResponse(fmt.Sprintf("invalid regex pattern: %v", err)), nil
 	}
-
-	file, err := os.Open(input.Path)
-	if err != nil {
-		return ToolResponse{}, err
-	}
-	defer file.Close()
 
 	var matches []string
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		line := scanner.Text()
-		if re.MatchString(line) {
-			matches = append(matches, line)
+
+	err = filepath.Walk(input.Path, func(path string, info os.FileInfo, err error) error {
+		if err != nil || info.IsDir() {
+			return err
+		}
+
+		if strings.HasPrefix(info.Name(), ".") {
+			return nil
+		}
+
+		if input.Include != "" {
+			matched, _ := filepath.Match(input.Include, info.Name())
+			if !matched {
+				return nil
+			}
+		}
+
+		if info.Size() > 1<<20 {
+			return nil
+		}
+
+		file, err := os.Open(path)
+		if err != nil {
+			return nil
+		}
+		defer file.Close()
+
+		scanner := bufio.NewScanner(file)
+		lineNum := 0
+		for scanner.Scan() {
+			lineNum++
+			line := scanner.Text()
+			if re.MatchString(line) {
+				matches = append(matches, fmt.Sprintf("%s:%d: %s", path, lineNum, strings.TrimSpace(line)))
+				if len(matches) >= 100 {
+					return filepath.SkipDir
+				}
+			}
+		}
+
+		if err := scanner.Err(); err != nil {
+			return nil
 		}
 
 		if ctx.Err() != nil {
-			return ToolResponse{}, ctx.Err()
+			return ctx.Err()
 		}
+
+		return nil
+	})
+
+	if err != nil {
+		return ErrorResponse(fmt.Sprintf("search failed: %v", err)), nil
+	}
+
+	if len(matches) == 0 {
+		return TextResponse("no matches found"), nil
 	}
 
 	return TextResponse(strings.Join(matches, "\n")), nil
