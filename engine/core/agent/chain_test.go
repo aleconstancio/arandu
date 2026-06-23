@@ -627,6 +627,91 @@ func TestChainStep_ParallelWithSequential(t *testing.T) {
 	}
 }
 
+func TestEvalCondition_NumericComparisons(t *testing.T) {
+	tests := []struct {
+		name     string
+		condition string
+		outputs  map[string]any
+		expected bool
+	}{
+		{"int gt float", "x > 4.5", map[string]any{"x": 5}, true},
+		{"float lt int", "x < 4", map[string]any{"x": 3.5}, true},
+		{"int gte equal", "x >= 5", map[string]any{"x": 5}, true},
+		{"float lte equal", "x <= 3.5", map[string]any{"x": 3.5}, true},
+		{"int gt int", "x > 10", map[string]any{"x": 11}, true},
+		{"int lt int", "x < 10", map[string]any{"x": 9}, true},
+		{"float gt float", "x > 1.5", map[string]any{"x": 2.5}, true},
+		{"float lt float", "x < 1.5", map[string]any{"x": 0.5}, true},
+		{"int gte greater", "x >= 5", map[string]any{"x": 6}, true},
+		{"int lte less", "x <= 5", map[string]any{"x": 4}, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := evalCondition(tt.condition, tt.outputs)
+			if result != tt.expected {
+				t.Errorf("evalCondition(%q, %v) = %v, want %v", tt.condition, tt.outputs, result, tt.expected)
+			}
+		})
+	}
+}
+
+func TestEvalCondition_Truthiness(t *testing.T) {
+	tests := []struct {
+		name     string
+		condition string
+		outputs  map[string]any
+		expected bool
+	}{
+		{"non-empty string", "x", map[string]any{"x": "hello"}, true},
+		{"empty string", "x", map[string]any{"x": ""}, false},
+		{"non-zero int", "x", map[string]any{"x": 42}, true},
+		{"zero int", "x", map[string]any{"x": 0}, false},
+		{"nil", "x", map[string]any{"x": nil}, false},
+		{"bool true", "x", map[string]any{"x": true}, true},
+		{"bool false", "x", map[string]any{"x": false}, false},
+		{"non-zero float64", "x", map[string]any{"x": 1.0}, true},
+		{"zero float64", "x", map[string]any{"x": 0.0}, false},
+		{"missing field", "x", map[string]any{}, false},
+		{"string false literal", "x", map[string]any{"x": "false"}, false},
+		{"string 0 literal", "x", map[string]any{"x": "0"}, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := evalCondition(tt.condition, tt.outputs)
+			if result != tt.expected {
+				t.Errorf("evalCondition(%q, %v) = %v, want %v", tt.condition, tt.outputs, result, tt.expected)
+			}
+		})
+	}
+}
+
+func TestEvalCondition_NotEqual(t *testing.T) {
+	tests := []struct {
+		name     string
+		condition string
+		outputs  map[string]any
+		expected bool
+	}{
+		{"string not equal", "x != b", map[string]any{"x": "a"}, true},
+		{"string equal", "x != a", map[string]any{"x": "a"}, false},
+		{"int not equal", "x != 2", map[string]any{"x": 1}, true},
+		{"int equal", "x != 1", map[string]any{"x": 1}, false},
+		{"float not equal", "x != 2.5", map[string]any{"x": 1.5}, true},
+		{"float equal", "x != 1.5", map[string]any{"x": 1.5}, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := evalCondition(tt.condition, tt.outputs)
+			if result != tt.expected {
+				t.Errorf("evalCondition(%q, %v) = %v, want %v", tt.condition, tt.outputs, result, tt.expected)
+			}
+		})
+	}
+}
+
 func TestChainRegistry_ConcurrentAccess(t *testing.T) {
 	reg := NewChainRegistry()
 	var wg sync.WaitGroup
