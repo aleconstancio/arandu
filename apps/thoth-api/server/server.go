@@ -22,6 +22,7 @@ import (
 	"github.com/aleconstancio/thoth/apps/thoth-api/handler"
 	"github.com/aleconstancio/thoth/apps/thoth-api/repository"
 	"github.com/aleconstancio/thoth/apps/thoth-api/service"
+	"github.com/aleconstancio/thoth/siren/posts"
 )
 
 type Config struct {
@@ -95,6 +96,10 @@ func New(cfg Config) *http.Server {
 		r.Get("/api/audit/logs", h.ListAuditLogs)
 		r.Post("/api/auth/logout", h.Logout)
 		r.Get("/api/v1/realtime/stream", h.SSEStream)
+
+		postsRepo := posts.NewRepository(cfg.DB)
+		postsHandler := posts.NewHandler(postsRepo)
+		r.Mount("/api/posts", postsHandler.Routes())
 	})
 
 	return &http.Server{
