@@ -3,8 +3,8 @@ package handler
 import (
 	"net/http"
 
-	authmw "github.com/aleconstancio/talos/util/middleware/auth"
-	"github.com/aleconstancio/talos/util/sse"
+	authmw "github.com/aleconstancio/minos/middleware/auth"
+	"github.com/aleconstancio/minos/sse"
 )
 
 func (h *Handler) SSEStream(w http.ResponseWriter, r *http.Request) {

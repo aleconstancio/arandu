@@ -8,7 +8,7 @@ import (
 
 	"github.com/aleconstancio/minos/auth"
 	"github.com/aleconstancio/minos/db"
-	"github.com/aleconstancio/talos/util/idgen"
+	"github.com/aleconstancio/minos/idgen"
 )
 
 type Config struct {

@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/aleconstancio/talos/engine/memory"
-	"github.com/aleconstancio/talos/util/errors"
+	"github.com/aleconstancio/minos/errors"
 )
 
 // MemoryRetriever bridges the memory module into maat's context assembly pipeline.

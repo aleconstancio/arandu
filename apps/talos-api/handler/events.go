@@ -3,11 +3,11 @@ package handler
 import (
 	"net/http"
 
-	authmw "github.com/aleconstancio/talos/util/middleware/auth"
-	"github.com/aleconstancio/talos/util/pagination"
+	authmw "github.com/aleconstancio/minos/middleware/auth"
+	"github.com/aleconstancio/minos/pagination"
 
 	"github.com/aleconstancio/talos/apps/talos-api/service"
-	"github.com/aleconstancio/talos/util/httperror"
+	"github.com/aleconstancio/minos/httperror"
 )
 
 func (h *Handler) ListEvents(w http.ResponseWriter, r *http.Request) {

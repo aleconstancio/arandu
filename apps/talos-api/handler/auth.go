@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/aleconstancio/talos/apps/talos-api/service"
-	"github.com/aleconstancio/talos/util/httperror"
+	"github.com/aleconstancio/minos/httperror"
 )
 
 type refreshRequest struct {

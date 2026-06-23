@@ -12,14 +12,14 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 
 	"github.com/aleconstancio/minos/health"
-	"github.com/aleconstancio/talos/util/middleware/cors"
-	"github.com/aleconstancio/talos/util/middleware/ratelimit"
-	"github.com/aleconstancio/talos/util/middleware/security"
-	authmw "github.com/aleconstancio/talos/util/middleware/auth"
-	"github.com/aleconstancio/talos/util/middleware/rbac"
-	"github.com/aleconstancio/talos/util/sse"
-	"github.com/aleconstancio/talos/util/tracing"
-	"github.com/aleconstancio/talos/util/idgen"
+	"github.com/aleconstancio/minos/middleware/cors"
+	"github.com/aleconstancio/minos/middleware/ratelimit"
+	"github.com/aleconstancio/minos/middleware/security"
+	authmw "github.com/aleconstancio/minos/middleware/auth"
+	"github.com/aleconstancio/minos/middleware/rbac"
+	"github.com/aleconstancio/minos/sse"
+	"github.com/aleconstancio/minos/tracing"
+	"github.com/aleconstancio/minos/idgen"
 
 	"log/slog"
 

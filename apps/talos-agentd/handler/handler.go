@@ -6,7 +6,7 @@ import (
 
 	"github.com/aleconstancio/talos/apps/talos-agentd/service"
 	"github.com/aleconstancio/minos/health"
-	"github.com/aleconstancio/talos/util/sse"
+	"github.com/aleconstancio/minos/sse"
 )
 
 type Config struct {

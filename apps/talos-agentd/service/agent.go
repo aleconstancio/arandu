@@ -22,7 +22,7 @@ import (
 	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/extensions/packs"
 	"github.com/aleconstancio/talos/behavior/persona"
-	"github.com/aleconstancio/talos/util/sse"
+	"github.com/aleconstancio/minos/sse"
 )
 
 type AgentService struct {

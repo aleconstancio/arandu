@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/talos/util/errors"
+	"github.com/aleconstancio/minos/errors"
 )
 
 // TextExtractor extracts plain text from file paths (PDF, DOCX, HTML, TXT, etc.).

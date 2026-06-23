@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/aleconstancio/talos/apps/talos-agentd/service"
-	"github.com/aleconstancio/talos/util/httperror"
+	"github.com/aleconstancio/minos/httperror"
 )
 
 func (h *Handler) Chat(w http.ResponseWriter, r *http.Request) {

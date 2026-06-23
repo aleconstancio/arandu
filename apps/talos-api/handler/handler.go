@@ -3,7 +3,7 @@ package handler
 import (
 	"github.com/aleconstancio/talos/apps/talos-api/service"
 	"github.com/aleconstancio/minos/health"
-	"github.com/aleconstancio/talos/util/sse"
+	"github.com/aleconstancio/minos/sse"
 )
 
 type Config struct {

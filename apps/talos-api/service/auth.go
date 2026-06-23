@@ -6,7 +6,7 @@ import (
 
 	"github.com/aleconstancio/talos/apps/talos-api/repository"
 	"github.com/aleconstancio/minos/auth"
-	"github.com/aleconstancio/talos/util/idgen"
+	"github.com/aleconstancio/minos/idgen"
 )
 
 var ErrInvalidCredentials = errors.New("invalid credentials")

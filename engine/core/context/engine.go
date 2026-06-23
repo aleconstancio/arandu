@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/aleconstancio/talos/extensions/compliance"
-	"github.com/aleconstancio/talos/util/errors"
+	"github.com/aleconstancio/minos/errors"
 )
 
 // PostAssemblyHook runs after context assembly completes.

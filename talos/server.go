@@ -29,7 +29,7 @@ import (
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	"github.com/aleconstancio/talos/engine/providers/openrouter"
 	"github.com/aleconstancio/talos/behavior/session"
-	"github.com/aleconstancio/talos/util/sse"
+	"github.com/aleconstancio/minos/sse"
 )
 
 // Server is the main Talos framework entry point.

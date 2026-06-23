@@ -6,7 +6,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/aleconstancio/talos/util/httperror"
+	"github.com/aleconstancio/minos/httperror"
 )
 
 func (h *Handler) ListSessions(w http.ResponseWriter, r *http.Request) {

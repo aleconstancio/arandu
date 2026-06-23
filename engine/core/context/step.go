@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/aleconstancio/talos/extensions/compliance"
-	"github.com/aleconstancio/talos/util/errors"
+	"github.com/aleconstancio/minos/errors"
 )
 
 // AssemblyStep is a single step in the context assembly pipeline.

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	authmw "github.com/aleconstancio/talos/util/middleware/auth"
+	authmw "github.com/aleconstancio/minos/middleware/auth"
 )
 
 func writeJSONError(w http.ResponseWriter, statusCode int, code string, message string) {

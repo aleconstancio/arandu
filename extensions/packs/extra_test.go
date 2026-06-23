@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	apperrors "github.com/aleconstancio/talos/util/errors"
+	apperrors "github.com/aleconstancio/minos/errors"
 )
 
 func TestError_Error(t *testing.T) {

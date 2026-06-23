@@ -14,7 +14,7 @@ import (
 
 	"github.com/aleconstancio/talos/engine/providers/shared"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
-	"github.com/aleconstancio/talos/util/retry"
+	"github.com/aleconstancio/minos/retry"
 )
 
 const (
