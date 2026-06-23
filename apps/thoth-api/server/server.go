@@ -35,6 +35,10 @@ import (
 	"github.com/aleconstancio/thoth/siren/scheduler"
 	sirenv "github.com/aleconstancio/thoth/siren/video"
 	"github.com/aleconstancio/thoth/siren/webhooks"
+	"github.com/aleconstancio/thoth/siren/user"
+	"github.com/aleconstancio/thoth/siren/projects"
+	"github.com/aleconstancio/thoth/siren/settings"
+	"github.com/aleconstancio/thoth/siren/analytics"
 	"github.com/aleconstancio/thoth/core/gateway"
 	"github.com/aleconstancio/thoth/infra/worker"
 )
@@ -143,6 +147,22 @@ func New(cfg Config) *http.Server {
 		adminRepo := admin.NewRepository(cfg.DB)
 		adminHandler := admin.NewHandler(adminRepo)
 		r.Mount("/api/admin", adminHandler.Routes())
+
+		userRepo := user.NewRepository(cfg.DB)
+		userHandler := user.NewHandler(userRepo)
+		r.Mount("/api/user", userHandler.Routes())
+
+		projectsRepo := projects.NewRepository(cfg.DB)
+		projectsHandler := projects.NewHandler(projectsRepo)
+		r.Mount("/api/projects", projectsHandler.Routes())
+
+		settingsRepo := settings.NewRepository(cfg.DB)
+		settingsHandler := settings.NewHandler(settingsRepo)
+		r.Mount("/api/settings", settingsHandler.Routes())
+
+		analyticsRepo := analytics.NewRepository(cfg.DB)
+		analyticsHandler := analytics.NewHandler(analyticsRepo)
+		r.Mount("/api/analytics", analyticsHandler.Routes())
 
 		if cfg.LLMGateway != nil {
 			agentRunner := copilot.NewThothAgentRunner(cfg.LLMGateway)

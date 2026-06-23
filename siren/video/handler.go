@@ -1,7 +1,6 @@
 package video
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -23,6 +22,7 @@ func (h *Handler) Routes() chi.Router {
 	r.Post("/generate", h.Generate)
 	r.Get("/{id}", h.Get)
 	r.Delete("/{id}", h.Delete)
+	r.Get("/{id}/progress", h.GetProgress)
 	return r
 }
 
@@ -93,7 +93,21 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// decodeBody is a helper for JSON decoding
-func decodeBody(r *http.Request, v any) error {
-	return json.NewDecoder(r.Body).Decode(v)
+func (h *Handler) GetProgress(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+
+	var status string
+	var progress int
+	err := h.repo.db.QueryRowContext(r.Context(),
+		`SELECT status, progress FROM videos WHERE id = $1 AND deleted_at IS NULL`, id,
+	).Scan(&status, &progress)
+	if err != nil {
+		httperror.SendError(w, "VIDEO_NOT_FOUND", "Video not found", http.StatusNotFound)
+		return
+	}
+
+	httperror.WriteJSON(w, http.StatusOK, map[string]any{
+		"status":   status,
+		"progress": progress,
+	})
 }
