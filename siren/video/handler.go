@@ -1,6 +1,7 @@
 package video
 
 import (
+	"encoding/json"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -65,8 +66,13 @@ func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// TODO: Enqueue outbox event to trigger video generation via the video client
-	// This would call the video client's CreateTask and track progress
+	// Enqueue outbox event to trigger video generation
+	payload, _ := json.Marshal(map[string]string{"video_id": video.ID})
+	metadata, _ := json.Marshal(map[string]string{"type": "video.generate"})
+	_, _ = h.repo.db.ExecContext(r.Context(),
+		`INSERT INTO outbox (type, payload, metadata) VALUES ($1, $2, $3)`,
+		"video.generate", payload, metadata,
+	)
 
 	httperror.WriteJSON(w, http.StatusCreated, video)
 }
