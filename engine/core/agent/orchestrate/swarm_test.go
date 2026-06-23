@@ -114,6 +114,27 @@ func TestSwarmOrchestratorName(t *testing.T) {
 	}
 }
 
+func TestVotingMergeDeterministic(t *testing.T) {
+	results := map[string]*agent.TurnResult{
+		"a": {Generated: &agent.GatewayTurnResult{ReplyText: "option_a"}},
+		"b": {Generated: &agent.GatewayTurnResult{ReplyText: "option_b"}},
+		"c": {Generated: &agent.GatewayTurnResult{ReplyText: "option_c"}},
+	}
+
+	seen := make(map[string]bool)
+	for i := 0; i < 100; i++ {
+		merged, err := VotingMerge().Merge(results)
+		if err != nil {
+			t.Fatalf("Merge() error: %v", err)
+		}
+		seen[merged.Generated.ReplyText] = true
+	}
+
+	if len(seen) != 1 {
+		t.Errorf("expected deterministic result, got %v", seen)
+	}
+}
+
 func TestMergeStrategyFunc(t *testing.T) {
 	called := false
 	fn := MergeStrategyFunc(func(results map[string]*agent.TurnResult) (*agent.TurnResult, error) {

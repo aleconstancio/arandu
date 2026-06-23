@@ -48,8 +48,6 @@ func (s *SwarmOrchestrator) AddAgent(name string, a *agent.Agent) {
 func (s *SwarmOrchestrator) Name() string { return "swarm" }
 
 func (s *SwarmOrchestrator) Run(ctx context.Context, state *SharedState) (*OrchestrationResult, error) {
-	startTime := time.Now()
-	_ = startTime
 	raw := state.Input()
 
 	type agentResult struct {
@@ -145,7 +143,7 @@ func VotingMerge() MergeStrategy {
 		var bestText string
 		var bestCount int
 		for text, count := range counts {
-			if count > bestCount {
+			if count > bestCount || (count == bestCount && text < bestText) {
 				bestText = text
 				bestCount = count
 			}
