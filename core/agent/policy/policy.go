@@ -1,6 +1,9 @@
 package policy
 
-import "strings"
+import (
+	"strings"
+	"sync"
+)
 
 // Effect is the result of a policy evaluation.
 type Effect string
@@ -19,17 +22,14 @@ type Statement struct {
 
 // Service evaluates policy statements for agent actions.
 type Service interface {
-	// Load replaces all policy statements.
 	Load(statements []Statement)
-	// Evaluate returns the effect for an action+resource pair.
-	// Uses last-match-wins with wildcard matching.
 	Evaluate(action, resource string) Effect
-	// HasRules returns true if any policy rules are loaded.
 	HasRules() bool
 }
 
 // InMemoryService is a thread-safe in-memory policy service.
 type InMemoryService struct {
+	mu         sync.RWMutex
 	statements []Statement
 }
 
@@ -39,11 +39,15 @@ func NewService(statements []Statement) *InMemoryService {
 }
 
 func (s *InMemoryService) Load(statements []Statement) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.statements = statements
 }
 
 func (s *InMemoryService) Evaluate(action, resource string) Effect {
-	// Last matching rule wins
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
 	var result Effect = EffectAllow
 	matched := false
 
@@ -61,10 +65,11 @@ func (s *InMemoryService) Evaluate(action, resource string) Effect {
 }
 
 func (s *InMemoryService) HasRules() bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 	return len(s.statements) > 0
 }
 
-// matchWildcard matches a string against a pattern with * wildcards.
 func matchWildcard(s, pattern string) bool {
 	if pattern == "*" || pattern == "" {
 		return true

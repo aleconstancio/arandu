@@ -3,8 +3,16 @@ package thoth
 import (
 	"time"
 
+	"github.com/aleconstancio/thoth/core/agent/acp"
+	"github.com/aleconstancio/thoth/core/agent/mode"
 	"github.com/aleconstancio/thoth/core/agent/orchestrate"
 	"github.com/aleconstancio/thoth/core/agent/permission"
+	"github.com/aleconstancio/thoth/core/agent/policy"
+	"github.com/aleconstancio/thoth/core/agent/question"
+	"github.com/aleconstancio/thoth/core/agent/reference"
+	"github.com/aleconstancio/thoth/core/agent/share"
+	"github.com/aleconstancio/thoth/core/agent/skill"
+	"github.com/aleconstancio/thoth/core/agent/snapshot"
 	"github.com/aleconstancio/thoth/core/agent/tools"
 	"github.com/aleconstancio/thoth/core/context/compact"
 	"github.com/aleconstancio/thoth/infra/cost"
@@ -207,4 +215,49 @@ func WithDefaults() Option {
 		c.SessionMaxAge = 24 * time.Hour
 		c.SessionMaxTurns = 100
 	}
+}
+
+// WithPolicy sets the policy service for agent action control.
+func WithPolicy(svc policy.Service) Option {
+	return func(c *Config) { c.PolicyService = svc }
+}
+
+// WithMode sets the mode service for plan/build mode switching.
+func WithMode(svc mode.Service) Option {
+	return func(c *Config) { c.ModeService = svc }
+}
+
+// WithSkills sets the skill discovery service.
+func WithSkills(svc skill.Service) Option {
+	return func(c *Config) { c.SkillService = svc }
+}
+
+// WithReferences sets the reference management service.
+func WithReferences(svc reference.Service) Option {
+	return func(c *Config) { c.RefService = svc }
+}
+
+// WithShare sets the conversation sharing service.
+func WithShare(svc share.Service) Option {
+	return func(c *Config) { c.ShareService = svc }
+}
+
+// WithSnapshot sets the file snapshot/undo service.
+func WithSnapshot(svc snapshot.Service) Option {
+	return func(c *Config) { c.SnapService = svc }
+}
+
+// WithQuestions sets the interactive question service.
+func WithQuestions(svc question.Service) Option {
+	return func(c *Config) { c.QuestionSvc = svc }
+}
+
+// WithACP enables the Agent Communication Protocol endpoint.
+func WithACP(svc acp.Service) Option {
+	return func(c *Config) { c.ACPSvc = svc }
+}
+
+// WithSearchProvider sets the web search provider.
+func WithSearchProvider(provider tools.SearchProvider) Option {
+	return func(c *Config) { c.SearchProvider = provider }
 }

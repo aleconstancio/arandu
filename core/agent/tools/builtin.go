@@ -10,6 +10,7 @@ func BuiltinTools() []BaseTool {
 		NewGlobTool(),
 		NewGrepTool(),
 		NewDiagnosticsTool(),
+		NewTodoTool(),
 	}
 }
 
@@ -20,5 +21,6 @@ func ReadOnlyTools() []BaseTool {
 		NewGlobTool(),
 		NewGrepTool(),
 		NewDiagnosticsTool(),
+		NewTodoTool(),
 	}
 }

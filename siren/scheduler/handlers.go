@@ -6,6 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/aleconstancio/thoth/infra/worker"
+	"github.com/aleconstancio/thoth/providers/socialiface"
 )
 
 type PostPublishHandler struct {
@@ -28,11 +29,43 @@ func (h *PostPublishHandler) Handle(ctx context.Context, event worker.Event) (*w
 
 	h.logger.Info("publishing post", "post_id", payload.PostID)
 
-	// TODO: Call social provider to actually publish the post via the ts-bridge
-	// For now, mark as published
-	_, err := h.scheduler.db.ExecContext(ctx,
-		`UPDATE posts SET state = 'PUBLISHED', updated_at = NOW() WHERE id = $1`,
-		payload.PostID,
+	// Get post content and integration
+	var content, integrationID string
+	err := h.scheduler.db.QueryRowContext(ctx,
+		`SELECT content, integration_id FROM posts WHERE id = $1`, payload.PostID,
+	).Scan(&content, &integrationID)
+	if err != nil {
+		h.logger.Error("failed to get post", "error", err)
+		return &worker.EventResult{Error: err}, err
+	}
+
+	// Get integration provider
+	var provider string
+	err = h.scheduler.db.QueryRowContext(ctx,
+		`SELECT provider_identifier FROM integrations WHERE id = $1 AND deleted_at IS NULL`, integrationID,
+	).Scan(&provider)
+	if err != nil {
+		h.logger.Error("failed to get integration", "error", err)
+		h.scheduler.db.ExecContext(ctx, `UPDATE posts SET state = 'ERROR' WHERE id = $1`, payload.PostID)
+		return &worker.EventResult{Error: err}, err
+	}
+
+	// Publish via social provider
+	if p, ok := socialiface.Get(provider); ok {
+		resp, err := p.Post(ctx, socialiface.PostRequest{Content: content})
+		if err != nil {
+			h.logger.Error("failed to publish via provider", "provider", provider, "error", err)
+			h.scheduler.db.ExecContext(ctx, `UPDATE posts SET state = 'ERROR', updated_at = NOW() WHERE id = $1`, payload.PostID)
+			return &worker.EventResult{Error: err}, err
+		}
+		h.logger.Info("post published successfully", "provider", provider, "external_id", resp.PostID)
+	} else {
+		h.logger.Warn("no provider found for integration, marking as published", "provider", provider)
+	}
+
+	// Mark as published
+	_, err = h.scheduler.db.ExecContext(ctx,
+		`UPDATE posts SET state = 'PUBLISHED', updated_at = NOW() WHERE id = $1`, payload.PostID,
 	)
 	if err != nil {
 		h.logger.Error("failed to mark post as published", "post_id", payload.PostID, "error", err)

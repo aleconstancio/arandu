@@ -1,6 +1,9 @@
 package mode
 
-import "sync"
+import (
+	"fmt"
+	"sync"
+)
 
 // Mode represents the current agent operation mode.
 type Mode string
@@ -13,9 +16,9 @@ const (
 // ModeConfig defines what's allowed in each mode.
 type ModeConfig struct {
 	Mode         Mode
-	AllowedTools []string // tools allowed in this mode (empty = all allowed)
-	DenyWrite    bool     // deny file write operations
-	DenyExec     bool     // deny shell execution
+	AllowedTools []string
+	DenyWrite    bool
+	DenyExec     bool
 }
 
 var (
@@ -28,27 +31,22 @@ var (
 
 	buildMode = ModeConfig{
 		Mode: ModeBuild,
-		// All tools allowed
 	}
 )
 
 // Service manages the current agent mode.
 type Service interface {
-	// Current returns the current mode.
 	Current() Mode
-	// Switch changes the mode.
 	Switch(mode Mode) error
-	// IsAllowed checks if a tool is allowed in the current mode.
 	IsAllowed(toolName string) bool
-	// Config returns the config for the current mode.
 	Config() ModeConfig
 }
 
 // InMemoryService is a thread-safe in-memory mode service.
 type InMemoryService struct {
-	mu       sync.RWMutex
-	current  Mode
-	configs  map[Mode]ModeConfig
+	mu      sync.RWMutex
+	current Mode
+	configs map[Mode]ModeConfig
 }
 
 // NewService creates a mode service with the given initial mode.
@@ -82,6 +80,16 @@ func (s *InMemoryService) Switch(mode Mode) error {
 	return nil
 }
 
+// writeTools are tools that modify files.
+var writeTools = map[string]bool{
+	"write_file": true, "edit_file": true, "bash": true, "patch": true,
+}
+
+// execTools are tools that execute shell commands.
+var execTools = map[string]bool{
+	"bash": true,
+}
+
 func (s *InMemoryService) IsAllowed(toolName string) bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -91,7 +99,13 @@ func (s *InMemoryService) IsAllowed(toolName string) bool {
 		return true
 	}
 
-	// If tool list is empty, all tools are allowed
+	if cfg.DenyWrite && writeTools[toolName] {
+		return false
+	}
+	if cfg.DenyExec && execTools[toolName] {
+		return false
+	}
+
 	if len(cfg.AllowedTools) == 0 {
 		return true
 	}

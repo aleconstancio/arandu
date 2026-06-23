@@ -5,8 +5,16 @@ import (
 	"os"
 	"time"
 
+	"github.com/aleconstancio/thoth/core/agent/acp"
+	"github.com/aleconstancio/thoth/core/agent/mode"
 	"github.com/aleconstancio/thoth/core/agent/orchestrate"
 	"github.com/aleconstancio/thoth/core/agent/permission"
+	"github.com/aleconstancio/thoth/core/agent/policy"
+	"github.com/aleconstancio/thoth/core/agent/question"
+	"github.com/aleconstancio/thoth/core/agent/reference"
+	"github.com/aleconstancio/thoth/core/agent/share"
+	"github.com/aleconstancio/thoth/core/agent/skill"
+	"github.com/aleconstancio/thoth/core/agent/snapshot"
 	"github.com/aleconstancio/thoth/core/agent/tools"
 	"github.com/aleconstancio/thoth/core/context/compact"
 	"github.com/aleconstancio/thoth/infra/cost"
@@ -42,6 +50,15 @@ type Config struct {
 	PermApprover  permission.Approver         `yaml:"-" json:"-"`
 	BuiltinTools  []tools.BaseTool            `yaml:"-" json:"-"`
 	Compactor     *compact.Compactor          `yaml:"-" json:"-"`
+	PolicyService policy.Service              `yaml:"-" json:"-"`
+	ModeService   mode.Service                `yaml:"-" json:"-"`
+	SkillService  skill.Service               `yaml:"-" json:"-"`
+	RefService    reference.Service           `yaml:"-" json:"-"`
+	ShareService  share.Service               `yaml:"-" json:"-"`
+	SnapService   snapshot.Service            `yaml:"-" json:"-"`
+	QuestionSvc   question.Service            `yaml:"-" json:"-"`
+	ACPSvc        acp.Service                 `yaml:"-" json:"-"`
+	SearchProvider tools.SearchProvider        `yaml:"-" json:"-"`
 
 	sessionStore   session.Store             `yaml:"-" json:"-"`
 	memoryProvider memory.MemoryProvider     `yaml:"-" json:"-"`

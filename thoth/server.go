@@ -234,6 +234,34 @@ func (s *Server) wire() error {
 		mux.HandleFunc("POST /api/v1/agent/orchestrate/stream", s.handleStreamOrchestrate)
 	}
 
+	// New feature endpoints
+	if s.config.PolicyService != nil {
+		mux.HandleFunc("POST /api/v1/agent/policy/evaluate", s.handlePolicyEvaluate)
+	}
+	if s.config.ModeService != nil {
+		mux.HandleFunc("GET /api/v1/agent/mode", s.handleGetMode)
+		mux.HandleFunc("POST /api/v1/agent/mode", s.handleSetMode)
+	}
+	if s.config.SkillService != nil {
+		mux.HandleFunc("GET /api/v1/agent/skills", s.handleListSkills)
+		mux.HandleFunc("GET /api/v1/agent/skills/{name}", s.handleGetSkill)
+	}
+	if s.config.RefService != nil {
+		mux.HandleFunc("GET /api/v1/agent/references", s.handleListReferences)
+		mux.HandleFunc("POST /api/v1/agent/references", s.handleAddReference)
+	}
+	if s.config.ShareService != nil {
+		mux.HandleFunc("POST /api/v1/agent/share", s.handleShare)
+		mux.HandleFunc("GET /api/v1/shared/{id}", s.handleGetShared)
+	}
+	if s.config.QuestionSvc != nil {
+		mux.HandleFunc("GET /api/v1/agent/questions", s.handleListQuestions)
+		mux.HandleFunc("POST /api/v1/agent/questions/{id}/reply", s.handleReplyQuestion)
+	}
+	if s.config.ACPSvc != nil {
+		mux.HandleFunc("POST /api/v1/acp", s.handleACP)
+	}
+
 	// Wire siren domain routes if database is available
 	if s.db != nil {
 		billingRepo := billing.NewRepository(s.db)
