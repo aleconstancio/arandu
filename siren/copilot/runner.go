@@ -3,24 +3,24 @@ package copilot
 import (
 	"context"
 
-	"github.com/aleconstancio/thoth/core/agent"
-	"github.com/aleconstancio/thoth/core/gateway"
-	maat "github.com/aleconstancio/thoth/core/context"
-	minotaur "github.com/aleconstancio/thoth/persona"
+	"github.com/aleconstancio/talos/core/agent"
+	"github.com/aleconstancio/talos/core/gateway"
+	maat "github.com/aleconstancio/talos/core/context"
+	minotaur "github.com/aleconstancio/talos/persona"
 )
 
-type ThothAgentRunner struct {
+type TalosAgentRunner struct {
 	agent *agent.Agent
 }
 
-func NewThothAgentRunner(gw *gateway.Gateway) *ThothAgentRunner {
+func NewTalosAgentRunner(gw *gateway.Gateway) *TalosAgentRunner {
 	a := agent.NewAgent(
 		agent.WithGenerator(&defaultGenerator{gateway: gw}),
 	)
-	return &ThothAgentRunner{agent: a}
+	return &TalosAgentRunner{agent: a}
 }
 
-func (r *ThothAgentRunner) Run(ctx context.Context, orgID string, message string) (string, error) {
+func (r *TalosAgentRunner) Run(ctx context.Context, orgID string, message string) (string, error) {
 	input := &agent.PipelineInput{
 		OrganizationID: orgID,
 		Content:        message,

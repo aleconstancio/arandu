@@ -1,6 +1,6 @@
 # streaming — SSE Streaming Abstraction
 
-Package `streaming` (github.com/aleconstancio/thoth/infra/streaming) provides
+Package `streaming` (github.com/aleconstancio/talos/infra/streaming) provides
 Server-Sent Events primitives for streaming LLM responses and agent pipeline
 stage progress to HTTP clients.
 
@@ -18,8 +18,8 @@ stage progress to HTTP clients.
 
 ```go
 import (
-    "github.com/aleconstancio/thoth/infra/streaming"
-    "github.com/aleconstancio/thoth/providers/llmiface"
+    "github.com/aleconstancio/talos/infra/streaming"
+    "github.com/aleconstancio/talos/providers/llmiface"
 )
 
 // Stream LLM chunks directly to an HTTP response
@@ -40,5 +40,5 @@ if gap {
 ## Package Path
 
 ```
-github.com/aleconstancio/thoth/infra/streaming
+github.com/aleconstancio/talos/infra/streaming
 ```

@@ -5,9 +5,9 @@ before:
     - go mod tidy
 
 builds:
-  - id: thoth-api
-    main: ./apps/thoth-api
-    binary: thoth-api
+  - id: talos-api
+    main: ./apps/talos-api
+    binary: talos-api
     env:
       - CGO_ENABLED=0
     goos:
@@ -19,9 +19,9 @@ builds:
     ldflags:
       - -s -w -X main.Version={{.Version}} -X main.Commit={{.Commit}} -X main.Date={{.Date}}
 
-  - id: thoth-agentd
-    main: ./apps/thoth-agentd
-    binary: thoth-agentd
+  - id: talos-agentd
+    main: ./apps/talos-agentd
+    binary: talos-agentd
     env:
       - CGO_ENABLED=0
     goos:

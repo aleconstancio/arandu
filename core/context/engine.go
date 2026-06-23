@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/thoth/compliance"
-	"github.com/aleconstancio/thoth/util/errors"
+	"github.com/aleconstancio/talos/compliance"
+	"github.com/aleconstancio/talos/util/errors"
 )
 
 // PostAssemblyHook runs after context assembly completes.

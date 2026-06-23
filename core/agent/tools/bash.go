@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/thoth/core/agent/tools/shell"
+	"github.com/aleconstancio/talos/core/agent/tools/shell"
 )
 
 const (
@@ -27,10 +27,8 @@ var safeReadOnlyCommands = []string{
 	"env", "printenv", "which", "type", "whereis", "whatis", "uname", "hostname",
 	"df", "du", "free", "top", "ps",
 	"git status", "git log", "git diff", "git show", "git branch", "git tag",
-	"git remote", "git ls-files", "git ls-remote", "git rev-parse", "git config --get",
-	"git config --list", "git describe", "git blame", "git grep", "git shortlog",
-	"go version", "go help", "go list", "go env", "go doc", "go vet", "go fmt",
-	"go mod", "go test", "go build", "go run", "go install", "go clean",
+	"git remote", "git ls-files", "git ls-remote", "git rev-parse",
+	"go version", "go help", "go list", "go env", "go doc", "go vet",
 }
 
 type BashParams struct {
@@ -91,7 +89,7 @@ func NewBashTool() BaseTool {
 				workDir = "."
 			}
 
-			sh := shell.GetPersistentShell(workDir)
+			sh := shell.GetShell(workDir)
 			stdout, stderr, exitCode, interrupted, err := sh.Exec(ctx, params.Command, timeout)
 			if err != nil {
 				return ErrorResponse(err.Error()), nil

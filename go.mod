@@ -1,4 +1,4 @@
-module github.com/aleconstancio/thoth
+module github.com/aleconstancio/talos
 
 go 1.26.2
 

@@ -13,7 +13,6 @@ type PostgresTracker struct {
 }
 
 // NewPostgresTracker creates a Postgres-backed cost tracker.
-// The caller must ensure the token_usage and budget_limits tables exist.
 func NewPostgresTracker(db *sql.DB) *PostgresTracker {
 	return &PostgresTracker{db: db}
 }
@@ -23,7 +22,8 @@ func (t *PostgresTracker) CreateTables(ctx context.Context) error {
 	_, err := t.db.ExecContext(ctx, `
 		CREATE TABLE IF NOT EXISTS token_usage (
 			id            BIGSERIAL PRIMARY KEY,
-			organization_id     TEXT NOT NULL,
+			organization_id TEXT NOT NULL,
+			session_id    TEXT,
 			model         TEXT NOT NULL,
 			input_tokens  INTEGER NOT NULL,
 			output_tokens INTEGER NOT NULL,
@@ -32,6 +32,8 @@ func (t *PostgresTracker) CreateTables(ctx context.Context) error {
 		);
 		CREATE INDEX IF NOT EXISTS idx_token_usage_organization_time
 			ON token_usage (organization_id, created_at);
+		CREATE INDEX IF NOT EXISTS idx_token_usage_session
+			ON token_usage (session_id) WHERE session_id IS NOT NULL;
 		CREATE TABLE IF NOT EXISTS budget_limits (
 			organization_id TEXT PRIMARY KEY,
 			max_cost  DOUBLE PRECISION NOT NULL,
@@ -47,9 +49,9 @@ func (t *PostgresTracker) RecordUsage(ctx context.Context, usage TokenUsage) err
 		usage.Timestamp = time.Now()
 	}
 	_, err := t.db.ExecContext(ctx,
-		`INSERT INTO token_usage (organization_id, model, input_tokens, output_tokens, cost_usd, created_at)
-		 VALUES ($1, $2, $3, $4, $5, $6)`,
-		usage.TenantID, usage.Model, usage.InputTokens, usage.OutputTokens,
+		`INSERT INTO token_usage (organization_id, session_id, model, input_tokens, output_tokens, cost_usd, created_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		usage.TenantID, usage.SessionID, usage.Model, usage.InputTokens, usage.OutputTokens,
 		usage.CostUSD, usage.Timestamp,
 	)
 	return err
@@ -75,9 +77,15 @@ func (t *PostgresTracker) GetTenantCost(ctx context.Context, tenantID string, pe
 }
 
 func (t *PostgresTracker) CheckBudget(ctx context.Context, tenantID string) (*BudgetStatus, error) {
+	tx, err := t.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback()
+
 	var limit float64
 	var periodNs int64
-	err := t.db.QueryRowContext(ctx,
+	err = tx.QueryRowContext(ctx,
 		`SELECT max_cost, period FROM budget_limits WHERE organization_id = $1`,
 		tenantID,
 	).Scan(&limit, &periodNs)
@@ -91,13 +99,17 @@ func (t *PostgresTracker) CheckBudget(ctx context.Context, tenantID string) (*Bu
 	period := time.Duration(periodNs)
 	cutoff := time.Now().Add(-period)
 	var total float64
-	err = t.db.QueryRowContext(ctx,
+	err = tx.QueryRowContext(ctx,
 		`SELECT COALESCE(SUM(cost_usd), 0) FROM token_usage
 		 WHERE organization_id = $1 AND created_at >= $2`,
 		tenantID, cutoff,
 	).Scan(&total)
 	if err != nil {
 		return nil, fmt.Errorf("check budget usage: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("commit tx: %w", err)
 	}
 
 	return &BudgetStatus{

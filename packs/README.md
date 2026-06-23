@@ -1,6 +1,6 @@
 # pack - Domain Pack Contract
 
-Package `pack` defines the Thoth Domain Pack schema for declarative agent configuration.
+Package `pack` defines the Talos Domain Pack schema for declarative agent configuration.
 
 ## Key Types
 
@@ -12,7 +12,7 @@ Package `pack` defines the Thoth Domain Pack schema for declarative agent config
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/thoth/packs"
+import "github.com/aleconstancio/talos/packs"
 
 // Load a pack from directory
 p, err := pack.LoadFromDir(ctx, "./packs/legal-automation")

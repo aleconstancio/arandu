@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/aleconstancio/thoth/util/httperror"
+	"github.com/aleconstancio/talos/util/httperror"
 )
 
 // ErrOriginNotAllowed is returned when a request origin is not in the allowed list.

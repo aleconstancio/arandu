@@ -5,8 +5,8 @@ package repository
 import (
 	"time"
 
-	"github.com/aleconstancio/thoth/core/gateway"
-	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/talos/core/gateway"
+	"github.com/aleconstancio/talos/memory"
 )
 
 // MemoryTier is an alias for memory.MemoryTier.

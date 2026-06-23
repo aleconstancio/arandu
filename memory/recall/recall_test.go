@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/talos/memory"
 )
 
 type mockProvider struct {

@@ -1,11 +1,11 @@
-# Thoth Architecture
+# Talos Architecture
 
 > Single-module Go project structure, shared packages, applications.
 
 ## Top-Level
 
 ```
-thoth/
+talos/
 ├── core/
 │   ├── agent/                 # 7-stage pipeline orchestrator + LearningDispatcher
 │   ├── context/               # MMU / context engineering engine (Blueprint DSL)
@@ -51,10 +51,10 @@ thoth/
 │   ├── pagination/            # Pagination utilities
 │   └── vcr/                   # VCR test framework
 ├── apps/
-│   ├── thoth-api/             # REST API server (chi router, JWT auth, RBAC, SSE)
-│   └── thoth-agentd/          # Agentic runtime daemon (agent pipeline + LLM gateway)
+│   ├── talos-api/             # REST API server (chi router, JWT auth, RBAC, SSE)
+│   └── talos-agentd/          # Agentic runtime daemon (agent pipeline + LLM gateway)
 ├── cmd/
-│   └── thoth-pack/            # Domain Pack CLI (validate, dump, schema)
+│   └── talos-pack/            # Domain Pack CLI (validate, dump, schema)
 ├── templates/starter/         # Starter project template
 ├── docs/                      # Architecture docs, specs, plans
 ├── Taskfile.yaml              # Canonical build system
@@ -154,9 +154,9 @@ Agent Pipeline (Run)
 
 ```go
 import (
-    "github.com/aleconstancio/thoth/core/context"
-    "github.com/aleconstancio/thoth/memory"
-    "github.com/aleconstancio/thoth/learning"
+    "github.com/aleconstancio/talos/core/context"
+    "github.com/aleconstancio/talos/memory"
+    "github.com/aleconstancio/talos/learning"
 )
 
 // Create memory stack
@@ -210,13 +210,13 @@ dispatcher.Dispatch(ctx, *result.Learning)
 
 ## Session Management
 
-Sessions are stored in-memory by default (`MemoryStore`) or PostgreSQL when `DATABASE_URL` is set. Both thoth-api and thoth-agentd automatically select the Postgres-backed store when a database connection is available.
+Sessions are stored in-memory by default (`MemoryStore`) or PostgreSQL when `DATABASE_URL` is set. Both talos-api and talos-agentd automatically select the Postgres-backed store when a database connection is available.
 Turn history is bounded by `MaxTurns` (default 100) with FIFO eviction — when exceeded, oldest turns are dropped.
 Expired sessions are cleaned up by a background worker every hour (configurable via `MaxSessionAge`).
 
 ## Health Checks
 
-Both thoth-api and thoth-agentd expose `GET /health`. Use `?deep=true` for dependency checks:
+Both talos-api and talos-agentd expose `GET /health`. Use `?deep=true` for dependency checks:
 - Database connectivity (if `DATABASE_URL` set)
 - At least one LLM provider configured
 

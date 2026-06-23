@@ -1,5 +1,5 @@
 package resilience
 
-import "github.com/aleconstancio/thoth/providers/shared"
+import "github.com/aleconstancio/talos/providers/shared"
 
 var ErrRateLimited = shared.ErrRateLimited

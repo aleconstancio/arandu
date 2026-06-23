@@ -1,3 +1,3 @@
 package security
 
-// Package security provides supply chain security tools for Thoth.
+// Package security provides supply chain security tools for Talos.

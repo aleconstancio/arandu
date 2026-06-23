@@ -173,7 +173,7 @@ func (s *MCPServer) handleInitialize(req jsonrpcRequest) *jsonrpcResponse {
 			"tools": map[string]any{},
 		},
 		"serverInfo": map[string]string{
-			"name":    "thoth-mcp-server",
+			"name":    "talos-mcp-server",
 			"version": "0.1.0",
 		},
 	}

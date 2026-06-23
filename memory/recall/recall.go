@@ -5,7 +5,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/talos/memory"
 )
 
 // Result is a single recalled memory with its score from a specific strategy.

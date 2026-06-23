@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/thoth/core/gateway"
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/talos/core/gateway"
+	"github.com/aleconstancio/talos/providers/llmiface"
 )
 
 func newMockAdapterWithTools(name string, tools []llmiface.ToolDefinition, results map[string]string) *MCPAdapter {

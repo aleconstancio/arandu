@@ -10,7 +10,7 @@ Package `errors` provides structured error types with operation context.
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/thoth/util/errors"
+import "github.com/aleconstancio/talos/util/errors"
 
 // Create structured error
 err := errors.E(errors.Op("Connect"), "failed to dial", underlyingErr)

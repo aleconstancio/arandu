@@ -1,6 +1,6 @@
-# Thoth Starter Template
+# Talos Starter Template
 
-A minimal agent built with the [Thoth](https://github.com/aleconstancio/thoth) Go framework.
+A minimal agent built with the [Talos](https://github.com/aleconstancio/talos) Go framework.
 
 ## Quick Start
 
@@ -27,7 +27,7 @@ go run .
 ```
 .
 ├── main.go          # Agent entry point
-├── thoth.yaml       # Configuration
+├── talos.yaml       # Configuration
 ├── pack/            # Domain pack (personas, tools)
 │   ├── pack.yaml
 │   ├── personas/
@@ -38,7 +38,7 @@ go run .
 
 ## Configuration
 
-Edit `thoth.yaml` or use environment variables:
+Edit `talos.yaml` or use environment variables:
 
 | Variable | Description |
 |---|---|

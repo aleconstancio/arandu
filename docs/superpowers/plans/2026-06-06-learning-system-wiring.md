@@ -306,7 +306,7 @@ In `Agent.Run`, after building context, call `recallFunc` if set and merge strin
 
 ## Task 4: Wire Everything Together (Consumer-Side)
 
-**File:** `cmd/thoth-agent/main.go` or equivalent consumer code.
+**File:** `cmd/talos-agent/main.go` or equivalent consumer code.
 
 ```go
 // Create memory stack

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/aleconstancio/thoth/core/gateway"
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/talos/core/gateway"
+	"github.com/aleconstancio/talos/providers/llmiface"
 )
 
 // contextKey is used to pass session ID through context.

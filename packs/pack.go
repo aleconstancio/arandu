@@ -1,12 +1,12 @@
-// Package pack defines the Thoth Domain Pack contract.
+// Package pack defines the Talos Domain Pack contract.
 //
 // A Domain Pack is a directory of declarative files (manifest, personas,
 // tools, blueprints, evals) that bundles everything needed to deploy a
-// Thoth agent for a specific vertical — Discord moderation, Brazilian legal
+// Talos agent for a specific vertical — Discord moderation, Brazilian legal
 // automation, customer support, marketing research, sales, etc.
 //
 // Packs are pure data on disk. The loader in this package is the only
-// source of truth for the schema. Thoth apps (thoth-agentd, thoth-cli)
+// source of truth for the schema. Talos apps (talos-agentd, talos-cli)
 // compose loaded packs with their provider/transport layers.
 package pack
 
@@ -16,9 +16,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/aleconstancio/thoth/core/context"
-	"github.com/aleconstancio/thoth/persona"
-	"github.com/aleconstancio/thoth/util/errors"
+	"github.com/aleconstancio/talos/core/context"
+	"github.com/aleconstancio/talos/persona"
+	"github.com/aleconstancio/talos/util/errors"
 	"gopkg.in/yaml.v3"
 )
 

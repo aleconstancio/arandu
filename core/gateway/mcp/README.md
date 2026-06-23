@@ -1,6 +1,6 @@
 # mcp - Model Context Protocol Adapter
 
-Package `mcp` implements the MCP adapter for Thoth's gateway, supporting stdio, HTTP, and SSE transports.
+Package `mcp` implements the MCP adapter for Talos's gateway, supporting stdio, HTTP, and SSE transports.
 
 ## Key Types
 
@@ -10,7 +10,7 @@ Package `mcp` implements the MCP adapter for Thoth's gateway, supporting stdio, 
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/thoth/core/gateway/mcp"
+import "github.com/aleconstancio/talos/core/gateway/mcp"
 
 adapter, err := mcp.NewMCPAdapter(mcp.ServerConfig{
     Name:    "playwright",

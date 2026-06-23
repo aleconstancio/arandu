@@ -3,8 +3,8 @@ package maat
 import (
 	"context"
 
-	"github.com/aleconstancio/thoth/compliance"
-	"github.com/aleconstancio/thoth/util/errors"
+	"github.com/aleconstancio/talos/compliance"
+	"github.com/aleconstancio/talos/util/errors"
 )
 
 // AssemblyStep is a single step in the context assembly pipeline.

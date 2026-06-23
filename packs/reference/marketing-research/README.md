@@ -1,6 +1,6 @@
 # Marketing Research Domain Pack
 
-The reference pack for Thoth's marketing vertical. The fourth vertical
+The reference pack for Talos's marketing vertical. The fourth vertical
 to ship on the Domain Pack contract.
 
 ## Layout

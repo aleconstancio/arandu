@@ -14,16 +14,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/thoth/providers/shared"
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/talos/providers/shared"
+	"github.com/aleconstancio/talos/providers/llmiface"
 )
 
 const (
 	defaultBaseURL    = "https://openrouter.ai/api/v1"
 	defaultTimeout    = 30 * time.Second
 	completionsPath   = "/chat/completions"
-	refererHeader     = "https://github.com/aleconstancio/thoth"
-	titleHeader       = "Thoth"
+	refererHeader     = "https://github.com/aleconstancio/talos"
+	titleHeader       = "Talos"
 )
 
 var _ llmiface.LLMClient = (*Client)(nil)

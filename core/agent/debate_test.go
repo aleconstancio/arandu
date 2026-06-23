@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/thoth/providers/llmiface"
-	"github.com/aleconstancio/thoth/core/context"
+	"github.com/aleconstancio/talos/providers/llmiface"
+	"github.com/aleconstancio/talos/core/context"
 )
 
 // mockLLMCaller is a test double that returns predefined completions.

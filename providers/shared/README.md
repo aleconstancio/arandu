@@ -11,7 +11,7 @@ Package `shared` provides common HTTP client, retry logic, and error types for L
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/thoth/providers/shared"
+import "github.com/aleconstancio/talos/providers/shared"
 
 // Create HTTP client with timeout
 client := shared.NewHTTPClient(30 * time.Second)

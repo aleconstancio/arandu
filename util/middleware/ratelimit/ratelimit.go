@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/thoth/util/httperror"
+	"github.com/aleconstancio/talos/util/httperror"
 )
 
 type entry struct {

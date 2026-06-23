@@ -3,7 +3,7 @@ package learning
 import (
 	"context"
 
-	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/talos/memory"
 )
 
 // runPipeline processes observations through segment → compile → store.

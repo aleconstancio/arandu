@@ -42,7 +42,7 @@ formatters:
     - gofumpt
   settings:
     goimports:
-      local-prefixes: github.com/aleconstancio/thoth
+      local-prefixes: github.com/aleconstancio/talos
 
 issues:
   max-issues-per-linter: 50

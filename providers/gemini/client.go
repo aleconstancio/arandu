@@ -1,5 +1,5 @@
 // Package gemini implements an LLMClient for Google Gemini's native API.
-// It translates between Thoth's message/tool types and Gemini's Content/FunctionCall format.
+// It translates between Talos's message/tool types and Gemini's Content/FunctionCall format.
 package gemini
 
 import (
@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/thoth/providers/shared"
-	"github.com/aleconstancio/thoth/providers/llmiface"
-	"github.com/aleconstancio/thoth/util/retry"
+	"github.com/aleconstancio/talos/providers/shared"
+	"github.com/aleconstancio/talos/providers/llmiface"
+	"github.com/aleconstancio/talos/util/retry"
 )
 
 const (

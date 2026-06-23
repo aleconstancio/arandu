@@ -1,6 +1,7 @@
 package permission
 
 import (
+	"context"
 	"log/slog"
 	"sync"
 
@@ -8,20 +9,17 @@ import (
 )
 
 // Approver is a callback that receives a permission request and returns approval.
-// In a web UI, this would show a dialog. In CLI, it could auto-approve or prompt.
 type Approver func(req Request) bool
 
-// InMemoryService is a thread-safe permission service for development and testing.
+// InMemoryService is a thread-safe permission service.
 type InMemoryService struct {
-	mode          PermissionMode
-	approver      Approver
-	autoApprove   map[string]bool // sessionID -> auto-approved
-	mu            sync.RWMutex
-	pending       map[string]chan bool
+	mode        PermissionMode
+	approver    Approver
+	autoApprove map[string]bool
+	mu          sync.RWMutex
 }
 
 // NewInMemoryService creates a permission service with the given mode.
-// The approver callback is called for requests that need user consent.
 func NewInMemoryService(mode PermissionMode, approver Approver) *InMemoryService {
 	if approver == nil {
 		approver = func(req Request) bool { return true }
@@ -30,32 +28,25 @@ func NewInMemoryService(mode PermissionMode, approver Approver) *InMemoryService
 		mode:        mode,
 		approver:    approver,
 		autoApprove: make(map[string]bool),
-		pending:     make(map[string]chan bool),
 	}
 }
 
-func (s *InMemoryService) Request(_ interface{}, req Request) bool {
-	switch s.mode {
-	case ModeDisabled:
-		return true
-	case ModeAutoApproveSession:
-		s.mu.RLock()
-		approved := s.autoApprove[req.SessionID]
-		s.mu.RUnlock()
-		if approved {
-			return true
-		}
-	case ModeAutoApproveReadOnly:
-		if req.ReadOnly {
-			return true
-		}
-	}
-
+func (s *InMemoryService) Request(_ context.Context, req Request) bool {
+	// Check session auto-approval first (applies to all modes)
 	s.mu.RLock()
 	approved := s.autoApprove[req.SessionID]
 	s.mu.RUnlock()
 	if approved {
 		return true
+	}
+
+	switch s.mode {
+	case ModeDisabled:
+		return true
+	case ModeAutoApproveReadOnly:
+		if req.ReadOnly {
+			return true
+		}
 	}
 
 	if req.ID == "" {

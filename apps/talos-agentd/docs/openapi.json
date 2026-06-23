@@ -1,0 +1,378 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Talos Agentd — Agent Runtime API",
+    "version": "0.1.0",
+    "description": "REST API for the Talos Agent runtime. Manages chat sessions, SSE streaming, and dynamic tool registration. Multi-tenant with JWT auth.\n\nConsumed by:\n- **Talos Agent** (talos-web): Operational dashboard\n- **Vico**: Legal automation platform\n- **Maze**: Discord cognitive bot",
+    "contact": {
+      "name": "aleconstancio"
+    }
+  },
+  "servers": [
+    { "url": "http://localhost:8082", "description": "Local development" }
+  ],
+  "security": [
+    { "BearerAuth": [] }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "healthCheck",
+        "summary": "Health check",
+        "description": "Returns server health status. No authentication required.",
+        "tags": ["System"],
+        "security": [],
+        "parameters": [
+          {
+            "name": "deep",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "boolean", "default": false },
+            "description": "When true, returns detailed health checks for database and providers"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Server is healthy",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthStatus" }
+              }
+            }
+          },
+          "503": {
+            "description": "Service degraded",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthStatus" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/chat": {
+      "post": {
+        "operationId": "agentChat",
+        "summary": "Send a chat message",
+        "description": "Sends a message to the agent and returns the response. Creates a new session if session_id is not provided.",
+        "tags": ["Agent"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ChatRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Chat response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ChatResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/agent/chat/{sessionID}/stream": {
+      "get": {
+        "operationId": "agentStream",
+        "summary": "SSE streaming endpoint",
+        "description": "Server-Sent Events stream for real-time agent responses. Requires a valid JWT token.",
+        "tags": ["Agent"],
+        "parameters": [
+          {
+            "name": "sessionID",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Session ID to stream events for"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SSE event stream (text/event-stream)",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string",
+                  "description": "SSE formatted events with type, data fields"
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/v1/agent/sessions": {
+      "get": {
+        "operationId": "listSessions",
+        "summary": "List agent sessions",
+        "description": "Returns all sessions for the authenticated user's tenant.",
+        "tags": ["Sessions"],
+        "responses": {
+          "200": {
+            "description": "List of sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/SessionInfo" }
+                }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/agent/sessions/{sessionID}": {
+      "get": {
+        "operationId": "getSession",
+        "summary": "Get session details",
+        "description": "Returns details of a specific session.",
+        "tags": ["Sessions"],
+        "parameters": [
+          {
+            "name": "sessionID",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Session ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session details",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SessionInfo" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/v1/agent/tools/register": {
+      "post": {
+        "operationId": "registerTool",
+        "summary": "Register a dynamic tool",
+        "description": "Registers a new tool for use by the agent. Tools can be webhook-backed or have a custom handler.",
+        "tags": ["Tools"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ToolRegisterRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tool registered",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ToolStatusResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/api/v1/agent/tools": {
+      "get": {
+        "operationId": "listTools",
+        "summary": "List registered tools",
+        "description": "Returns all dynamically registered tools for the tenant.",
+        "tags": ["Tools"],
+        "responses": {
+          "200": {
+            "description": "List of tool definitions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/ToolDefinition" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/tools/{name}": {
+      "delete": {
+        "operationId": "unregisterTool",
+        "summary": "Unregister a tool",
+        "description": "Removes a dynamically registered tool by name.",
+        "tags": ["Tools"],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Tool name to unregister"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tool unregistered",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ToolStatusResponse" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT token obtained from auth service"
+      }
+    },
+    "schemas": {
+      "HealthStatus": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["ok", "degraded"], "example": "ok" },
+          "checks": {
+            "type": "object",
+            "additionalProperties": { "type": "string" },
+            "description": "Detailed health checks (only when deep=true)"
+          }
+        }
+      },
+      "ChatRequest": {
+        "type": "object",
+        "required": ["prompt"],
+        "properties": {
+          "prompt": { "type": "string", "description": "User message" },
+          "session_id": { "type": "string", "description": "Existing session ID (creates new if omitted)" },
+          "channel_id": { "type": "string", "description": "Channel ID for routing" },
+          "model": { "type": "string", "description": "Override default model" },
+          "provider": { "type": "string", "description": "Override default provider" }
+        }
+      },
+      "ChatResponse": {
+        "type": "object",
+        "properties": {
+          "session_id": { "type": "string" },
+          "reply_text": { "type": "string" },
+          "tool_calls": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ToolCallResult" }
+          },
+          "citations": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      },
+      "ToolCallResult": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "output": { "type": "object" },
+          "error": { "type": "boolean" }
+        }
+      },
+      "SessionInfo": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "turn_count": { "type": "integer" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ToolRegisterRequest": {
+        "type": "object",
+        "required": ["name", "description", "parameters"],
+        "properties": {
+          "name": { "type": "string", "description": "Unique tool name" },
+          "description": { "type": "string", "description": "Tool description for the LLM" },
+          "parameters": { "type": "object", "description": "JSON Schema for tool parameters" },
+          "webhook_url": { "type": "string", "format": "uri", "description": "Webhook URL to execute the tool" },
+          "auth_header": { "type": "string", "description": "Authorization header for webhook" }
+        }
+      },
+      "ToolDefinition": {
+        "type": "object",
+        "properties": {
+          "type": { "type": "string", "enum": ["function"] },
+          "function": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "description": { "type": "string" },
+              "parameters": { "type": "object" }
+            }
+          }
+        }
+      },
+      "ToolStatusResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string" },
+          "name": { "type": "string" }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Bad request — invalid or malformed input",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Not found — resource does not exist",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Internal server error",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    { "name": "System", "description": "Health check endpoints" },
+    { "name": "Agent", "description": "Agent chat and streaming" },
+    { "name": "Sessions", "description": "Session management" },
+    { "name": "Tools", "description": "Dynamic tool registration" }
+  ]
+}

@@ -1,6 +1,6 @@
 # Simple Agent
 
-Minimal Thoth agent with no tools or domain packs.
+Minimal Talos agent with no tools or domain packs.
 
 ## Running
 

@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/aleconstancio/thoth/infra/auth"
-	"github.com/aleconstancio/thoth/util/httperror"
+	"github.com/aleconstancio/talos/infra/auth"
+	"github.com/aleconstancio/talos/util/httperror"
 )
 
 // Auth returns HTTP middleware that validates a Bearer JWT token and injects

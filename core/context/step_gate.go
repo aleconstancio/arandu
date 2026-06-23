@@ -3,7 +3,7 @@ package maat
 import (
 	"context"
 
-	"github.com/aleconstancio/thoth/util/errors"
+	"github.com/aleconstancio/talos/util/errors"
 )
 
 // GateStep runs pre-flight compliance gates.

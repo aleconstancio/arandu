@@ -5,19 +5,19 @@ import (
 	"log"
 	"os"
 
-	"github.com/aleconstancio/thoth/thoth"
+	"github.com/aleconstancio/talos/talos"
 )
 
 func main() {
 	// For multi-agent orchestration:
-	// import "github.com/aleconstancio/thoth/core/agent/orchestrate"
+	// import "github.com/aleconstancio/talos/core/agent/orchestrate"
 	// swarm := orchestrate.NewSwarmOrchestrator(orchestrate.VotingMerge(), slog.Default())
 	// swarm.AddAgent("agent1", agent1)
-	// s := thoth.NewServer(thoth.WithOrchestrator(swarm), ...)
+	// s := talos.NewServer(talos.WithOrchestrator(swarm), ...)
 
-	s := thoth.NewServer(
-		thoth.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-		thoth.WithDefaults(),
+	s := talos.NewServer(
+		talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+		talos.WithDefaults(),
 	)
 	if err := s.Run(context.Background()); err != nil {
 		log.Fatal(err)

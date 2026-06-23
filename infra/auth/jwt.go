@@ -8,7 +8,7 @@ import (
 
 	golangJwt "github.com/golang-jwt/jwt/v5"
 
-	"github.com/aleconstancio/thoth/util/ctxutil"
+	"github.com/aleconstancio/talos/util/ctxutil"
 )
 
 const claimsKey = "auth.claims"

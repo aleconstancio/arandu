@@ -3,7 +3,7 @@ package scheduler
 import (
 	"context"
 
-	"github.com/aleconstancio/thoth/infra/worker"
+	"github.com/aleconstancio/talos/infra/worker"
 )
 
 // SimpleRouter routes events by their type field to registered handlers.

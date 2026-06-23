@@ -1,6 +1,6 @@
-# Thoth - Agentic Intelligence Handler
+# Talos - Agentic Intelligence Handler
 
-Thoth is a modular Go platform for building LLM-powered agents. It provides shared libraries and components consumed by [Maze](https://github.com/aleconstancio/maze) (Discord cognitive bot) and [Vico](https://github.com/aleconstancio/vico) (legal automation).
+Talos is a modular Go platform for building LLM-powered agents. It provides shared libraries and components consumed by [Maze](https://github.com/aleconstancio/maze) (Discord cognitive bot) and [Vico](https://github.com/aleconstancio/vico) (legal automation).
 
 ## Architecture
 
@@ -8,7 +8,7 @@ Thoth is a modular Go platform for building LLM-powered agents. It provides shar
                ┌────────────┼────────────┐
                ▼            ▼            ▼
         ┌──────────┐ ┌───────────┐ ┌──────────┐
-        │thoth-api │ │thoth-     │ │  Maze    │
+        │talos-api │ │talos-     │ │  Maze    │
         │ (REST)   │ │agentd     │ │(Discord) │
         │          │ │(Agentic   │ └──────────┘
         │ CRUD on  │ │ Runtime)  │
@@ -28,7 +28,7 @@ Thoth is a modular Go platform for building LLM-powered agents. It provides shar
                       └─────────┘
 ```
 
-thoth-api serves as the data/CRUD layer. thoth-agentd handles all AI workloads. Both share the domain modules (core/, providers/, infra/, util/, etc.). External consumers (Maze, Vico) connect to thoth-agentd for agentic capabilities.
+talos-api serves as the data/CRUD layer. talos-agentd handles all AI workloads. Both share the domain modules (core/, providers/, infra/, util/, etc.). External consumers (Maze, Vico) connect to talos-agentd for agentic capabilities.
 
 ## Prerequisites
 
@@ -38,7 +38,7 @@ thoth-api serves as the data/CRUD layer. thoth-agentd handles all AI workloads. 
 
 ## LLM Provider Setup
 
-thoth-agentd requires an LLM provider. Set API keys as environment variables:
+talos-agentd requires an LLM provider. Set API keys as environment variables:
 
 ```bash
 # OpenRouter (OpenAI-compatible — recommended)
@@ -48,14 +48,14 @@ export OPENROUTER_API_KEY=sk-or-v1-your-key-here
 export GEMINI_API_KEY=AIzaSyYourKeyHere
 ```
 
-Provider configuration can include multiple models per provider. See the [configuration reference](#thoth-agentd) for details.
+Provider configuration can include multiple models per provider. See the [configuration reference](#talos-agentd) for details.
 
 ## Quick Start
 
 ```bash
 # Clone
-git clone https://github.com/aleconstancio/thoth.git
-cd thoth
+git clone https://github.com/aleconstancio/talos.git
+cd talos
 
 # Sync Go workspaces
 go work sync
@@ -65,9 +65,9 @@ If using Nix + direnv, the dev shell provides Go automatically.
 
 For a step-by-step guide to building your first agent, see [docs/getting-started.md](docs/getting-started.md). Working examples are in the [`examples/`](examples/) directory.
 
-## thoth-agentd
+## talos-agentd
 
-thoth-agentd is the agentic runtime daemon. It wires the agent pipeline, Maat context engine, LLM gateway, and MCP tool support into a long-running HTTP service.
+talos-agentd is the agentic runtime daemon. It wires the agent pipeline, Maat context engine, LLM gateway, and MCP tool support into a long-running HTTP service.
 
 ### Running
 
@@ -77,12 +77,12 @@ docker-compose up agentd
 
 # Or directly (requires PostgreSQL)
 task build
-THOTH_JWT_SECRET=mysecret ./thoth-agentd
+TALOS_JWT_SECRET=mysecret ./talos-agentd
 ```
 
 ### Configuration
 
-thoth-agentd reads from a JSON config file (`thoth-agentd.json`) or environment variables:
+talos-agentd reads from a JSON config file (`talos-agentd.json`) or environment variables:
 
 ```json
 {
@@ -111,10 +111,10 @@ thoth-agentd reads from a JSON config file (`thoth-agentd.json`) or environment 
 ```
 
 Environment variables:
-- `THOTH_JWT_SECRET` (required) — JWT signing key (must match JWT_SECRET in thoth-api)
-- `THOTH_AGENT_PORT` (default 8081) — HTTP listen port
-- `THOTH_DEFAULT_MODEL` (default openai/gpt-4o) — Default model
-- `THOTH_DEFAULT_PROVIDER` (default openrouter) — Default provider
+- `TALOS_JWT_SECRET` (required) — JWT signing key (must match JWT_SECRET in talos-api)
+- `TALOS_AGENT_PORT` (default 8081) — HTTP listen port
+- `TALOS_DEFAULT_MODEL` (default openai/gpt-4o) — Default model
+- `TALOS_DEFAULT_PROVIDER` (default openrouter) — Default provider
 - `OPENROUTER_API_KEY` — OpenRouter API key
 - `GEMINI_API_KEY` — Google Gemini API key
 - `CORS_ORIGINS` — Comma-separated allowed CORS origins
@@ -150,19 +150,19 @@ All endpoints (except /health) require a valid JWT token in the `Authorization: 
 ### Schema Generation
 
 ```bash
-task schema   # Generate JSON Schema for thoth-agentd config
-thoth-agentd schema > schema.json   # Or run directly
+task schema   # Generate JSON Schema for talos-agentd config
+talos-agentd schema > schema.json   # Or run directly
 ```
 
 ## MCP (Model Context Protocol)
 
-Thoth's gateway supports the Model Context Protocol for extending agent capabilities with external tools. MCP servers communicate via:
+Talos's gateway supports the Model Context Protocol for extending agent capabilities with external tools. MCP servers communicate via:
 
 - **stdio**: Local command-line MCP servers (spawned as subprocesses)
 - **HTTP**: Remote MCP servers via HTTP POST
 - **SSE**: Remote MCP servers via Server-Sent Events
 
-Configure MCP servers in `thoth-agentd.json`:
+Configure MCP servers in `talos-agentd.json`:
 
 ```json
 {
@@ -189,10 +189,10 @@ Tools from MCP servers are automatically discovered and merged with built-in too
 ## Repository Structure
 
 ```
-thoth/
+talos/
 ├── apps/
-│   ├── thoth-api/         # REST API server (chi router, JWT auth, RBAC, SSE)
-│   └── thoth-agentd/      # Agentic runtime daemon (agent pipeline + LLM gateway)
+│   ├── talos-api/         # REST API server (chi router, JWT auth, RBAC, SSE)
+│   └── talos-agentd/      # Agentic runtime daemon (agent pipeline + LLM gateway)
 ├── core/
 │   ├── agent/             # 7-stage agent orchestration pipeline + LearningDispatcher
 │   ├── context/           # Context engineering engine (MMU - 6-phase assembly)
@@ -238,7 +238,7 @@ thoth/
 │   ├── pagination/        # Pagination utilities
 │   └── vcr/               # VCR test framework
 ├── cmd/
-│   └── thoth-pack/        # Domain Pack CLI (validate, dump, schema)
+│   └── talos-pack/        # Domain Pack CLI (validate, dump, schema)
 ├── docs/                  # Design docs, architecture specs
 └── templates/starter/     # Starter project template
 ```
@@ -247,14 +247,14 @@ thoth/
 
 | Library | Import Path | Description |
 |---------|-------------|-------------|
-| `agent` | `thoth/core/agent` | Agentic pipeline orchestrator (ingest -> classify -> retrieve -> gate -> generate -> validate; learning is out-of-band via `LearningDispatcher` + `LearningExecutor`) |
-| `gateway` | `thoth/core/gateway` | `GatewayRepository`, `LLMClient`, `Messenger` interfaces + types |
-| `context` | `thoth/core/context` | Budgeted context assembly: retrieve -> dedup -> allocate -> gate -> render |
-| `identity` | `thoth/identity` | Event-sourced `StanceEvent` projection -> `ParticipantProjection` |
-| `classify` | `thoth/classify` | `ClassifyDetailed()` + `AnalyzeTone()` - zero-dependency classification |
-| `pack` | `thoth/packs` | Domain Pack loader — packs bundle personas, tools, blueprints, prompts, and evals as data (YAML + Markdown) so a new vertical ships without Go code |
-| `persona` | `thoth/persona` | Identity profiles, style overlays, adaptive memory, `Resolver` |
-| `util/*` | `thoth/util/*` | Shared utilities (timezone, env, ID gen, HTTP errors, middleware) |
+| `agent` | `talos/core/agent` | Agentic pipeline orchestrator (ingest -> classify -> retrieve -> gate -> generate -> validate; learning is out-of-band via `LearningDispatcher` + `LearningExecutor`) |
+| `gateway` | `talos/core/gateway` | `GatewayRepository`, `LLMClient`, `Messenger` interfaces + types |
+| `context` | `talos/core/context` | Budgeted context assembly: retrieve -> dedup -> allocate -> gate -> render |
+| `identity` | `talos/identity` | Event-sourced `StanceEvent` projection -> `ParticipantProjection` |
+| `classify` | `talos/classify` | `ClassifyDetailed()` + `AnalyzeTone()` - zero-dependency classification |
+| `pack` | `talos/packs` | Domain Pack loader — packs bundle personas, tools, blueprints, prompts, and evals as data (YAML + Markdown) so a new vertical ships without Go code |
+| `persona` | `talos/persona` | Identity profiles, style overlays, adaptive memory, `Resolver` |
+| `util/*` | `talos/util/*` | Shared utilities (timezone, env, ID gen, HTTP errors, middleware) |
 
 ## Development
 
@@ -277,7 +277,7 @@ task check
 # Format all Go code
 task format
 
-# Generate JSON schema for thoth-agentd config
+# Generate JSON schema for talos-agentd config
 task schema
 ```
 
@@ -322,40 +322,40 @@ Services: `postgres` (port 5432), `api` (port 8080), `agentd` (port 8081).
 
 ## Railway Deployment
 
-Thoth consists of two services that can be deployed individually on Railway:
+Talos consists of two services that can be deployed individually on Railway:
 
 ### Services
 
 | Service | Port | Description | railway.json |
 |---------|------|-------------|-------------|
-| thoth-api | 8080 | CRUD REST API + auth + database | `apps/thoth-api/railway.json` |
-| thoth-agentd | 8081 | Agentic runtime (LLM, tools, MCP) | `apps/thoth-agentd/railway.json` |
+| talos-api | 8080 | CRUD REST API + auth + database | `apps/talos-api/railway.json` |
+| talos-agentd | 8081 | Agentic runtime (LLM, tools, MCP) | `apps/talos-agentd/railway.json` |
 
 ### Required Environment Variables
 
 Set these in Railway's dashboard for each service:
 
-#### thoth-api
+#### talos-api
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `JWT_SECRET` | Yes | — | Random 64+ char string for signing tokens |
 | `DATABASE_URL` | Yes | — | PostgreSQL connection string (Railway plugin auto-provides this) |
 | `ADMIN_PASSWORD` | Yes | — | Initial admin account password |
-| `ADMIN_EMAIL` | No | admin@thoth.local | Initial admin account email |
+| `ADMIN_EMAIL` | No | admin@talos.local | Initial admin account email |
 | `CORS_ORIGINS` | No | — | Comma-separated allowed origins (e.g., https://your-domain.com) |
 | `DB_MAX_OPEN_CONNS` | No | 10 | Max database connections (Railway PG free tier: 10 max) |
 | `DB_MAX_IDLE_CONNS` | No | 5 | Max idle database connections |
 
-#### thoth-agentd
+#### talos-agentd
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `THOTH_JWT_SECRET` | Yes | — | Must match thoth-api's JWT_SECRET for token validation |
+| `TALOS_JWT_SECRET` | Yes | — | Must match talos-api's JWT_SECRET for token validation |
 | `OPENROUTER_API_KEY` | See note | — | Required if using OpenRouter as LLM provider |
 | `GEMINI_API_KEY` | See note | — | Required if using Google Gemini as LLM provider |
-| `THOTH_DEFAULT_MODEL` | No | openai/gpt-4o | Default model for agent calls |
-| `THOTH_DEFAULT_PROVIDER` | No | openrouter | Default provider name |
+| `TALOS_DEFAULT_MODEL` | No | openai/gpt-4o | Default model for agent calls |
+| `TALOS_DEFAULT_PROVIDER` | No | openrouter | Default provider name |
 | `CORS_ORIGINS` | No | — | Comma-separated allowed origins for agent API |
 | `SENTRY_DSN` | No | — | Sentry DSN for error tracking |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | No | — | OpenTelemetry OTLP gRPC endpoint |
@@ -382,7 +382,7 @@ If you have an OpenTelemetry-compatible backend (e.g., Grafana, Honeycomb, Datad
 Current limitations when running multiple replicas:
 - **Rate limiting**: Per-instance (in-memory). Not distributed.
 - **SSE events**: Per-instance (in-memory broker). Events on one pod don't reach clients on another.
-- **Agent sessions**: In-memory in thoth-agentd. Lost on restart, not shared across replicas.
+- **Agent sessions**: In-memory in talos-agentd. Lost on restart, not shared across replicas.
 
 For single-replica deployments, these are non-issues. For multi-replica, these features degrade gracefully (the agent still works; sessions are re-created on restart).
 
@@ -399,8 +399,8 @@ railway login
 railway link
 
 # Deploy individual services
-railway up --service thoth-api --dockerfile apps/thoth-api/Dockerfile
-railway up --service thoth-agentd --dockerfile apps/thoth-agentd/Dockerfile
+railway up --service talos-api --dockerfile apps/talos-api/Dockerfile
+railway up --service talos-agentd --dockerfile apps/talos-agentd/Dockerfile
 ```
 
 Each service's `railway.json` file (in its respective `apps/*/` directory) configures the build and deploy settings. Railway auto-detects these when using the dashboard GitHub integration.

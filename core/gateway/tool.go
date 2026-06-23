@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/talos/providers/llmiface"
 )
 
 // Tool is a callable function that an LLM can invoke.

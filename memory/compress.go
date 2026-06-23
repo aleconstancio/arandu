@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/talos/providers/llmiface"
 )
 
 // Compressor merges multiple MemoryUnits into a single compressed unit.

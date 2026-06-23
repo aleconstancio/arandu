@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/talos/providers/llmiface"
 )
 
 // StreamEvent represents a single event from the streaming gateway.

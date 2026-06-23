@@ -1,6 +1,6 @@
-# Contributing to Thoth
+# Contributing to Talos
 
-Thank you for your interest in contributing to Thoth!
+Thank you for your interest in contributing to Talos!
 
 ## Development Setup
 

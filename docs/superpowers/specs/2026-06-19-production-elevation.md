@@ -1,10 +1,10 @@
-# Thoth Elevation: Production-Grade Agentic Framework
+# Talos Elevation: Production-Grade Agentic Framework
 
-> Transform Thoth from a single-agent framework into a production-grade multi-agent platform.
+> Transform Talos from a single-agent framework into a production-grade multi-agent platform.
 
 ## Goal
 
-Make Thoth the Go-native framework for building production AI agents with multi-agent orchestration, real-time streaming, vector memory, human-in-the-loop, and cost tracking.
+Make Talos the Go-native framework for building production AI agents with multi-agent orchestration, real-time streaming, vector memory, human-in-the-loop, and cost tracking.
 
 ## Target Developer
 
@@ -12,7 +12,7 @@ Go developers building production AI agents who need multi-agent orchestration, 
 
 ## Competitive Positioning
 
-Not "Go's LangChain" — Thoth is the only framework with:
+Not "Go's LangChain" — Talos is the only framework with:
 - Context engineering engine (Maat) — unique
 - Multi-agent orchestration with 4 patterns — competitive with CrewAI/AutoGen
 - Compliance-first design — LGPD, PII, grounding
@@ -27,9 +27,9 @@ Not "Go's LangChain" — Thoth is the only framework with:
 
 **Problem:** `ExecuteWithTools` not connected to pipeline's generator stage. Tools are registered but never executed during chat.
 
-**Fix:** Update `thoth/server.go` `gatewayGenerator` to pass tool definitions from the registry to `ExecuteWithTools`.
+**Fix:** Update `talos/server.go` `gatewayGenerator` to pass tool definitions from the registry to `ExecuteWithTools`.
 
-**Files:** `thoth/server.go`
+**Files:** `talos/server.go`
 
 ### Task 2: Make Classifier Configurable
 
@@ -45,7 +45,7 @@ Not "Go's LangChain" — Thoth is the only framework with:
 
 **Fix:** Wire `gateway.ExecuteWithToolsStream` through pipeline to HTTP response. Use `sse.SSEBroker` for transport.
 
-**Files:** `thoth/server.go`, `thoth/stream.go`
+**Files:** `talos/server.go`, `talos/stream.go`
 
 ---
 
@@ -334,7 +334,7 @@ Saves state for async review, resumes after approval.
 
 ## Phase 6: Integration & Polish
 
-### Wire into thoth/ Facade
+### Wire into talos/ Facade
 
 Add options:
 - `WithOrchestrator(orch Orchestrator)`

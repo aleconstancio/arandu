@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/thoth/util/errors"
+	"github.com/aleconstancio/talos/util/errors"
 )
 
 // RetrieveStep retrieves context items for each layer.

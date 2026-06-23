@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/aleconstancio/thoth/identity"
-	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/talos/identity"
+	"github.com/aleconstancio/talos/memory"
 )
 
 // extractStances derives StanceEvents from stance observations.

@@ -1,10 +1,10 @@
 package agent
 
 import (
-	"github.com/aleconstancio/thoth/classify"
-	"github.com/aleconstancio/thoth/providers/llmiface"
-	"github.com/aleconstancio/thoth/core/context"
-	"github.com/aleconstancio/thoth/persona"
+	"github.com/aleconstancio/talos/classify"
+	"github.com/aleconstancio/talos/providers/llmiface"
+	"github.com/aleconstancio/talos/core/context"
+	"github.com/aleconstancio/talos/persona"
 )
 
 // PipelineInput is the normalized input after ingestion.

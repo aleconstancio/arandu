@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/thoth/memory"
-	"github.com/aleconstancio/thoth/util/errors"
+	"github.com/aleconstancio/talos/memory"
+	"github.com/aleconstancio/talos/util/errors"
 )
 
 // MemoryRetriever bridges the memory module into maat's context assembly pipeline.

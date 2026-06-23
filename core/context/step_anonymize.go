@@ -3,7 +3,7 @@ package maat
 import (
 	"context"
 
-	"github.com/aleconstancio/thoth/compliance"
+	"github.com/aleconstancio/talos/compliance"
 )
 
 // AnonymizeStep anonymizes PII in context items before LLM processing.

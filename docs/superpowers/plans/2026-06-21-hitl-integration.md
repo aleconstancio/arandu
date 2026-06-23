@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add human-in-the-loop approval gates and wire HITL, cost tracking, and orchestrator into the thoth/ facade.
+**Goal:** Add human-in-the-loop approval gates and wire HITL, cost tracking, and orchestrator into the talos/ facade.
 
-**Architecture:** Create a new `core/agent/human` package with approval gate types and HTTP handlers, then extend the thoth/ facade with options and wiring for orchestrator, cost tracking, and approval gates.
+**Architecture:** Create a new `core/agent/human` package with approval gate types and HTTP handlers, then extend the talos/ facade with options and wiring for orchestrator, cost tracking, and approval gates.
 
 **Tech Stack:** Go, net/http, sync, context, testing
 
@@ -19,9 +19,9 @@
 - `core/agent/human/human_test.go` - Unit tests for approval gate
 
 **Modified files:**
-- `thoth/options.go` - Add WithOrchestrator, WithCostTracker, WithBudgetLimit, WithApprovalGate options
-- `thoth/config.go` - Add Orchestrator, CostTracker, BudgetLimits, ApprovalGate fields
-- `thoth/server.go` - Add orchestrator, costTracker, approvalGate fields and wire approval endpoints
+- `talos/options.go` - Add WithOrchestrator, WithCostTracker, WithBudgetLimit, WithApprovalGate options
+- `talos/config.go` - Add Orchestrator, CostTracker, BudgetLimits, ApprovalGate fields
+- `talos/server.go` - Add orchestrator, costTracker, approvalGate fields and wire approval endpoints
 - `examples/simple-agent/main.go` - Add comment showing orchestrator usage
 
 ---
@@ -73,7 +73,7 @@ type ApprovalResponse struct {
 
 - [ ] **Step 2: Verify build**
 
-Run: `cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./core/agent/human/...`
+Run: `cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./core/agent/human/...`
 Expected: Build succeeds with no errors
 
 - [ ] **Step 3: Commit**
@@ -177,7 +177,7 @@ func (g *ApprovalGate) GetPending() []*ApprovalRequest {
 
 - [ ] **Step 2: Verify build**
 
-Run: `cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./core/agent/human/...`
+Run: `cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./core/agent/human/...`
 Expected: Build succeeds with no errors
 
 - [ ] **Step 3: Commit**
@@ -236,7 +236,7 @@ func (g *ApprovalGate) HandlePending(w http.ResponseWriter, r *http.Request) {
 
 - [ ] **Step 2: Verify build**
 
-Run: `cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./core/agent/human/...`
+Run: `cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./core/agent/human/...`
 Expected: Build succeeds with no errors
 
 - [ ] **Step 3: Commit**
@@ -312,7 +312,7 @@ func TestApprovalGateTimeout(t *testing.T) {
 
 - [ ] **Step 2: Run tests**
 
-Run: `cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go test ./core/agent/human/... -v`
+Run: `cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go test ./core/agent/human/... -v`
 Expected: Both tests pass
 
 - [ ] **Step 3: Commit**
@@ -324,10 +324,10 @@ git commit -m "test(human): add unit tests for ApprovalGate"
 
 ---
 
-### Task 5: Update thoth/options.go
+### Task 5: Update talos/options.go
 
 **Files:**
-- Modify: `thoth/options.go`
+- Modify: `talos/options.go`
 
 - [ ] **Step 1: Add imports for orchestrate, cost, and human packages**
 
@@ -336,11 +336,11 @@ Add to imports:
 import (
     "time"
 
-    "github.com/aleconstancio/thoth/core/agent/human"
-    "github.com/aleconstancio/thoth/core/agent/orchestrate"
-    "github.com/aleconstancio/thoth/infra/cost"
-    "github.com/aleconstancio/thoth/memory"
-    "github.com/aleconstancio/thoth/session"
+    "github.com/aleconstancio/talos/core/agent/human"
+    "github.com/aleconstancio/talos/core/agent/orchestrate"
+    "github.com/aleconstancio/talos/infra/cost"
+    "github.com/aleconstancio/talos/memory"
+    "github.com/aleconstancio/talos/session"
 )
 ```
 
@@ -380,22 +380,22 @@ func WithApprovalGate(gate *human.ApprovalGate) Option {
 
 - [ ] **Step 3: Verify build**
 
-Run: `cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./thoth/...`
+Run: `cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./talos/...`
 Expected: Build succeeds with no errors
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add thoth/options.go
-git commit -m "feat(thoth): add options for orchestrator, cost tracker, and approval gate"
+git add talos/options.go
+git commit -m "feat(talos): add options for orchestrator, cost tracker, and approval gate"
 ```
 
 ---
 
-### Task 6: Update thoth/config.go
+### Task 6: Update talos/config.go
 
 **Files:**
-- Modify: `thoth/config.go`
+- Modify: `talos/config.go`
 
 - [ ] **Step 1: Add imports for orchestrate, cost, and human packages**
 
@@ -406,11 +406,11 @@ import (
     "os"
     "time"
 
-    "github.com/aleconstancio/thoth/core/agent/human"
-    "github.com/aleconstancio/thoth/core/agent/orchestrate"
-    "github.com/aleconstancio/thoth/infra/cost"
-    "github.com/aleconstancio/thoth/memory"
-    "github.com/aleconstancio/thoth/session"
+    "github.com/aleconstancio/talos/core/agent/human"
+    "github.com/aleconstancio/talos/core/agent/orchestrate"
+    "github.com/aleconstancio/talos/infra/cost"
+    "github.com/aleconstancio/talos/memory"
+    "github.com/aleconstancio/talos/session"
     "gopkg.in/yaml.v3"
 )
 ```
@@ -430,22 +430,22 @@ type Config struct {
 
 - [ ] **Step 3: Verify build**
 
-Run: `cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./thoth/...`
+Run: `cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./talos/...`
 Expected: Build succeeds with no errors
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add thoth/config.go
-git commit -m "feat(thoth): add orchestrator, cost tracker, and approval gate to Config"
+git add talos/config.go
+git commit -m "feat(talos): add orchestrator, cost tracker, and approval gate to Config"
 ```
 
 ---
 
-### Task 7: Update thoth/server.go
+### Task 7: Update talos/server.go
 
 **Files:**
-- Modify: `thoth/server.go`
+- Modify: `talos/server.go`
 
 - [ ] **Step 1: Add imports for orchestrate, cost, and human packages**
 
@@ -462,23 +462,23 @@ import (
     "syscall"
     "time"
 
-    "github.com/aleconstancio/thoth/compliance"
-    "github.com/aleconstancio/thoth/core/agent"
-    "github.com/aleconstancio/thoth/core/agent/human"
-    "github.com/aleconstancio/thoth/core/agent/orchestrate"
-    maat "github.com/aleconstancio/thoth/core/context"
-    "github.com/aleconstancio/thoth/core/gateway"
-    "github.com/aleconstancio/thoth/infra/cost"
-    "github.com/aleconstancio/thoth/learning"
-    "github.com/aleconstancio/thoth/memory"
-    "github.com/aleconstancio/thoth/memory/compilers"
-    memoryproviders "github.com/aleconstancio/thoth/memory/providers"
-    minotaur "github.com/aleconstancio/thoth/persona"
-    "github.com/aleconstancio/thoth/providers/gemini"
-    "github.com/aleconstancio/thoth/providers/llmiface"
-    "github.com/aleconstancio/thoth/providers/openrouter"
-    "github.com/aleconstancio/thoth/session"
-    "github.com/aleconstancio/thoth/util/sse"
+    "github.com/aleconstancio/talos/compliance"
+    "github.com/aleconstancio/talos/core/agent"
+    "github.com/aleconstancio/talos/core/agent/human"
+    "github.com/aleconstancio/talos/core/agent/orchestrate"
+    maat "github.com/aleconstancio/talos/core/context"
+    "github.com/aleconstancio/talos/core/gateway"
+    "github.com/aleconstancio/talos/infra/cost"
+    "github.com/aleconstancio/talos/learning"
+    "github.com/aleconstancio/talos/memory"
+    "github.com/aleconstancio/talos/memory/compilers"
+    memoryproviders "github.com/aleconstancio/talos/memory/providers"
+    minotaur "github.com/aleconstancio/talos/persona"
+    "github.com/aleconstancio/talos/providers/gemini"
+    "github.com/aleconstancio/talos/providers/llmiface"
+    "github.com/aleconstancio/talos/providers/openrouter"
+    "github.com/aleconstancio/talos/session"
+    "github.com/aleconstancio/talos/util/sse"
 )
 ```
 
@@ -509,14 +509,14 @@ if s.config.ApprovalGate != nil {
 
 - [ ] **Step 4: Verify build**
 
-Run: `cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./thoth/...`
+Run: `cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./talos/...`
 Expected: Build succeeds with no errors
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add thoth/server.go
-git commit -m "feat(thoth): wire HITL approval gate into server"
+git add talos/server.go
+git commit -m "feat(talos): wire HITL approval gate into server"
 ```
 
 ---
@@ -534,17 +534,17 @@ Add comment before the server creation:
 // swarm := orchestrate.NewSwarmOrchestrator(orchestrate.VotingMerge(), slog.Default())
 // swarm.AddAgent("agent1", agent1)
 // swarm.AddAgent("agent2", agent2)
-// s := thoth.NewServer(thoth.WithOrchestrator(swarm), ...)
+// s := talos.NewServer(talos.WithOrchestrator(swarm), ...)
 
-s := thoth.NewServer(
-    thoth.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-    thoth.WithDefaults(),
+s := talos.NewServer(
+    talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+    talos.WithDefaults(),
 )
 ```
 
 - [ ] **Step 2: Verify build**
 
-Run: `cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./examples/simple-agent/...`
+Run: `cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./examples/simple-agent/...`
 Expected: Build succeeds with no errors
 
 - [ ] **Step 3: Commit**
@@ -563,17 +563,17 @@ git commit -m "docs(examples): add orchestrator usage comment"
 
 - [ ] **Step 1: Run full build**
 
-Run: `cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./...`
+Run: `cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./...`
 Expected: Build succeeds with no errors
 
 - [ ] **Step 2: Run all tests**
 
-Run: `cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go test ./...`
+Run: `cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go test ./...`
 Expected: All tests pass
 
 - [ ] **Step 3: Run linter**
 
-Run: `cd /home/ale/Projects/thoth && golangci-lint run`
+Run: `cd /home/ale/Projects/talos && golangci-lint run`
 Expected: No linting errors
 
 ---

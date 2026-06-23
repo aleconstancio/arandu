@@ -6,7 +6,7 @@ import (
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/aleconstancio/thoth/util/httperror"
+	"github.com/aleconstancio/talos/util/httperror"
 )
 
 type Repository struct {

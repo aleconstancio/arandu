@@ -1,4 +1,4 @@
-# Thoth Platform Roadmap
+# Talos Platform Roadmap
 
 > Status dashboard consolidating all plans and specs.
 
@@ -24,16 +24,16 @@
 
 | Component | Status | Notes |
 |-----------|--------|-------|
-| thoth-agentd | 🔄 Active | Agent daemon with SSE streaming |
-| thoth-api | 🔄 Active | CRUD API with JWT auth |
-| thoth-web | 🔄 Active | Svelte 5 frontend |
+| talos-agentd | 🔄 Active | Agent daemon with SSE streaming |
+| talos-api | 🔄 Active | CRUD API with JWT auth |
+| talos-web | 🔄 Active | Svelte 5 frontend |
 
 ## Architecture
 
 ```
 Layer 3: Consumer Orchestration (Maze workers, Vico API, Polaris tickets)
    ↓ uses
-Layer 2: Thoth Modules (gateway, memory, intelligence, persona, agent, worker)
+Layer 2: Talos Modules (gateway, memory, intelligence, persona, agent, worker)
    ↓ uses
 Layer 1: Foundation Types (gateway types, memory types, tool types)
 ```
@@ -78,7 +78,7 @@ util/                 # Shared utilities (errors, sse, tracing, middleware)
 
 | Spec | Date | Status |
 |------|------|--------|
-| Thoth v0.2 Architecture | 2026-05-30 | ✅ Implemented |
+| Talos v0.2 Architecture | 2026-05-30 | ✅ Implemented |
 | Agentic Runtime Design | 2026-06-01 | ✅ Implemented |
 | Learning System Wiring | 2026-06-06 | ✅ Implemented |
 | Compliance + Playwright | 2026-06-19 | ✅ Implemented |

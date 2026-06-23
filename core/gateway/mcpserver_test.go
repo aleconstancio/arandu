@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/talos/providers/llmiface"
 )
 
 type stubTool struct {
@@ -71,8 +71,8 @@ func TestMCPServer_HandleInitialize(t *testing.T) {
 	}
 
 	serverInfo := result["serverInfo"].(map[string]any)
-	if serverInfo["name"] != "thoth-mcp-server" {
-		t.Errorf("expected server name thoth-mcp-server, got %v", serverInfo["name"])
+	if serverInfo["name"] != "talos-mcp-server" {
+		t.Errorf("expected server name talos-mcp-server, got %v", serverInfo["name"])
 	}
 }
 

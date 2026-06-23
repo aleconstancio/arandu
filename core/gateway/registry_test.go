@@ -7,7 +7,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/talos/providers/llmiface"
 )
 
 func newTestRegistry() *DefaultToolRegistry {

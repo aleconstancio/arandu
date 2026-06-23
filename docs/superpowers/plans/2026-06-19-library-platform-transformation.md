@@ -1,8 +1,8 @@
-# Thoth Library Platform Transformation — Implementation Plan
+# Talos Library Platform Transformation — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Transform Thoth from a full-stack platform into a Go library platform with reference applications.
+**Goal:** Transform Talos from a full-stack platform into a Go library platform with reference applications.
 
 **Architecture:** Remove frontend apps, reconcile session duplication, wire remaining agentd features (MCP + Domain Packs), add missing tests and documentation, clean up build system.
 
@@ -14,9 +14,9 @@
 
 ### Deleted
 ```
-apps/thoth-web/          (entire directory)
-apps/thoth-docs/         (entire directory)
-apps/thoth-agentd/session/  (replaced by go-libs/session)
+apps/talos-web/          (entire directory)
+apps/talos-docs/         (entire directory)
+apps/talos-agentd/session/  (replaced by go-libs/session)
 ```
 
 ### Created
@@ -42,8 +42,8 @@ lefthook.yml
 flake.nix
 CONTRIBUTING.md
 README.md
-apps/thoth-agentd/main.go
-apps/thoth-agentd/service/agent.go
+apps/talos-agentd/main.go
+apps/talos-agentd/service/agent.go
 go-libs/gateway/repositories.go → go-libs/gateway/repository/
 go-libs/agent/debate.go
 go-libs/video/client.go
@@ -55,32 +55,32 @@ go-libs/video/client.go
 
 ### Task 1: Delete frontend apps
 
-- [ ] **Step 1: Delete apps/thoth-web/**
+- [ ] **Step 1: Delete apps/talos-web/**
 
 ```bash
-rm -rf apps/thoth-web
+rm -rf apps/talos-web
 ```
 
-- [ ] **Step 2: Delete apps/thoth-docs/**
+- [ ] **Step 2: Delete apps/talos-docs/**
 
 ```bash
-rm -rf apps/thoth-docs
+rm -rf apps/talos-docs
 ```
 
 - [ ] **Step 3: Verify deletion**
 
 ```bash
 ls apps/
-# Expected: thoth-agentd/  thoth-api/
+# Expected: talos-agentd/  talos-api/
 ```
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add -A
-git commit -m "chore: remove thoth-web and thoth-docs apps
+git commit -m "chore: remove talos-web and talos-docs apps
 
-Thoth is now a library-only platform. Frontend consumers build their own UIs."
+Talos is now a library-only platform. Frontend consumers build their own UIs."
 ```
 
 ---
@@ -95,7 +95,7 @@ Edit `docker-compose.yml` — remove the `web` service block (lines 61-70):
   web:
     build:
       context: .
-      dockerfile: apps/thoth-web/Dockerfile
+      dockerfile: apps/talos-web/Dockerfile
     ports:
       - "3000:80"
     environment:
@@ -126,7 +126,7 @@ git commit -m "chore: remove web service from docker-compose"
 
 ```json
 {
-  "name": "thoth-monorepo",
+  "name": "talos-monorepo",
   "private": true,
   "scripts": {
     "lint": "biome check .",
@@ -152,7 +152,7 @@ git commit -m "chore: simplify package.json to biome-only"
 
 - [ ] **Step 1: Rewrite .github/workflows/ci.yml**
 
-Remove jobs: `lint-js`, `typecheck`, `test-js`, `build` (JS build). Remove `thoth-web` from `docker-build`. Keep all Go jobs.
+Remove jobs: `lint-js`, `typecheck`, `test-js`, `build` (JS build). Remove `talos-web` from `docker-build`. Keep all Go jobs.
 
 ```yaml
 name: CI
@@ -225,7 +225,7 @@ jobs:
         working-directory: ${{ matrix.module }}
         run: GOWORK=off go test -race -coverprofile=coverage.out -covermode=atomic ./...
       - name: Upload coverage
-        if: matrix.module != 'apps/thoth-api' && matrix.module != 'apps/thoth-agentd'
+        if: matrix.module != 'apps/talos-api' && matrix.module != 'apps/talos-agentd'
         uses: codecov/codecov-action@v4
         with:
           files: ${{ matrix.module }}/coverage.out
@@ -243,7 +243,7 @@ jobs:
         env:
           POSTGRES_USER: test
           POSTGRES_PASSWORD: test
-          POSTGRES_DB: thoth_test
+          POSTGRES_DB: talos_test
         ports:
           - 5432:5432
         options: >-
@@ -268,7 +268,7 @@ jobs:
         working-directory: ${{ matrix.module }}
         run: GOWORK=off go test -race -tags=integration -coverprofile=coverage.out -covermode=atomic ./...
         env:
-          DB_URL: postgres://test:test@localhost:5432/thoth_test?sslmode=disable
+          DB_URL: postgres://test:test@localhost:5432/talos_test?sslmode=disable
       - name: Upload coverage
         uses: codecov/codecov-action@v4
         with:
@@ -330,7 +330,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: thoth
+          path: talos
       - uses: actions/checkout@v4
         with:
           repository: aleconstancio/vico
@@ -343,9 +343,9 @@ jobs:
       - name: Wire replace directives
         working-directory: vico/backend
         run: |
-          for mod in $(grep -oP 'github\.com/aleconstancio/thoth/go-libs/\S+' go.mod | sed 's| //.*||' | sort -u); do
-            suffix="${mod#github.com/aleconstancio/thoth/}"
-            go mod edit -replace "${mod}=../thoth/${suffix}"
+          for mod in $(grep -oP 'github\.com/aleconstancio/talos/go-libs/\S+' go.mod | sed 's| //.*||' | sort -u); do
+            suffix="${mod#github.com/aleconstancio/talos/}"
+            go mod edit -replace "${mod}=../talos/${suffix}"
           done
       - name: Build
         working-directory: vico/backend
@@ -367,8 +367,8 @@ jobs:
           cache-dependency-path: "**/go.sum"
       - name: Build and test apps
         run: |
-          cd apps/thoth-api && go build ./... && go test -race ./...
-          cd ../thoth-agentd && go build ./... && go test -race ./...
+          cd apps/talos-api && go build ./... && go test -race ./...
+          cd ../talos-agentd && go build ./... && go test -race ./...
 
   docker-build:
     name: Docker Build
@@ -377,22 +377,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Build thoth-api
+      - name: Build talos-api
         uses: docker/build-push-action@v5
         with:
           context: .
-          file: apps/thoth-api/Dockerfile
+          file: apps/talos-api/Dockerfile
           push: false
-          tags: thoth-api:${{ github.sha }}
+          tags: talos-api:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Build thoth-agentd
+      - name: Build talos-agentd
         uses: docker/build-push-action@v5
         with:
           context: .
-          file: apps/thoth-agentd/Dockerfile
+          file: apps/talos-agentd/Dockerfile
           push: false
-          tags: thoth-agentd:${{ github.sha }}
+          tags: talos-agentd:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 ```
@@ -422,8 +422,8 @@ tasks:
   build:
     desc: Build all Go applications
     cmds:
-      - cd apps/thoth-api && go build ./...
-      - cd apps/thoth-agentd && go build ./...
+      - cd apps/talos-api && go build ./...
+      - cd apps/talos-agentd && go build ./...
 
   lint:
     desc: Run golangci-lint on all Go modules
@@ -435,7 +435,7 @@ tasks:
     desc: Format all Go code
     cmds:
       - gofmt -w go-libs/
-      - goimports -w -local github.com/aleconstancio/thoth go-libs/
+      - goimports -w -local github.com/aleconstancio/talos go-libs/
 
   check:
     desc: Run go vet on all modules
@@ -450,7 +450,7 @@ tasks:
   test:go:
     desc: Run Go tests per module (GOWORK=off)
     cmds:
-      - for dir in go-libs/agent go-libs/auth go-libs/budget go-libs/compliance go-libs/db go-libs/gateway go-libs/health go-libs/identity go-libs/intelligence go-libs/learning go-libs/llm/gemini go-libs/llm/openrouter go-libs/llm/shared go-libs/llmiface go-libs/resilience go-libs/maat go-libs/memory go-libs/session go-libs/pack go-libs/pack/eval go-libs/persona go-libs/streaming go-libs/testing/vcr go-libs/util/brformat go-libs/util/ctxutil go-libs/util/env go-libs/util/errors go-libs/util/httperror go-libs/util/idgen go-libs/util/middleware go-libs/util/middleware/auth go-libs/util/middleware/logging go-libs/util/middleware/sentry go-libs/util/pagination go-libs/util/retry go-libs/util/sse go-libs/util/timeutil go-libs/util/tracing go-libs/video go-libs/worker apps/thoth-api apps/thoth-agentd cmd/thoth-pack; do echo "=== Testing $$dir ==="; (cd $$dir && GOWORK=off go test -coverprofile=coverage.out -covermode=atomic ./...) || exit 1; done
+      - for dir in go-libs/agent go-libs/auth go-libs/budget go-libs/compliance go-libs/db go-libs/gateway go-libs/health go-libs/identity go-libs/intelligence go-libs/learning go-libs/llm/gemini go-libs/llm/openrouter go-libs/llm/shared go-libs/llmiface go-libs/resilience go-libs/maat go-libs/memory go-libs/session go-libs/pack go-libs/pack/eval go-libs/persona go-libs/streaming go-libs/testing/vcr go-libs/util/brformat go-libs/util/ctxutil go-libs/util/env go-libs/util/errors go-libs/util/httperror go-libs/util/idgen go-libs/util/middleware go-libs/util/middleware/auth go-libs/util/middleware/logging go-libs/util/middleware/sentry go-libs/util/pagination go-libs/util/retry go-libs/util/sse go-libs/util/timeutil go-libs/util/tracing go-libs/video go-libs/worker apps/talos-api apps/talos-agentd cmd/talos-pack; do echo "=== Testing $$dir ==="; (cd $$dir && GOWORK=off go test -coverprofile=coverage.out -covermode=atomic ./...) || exit 1; done
 
   vet:
     desc: Run go vet on all Go modules
@@ -469,42 +469,42 @@ tasks:
 
   sqlc:
     desc: Generate Go code from SQL queries
-    dir: apps/thoth-api
+    dir: apps/talos-api
     cmds:
       - sqlc generate
 
   schema:
     desc: Generate JSON schema for agentd config
     cmds:
-      - go run ./apps/thoth-agentd schema > schema.json
+      - go run ./apps/talos-agentd schema > schema.json
 
   pack:validate:
-    desc: Validate a Thoth Domain Pack (defaults to domains/discord-cognitive)
+    desc: Validate a Talos Domain Pack (defaults to domains/discord-cognitive)
     cmds:
-      - go run ./cmd/thoth-pack validate {{.CLI_ARGS | default "domains/discord-cognitive"}}
+      - go run ./cmd/talos-pack validate {{.CLI_ARGS | default "domains/discord-cognitive"}}
 
   pack:dump:
-    desc: Dump a Thoth Domain Pack summary as JSON
+    desc: Dump a Talos Domain Pack summary as JSON
     cmds:
-      - go run ./cmd/thoth-pack dump {{.CLI_ARGS | default "domains/discord-cognitive"}}
+      - go run ./cmd/talos-pack dump {{.CLI_ARGS | default "domains/discord-cognitive"}}
 
   pack:schema:
     desc: Print the pack.yaml JSON Schema
     cmds:
-      - go run ./cmd/thoth-pack schema
+      - go run ./cmd/talos-pack schema
 
   pack:eval:
     desc: Run a pack's eval fixtures through the static harness
     cmds:
-      - go run ./cmd/thoth-pack eval {{.CLI_ARGS | default "domains/discord-cognitive"}}
+      - go run ./cmd/talos-pack eval {{.CLI_ARGS | default "domains/discord-cognitive"}}
 
   pack:eval:all:
     desc: Run the eval harness against every reference pack
     cmds:
-      - go run ./cmd/thoth-pack eval domains/discord-cognitive
-      - go run ./cmd/thoth-pack eval domains/customer-support
-      - go run ./cmd/thoth-pack eval domains/sales-assist
-      - go run ./cmd/thoth-pack eval domains/marketing-research
+      - go run ./cmd/talos-pack eval domains/discord-cognitive
+      - go run ./cmd/talos-pack eval domains/customer-support
+      - go run ./cmd/talos-pack eval domains/sales-assist
+      - go run ./cmd/talos-pack eval domains/marketing-research
 
   test:vcr:
     desc: Run VCR tests (replay mode)
@@ -571,7 +571,7 @@ git commit -m "chore: remove JS hooks from lefthook"
 
 ```nix
 {
-  description = "Thoth Development Environment";
+  description = "Talos Development Environment";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-24.05";
@@ -607,9 +607,9 @@ git commit -m "chore: Go-only dev shell, remove bun and nodejs"
 - [ ] **Step 1: Rewrite CONTRIBUTING.md**
 
 ```markdown
-# Contributing to Thoth
+# Contributing to Talos
 
-Thank you for your interest in contributing to Thoth!
+Thank you for your interest in contributing to Talos!
 
 ## Development Setup
 
@@ -678,7 +678,7 @@ Edit `README.md`:
 - Remove lines 290-313 (JS development commands: `bun run dev:web`, `bun run dev:docs`)
 - Update quick start to remove `bun install` and `bun run dev:web`
 - Remove `bun` and `Bun` from prerequisites (line 39-40)
-- Update repository structure to remove `apps/thoth-web/` and `apps/thoth-docs/`
+- Update repository structure to remove `apps/talos-web/` and `apps/talos-docs/`
 
 - [ ] **Step 2: Commit**
 
@@ -701,7 +701,7 @@ package session
 import (
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/talos/go-libs/llmiface"
 )
 
 // Status represents the lifecycle state of a session.
@@ -781,7 +781,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/util/idgen"
+	"github.com/aleconstancio/talos/go-libs/util/idgen"
 )
 
 // InMemoryStore is a thread-safe in-memory session store.
@@ -1150,27 +1150,27 @@ func (s *PostgresStore) CleanupExpired(ctx context.Context, maxAge time.Duration
 }
 ```
 
-- [ ] **Step 6: Delete apps/thoth-agentd/session/ directory**
+- [ ] **Step 6: Delete apps/talos-agentd/session/ directory**
 
 ```bash
-rm -rf apps/thoth-agentd/session
+rm -rf apps/talos-agentd/session
 ```
 
-- [ ] **Step 7: Update apps/thoth-agentd/ imports**
+- [ ] **Step 7: Update apps/talos-agentd/ imports**
 
-Search for all imports of `github.com/aleconstancio/thoth/apps/thoth-agentd/session` and replace with `github.com/aleconstancio/thoth/go-libs/session`.
+Search for all imports of `github.com/aleconstancio/talos/apps/talos-agentd/session` and replace with `github.com/aleconstancio/talos/go-libs/session`.
 
 Files to update:
-- `apps/thoth-agentd/main.go`
-- `apps/thoth-agentd/service/agent.go`
-- `apps/thoth-agentd/handler/agent.go`
-- `apps/thoth-agentd/handler/session.go`
+- `apps/talos-agentd/main.go`
+- `apps/talos-agentd/service/agent.go`
+- `apps/talos-agentd/handler/agent.go`
+- `apps/talos-agentd/handler/session.go`
 
 - [ ] **Step 8: Run tests**
 
 ```bash
 cd go-libs/session && go test ./...
-cd apps/thoth-agentd && go build ./...
+cd apps/talos-agentd && go build ./...
 ```
 
 Expected: PASS
@@ -1182,8 +1182,8 @@ git add -A
 git commit -m "refactor(session): consolidate session package into go-libs/session
 
 Replace the simpler go-libs/session with the richer app-local version
-from thoth-agentd. Adds Status tracking, Role-based turns, tenant
-scoping, and FIFO eviction. Delete apps/thoth-agentd/session/."
+from talos-agentd. Adds Status tracking, Role-based turns, tenant
+scoping, and FIFO eviction. Delete apps/talos-agentd/session/."
 ```
 
 ---
@@ -1194,7 +1194,7 @@ scoping, and FIFO eviction. Delete apps/thoth-agentd/session/."
 
 - [ ] **Step 1: Read current agent.go around line 150**
 
-Read `apps/thoth-agentd/service/agent.go` to find the TODO.
+Read `apps/talos-agentd/service/agent.go` to find the TODO.
 
 - [ ] **Step 2: Add MCP wiring code**
 
@@ -1238,7 +1238,7 @@ if cfg.MCP != nil {
 - [ ] **Step 3: Verify build**
 
 ```bash
-cd apps/thoth-agentd && go build ./...
+cd apps/talos-agentd && go build ./...
 ```
 
 Expected: PASS
@@ -1246,7 +1246,7 @@ Expected: PASS
 - [ ] **Step 4: Commit**
 
 ```bash
-git add apps/thoth-agentd/service/agent.go
+git add apps/talos-agentd/service/agent.go
 git commit -m "feat(agentd): wire MCP tool registration at startup
 
 Resolve TODO: MCP adapters are created from config, tools are discovered
@@ -1259,7 +1259,7 @@ and registered with the gateway tool registry."
 
 - [ ] **Step 1: Add pack flag to config**
 
-In `apps/thoth-agentd/main.go`, add pack path to config and wire at startup:
+In `apps/talos-agentd/main.go`, add pack path to config and wire at startup:
 
 ```go
 // After session store initialization, before agent service
@@ -1289,14 +1289,14 @@ In the config file, add `PackPath` field:
 ```go
 type Config struct {
     // ... existing fields ...
-    PackPath string `json:"pack_path" env:"THOTH_PACK"`
+    PackPath string `json:"pack_path" env:"TALOS_PACK"`
 }
 ```
 
 - [ ] **Step 3: Verify build**
 
 ```bash
-cd apps/thoth-agentd && go build ./...
+cd apps/talos-agentd && go build ./...
 ```
 
 Expected: PASS
@@ -1304,10 +1304,10 @@ Expected: PASS
 - [ ] **Step 4: Commit**
 
 ```bash
-git add apps/thoth-agentd/
+git add apps/talos-agentd/
 git commit -m "feat(agentd): wire Domain Pack loading at startup
 
-Load pack from --pack flag or THOTH_PACK env var. Wire persona, tools,
+Load pack from --pack flag or TALOS_PACK env var. Wire persona, tools,
 and blueprint into the agent pipeline."
 ```
 
@@ -1327,7 +1327,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/talos/go-libs/llmiface"
 )
 
 func TestChunkAdapter(t *testing.T) {
@@ -1579,8 +1579,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/memory"
-	"github.com/aleconstancio/thoth/go-libs/gateway"
+	"github.com/aleconstancio/talos/go-libs/memory"
+	"github.com/aleconstancio/talos/go-libs/gateway"
 )
 
 // MemoryRepository provides access to memory capsules.
@@ -1640,7 +1640,7 @@ Search for imports of `gateway.MemoryRepository`, `gateway.StateRepository`, etc
 
 ```bash
 cd go-libs/gateway && go build ./...
-cd apps/thoth-agentd && go build ./...
+cd apps/talos-agentd && go build ./...
 ```
 
 Expected: PASS
@@ -1869,7 +1869,7 @@ git commit -m "chore: final verification fixes"
 
 ## Success Criteria
 
-1. `apps/thoth-web/` and `apps/thoth-docs/` are deleted
+1. `apps/talos-web/` and `apps/talos-docs/` are deleted
 2. `go-libs/session` is the canonical session package (app-local removed)
 3. agentd wires MCP tools at startup (TODO resolved)
 4. agentd loads Domain Packs at startup

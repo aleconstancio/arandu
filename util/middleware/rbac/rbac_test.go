@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/aleconstancio/thoth/infra/auth"
+	"github.com/aleconstancio/talos/infra/auth"
 )
 
 func TestWithAndGetRole(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/thoth/video"
+	"github.com/aleconstancio/talos/video"
 )
 
 func TestCreateTask(t *testing.T) {

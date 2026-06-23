@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/thoth/providers/llmiface"
-	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/talos/providers/llmiface"
+	"github.com/aleconstancio/talos/memory"
 )
 
 // LLMCompiler implements memory.Compiler using an LLM client.

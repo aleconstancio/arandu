@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/thoth/classify"
+	"github.com/aleconstancio/talos/classify"
 )
 
 // memCheckpointer is a test in-memory checkpointer.

@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/aleconstancio/thoth/core/context"
-	"github.com/aleconstancio/thoth/persona"
+	"github.com/aleconstancio/talos/core/context"
+	"github.com/aleconstancio/talos/persona"
 )
 
 // GateMetadata holds structured gate decision fields.

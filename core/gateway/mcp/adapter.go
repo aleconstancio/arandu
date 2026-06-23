@@ -1,4 +1,4 @@
-// Package mcp implements the Model Context Protocol (MCP) adapter for Thoth's gateway.
+// Package mcp implements the Model Context Protocol (MCP) adapter for Talos's gateway.
 // It supports stdio, HTTP, and SSE transport types, enabling LLM agents to interact
 // with external tools via the MCP standard.
 package mcp
@@ -10,8 +10,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/thoth/core/gateway"
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/talos/core/gateway"
+	"github.com/aleconstancio/talos/providers/llmiface"
 )
 
 var _ gateway.ToolExecutor = (*MCPAdapter)(nil)

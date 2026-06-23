@@ -48,7 +48,7 @@ func StartSpan(ctx context.Context, name string, opts ...trace.SpanStartOption) 
 	if tp == nil {
 		tp = trace.NewNoopTracerProvider()
 	}
-	return tp.Tracer("thoth").Start(ctx, name, opts...)
+	return tp.Tracer("talos").Start(ctx, name, opts...)
 }
 
 func WithAttributes(span trace.Span, attrs ...attribute.KeyValue) {

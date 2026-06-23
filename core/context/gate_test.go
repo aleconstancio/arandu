@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/thoth/util/errors"
+	"github.com/aleconstancio/talos/util/errors"
 )
 
 func TestNewRegexGateDefaultPatterns(t *testing.T) {

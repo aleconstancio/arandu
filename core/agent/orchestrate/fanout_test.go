@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/thoth/core/agent"
+	"github.com/aleconstancio/talos/core/agent"
 )
 
 func TestFanOutOrchestratorRun(t *testing.T) {

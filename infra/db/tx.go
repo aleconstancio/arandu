@@ -17,7 +17,7 @@ type TxFunc func(tx *sql.Tx) error
 //
 // Usage:
 //
-//	import "github.com/aleconstancio/thoth/infra/db"
+//	import "github.com/aleconstancio/talos/infra/db"
 //
 //	err := db.RunInTx(conn, ctx, func(tx *sql.Tx) error {
 //	    _, err := tx.ExecContext(ctx, "UPDATE items SET status = $1", "done")

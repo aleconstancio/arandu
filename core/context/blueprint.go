@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/aleconstancio/thoth/util/errors"
+	"github.com/aleconstancio/talos/util/errors"
 	"gopkg.in/yaml.v3"
 )
 

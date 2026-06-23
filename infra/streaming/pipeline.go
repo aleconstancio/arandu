@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/thoth/core/agent"
+	"github.com/aleconstancio/talos/core/agent"
 )
 
 // PipelineStreamer subscribes to an agent.StageEmitter and converts lifecycle

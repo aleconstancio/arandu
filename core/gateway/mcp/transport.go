@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/talos/providers/llmiface"
 )
 
 var _ mcpTransport = (*stdioTransport)(nil)
@@ -177,7 +177,7 @@ func (t *stdioTransport) initialize(ctx context.Context) error {
 		"protocolVersion": "2024-11-05",
 		"capabilities":    map[string]any{},
 		"clientInfo": map[string]string{
-			"name":    "thoth-gateway",
+			"name":    "talos-gateway",
 			"version": "0.1.0",
 		},
 	}

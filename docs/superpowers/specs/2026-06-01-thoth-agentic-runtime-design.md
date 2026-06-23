@@ -1,4 +1,4 @@
-# Thoth Agentic Runtime — Design Spec
+# Talos Agentic Runtime — Design Spec
 
 Date: 2026-06-01
 Status: Approved
@@ -6,12 +6,12 @@ Scope: P0-P3 (all tiers)
 
 ## Overview
 
-Transform Thoth from a CRUD API with AI libraries into a production agentic runtime capable of hosting VICO's legal automation workloads. Inspired by charmbracelet/crush patterns for Go tooling and agentic architecture.
+Transform Talos from a CRUD API with AI libraries into a production agentic runtime capable of hosting VICO's legal automation workloads. Inspired by charmbracelet/crush patterns for Go tooling and agentic architecture.
 
 ## Architecture
 
 ```
-thoth-agentd (NEW)              thoth-api (existing)
+talos-agentd (NEW)              talos-api (existing)
 ├── agent.Pipeline              ├── Auth (JWT + RBAC)
 ├── maat.Engine                 ├── Events CRUD
 ├── gateway.Gateway             ├── Dossiers CRUD
@@ -22,7 +22,7 @@ thoth-agentd (NEW)              thoth-api (existing)
 └── HTTP/SSE endpoints
 ```
 
-thoth-agentd is the AI workload service. thoth-api remains the data/CRUD layer. Both share go-libs/ and auth middleware.
+talos-agentd is the AI workload service. talos-api remains the data/CRUD layer. Both share go-libs/ and auth middleware.
 
 ## Tracks
 
@@ -36,10 +36,10 @@ thoth-agentd is the AI workload service. thoth-api remains the data/CRUD layer. 
 
 **Dependencies:** None (only depends on existing llmiface types)
 
-### Track B: thoth-agentd Service
+### Track B: talos-agentd Service
 
 **Deliverables:**
-- `apps/thoth-agentd/` — New Go module with chi router
+- `apps/talos-agentd/` — New Go module with chi router
 - Agent endpoints: POST /api/v1/agent/chat, SSE stream, sessions list, tool registration
 - Session store (in-memory, later DB-backed)
 - Service layer wiring agent.Pipeline → maat.Engine → gateway.Gateway → LLM providers
@@ -53,7 +53,7 @@ thoth-agentd is the AI workload service. thoth-api remains the data/CRUD layer. 
 **Deliverables:**
 - `go-libs/gateway/mcp/` — MCPAdapter (stdio, SSE, HTTP transports) using modelcontextprotocol/go-sdk
 - `go-libs/util/tracing/exporter.go` — OTLP gRPC exporter configuration
-- Wired into both thoth-api and thoth-agentd
+- Wired into both talos-api and talos-agentd
 
 **Dependencies:** None (gateway types exist, MCP SDK is external)
 
@@ -61,7 +61,7 @@ thoth-agentd is the AI workload service. thoth-api remains the data/CRUD layer. 
 
 **Deliverables:**
 - Root `Taskfile.yaml` replacing Makefile (build, lint, test, format, check, dev, generate)
-- `apps/thoth-api/sqlc.yaml` + generated code in `db/gen/`
+- `apps/talos-api/sqlc.yaml` + generated code in `db/gen/`
 - Root `.goreleaser.yml` for multi-platform binary releases
 - Update `.golangci.yml` to v2 config with expanded linters
 
@@ -73,7 +73,7 @@ thoth-agentd is the AI workload service. thoth-api remains the data/CRUD layer. 
 - Expanded CI matrix: add agent, gateway, identity, intelligence, persona, memory, worker, llm modules
 - JSON Schema config generation for AgentConfig (using invopop/jsonschema)
 - VCR test infrastructure for LLM provider tests (go-vcr)
-- `thoth-agentd schema` CLI command
+- `talos-agentd schema` CLI command
 
 **Dependencies:** Track A (VCR tests need providers), Track B (schema command needs agentd)
 - Can start CI expansion independently; VCR and schema work waits for Track A/B completion
@@ -109,7 +109,7 @@ func (a *MCPAdapter) ListTools() []ToolDefinition
 ```
 Phase 0 (now): All 5 tracks dispatched simultaneously
   Track A: LLM Providers ─────────────┐
-  Track B: thoth-agentd ──────────────┤
+  Track B: talos-agentd ──────────────┤
   Track C: MCP + OTel ────────────────┤ → Phase 1: Integration
   Track D: Dev Tooling ───────────────┤
   Track E: CI + Config + VCR ────────────────────────────────────────────────────────────────────────────┐
@@ -126,4 +126,4 @@ Each track's completion criteria:
 - Track B: `curl -X POST localhost:8080/api/v1/agent/chat` returns session_id
 - Track C: `go test ./go-libs/gateway/mcp/...` passes; OTel spans visible in exporter
 - Track D: `task lint && task test && task build` succeeds
-- Track E: `go test -race ./...` passes for all 22 modules; `thoth-agentd schema > schema.json` works
+- Track E: `go test -race ./...` passes for all 22 modules; `talos-agentd schema > schema.json` works

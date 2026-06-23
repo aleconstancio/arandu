@@ -1,5 +1,5 @@
 {
-  "name": "thoth-monorepo",
+  "name": "talos-monorepo",
   "private": true,
   "scripts": {
     "lint": "biome check .",

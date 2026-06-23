@@ -1,6 +1,6 @@
 # Discord Cognitive Domain Pack
 
-The reference pack for Thoth's Discord consumer (Maze). Demonstrates the
+The reference pack for Talos's Discord consumer (Maze). Demonstrates the
 Domain Pack contract: manifest, personas, tools, blueprints, prompts, and
 evals in one directory.
 
@@ -20,7 +20,7 @@ discord-cognitive/
 ## Use
 
 ```go
-import "github.com/aleconstancio/thoth/packs"
+import "github.com/aleconstancio/talos/packs"
 
 p, err := pack.LoadFromDir(ctx, "domains/discord-cognitive")
 if err != nil {
@@ -37,7 +37,7 @@ for _, tool := range p.Tools {
 ## Validate
 
 ```bash
-go run ./cmd/thoth-pack validate domains/discord-cognitive
+go run ./cmd/talos-pack validate domains/discord-cognitive
 ```
 
 ## Adding a Persona

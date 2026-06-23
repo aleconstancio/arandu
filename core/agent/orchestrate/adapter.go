@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/aleconstancio/thoth/core/agent"
+	"github.com/aleconstancio/talos/core/agent"
 )
 
 type AgentAdapter struct {

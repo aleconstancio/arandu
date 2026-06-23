@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/aleconstancio/thoth/providers/socialiface"
+	"github.com/aleconstancio/talos/providers/socialiface"
 )
 
 type Provider struct {

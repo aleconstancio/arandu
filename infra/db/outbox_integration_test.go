@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/aleconstancio/thoth/infra/db/dbtest"
+	"github.com/aleconstancio/talos/infra/db/dbtest"
 )
 
 const createOutboxTable = `

@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/aleconstancio/thoth/util/errors"
+	"github.com/aleconstancio/talos/util/errors"
 )
 
 // RegexGate is a pre-flight security gate that scans context items for

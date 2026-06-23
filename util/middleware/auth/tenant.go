@@ -3,7 +3,7 @@ package authmw
 import (
 	"net/http"
 
-	"github.com/aleconstancio/thoth/util/httperror"
+	"github.com/aleconstancio/talos/util/httperror"
 )
 
 func RequireOrganization(next http.Handler) http.Handler {

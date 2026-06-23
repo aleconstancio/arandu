@@ -5,8 +5,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/aleconstancio/thoth/classify"
-	"github.com/aleconstancio/thoth/core/context"
+	"github.com/aleconstancio/talos/classify"
+	"github.com/aleconstancio/talos/core/context"
 )
 
 func TestStaticRouterReturnsTransition(t *testing.T) {

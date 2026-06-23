@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/thoth/infra/db"
-	"github.com/aleconstancio/thoth/util/idgen"
+	"github.com/aleconstancio/talos/infra/db"
+	"github.com/aleconstancio/talos/util/idgen"
 )
 
 type Post struct {

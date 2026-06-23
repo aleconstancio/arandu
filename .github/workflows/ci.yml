@@ -66,7 +66,7 @@ jobs:
         working-directory: ${{ matrix.module }}
         run: GOWORK=off go test -race -coverprofile=coverage.out -covermode=atomic ./...
       - name: Upload coverage
-        if: matrix.module != 'apps/thoth-api' && matrix.module != 'apps/thoth-agentd'
+        if: matrix.module != 'apps/talos-api' && matrix.module != 'apps/talos-agentd'
         uses: codecov/codecov-action@v4
         with:
           files: ${{ matrix.module }}/coverage.out
@@ -84,7 +84,7 @@ jobs:
         env:
           POSTGRES_USER: test
           POSTGRES_PASSWORD: test
-          POSTGRES_DB: thoth_test
+          POSTGRES_DB: talos_test
         ports:
           - 5432:5432
         options: >-
@@ -109,7 +109,7 @@ jobs:
         working-directory: ${{ matrix.module }}
         run: GOWORK=off go test -race -tags=integration -coverprofile=coverage.out -covermode=atomic ./...
         env:
-          DB_URL: postgres://test:test@localhost:5432/thoth_test?sslmode=disable
+          DB_URL: postgres://test:test@localhost:5432/talos_test?sslmode=disable
       - name: Upload coverage
         uses: codecov/codecov-action@v4
         with:
@@ -170,7 +170,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: thoth
+          path: talos
       - uses: actions/checkout@v4
         with:
           repository: aleconstancio/vico
@@ -223,10 +223,10 @@ jobs:
             ["go-libs/util/pagination"]="util/pagination"
             ["go-libs/util/retry"]="util/retry"
           )
-          for mod in $(grep -oP 'github\.com/aleconstancio/thoth/go-libs/\S+' go.mod | sed 's| //.*||' | sort -u); do
-            suffix="${mod#github.com/aleconstancio/thoth/}"
+          for mod in $(grep -oP 'github\.com/aleconstancio/talos/go-libs/\S+' go.mod | sed 's| //.*||' | sort -u); do
+            suffix="${mod#github.com/aleconstancio/talos/}"
             new_path="${PATH_MAP[$suffix]:-$suffix}"
-            go mod edit -replace "${mod}=../thoth/${new_path}"
+            go mod edit -replace "${mod}=../talos/${new_path}"
           done
       - name: Build
         working-directory: vico/backend
@@ -248,8 +248,8 @@ jobs:
           cache-dependency-path: "**/go.sum"
       - name: Build and test apps
         run: |
-          cd apps/thoth-api && go build ./... && go test -race ./...
-          cd ../thoth-agentd && go build ./... && go test -race ./...
+          cd apps/talos-api && go build ./... && go test -race ./...
+          cd ../talos-agentd && go build ./... && go test -race ./...
 
   docker-build:
     name: Docker Build
@@ -258,22 +258,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Build thoth-api
+      - name: Build talos-api
         uses: docker/build-push-action@v5
         with:
           context: .
-          file: apps/thoth-api/Dockerfile
+          file: apps/talos-api/Dockerfile
           push: false
-          tags: thoth-api:${{ github.sha }}
+          tags: talos-api:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Build thoth-agentd
+      - name: Build talos-agentd
         uses: docker/build-push-action@v5
         with:
           context: .
-          file: apps/thoth-agentd/Dockerfile
+          file: apps/talos-agentd/Dockerfile
           push: false
-          tags: thoth-agentd:${{ github.sha }}
+          tags: talos-agentd:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

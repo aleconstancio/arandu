@@ -2,7 +2,7 @@
 
 ## Context
 
-Thoth's Go test suite has 5 modules missing from CI, 2 modules with zero tests (`util/tracing`, `util/middleware/sentry`), no coverage collection, and a duplicated VCR package. Vico consumes 12 thoth-libs modules and has basic CI but no cross-repo validation. Contract tests are **not** recommended — the `replace` directive development model means interface breakage is caught by the compiler, and behavioral tests would be high-maintenance for low signal.
+Talos's Go test suite has 5 modules missing from CI, 2 modules with zero tests (`util/tracing`, `util/middleware/sentry`), no coverage collection, and a duplicated VCR package. Vico consumes 12 thoth-libs modules and has basic CI but no cross-repo validation. Contract tests are **not** recommended — the `replace` directive development model means interface breakage is caught by the compiler, and behavioral tests would be high-maintenance for low signal.
 
 ## Scope
 

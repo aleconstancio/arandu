@@ -124,7 +124,7 @@ func TestToolCategoryOmitempty(t *testing.T) {
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/llmiface && go test -run TestToolCategory -v`
+Run: `cd /home/ale/Projects/talos/go-libs/llmiface && go test -run TestToolCategory -v`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -176,7 +176,7 @@ func TestCategoryBrowserConstant(t *testing.T) {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/gateway/mcp && go test -run TestRefreshTools_SetsCategory -v`
+Run: `cd /home/ale/Projects/talos/go-libs/gateway/mcp && go test -run TestRefreshTools_SetsCategory -v`
 Expected: FAIL — CategoryBrowser not defined in mcp package yet
 
 - [ ] **Step 3: Import llmiface and set Category in RefreshTools**
@@ -232,7 +232,7 @@ func TestRefreshTools_SetsDefaultCategory(t *testing.T) {
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/gateway/mcp && go test -run TestRefreshTools -v`
+Run: `cd /home/ale/Projects/talos/go-libs/gateway/mcp && go test -run TestRefreshTools -v`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -261,7 +261,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/thoth/go-libs/llmiface"
+	"github.com/aleconstancio/talos/go-libs/llmiface"
 )
 
 func TestNewPlaywrightAdapter_DefaultConfig(t *testing.T) {
@@ -319,7 +319,7 @@ func TestPlaywrightAdapter_ToolCategory(t *testing.T) {
 
 - [ ] **Step 2: Run test to verify it fails (no playwright.go yet)**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/gateway/mcp && go test -run TestNewPlaywrightAdapter -v`
+Run: `cd /home/ale/Projects/talos/go-libs/gateway/mcp && go test -run TestNewPlaywrightAdapter -v`
 Expected: PASS (tests only check config values, no constructor yet — this verifies test compiles)
 
 - [ ] **Step 3: Create playwright.go with PlaywrightConfig and NewPlaywrightAdapter**
@@ -379,7 +379,7 @@ func NewPlaywrightAdapter(cfg PlaywrightConfig) (*MCPAdapter, error) {
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/gateway/mcp && go test -run TestPlaywright -v`
+Run: `cd /home/ale/Projects/talos/go-libs/gateway/mcp && go test -run TestPlaywright -v`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -401,13 +401,13 @@ git commit -m "feat(mcp): add NewPlaywrightAdapter convenience constructor"
 - [ ] **Step 1: Create go.mod for compliance module**
 
 ```bash
-mkdir -p /home/ale/Projects/thoth/go-libs/compliance
+mkdir -p /home/ale/Projects/talos/go-libs/compliance
 ```
 
 Create `go.mod`:
 
 ```
-module github.com/aleconstancio/thoth/go-libs/compliance
+module github.com/aleconstancio/talos/go-libs/compliance
 
 go 1.23
 ```
@@ -545,7 +545,7 @@ func TestDeanonymizeMissingToken(t *testing.T) {
 
 - [ ] **Step 3: Run tests to verify they fail**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/compliance && go test -v`
+Run: `cd /home/ale/Projects/talos/go-libs/compliance && go test -v`
 Expected: FAIL — package doesn't compile (types not defined yet)
 
 - [ ] **Step 4: Implement Anonymizer**
@@ -689,7 +689,7 @@ func (a *Anonymizer) Deanonymize(text string, tm *TokenMap) string {
 
 - [ ] **Step 5: Run tests to verify they pass**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/compliance && go test -v`
+Run: `cd /home/ale/Projects/talos/go-libs/compliance && go test -v`
 Expected: PASS
 
 - [ ] **Step 6: Commit**
@@ -782,7 +782,7 @@ func TestVicoProfile_InheritsLGPD(t *testing.T) {
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/compliance && go test -run TestDefaultRules -v`
+Run: `cd /home/ale/Projects/talos/go-libs/compliance && go test -run TestDefaultRules -v`
 Expected: FAIL — DefaultRules not defined yet
 
 - [ ] **Step 3: Implement rules.go**
@@ -841,9 +841,9 @@ func VicoProfile() []AnonymizeRule {
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/compliance && go test -run TestDefault -v`
-Run: `cd /home/ale/Projects/thoth/go-libs/compliance && go test -run TestLGPD -v`
-Run: `cd /home/ale/Projects/thoth/go-libs/compliance && go test -run TestVico -v`
+Run: `cd /home/ale/Projects/talos/go-libs/compliance && go test -run TestDefault -v`
+Run: `cd /home/ale/Projects/talos/go-libs/compliance && go test -run TestLGPD -v`
+Run: `cd /home/ale/Projects/talos/go-libs/compliance && go test -run TestVico -v`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -982,7 +982,7 @@ func TestGroundingValidator_NilOutput(t *testing.T) {
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/compliance && go test -run TestGrounding -v`
+Run: `cd /home/ale/Projects/talos/go-libs/compliance && go test -run TestGrounding -v`
 Expected: FAIL — GroundingValidator not defined yet
 
 - [ ] **Step 3: Implement grounding.go**
@@ -1116,7 +1116,7 @@ func isCommonWord(word string) bool {
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/compliance && go test -run TestGrounding -v`
+Run: `cd /home/ale/Projects/talos/go-libs/compliance && go test -run TestGrounding -v`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -1205,7 +1205,7 @@ func TestPIIRedactionHook(t *testing.T) {
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/compliance && go test -run TestPipeline -v`
+Run: `cd /home/ale/Projects/talos/go-libs/compliance && go test -run TestPipeline -v`
 Expected: FAIL — PipelineAnonymizer not defined yet
 
 - [ ] **Step 3: Implement pipeline.go**
@@ -1264,13 +1264,13 @@ func (h *PIIRedactionHook) AfterGeneration(_ context.Context, output string, _ i
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/compliance && go test -run TestPipeline -v`
-Run: `cd /home/ale/Projects/thoth/go-libs/compliance && go test -run TestPIIRedaction -v`
+Run: `cd /home/ale/Projects/talos/go-libs/compliance && go test -run TestPipeline -v`
+Run: `cd /home/ale/Projects/talos/go-libs/compliance && go test -run TestPIIRedaction -v`
 Expected: PASS
 
 - [ ] **Step 5: Run all compliance tests**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/compliance && go test -v`
+Run: `cd /home/ale/Projects/talos/go-libs/compliance && go test -v`
 Expected: ALL PASS
 
 - [ ] **Step 6: Commit**
@@ -1286,29 +1286,29 @@ git commit -m "feat(compliance): add pipeline composable and maat OutputHook ada
 
 - [ ] **Step 1: Run llmiface tests**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/llmiface && go test -v`
+Run: `cd /home/ale/Projects/talos/go-libs/llmiface && go test -v`
 Expected: ALL PASS
 
 - [ ] **Step 2: Run gateway/mcp tests**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/gateway/mcp && go test -v`
+Run: `cd /home/ale/Projects/talos/go-libs/gateway/mcp && go test -v`
 Expected: ALL PASS
 
 - [ ] **Step 3: Run compliance tests**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/compliance && go test -v`
+Run: `cd /home/ale/Projects/talos/go-libs/compliance && go test -v`
 Expected: ALL PASS
 
 - [ ] **Step 4: Run go vet on all modified modules**
 
-Run: `cd /home/ale/Projects/thoth/go-libs/llmiface && go vet ./...`
-Run: `cd /home/ale/Projects/thoth/go-libs/gateway/mcp && go vet ./...`
-Run: `cd /home/ale/Projects/thoth/go-libs/compliance && go vet ./...`
+Run: `cd /home/ale/Projects/talos/go-libs/llmiface && go vet ./...`
+Run: `cd /home/ale/Projects/talos/go-libs/gateway/mcp && go vet ./...`
+Run: `cd /home/ale/Projects/talos/go-libs/compliance && go vet ./...`
 Expected: no issues
 
 - [ ] **Step 5: Verify workspace compiles**
 
-Run: `cd /home/ale/Projects/thoth && go work sync && go build ./...`
+Run: `cd /home/ale/Projects/talos && go work sync && go build ./...`
 Expected: no errors
 
 - [ ] **Step 6: Commit workspace sync if needed**

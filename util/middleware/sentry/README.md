@@ -1,6 +1,6 @@
 # sentry — Sentry Error Reporting and HTTP Middleware
 
-Package `sentry` (github.com/aleconstancio/thoth/util/middleware/sentry)
+Package `sentry` (github.com/aleconstancio/talos/util/middleware/sentry)
 initializes the Sentry SDK, provides HTTP middleware for hub scoping, panic
 recovery, and forwards `slog` errors to Sentry.
 
@@ -15,5 +15,5 @@ recovery, and forwards `slog` errors to Sentry.
 ## Package Path
 
 ```
-github.com/aleconstancio/thoth/util/middleware/sentry
+github.com/aleconstancio/talos/util/middleware/sentry
 ```

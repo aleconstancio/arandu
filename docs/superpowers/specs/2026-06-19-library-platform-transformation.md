@@ -1,23 +1,23 @@
-# Thoth Library Platform Transformation
+# Talos Library Platform Transformation
 
-> Transform Thoth from a full-stack platform into a Go library platform with reference applications.
+> Transform Talos from a full-stack platform into a Go library platform with reference applications.
 
 ## Goal
 
-Make Thoth a library-first project. The 23 Go packages in `go-libs/` are the product. `apps/thoth-api`, `apps/thoth-agentd`, and `cmd/thoth-pack` are reference implementations showing how to consume the libraries. The Svelte frontend is removed — consumers build their own UIs.
+Make Talos a library-first project. The 23 Go packages in `go-libs/` are the product. `apps/talos-api`, `apps/talos-agentd`, and `cmd/talos-pack` are reference implementations showing how to consume the libraries. The Svelte frontend is removed — consumers build their own UIs.
 
 ## Scope
 
 ### Remove
-- `apps/thoth-web/` — Svelte dashboard (no library consumer)
-- `apps/thoth-docs/` — bindrunes component showcase (misaligned)
+- `apps/talos-web/` — Svelte dashboard (no library consumer)
+- `apps/talos-docs/` — bindrunes component showcase (misaligned)
 - All JS/TS tooling from build system (bun workspaces, vitest, svelte checks)
 
 ### Keep
 - `go-libs/` — 23 packages (the core product)
-- `apps/thoth-api/` — reference REST API
-- `apps/thoth-agentd/` — reference agent runtime
-- `cmd/thoth-pack/` — Domain Pack CLI
+- `apps/talos-api/` — reference REST API
+- `apps/talos-agentd/` — reference agent runtime
+- `cmd/talos-pack/` — Domain Pack CLI
 - `domains/` — reference Domain Packs
 - `templates/starter/` — starter template
 - `biome.json` — Go code formatting via biome (optional, can be removed later)
@@ -28,8 +28,8 @@ Make Thoth a library-first project. The 23 Go packages in `go-libs/` are the pro
 
 ### Files to delete
 ```
-apps/thoth-web/          (entire directory)
-apps/thoth-docs/         (entire directory)
+apps/talos-web/          (entire directory)
+apps/talos-docs/         (entire directory)
 ```
 
 ### Files to modify
@@ -44,7 +44,7 @@ apps/thoth-docs/         (entire directory)
 
 **`.github/workflows/ci.yml`**
 - Remove jobs: `lint-js`, `typecheck`, `test-js`, `build` (JS build)
-- Remove `thoth-web` from `docker-build` job
+- Remove `talos-web` from `docker-build` job
 - Keep: `test-go`, `test-go-integration`, `lint-go`, `security-go`, `test-go-vcr`, `smoke-vico`, `build-go`, `docker-build` (api + agentd only)
 
 **`Taskfile.yaml`**
@@ -82,14 +82,14 @@ apps/thoth-docs/         (entire directory)
 ### Problem
 Two divergent session packages exist:
 - `go-libs/session/` — simple version (no status, basic turns, flat access)
-- `apps/thoth-agentd/session/` — rich version (Status, Role-based turns, tenant scoping, tool calls)
+- `apps/talos-agentd/session/` — rich version (Status, Role-based turns, tenant scoping, tool calls)
 
 The app-local version is strictly superior and is what's actually used.
 
 ### Solution
 1. Replace `go-libs/session/` contents with the app-local version (types, store interface, implementations)
-2. Delete `apps/thoth-agentd/session/` entirely
-3. Update all imports in `apps/thoth-agentd/` to use `github.com/aleconstancio/thoth/go-libs/session`
+2. Delete `apps/talos-agentd/session/` entirely
+3. Update all imports in `apps/talos-agentd/` to use `github.com/aleconstancio/talos/go-libs/session`
 4. Run `task test` to verify no breakage
 
 ### Canonical Session API
@@ -128,7 +128,7 @@ type Store interface {
 ## Phase 3: Wire Remaining agentd Features
 
 ### MCP Tool Registration
-**File:** `apps/thoth-agentd/service/agent.go:150`
+**File:** `apps/talos-agentd/service/agent.go:150`
 
 Current state:
 ```go
@@ -143,10 +143,10 @@ Implementation:
 5. Add config validation for MCP section
 
 ### Domain Pack Loading
-**File:** `apps/thoth-agentd/main.go`
+**File:** `apps/talos-agentd/main.go`
 
 Implementation:
-1. Add `--pack` CLI flag and `THOTH_PACK` env var to config
+1. Add `--pack` CLI flag and `TALOS_PACK` env var to config
 2. If pack path is set, call `pack.Load(packPath)` at startup
 3. Wire pack's persona into `PersonaSelector`
 4. Wire pack's tools into tool registry
@@ -255,7 +255,7 @@ tasks:
 ### `package.json` — Final State
 ```json
 {
-  "name": "thoth-monorepo",
+  "name": "talos-monorepo",
   "private": true,
   "scripts": {
     "lint": "biome check .",
@@ -272,7 +272,7 @@ tasks:
 
 ## Success Criteria
 
-1. `apps/thoth-web/` and `apps/thoth-docs/` are deleted
+1. `apps/talos-web/` and `apps/talos-docs/` are deleted
 2. `go-libs/session` is the canonical session package (app-local removed)
 3. agentd wires MCP tools at startup (TODO resolved)
 4. agentd loads Domain Packs at startup

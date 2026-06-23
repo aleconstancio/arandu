@@ -1,6 +1,6 @@
 # logging — HTTP Request Logging Middleware
 
-Package `logging` (github.com/aleconstancio/thoth/util/middleware/logging)
+Package `logging` (github.com/aleconstancio/talos/util/middleware/logging)
 provides an `slog`-based HTTP middleware that logs method, path, status, duration,
 and remote address for every request.
 
@@ -11,5 +11,5 @@ and remote address for every request.
 ## Package Path
 
 ```
-github.com/aleconstancio/thoth/util/middleware/logging
+github.com/aleconstancio/talos/util/middleware/logging
 ```

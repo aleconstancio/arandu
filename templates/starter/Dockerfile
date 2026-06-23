@@ -3,16 +3,16 @@ WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -o /thoth-agent .
+RUN CGO_ENABLED=0 go build -o /talos-agent .
 
 FROM alpine:3.20
 RUN apk --no-cache add ca-certificates && \
     adduser -D -u 1001 appuser
 WORKDIR /app
-COPY --from=builder /thoth-agent .
+COPY --from=builder /talos-agent .
 COPY pack/ ./pack/
-COPY thoth.yaml .
+COPY talos.yaml .
 RUN chown -R appuser:appuser /app
 USER appuser
 EXPOSE 8081
-CMD ["./thoth-agent"]
+CMD ["./talos-agent"]

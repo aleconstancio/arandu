@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/thoth/infra/db"
-	"github.com/aleconstancio/thoth/infra/worker"
+	"github.com/aleconstancio/talos/infra/db"
+	"github.com/aleconstancio/talos/infra/worker"
 )
 
 type PostScheduler struct {

@@ -1,6 +1,6 @@
 # Talos — Agent Laws
 
-> Formerly "Thoth." The intelligence engine of Oficina de Dédalo.
+> Formerly "Talos." The intelligence engine of Oficina de Dédalo.
 
 ## Architecture
 The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composing processing stages. Learning is out-of-band via `LearningDispatcher` + `LearningExecutor`. The worker pattern provides event-driven orchestration for production deployments. Types are concrete (`intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*maat.AssembledContext`) — not `any`.

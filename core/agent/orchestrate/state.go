@@ -3,7 +3,7 @@ package orchestrate
 import (
 	"sync"
 
-	"github.com/aleconstancio/thoth/core/agent"
+	"github.com/aleconstancio/talos/core/agent"
 )
 
 type SharedState struct {

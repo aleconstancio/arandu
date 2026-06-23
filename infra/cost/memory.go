@@ -6,6 +6,8 @@ import (
 	"time"
 )
 
+const maxUsageHistory = 10000
+
 // InMemoryTracker is a thread-safe in-memory cost tracker.
 type InMemoryTracker struct {
 	mu      sync.RWMutex
@@ -26,6 +28,10 @@ func (t *InMemoryTracker) RecordUsage(ctx context.Context, usage TokenUsage) err
 		usage.Timestamp = time.Now()
 	}
 	t.usages = append(t.usages, usage)
+	// Evict old entries if too many
+	if len(t.usages) > maxUsageHistory {
+		t.usages = t.usages[len(t.usages)-maxUsageHistory:]
+	}
 	return nil
 }
 

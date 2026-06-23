@@ -7,9 +7,9 @@ tasks:
   build:
     desc: Build all Go applications
     cmds:
-      - go build ./apps/thoth-api/...
-      - go build ./apps/thoth-agentd/...
-      - go build ./cmd/thoth-pack/...
+      - go build ./apps/talos-api/...
+      - go build ./apps/talos-agentd/...
+      - go build ./cmd/talos-pack/...
 
   lint:
     desc: Run all linters
@@ -30,7 +30,7 @@ tasks:
     desc: Format Go code
     cmds:
       - gofmt -w core/ providers/ memory/ identity/ persona/ session/ learning/ classify/ compliance/ packs/ infra/ util/ video/
-      - goimports -w -local github.com/aleconstancio/thoth core/ providers/ memory/ identity/ persona/ session/ learning/ classify/ compliance/ packs/ infra/ util/ video/
+      - goimports -w -local github.com/aleconstancio/talos core/ providers/ memory/ identity/ persona/ session/ learning/ classify/ compliance/ packs/ infra/ util/ video/
 
   check:
     desc: Run all checks (vet)
@@ -45,7 +45,7 @@ tasks:
   test:go:
     desc: Run Go tests per module (GOWORK=off)
     cmds:
-      - for dir in core/agent core/context core/gateway providers/llmiface providers/openrouter providers/gemini providers/shared memory identity persona session learning classify compliance packs packs/eval infra/db infra/auth infra/worker infra/health infra/budget infra/resilience infra/streaming util/errors util/middleware util/idgen util/timeutil util/ctxutil util/env util/sse util/retry util/tracing util/brformat util/httperror util/pagination util/vcr video apps/thoth-api apps/thoth-agentd cmd/thoth-pack; do echo "=== Testing $$dir ==="; (cd $$dir && GOWORK=off go test -coverprofile=coverage.out -covermode=atomic ./...) || exit 1; done
+      - for dir in core/agent core/context core/gateway providers/llmiface providers/openrouter providers/gemini providers/shared memory identity persona session learning classify compliance packs packs/eval infra/db infra/auth infra/worker infra/health infra/budget infra/resilience infra/streaming util/errors util/middleware util/idgen util/timeutil util/ctxutil util/env util/sse util/retry util/tracing util/brformat util/httperror util/pagination util/vcr video apps/talos-api apps/talos-agentd cmd/talos-pack; do echo "=== Testing $$dir ==="; (cd $$dir && GOWORK=off go test -coverprofile=coverage.out -covermode=atomic ./...) || exit 1; done
 
   vet:
     desc: Run go vet on all Go modules
@@ -64,42 +64,42 @@ tasks:
 
   sqlc:
     desc: Generate Go code from SQL queries
-    dir: apps/thoth-api
+    dir: apps/talos-api
     cmds:
       - sqlc generate
 
   schema:
     desc: Generate JSON schema for agentd config
     cmds:
-      - go run ./apps/thoth-agentd schema > schema.json
+      - go run ./apps/talos-agentd schema > schema.json
 
   pack:validate:
-    desc: Validate a Thoth Domain Pack (defaults to packs/reference/discord-cognitive)
+    desc: Validate a Talos Domain Pack (defaults to packs/reference/discord-cognitive)
     cmds:
-      - go run ./cmd/thoth-pack validate {{.CLI_ARGS | default "packs/reference/discord-cognitive"}}
+      - go run ./cmd/talos-pack validate {{.CLI_ARGS | default "packs/reference/discord-cognitive"}}
 
   pack:dump:
-    desc: Dump a Thoth Domain Pack summary as JSON
+    desc: Dump a Talos Domain Pack summary as JSON
     cmds:
-      - go run ./cmd/thoth-pack dump {{.CLI_ARGS | default "packs/reference/discord-cognitive"}}
+      - go run ./cmd/talos-pack dump {{.CLI_ARGS | default "packs/reference/discord-cognitive"}}
 
   pack:schema:
     desc: Print the pack.yaml JSON Schema
     cmds:
-      - go run ./cmd/thoth-pack schema
+      - go run ./cmd/talos-pack schema
 
   pack:eval:
     desc: Run a pack's eval fixtures through the static harness
     cmds:
-      - go run ./cmd/thoth-pack eval {{.CLI_ARGS | default "packs/reference/discord-cognitive"}}
+      - go run ./cmd/talos-pack eval {{.CLI_ARGS | default "packs/reference/discord-cognitive"}}
 
   pack:eval:all:
     desc: Run the eval harness against every reference pack
     cmds:
-      - go run ./cmd/thoth-pack eval packs/reference/discord-cognitive
-      - go run ./cmd/thoth-pack eval packs/reference/customer-support
-      - go run ./cmd/thoth-pack eval packs/reference/sales-assist
-      - go run ./cmd/thoth-pack eval packs/reference/marketing-research
+      - go run ./cmd/talos-pack eval packs/reference/discord-cognitive
+      - go run ./cmd/talos-pack eval packs/reference/customer-support
+      - go run ./cmd/talos-pack eval packs/reference/sales-assist
+      - go run ./cmd/talos-pack eval packs/reference/marketing-research
 
   test:vcr:
     desc: Run VCR tests (replay mode)

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/thoth/util/idgen"
+	"github.com/aleconstancio/talos/util/idgen"
 )
 
 type Media struct {

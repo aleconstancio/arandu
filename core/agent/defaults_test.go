@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/thoth/classify"
-	"github.com/aleconstancio/thoth/core/context"
-	"github.com/aleconstancio/thoth/persona"
+	"github.com/aleconstancio/talos/classify"
+	"github.com/aleconstancio/talos/core/context"
+	"github.com/aleconstancio/talos/persona"
 )
 
 func TestNoOpValidatorReturnsValid(t *testing.T) {

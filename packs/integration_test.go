@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/thoth/packs"
+	"github.com/aleconstancio/talos/packs"
 )
 
 // TestDiscordCognitivePackLoads verifies the reference discord-cognitive

@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -14,7 +16,7 @@ const (
 	maxFetchSize     = 5 * 1024 * 1024 // 5MB
 	defaultTimeout   = 30 * time.Second
 	maxTimeout       = 120 * time.Second
-	defaultUserAgent = "Mozilla/5.0 (compatible; ThothBot/1.0)"
+	defaultUserAgent = "Mozilla/5.0 (compatible; TalosBot/1.0)"
 )
 
 // SearchProvider is a pluggable interface for web search.
@@ -119,6 +121,10 @@ func NewWebFetchTool() BaseTool {
 				params.Format = "text"
 			}
 
+			if err := validateURL(params.URL); err != nil {
+				return ErrorResponse(fmt.Sprintf("URL validation failed: %v", err)), nil
+			}
+
 			timeout := time.Duration(params.Timeout) * time.Second
 			if timeout <= 0 {
 				timeout = defaultTimeout
@@ -182,9 +188,43 @@ func stripHTML(html string) string {
 		}
 	}
 	result := sb.String()
-	// Collapse multiple newlines
 	for strings.Contains(result, "\n\n\n") {
 		result = strings.ReplaceAll(result, "\n\n\n", "\n\n")
 	}
 	return strings.TrimSpace(result)
+}
+
+// validateURL checks if a URL is safe to fetch (blocks private/internal IPs).
+func validateURL(rawURL string) error {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return fmt.Errorf("invalid URL: %w", err)
+	}
+
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return fmt.Errorf("only http/https URLs are allowed")
+	}
+
+	host := u.Hostname()
+	if host == "" {
+		return fmt.Errorf("missing hostname")
+	}
+
+	// Block private/internal IPs
+	ip := net.ParseIP(host)
+	if ip != nil {
+		if ip.IsPrivate() || ip.IsLoopback() || ip.IsUnspecified() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
+			return fmt.Errorf("private/internal URLs are not allowed")
+		}
+	}
+
+	// Block common internal hostnames
+	blocked := []string{"localhost", "127.0.0.1", "0.0.0.0", "metadata.google.internal", "169.254.169.254"}
+	for _, b := range blocked {
+		if host == b {
+			return fmt.Errorf("internal URLs are not allowed")
+		}
+	}
+
+	return nil
 }

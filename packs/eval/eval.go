@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/thoth/core/agent"
-	"github.com/aleconstancio/thoth/classify"
-	"github.com/aleconstancio/thoth/core/context"
-	"github.com/aleconstancio/thoth/packs"
-	"github.com/aleconstancio/thoth/persona"
+	"github.com/aleconstancio/talos/core/agent"
+	"github.com/aleconstancio/talos/classify"
+	"github.com/aleconstancio/talos/core/context"
+	"github.com/aleconstancio/talos/packs"
+	"github.com/aleconstancio/talos/persona"
 )
 
 // Result is the outcome of running a single fixture.

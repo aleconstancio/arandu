@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/thoth/util/idgen"
+	"github.com/aleconstancio/talos/util/idgen"
 )
 
 // InMemoryTracker is a thread-safe CostTracker backed by maps. Suitable for

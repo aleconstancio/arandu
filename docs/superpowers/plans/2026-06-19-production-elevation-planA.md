@@ -1,4 +1,4 @@
-# Thoth Production Elevation — Plan A: Multi-Agent Orchestration
+# Talos Production Elevation — Plan A: Multi-Agent Orchestration
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -35,10 +35,10 @@ core/agent/orchestrate/
 
 ### Modified Files
 ```
-thoth/server.go              # Wire tools into chat flow
+talos/server.go              # Wire tools into chat flow
 classify/classify.go         # Make classifier configurable
 classify/config.go           # ClassifierConfig type (NEW)
-thoth/stream.go              # True SSE streaming (NEW)
+talos/stream.go              # True SSE streaming (NEW)
 ```
 
 ---
@@ -46,11 +46,11 @@ thoth/stream.go              # True SSE streaming (NEW)
 ## Task 1: Wire Tools into Chat Flow
 
 **Files:**
-- Modify: `thoth/server.go`
+- Modify: `talos/server.go`
 
 - [ ] **Step 1: Read current gatewayGenerator**
 
-Read `thoth/server.go` to find the `gatewayGenerator.Generate` method. It currently calls `gg.gateway.ExecuteWithTools` without tool definitions.
+Read `talos/server.go` to find the `gatewayGenerator.Generate` method. It currently calls `gg.gateway.ExecuteWithTools` without tool definitions.
 
 - [ ] **Step 2: Add tool registry to gatewayGenerator**
 
@@ -104,7 +104,7 @@ s.agent = &agent.Agent{
 - [ ] **Step 5: Verify build**
 
 ```bash
-cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./thoth/...
+cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./talos/...
 ```
 
 Expected: PASS
@@ -112,7 +112,7 @@ Expected: PASS
 - [ ] **Step 6: Commit**
 
 ```bash
-git add thoth/server.go
+git add talos/server.go
 git commit -m "fix(framework): wire tool registry into chat flow generator"
 ```
 
@@ -162,7 +162,7 @@ Add a `ClassifyDetailedWithConfig` function that takes a `*Config` parameter. Ke
 - [ ] **Step 4: Verify build**
 
 ```bash
-cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./classify/...
+cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./classify/...
 ```
 
 Expected: PASS
@@ -179,17 +179,17 @@ git commit -m "feat(classify): make classifier configurable with user-defined ca
 ## Task 3: True SSE Streaming
 
 **Files:**
-- Create: `thoth/stream.go`
-- Modify: `thoth/server.go`
+- Create: `talos/stream.go`
+- Modify: `talos/server.go`
 
 - [ ] **Step 1: Read current streaming stub**
 
-Read `thoth/server.go` `handleStream` method — it's currently a stub.
+Read `talos/server.go` `handleStream` method — it's currently a stub.
 
 - [ ] **Step 2: Create stream.go with streaming handler**
 
 ```go
-package thoth
+package talos
 
 import (
     "context"
@@ -197,7 +197,7 @@ import (
     "fmt"
     "net/http"
 
-    "github.com/aleconstancio/thoth/infra/streaming"
+    "github.com/aleconstancio/talos/infra/streaming"
 )
 
 func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
@@ -281,7 +281,7 @@ type StreamChunk struct {
 - [ ] **Step 4: Verify build**
 
 ```bash
-cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./thoth/...
+cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./talos/...
 ```
 
 Expected: PASS
@@ -289,7 +289,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add thoth/stream.go thoth/server.go core/agent/
+git add talos/stream.go talos/server.go core/agent/
 git commit -m "feat(framework): implement true SSE streaming through agent pipeline"
 ```
 
@@ -325,7 +325,7 @@ package orchestrate
 import (
     "time"
 
-    "github.com/aleconstancio/thoth/core/agent"
+    "github.com/aleconstancio/talos/core/agent"
 )
 
 // Orchestrator is the interface for all multi-agent patterns.
@@ -355,7 +355,7 @@ type TraceEntry struct {
 - [ ] **Step 3: Verify build**
 
 ```bash
-cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./core/agent/orchestrate/...
+cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./core/agent/orchestrate/...
 ```
 
 Expected: PASS
@@ -382,7 +382,7 @@ package orchestrate
 import (
     "sync"
 
-    "github.com/aleconstancio/thoth/core/agent"
+    "github.com/aleconstancio/talos/core/agent"
 )
 
 // SharedState is a thread-safe container for state shared between agents.
@@ -492,7 +492,7 @@ func TestSharedStateInput(t *testing.T) {
 - [ ] **Step 3: Run tests**
 
 ```bash
-cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go test ./core/agent/orchestrate/...
+cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go test ./core/agent/orchestrate/...
 ```
 
 Expected: PASS
@@ -520,7 +520,7 @@ import (
     "context"
     "fmt"
 
-    "github.com/aleconstancio/thoth/core/agent"
+    "github.com/aleconstancio/talos/core/agent"
 )
 
 // AgentAdapter wraps an *Agent to satisfy the Stage interface.
@@ -583,7 +583,7 @@ var _ agent.Stage = (*AgentAdapter)(nil)
 - [ ] **Step 2: Verify build**
 
 ```bash
-cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./core/agent/orchestrate/...
+cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./core/agent/orchestrate/...
 ```
 
 Expected: PASS
@@ -615,7 +615,7 @@ import (
     "sync"
     "time"
 
-    "github.com/aleconstancio/thoth/core/agent"
+    "github.com/aleconstancio/talos/core/agent"
 )
 
 // MergeStrategy defines how multiple agent TurnResults are combined.
@@ -771,7 +771,7 @@ import (
     "log/slog"
     "testing"
 
-    "github.com/aleconstancio/thoth/core/agent"
+    "github.com/aleconstancio/talos/core/agent"
 )
 
 func TestSwarmVotingMerge(t *testing.T) {
@@ -810,7 +810,7 @@ func (m *mockGenerator) Generate(ctx context.Context, input *agent.PipelineInput
 - [ ] **Step 3: Run tests**
 
 ```bash
-cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go test ./core/agent/orchestrate/...
+cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go test ./core/agent/orchestrate/...
 ```
 
 Expected: PASS
@@ -842,7 +842,7 @@ import (
     "sync"
     "time"
 
-    "github.com/aleconstancio/thoth/core/agent"
+    "github.com/aleconstancio/talos/core/agent"
 )
 
 // DelegatePlanner determines which specialists to invoke.
@@ -978,7 +978,7 @@ import (
     "log/slog"
     "testing"
 
-    "github.com/aleconstancio/thoth/core/agent"
+    "github.com/aleconstancio/talos/core/agent"
 )
 
 type mockPlanner struct {
@@ -1029,7 +1029,7 @@ func TestSupervisorDelegation(t *testing.T) {
 - [ ] **Step 3: Run tests**
 
 ```bash
-cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go test ./core/agent/orchestrate/...
+cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go test ./core/agent/orchestrate/...
 ```
 
 Expected: PASS
@@ -1060,7 +1060,7 @@ import (
     "log/slog"
     "time"
 
-    "github.com/aleconstancio/thoth/core/agent"
+    "github.com/aleconstancio/talos/core/agent"
 )
 
 // ChainStep describes one agent in a sequential chain.
@@ -1141,7 +1141,7 @@ import (
     "log/slog"
     "testing"
 
-    "github.com/aleconstancio/thoth/core/agent"
+    "github.com/aleconstancio/talos/core/agent"
 )
 
 func TestChainSequential(t *testing.T) {
@@ -1172,7 +1172,7 @@ func TestChainSequential(t *testing.T) {
 - [ ] **Step 3: Run tests**
 
 ```bash
-cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go test ./core/agent/orchestrate/...
+cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go test ./core/agent/orchestrate/...
 ```
 
 Expected: PASS
@@ -1204,7 +1204,7 @@ import (
     "sync"
     "time"
 
-    "github.com/aleconstancio/thoth/core/agent"
+    "github.com/aleconstancio/talos/core/agent"
 )
 
 // FanOutStep is one branch in a fan-out.
@@ -1302,7 +1302,7 @@ import (
     "log/slog"
     "testing"
 
-    "github.com/aleconstancio/thoth/core/agent"
+    "github.com/aleconstancio/talos/core/agent"
 )
 
 func TestFanOutParallel(t *testing.T) {
@@ -1359,7 +1359,7 @@ func ConcatMerge(sep string) MergeStrategy {
 - [ ] **Step 4: Run tests**
 
 ```bash
-cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go test ./core/agent/orchestrate/...
+cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go test ./core/agent/orchestrate/...
 ```
 
 Expected: PASS
@@ -1512,7 +1512,7 @@ func TestMailboxSendReceive(t *testing.T) {
 - [ ] **Step 3: Run tests**
 
 ```bash
-cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go test ./core/agent/orchestrate/...
+cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go test ./core/agent/orchestrate/...
 ```
 
 Expected: PASS
@@ -1571,7 +1571,7 @@ func (f OrchEmitterFunc) Emit(e OrchEvent) { f(e) }
 - [ ] **Step 2: Verify build**
 
 ```bash
-cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./core/agent/orchestrate/...
+cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./core/agent/orchestrate/...
 ```
 
 Expected: PASS
@@ -1590,7 +1590,7 @@ git commit -m "feat(orchestrate): add orchestration events for observability"
 - [ ] **Step 1: Run full test suite**
 
 ```bash
-cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go test ./core/agent/orchestrate/... -v
+cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go test ./core/agent/orchestrate/... -v
 ```
 
 Expected: All tests PASS
@@ -1598,7 +1598,7 @@ Expected: All tests PASS
 - [ ] **Step 2: Run full build**
 
 ```bash
-cd /home/ale/Projects/thoth && GOWORK=off CGO_ENABLED=0 go build ./...
+cd /home/ale/Projects/talos && GOWORK=off CGO_ENABLED=0 go build ./...
 ```
 
 Expected: PASS

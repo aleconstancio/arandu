@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/talos/providers/llmiface"
 )
 
 func TestChunkAdapter(t *testing.T) {

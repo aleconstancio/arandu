@@ -7,8 +7,8 @@ import (
 	"encoding/hex"
 	"net/http"
 
-	"github.com/aleconstancio/thoth/util/ctxutil"
-	"github.com/aleconstancio/thoth/util/httperror"
+	"github.com/aleconstancio/talos/util/ctxutil"
+	"github.com/aleconstancio/talos/util/httperror"
 )
 
 const orgIDKey = "auth.org_id"

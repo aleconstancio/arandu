@@ -10,7 +10,7 @@
 
 ### Guild → Tenant Mapping
 
-Each Discord **guild** maps 1:1 to a **tenant** in the Thoth auth schema (`tenants` table). The mapping is:
+Each Discord **guild** maps 1:1 to a **tenant** in the Talos auth schema (`tenants` table). The mapping is:
 
 | Concept | Auth Schema Field | Value |
 |---------|------------------|-------|
@@ -78,8 +78,8 @@ Pre-provisioning is not needed — Discord guilds are ephemeral and resource-hea
 - RLS adds cognitive overhead (policies, a separate security model)
 - RLS makes bulk migrations and debugging harder
 - Application-level filtering is explicit, testable, and familiar to the team
-- Thoth's `AuthRepository` already assumes app-level filtering (it doesn't set RLS)
-- RLS would require Maze to use Thoth's DB connection responsibly anyway
+- Talos's `AuthRepository` already assumes app-level filtering (it doesn't set RLS)
+- RLS would require Maze to use Talos's DB connection responsibly anyway
 - RLS can have subtle interactions with connection pooling
 
 Instead, every tenant-scoped table gets a `tenant_id UUID NOT NULL` column, and every query filters on it. This mirrors Vico's approach but implemented in Go code rather than Postgres policies.
@@ -139,7 +139,7 @@ Every tenant-scoped table needs `CREATE INDEX IF NOT EXISTS idx_{table}_tenant O
 
 ### Connection Architecture
 
-Use Thoth's `db.Connect()` with a single connection pool to PostgreSQL. Maze no longer opens per-guild connections. The `Repository` wraps `*sql.DB` and all methods accept a `tenantID` parameter (or derive it from context).
+Use Talos's `db.Connect()` with a single connection pool to PostgreSQL. Maze no longer opens per-guild connections. The `Repository` wraps `*sql.DB` and all methods accept a `tenantID` parameter (or derive it from context).
 
 ---
 
@@ -149,7 +149,7 @@ Use Thoth's `db.Connect()` with a single connection pool to PostgreSQL. Maze no 
 
 **Path A: Discord interactions (bot ↔ Discord).** The bot's Discord session receives events with `GuildID`. Maze resolves `guildID → tenantID` via the `guild_tenants` table. No JWT, no user-facing auth — the Discord API token is the "auth" for bot operations.
 
-**Path B: Dashboard API (browser ↔ Maze API).** The Svelte dashboard needs tenant-aware access. The dashboard user authenticates via Discord OAuth, Maze issues a JWT (using Thoth's `auth` package) containing `{user_id, tenant_id, role}`:
+**Path B: Dashboard API (browser ↔ Maze API).** The Svelte dashboard needs tenant-aware access. The dashboard user authenticates via Discord OAuth, Maze issues a JWT (using Talos's `auth` package) containing `{user_id, tenant_id, role}`:
 
 ```
 Flow:
@@ -160,7 +160,7 @@ Flow:
 5. Maze looks up `guild_tenants` → `tenant_id`
 6. Maze issues JWT: `{user_id: discord_user_id, tenant_id: resolved_uuid, role: "admin"}` (or "viewer")
 7. Dashboard sends JWT in `Authorization: Bearer <token>` header
-8. Thoth's `authmw.Auth()` middleware validates and injects `user_id`, `tenant_id`, `role` into context
+8. Talos's `authmw.Auth()` middleware validates and injects `user_id`, `tenant_id`, `role` into context
 9. API handlers call `authmw.GetTenantID(ctx)` and pass it to repository methods
 ```
 
@@ -250,7 +250,7 @@ These workers also need to be per-tenant or iterate over all tenants:
 - **Compactor**: Runs across all tenants' capsules.
 - **ForumWorker**: Already has `SetSession(session)` — needs `tenantID` and guild-to-tenant resolution.
 
-**Recommendation:** Create one CapsuleWorker per guild (alongside GatewayWorker). This keeps each guild's memory processing independent and parallelizable. The `worker.Pool` from Thoth can manage the fan-out.
+**Recommendation:** Create one CapsuleWorker per guild (alongside GatewayWorker). This keeps each guild's memory processing independent and parallelizable. The `worker.Pool` from Talos can manage the fan-out.
 
 ### Pipeline Changes to Gateway
 
@@ -275,37 +275,37 @@ The single `discordgo.Session` is set on all workers via `SetSession()`. This is
 
 ---
 
-## 5. Integration Points with Thoth
+## 5. Integration Points with Talos
 
 ### Packages Maze Would Use
 
-| Thoth Package | Purpose | Usage |
+| Talos Package | Purpose | Usage |
 |--------------|---------|-------|
-| `github.com/aleconstancio/thoth/go-libs/auth` | JWT Claims and token generation | Dashboard login: issue JWTs with `{UserID, TenantID, Role}` |
-| `github.com/aleconstancio/thoth/go-libs/db` | Postgres connection, migration runner, transaction runner | Replace `sql.Open("sqlite3", ...)` with `db.Connect(postgresDSN)` |
-| `github.com/aleconstancio/thoth/go-libs/db` (AuthRepository) | Auth schema CRUD | `CreateTenant()`, `AddUserToTenant()`, `GetTenantBySlug()` for guild onboarding |
-| `github.com/aleconstancio/thoth/go-libs/util/middleware/auth` | JWT validation middleware | Dashboard API routes: validate JWTs, extract `tenant_id` from context |
-| `github.com/aleconstancio/thoth/go-libs/util/sse` | SSE broker with tenant isolation | Replace hand-rolled SSE in `api/server.go` with `SSEBroker(tenantID, ...)` |
-| `github.com/aleconstancio/thoth/go-libs/worker` | Generic async executor pool | Manage per-guild gateway workers, capsule workers via `worker.Pool` |
-| `github.com/aleconstancio/thoth/go-libs/memory/providers` | Postgres-backed MemoryProvider | Replace SQLite FTS5 memory search with Postgres tsvector |
+| `github.com/aleconstancio/talos/go-libs/auth` | JWT Claims and token generation | Dashboard login: issue JWTs with `{UserID, TenantID, Role}` |
+| `github.com/aleconstancio/talos/go-libs/db` | Postgres connection, migration runner, transaction runner | Replace `sql.Open("sqlite3", ...)` with `db.Connect(postgresDSN)` |
+| `github.com/aleconstancio/talos/go-libs/db` (AuthRepository) | Auth schema CRUD | `CreateTenant()`, `AddUserToTenant()`, `GetTenantBySlug()` for guild onboarding |
+| `github.com/aleconstancio/talos/go-libs/util/middleware/auth` | JWT validation middleware | Dashboard API routes: validate JWTs, extract `tenant_id` from context |
+| `github.com/aleconstancio/talos/go-libs/util/sse` | SSE broker with tenant isolation | Replace hand-rolled SSE in `api/server.go` with `SSEBroker(tenantID, ...)` |
+| `github.com/aleconstancio/talos/go-libs/worker` | Generic async executor pool | Manage per-guild gateway workers, capsule workers via `worker.Pool` |
+| `github.com/aleconstancio/talos/go-libs/memory/providers` | Postgres-backed MemoryProvider | Replace SQLite FTS5 memory search with Postgres tsvector |
 
-### New Thoth Packages Needed
+### New Talos Packages Needed
 
 All the pieces already exist. The work is in **integration wiring**, not new packages:
 
 1. **Add `db` to `go.work`** — currently missing from `/home/ale/Projects/go.work`
 2. **Add `sse` to `go.work`** — currently missing
-3. **Add `db` as a dependency of Maze** — Maze's `go.mod` needs `github.com/aleconstancio/thoth/go-libs/db`
+3. **Add `db` as a dependency of Maze** — Maze's `go.mod` needs `github.com/aleconstancio/talos/go-libs/db`
 4. **Add `sse` as a dependency of Maze** — SSE broker can replace `api/server.go` hand-rolled SSE
 5. **Add `authmw` as a dependency of Maze** — for dashboard auth middleware
 6. **Add `auth` as a dependency of Maze** — if Maze itself needs to issue JWTs (it will, for dashboard OAuth)
 
-### Changes to Thoth Packages
+### Changes to Talos Packages
 
 **`go-libs/db`:**
 - The `AuthRepository` currently uses `$1` Postgres placeholders — verify compatibility with Maze's planned query style
 - Consider adding a `GetTenantByGuildID(guildID string) (*Tenant, error)` method that queries via `guild_tenants` table
-- The migration runner should support running Maze's own schema migrations alongside Thoth's auth migrations
+- The migration runner should support running Maze's own schema migrations alongside Talos's auth migrations
 
 **`go-libs/memory/providers/postgres`:**
 - The `PostgresProvider` needs a `tenantID` filter parameter added to `Recall()`, `GetByTier()`, etc.

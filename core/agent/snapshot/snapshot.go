@@ -1,6 +1,7 @@
 package snapshot
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -9,6 +10,9 @@ import (
 	"sync"
 	"time"
 )
+
+// ErrNoChanges is returned when there are no changes to snapshot.
+var ErrNoChanges = errors.New("no changes to snapshot")
 
 // Patch represents a snapshot of file changes.
 type Patch struct {
@@ -46,7 +50,7 @@ func NewGitService(workDir string) *GitService {
 	return &GitService{
 		snapshots: make(map[string]*Patch),
 		workDir:   workDir,
-		gitDir:    filepath.Join(workDir, ".thoth-snapshots"),
+		gitDir:    filepath.Join(workDir, ".talos-snapshots"),
 	}
 }
 
@@ -61,10 +65,10 @@ func (s *GitService) Track(_ interface{}) (string, error) {
 
 	status, _ := s.gitExecOutput("status", "--porcelain")
 	if strings.TrimSpace(status) == "" {
-		return "", nil
+		return "", ErrNoChanges
 	}
 
-	msg := fmt.Sprintf("thoth-snapshot %d", time.Now().UnixMilli())
+	msg := fmt.Sprintf("talos-snapshot %d", time.Now().UnixMilli())
 	if err := s.gitExec("commit", "-m", msg, "--allow-empty"); err != nil {
 		return "", fmt.Errorf("git commit: %w", err)
 	}

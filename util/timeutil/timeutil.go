@@ -3,7 +3,7 @@ package timeutil
 import (
 	"time"
 
-	"github.com/aleconstancio/thoth/util/brformat"
+	"github.com/aleconstancio/talos/util/brformat"
 )
 
 var BrasiliaLocation *time.Location

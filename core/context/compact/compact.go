@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/thoth/session"
+	"github.com/aleconstancio/talos/session"
 )
 
 // LLMCompleter is a minimal interface for making LLM calls (for summarization).
@@ -35,12 +35,13 @@ type LLMCompletion struct {
 
 // Compactor monitors token usage and auto-summarizes when approaching limits.
 type Compactor struct {
-	llm          LLMCompleter
-	sessionStore session.Store
-	threshold    float64
-	model        string
-	maxTokens    int
-	logger       *slog.Logger
+	llm             LLMCompleter
+	sessionStore    session.Store
+	threshold       float64
+	model           string
+	maxTokens       int
+	maxContextWindow int
+	logger          *slog.Logger
 }
 
 // Option configures the Compactor.
@@ -61,15 +62,21 @@ func WithMaxTokens(n int) Option {
 	return func(c *Compactor) { c.maxTokens = n }
 }
 
+// WithMaxContextWindow sets the model's context window size.
+func WithMaxContextWindow(n int) Option {
+	return func(c *Compactor) { c.maxContextWindow = n }
+}
+
 // NewCompactor creates a new auto-compact service.
 func NewCompactor(llm LLMCompleter, store session.Store, opts ...Option) *Compactor {
 	c := &Compactor{
-		llm:          llm,
-		sessionStore: store,
-		threshold:    0.9,
-		model:        "openai/gpt-4o-mini",
-		maxTokens:    2000,
-		logger:       slog.Default(),
+		llm:              llm,
+		sessionStore:     store,
+		threshold:        0.9,
+		model:            "openai/gpt-4o-mini",
+		maxTokens:        2000,
+		maxContextWindow: 128000,
+		logger:           slog.Default(),
 	}
 	for _, opt := range opts {
 		opt(c)
@@ -90,7 +97,7 @@ func (c *Compactor) ShouldCompact(ctx context.Context, sessionID string) (bool, 
 	}
 
 	estimatedTokens := totalChars / 4
-	maxTokens := 128000
+	maxTokens := c.maxContextWindow
 	thresholdTokens := int(float64(maxTokens) * c.threshold)
 
 	return estimatedTokens > thresholdTokens, nil

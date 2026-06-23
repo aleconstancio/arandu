@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/thoth/core/agent"
+	"github.com/aleconstancio/talos/core/agent"
 )
 
 // DelegateTask describes a unit of work assigned to a specialist.

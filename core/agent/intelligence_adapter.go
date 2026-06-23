@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 
-	"github.com/aleconstancio/thoth/classify"
+	"github.com/aleconstancio/talos/classify"
 )
 
 // IntelligenceClassifier wraps a low-level intelligence.Classifier to implement

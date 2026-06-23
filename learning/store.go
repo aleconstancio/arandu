@@ -4,8 +4,8 @@ import (
 	"context"
 	"sync"
 
-	"github.com/aleconstancio/thoth/identity"
-	"github.com/aleconstancio/thoth/persona"
+	"github.com/aleconstancio/talos/identity"
+	"github.com/aleconstancio/talos/persona"
 )
 
 // InMemoryStanceStore implements StanceEventStore with in-memory storage.

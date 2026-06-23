@@ -3,7 +3,7 @@ package pack
 import (
 	"fmt"
 
-	"github.com/aleconstancio/thoth/util/errors"
+	"github.com/aleconstancio/talos/util/errors"
 )
 
 // Validate checks that the loaded Pack is internally consistent:

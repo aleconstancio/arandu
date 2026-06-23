@@ -68,7 +68,7 @@ func defaultConfig() connectConfig {
 //
 // Usage:
 //
-//	import "github.com/aleconstancio/thoth/infra/db"
+//	import "github.com/aleconstancio/talos/infra/db"
 //
 //	conn, err := db.Connect("postgres://localhost:5432/mydb")
 //	if err != nil { ... }

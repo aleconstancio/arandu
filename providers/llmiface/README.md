@@ -12,7 +12,7 @@ Package `llmiface` defines platform-agnostic interfaces for LLM interactions and
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/thoth/providers/llmiface"
+import "github.com/aleconstancio/talos/providers/llmiface"
 
 // Register providers
 llmiface.RegisterProvider("gemini", gemini.NewClient)

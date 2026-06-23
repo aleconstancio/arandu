@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/aleconstancio/thoth/core/agent"
-	"github.com/aleconstancio/thoth/core/context"
-	"github.com/aleconstancio/thoth/persona"
+	"github.com/aleconstancio/talos/core/agent"
+	"github.com/aleconstancio/talos/core/context"
+	"github.com/aleconstancio/talos/persona"
 )
 
 // testAgent creates an agent with a generator that returns the given reply.

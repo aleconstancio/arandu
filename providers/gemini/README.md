@@ -9,7 +9,7 @@ Package `gemini` implements `llmiface.LLMClient` for Google Gemini's native API.
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/thoth/providers/gemini"
+import "github.com/aleconstancio/talos/providers/gemini"
 
 client, err := gemini.NewClient(llmiface.ProviderConfig{
     APIKey: os.Getenv("GEMINI_API_KEY"),

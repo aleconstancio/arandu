@@ -1,6 +1,6 @@
 # agent — Unified Agentic Intelligence Handler
 
-Package `agent` (github.com/aleconstancio/thoth/core/agent) orchestrates the
+Package `agent` (github.com/aleconstancio/talos/core/agent) orchestrates the
 full LLM agent pipeline with pluggable stages and concrete types.
 
 **Pipeline**: ingest → classify → retrieve → select persona → gate → generate → validate
@@ -11,7 +11,7 @@ Recall is handled by maat's `MemoryRetriever` as a context assembly layer.
 ## Usage
 
 ```go
-import "github.com/aleconstancio/thoth/core/agent"
+import "github.com/aleconstancio/talos/core/agent"
 
 // Using NewAgent with options:
 a := agent.NewAgent(
@@ -66,8 +66,8 @@ Blueprint layer in your context assembly strategy:
 
 ```go
 import (
-    "github.com/aleconstancio/thoth/core/context"
-    "github.com/aleconstancio/thoth/memory"
+    "github.com/aleconstancio/talos/core/context"
+    "github.com/aleconstancio/talos/memory"
 )
 
 // Add memory as a retriever layer in your Blueprint
@@ -167,7 +167,7 @@ p := agent.NewPipeline(
 Dispatch learning asynchronously after the pipeline completes:
 
 ```go
-import "github.com/aleconstancio/thoth/learning"
+import "github.com/aleconstancio/talos/learning"
 
 executor := learning.NewDefaultLearningExecutor(
     memoryStore, segmenter, compiler,

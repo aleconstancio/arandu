@@ -4,28 +4,25 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"os/exec"
-	"strings"
 	"sync"
 	"time"
 )
 
-// PersistentShell maintains a long-lived shell process.
-type PersistentShell struct {
+// Shell executes commands in a shell environment.
+type Shell struct {
 	mu      sync.Mutex
-	cmd     *exec.Cmd
-	stdin   bytes.Buffer
 	workDir string
 }
 
 var (
- shells = make(map[string]*PersistentShell)
- shellsMu sync.Mutex
+	shells   = make(map[string]*Shell)
+	shellsMu sync.Mutex
 )
 
-// GetPersistentShell returns a shell for the given working directory.
-// Creates a new one if none exists.
-func GetPersistentShell(workDir string) *PersistentShell {
+// GetShell returns a shell for the given working directory.
+func GetShell(workDir string) *Shell {
 	shellsMu.Lock()
 	defer shellsMu.Unlock()
 
@@ -33,22 +30,13 @@ func GetPersistentShell(workDir string) *PersistentShell {
 		return s
 	}
 
-	shellPath := "/bin/bash"
-	if v := strings.TrimSpace(gotoString("echo", "$SHELL")); v != "" {
-		shellPath = v
-	}
-
-	s := &PersistentShell{
-		cmd:     exec.Command(shellPath),
-		workDir: workDir,
-	}
-	s.cmd.Dir = workDir
+	s := &Shell{workDir: workDir}
 	shells[workDir] = s
 	return s
 }
 
-// Exec runs a command in the persistent shell and returns stdout, stderr, exit code, and error.
-func (s *PersistentShell) Exec(ctx context.Context, command string, timeoutMs int) (stdout, stderr string, exitCode int, interrupted bool, err error) {
+// Exec runs a command and returns stdout, stderr, exit code, and error.
+func (s *Shell) Exec(ctx context.Context, command string, timeoutMs int) (stdout, stderr string, exitCode int, interrupted bool, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -61,6 +49,12 @@ func (s *PersistentShell) Exec(ctx context.Context, command string, timeoutMs in
 
 	cmd := exec.CommandContext(ctx, "/bin/bash", "-c", command)
 	cmd.Dir = s.workDir
+
+	shellPath := os.Getenv("SHELL")
+	if shellPath != "" {
+		cmd = exec.CommandContext(ctx, shellPath, "-c", command)
+		cmd.Dir = s.workDir
+	}
 
 	var outBuf, errBuf bytes.Buffer
 	cmd.Stdout = &outBuf
@@ -87,10 +81,4 @@ func (s *PersistentShell) Exec(ctx context.Context, command string, timeoutMs in
 	}
 
 	return stdout, stderr, 0, false, nil
-}
-
-func gotoString(name string, args ...string) string {
-	cmd := exec.Command(name, args...)
-	out, _ := cmd.CombinedOutput()
-	return strings.TrimSpace(string(out))
 }

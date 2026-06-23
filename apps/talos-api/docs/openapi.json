@@ -1,0 +1,467 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Talos API — Agentic Intelligence Handler",
+    "version": "0.2.0",
+    "description": "REST API for managing legal event triage, ingestion, dossiers, and audit. Multi-tenant with JWT auth and RBAC.\n\nConsumed by:\n- **Talos Agent** (talos-web): Operational dashboard\n- **Vico**: Legal automation platform (planned runtime integration)\n- **Maze**: Discord cognitive bot (planned runtime integration)",
+    "contact": {
+      "name": "aleconstancio"
+    }
+  },
+  "servers": [
+    { "url": "http://localhost:8000", "description": "Local development" }
+  ],
+  "security": [
+    { "BearerAuth": [] }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "healthCheck",
+        "summary": "Health check",
+        "description": "Returns server health status. No authentication required.",
+        "tags": ["System"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Server is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "type": "string", "example": "ok" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "authLogin",
+        "summary": "Login with email and password",
+        "description": "Authenticates a user and returns a JWT token with user and tenant info.",
+        "tags": ["Authentication"],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "format": "email", "example": "admin@talos.local" },
+                  "password": { "type": "string", "example": "changeme" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "operationId": "authRefresh",
+        "summary": "Refresh JWT token",
+        "description": "Exchange an existing token for a new one. Invalidates the old session.",
+        "tags": ["Authentication"],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["token"],
+                "properties": {
+                  "token": { "type": "string", "description": "Existing JWT token to refresh" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token refreshed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LoginResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/events": {
+      "get": {
+        "operationId": "listEvents",
+        "summary": "List email events",
+        "description": "Returns all email events for the authenticated user's tenant.",
+        "tags": ["Events"],
+        "responses": {
+          "200": {
+            "description": "List of events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Event" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/events/promote": {
+      "post": {
+        "operationId": "promoteEvent",
+        "summary": "Promote event to dossier",
+        "description": "Promotes an email event to a formal dossier with a CNJ case number.",
+        "tags": ["Events"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["event_id", "cnj"],
+                "properties": {
+                  "event_id": { "type": "string", "format": "uuid", "description": "Event ID to promote" },
+                  "cnj": { "type": "string", "pattern": "^\\d{7}-\\d{2}\\.\\d{4}\\.8\\.26\\.\\d{4}$", "description": "CNJ case number" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Event promoted successfully" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/dossiers": {
+      "get": {
+        "operationId": "listDossiers",
+        "summary": "List dossiers",
+        "description": "Returns all dossiers for the authenticated user's tenant.",
+        "tags": ["Dossiers"],
+        "responses": {
+          "200": {
+            "description": "List of dossiers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dossiers": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Dossier" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/ingestion": {
+      "get": {
+        "operationId": "getIngestion",
+        "summary": "Get ingestion dashboard data",
+        "description": "Returns email sources, metrics, and alerts for the authenticated user's tenant.",
+        "tags": ["Ingestion"],
+        "responses": {
+          "200": {
+            "description": "Ingestion dashboard data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sources": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/EmailSource" }
+                    },
+                    "metrics": { "$ref": "#/components/schemas/IngestionMetrics" },
+                    "alerts": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/IngestionAlert" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/audit/logs": {
+      "get": {
+        "operationId": "listAuditLogs",
+        "summary": "List audit logs",
+        "description": "Returns immutable audit trail entries for the authenticated user's tenant.",
+        "tags": ["Audit"],
+        "responses": {
+          "200": {
+            "description": "List of audit logs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "logs": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/AuditLog" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/v1/realtime/stream": {
+      "get": {
+        "operationId": "realtimeStream",
+        "summary": "SSE real-time event stream",
+        "description": "Server-Sent Events stream for real-time updates. Requires a valid JWT token as a query parameter or Authorization header.",
+        "tags": ["Realtime"],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "JWT token (alternative to Authorization header for EventSource)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SSE event stream (text/event-stream)",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string",
+                  "description": "SSE formatted events with data, event type, and id fields"
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT token obtained from /api/auth/login"
+      }
+    },
+    "schemas": {
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "token": { "type": "string", "description": "JWT access token" },
+          "user": { "$ref": "#/components/schemas/UserInfo" },
+          "tenant": { "$ref": "#/components/schemas/TenantInfo" }
+        }
+      },
+      "UserInfo": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "email": { "type": "string", "format": "email" },
+          "name": { "type": "string" },
+          "role": { "type": "string", "enum": ["admin", "lawyer", "reviewer", "viewer"] }
+        }
+      },
+      "TenantInfo": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "slug": { "type": "string" }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "assunto": { "type": "string", "description": "Email subject" },
+          "remetente": { "type": "string", "description": "Sender email" },
+          "recebido_em": { "type": "string", "format": "date-time" },
+          "teor": { "type": "string", "description": "Email body content" },
+          "confianca": { "type": "number", "format": "float", "description": "AI extraction confidence (0-100)" },
+          "processo_sugerido": { "type": "string", "description": "Suggested CNJ case number" },
+          "cnj": { "type": "string", "nullable": true, "description": "Confirmed CNJ after promotion" },
+          "status": { "type": "string", "enum": ["pending", "promoted"] },
+          "promoted_at": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "Dossier": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "processo_id": { "type": "string", "description": "CNJ case number" },
+          "modo_sincronizacao": { "type": "string", "enum": ["auto", "manual"] },
+          "origem": { "type": "string" },
+          "status_contexto": { "type": "string" },
+          "status_sync": { "type": "string", "enum": ["synced", "pending", "error"] },
+          "recent_artifacts": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Artifact" }
+          },
+          "device": { "$ref": "#/components/schemas/DeviceInfo" }
+        }
+      },
+      "Artifact": {
+        "type": "object",
+        "properties": {
+          "nome": { "type": "string" },
+          "categoria": { "type": "string" },
+          "status": { "type": "string" }
+        }
+      },
+      "DeviceInfo": {
+        "type": "object",
+        "properties": {
+          "nome": { "type": "string" },
+          "heartbeat": { "type": "string", "format": "date-time" },
+          "last_sync": { "type": "string", "format": "date-time" },
+          "health": { "type": "string", "enum": ["healthy", "degraded", "offline"] },
+          "failure": { "type": "string" }
+        }
+      },
+      "EmailSource": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "address": { "type": "string", "format": "email" },
+          "provider": { "type": "string", "enum": ["m365", "google", "imap"] },
+          "status": { "type": "string", "enum": ["active", "inactive", "error"] },
+          "last_success": { "type": "string", "format": "date-time", "nullable": true },
+          "mode": { "type": "string", "enum": ["auto", "manual"] },
+          "ownership": { "type": "string" }
+        }
+      },
+      "IngestionMetrics": {
+        "type": "object",
+        "properties": {
+          "pendingTriage": { "type": "integer" },
+          "eventsPerDay": { "type": "integer" },
+          "parseFailures": { "type": "integer" },
+          "avgLatency": { "type": "string", "description": "Average processing latency (e.g. '2.3s')" }
+        }
+      },
+      "IngestionAlert": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "severity": { "type": "string", "enum": ["critical", "warning", "info"] },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "source": { "type": "string" },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "AuditLog": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "processo": { "type": "string" },
+          "action": { "type": "string" },
+          "detail": { "type": "string" },
+          "operator": { "type": "string" },
+          "timestamp": { "type": "string", "format": "date-time" },
+          "integrity": { "type": "string" },
+          "status": { "type": "string" }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string", "description": "Error code (e.g. INVALID_CREDENTIALS, LOGIN_FAILED)" },
+          "message": { "type": "string", "description": "Human-readable error message" },
+          "request_id": { "type": "string", "description": "Request ID for tracing" }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Bad request — invalid or malformed input",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Unauthorized — missing or invalid JWT token",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Forbidden — valid token but insufficient role permissions",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    { "name": "System", "description": "Health check endpoints" },
+    { "name": "Authentication", "description": "Auth, session, and JWT management" },
+    { "name": "Events", "description": "Email event triage queue" },
+    { "name": "Dossiers", "description": "Case dossier management" },
+    { "name": "Ingestion", "description": "Email ingestion sources and monitoring" },
+    { "name": "Audit", "description": "Immutable audit trail" },
+    { "name": "Realtime", "description": "Server-Sent Events real-time stream" }
+  ]
+}

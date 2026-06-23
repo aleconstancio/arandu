@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/aleconstancio/thoth/util/httperror"
+	"github.com/aleconstancio/talos/util/httperror"
 )
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {

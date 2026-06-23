@@ -1,8 +1,8 @@
-# Thoth Framework — Plan 1: Module Consolidation & Directory Restructuring
+# Talos Framework — Plan 1: Module Consolidation & Directory Restructuring
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Consolidate 44 Go modules into a single `github.com/aleconstancio/thoth` module with domain-driven directory structure.
+**Goal:** Consolidate 44 Go modules into a single `github.com/aleconstancio/talos` module with domain-driven directory structure.
 
 **Architecture:** Move all packages from `go-libs/` into a new directory structure (`core/`, `providers/`, `memory/`, `persona/`, `session/`, `packs/`, `infra/`, `util/`), create a single `go.mod` at the root, and update all 2,014 Go files' import paths.
 
@@ -14,7 +14,7 @@
 
 ### New Directory Layout
 ```
-thoth/
+talos/
 ├── go.mod                          # Single module (NEW)
 ├── go.sum                          # Single dependency list (NEW)
 ├── core/                           # The engine
@@ -67,9 +67,9 @@ thoth/
 │   └── vcr/                        # from go-libs/testing/vcr/
 ├── video/                          # Video generation
 ├── apps/                           # Reference applications
-│   ├── thoth-api/
-│   └── thoth-agentd/
-├── cmd/thoth-pack/                 # CLI (unchanged for now)
+│   ├── talos-api/
+│   └── talos-agentd/
+├── cmd/talos-pack/                 # CLI (unchanged for now)
 ├── templates/starter/
 └── docs/
 ```
@@ -80,9 +80,9 @@ go.work
 go.work.sum
 go-libs/*/go.mod          (23 files)
 go-libs/*/*/go.mod        (20 files)
-apps/thoth-agentd/go.mod
-apps/thoth-api/go.mod
-cmd/thoth-pack/go.mod
+apps/talos-agentd/go.mod
+apps/talos-api/go.mod
+cmd/talos-pack/go.mod
 ```
 
 ---
@@ -92,7 +92,7 @@ cmd/thoth-pack/go.mod
 - [ ] **Step 1: Create all target directories**
 
 ```bash
-cd /home/ale/Projects/thoth
+cd /home/ale/Projects/talos
 mkdir -p core/agent core/context core/gateway
 mkdir -p providers/llmiface providers/openrouter providers/gemini providers/shared
 mkdir -p memory identity persona session learning classify compliance
@@ -235,7 +235,7 @@ Read `go-libs/agent/go.mod` and `go-libs/maat/go.mod` to see what external depen
 Create `go.mod` at project root:
 
 ```
-module github.com/aleconstancio/thoth
+module github.com/aleconstancio/talos
 
 go 1.26.2
 ```
@@ -274,50 +274,50 @@ Create a temporary script `migrate-imports.sh`:
 
 find . -name "*.go" -not -path "./go-libs/*" -not -path "./.git/*" -not -path "./node_modules/*" | while read f; do
   sed -i \
-    -e 's|github.com/aleconstancio/thoth/go-libs/agent|github.com/aleconstancio/thoth/core/agent|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/maat|github.com/aleconstancio/thoth/core/context|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/gateway|github.com/aleconstancio/thoth/core/gateway|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/llmiface|github.com/aleconstancio/thoth/providers/llmiface|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/llm/openrouter|github.com/aleconstancio/thoth/providers/openrouter|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/llm/gemini|github.com/aleconstancio/thoth/providers/gemini|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/llm/shared|github.com/aleconstancio/thoth/providers/shared|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/memory|github.com/aleconstancio/thoth/memory|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/identity|github.com/aleconstancio/thoth/identity|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/minotaur|github.com/aleconstancio/thoth/persona|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/session|github.com/aleconstancio/thoth/session|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/learning|github.com/aleconstancio/thoth/learning|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/intelligence|github.com/aleconstancio/thoth/classify|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/compliance|github.com/aleconstancio/thoth/compliance|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/pack/eval|github.com/aleconstancio/thoth/packs/eval|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/pack|github.com/aleconstancio/thoth/packs|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/db|github.com/aleconstancio/thoth/infra/db|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/auth|github.com/aleconstancio/thoth/infra/auth|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/worker|github.com/aleconstancio/thoth/infra/worker|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/health|github.com/aleconstancio/thoth/infra/health|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/budget|github.com/aleconstancio/thoth/infra/budget|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/resilience|github.com/aleconstancio/thoth/infra/resilience|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/streaming|github.com/aleconstancio/thoth/infra/streaming|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/errors|github.com/aleconstancio/thoth/util/errors|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/middleware/auth|github.com/aleconstancio/thoth/util/middleware/auth|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/middleware/logging|github.com/aleconstancio/thoth/util/middleware/logging|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/middleware/sentry|github.com/aleconstancio/thoth/util/middleware/sentry|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/middleware/cors|github.com/aleconstancio/thoth/util/middleware/cors|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/middleware/ratelimit|github.com/aleconstancio/thoth/util/middleware/ratelimit|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/middleware/rbac|github.com/aleconstancio/thoth/util/middleware/rbac|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/middleware/security|github.com/aleconstancio/thoth/util/middleware/security|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/middleware|github.com/aleconstancio/thoth/util/middleware|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/idgen|github.com/aleconstancio/thoth/util/idgen|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/timeutil|github.com/aleconstancio/thoth/util/timeutil|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/ctxutil|github.com/aleconstancio/thoth/util/ctxutil|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/env|github.com/aleconstancio/thoth/util/env|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/sse|github.com/aleconstancio/thoth/util/sse|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/retry|github.com/aleconstancio/thoth/util/retry|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/tracing|github.com/aleconstancio/thoth/util/tracing|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/brformat|github.com/aleconstancio/thoth/util/brformat|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/httperror|github.com/aleconstancio/thoth/util/httperror|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/util/pagination|github.com/aleconstancio/thoth/util/pagination|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/testing/vcr|github.com/aleconstancio/thoth/util/vcr|g' \
-    -e 's|github.com/aleconstancio/thoth/go-libs/video|github.com/aleconstancio/thoth/video|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/agent|github.com/aleconstancio/talos/core/agent|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/maat|github.com/aleconstancio/talos/core/context|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/gateway|github.com/aleconstancio/talos/core/gateway|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/llmiface|github.com/aleconstancio/talos/providers/llmiface|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/llm/openrouter|github.com/aleconstancio/talos/providers/openrouter|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/llm/gemini|github.com/aleconstancio/talos/providers/gemini|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/llm/shared|github.com/aleconstancio/talos/providers/shared|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/memory|github.com/aleconstancio/talos/memory|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/identity|github.com/aleconstancio/talos/identity|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/minotaur|github.com/aleconstancio/talos/persona|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/session|github.com/aleconstancio/talos/session|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/learning|github.com/aleconstancio/talos/learning|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/intelligence|github.com/aleconstancio/talos/classify|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/compliance|github.com/aleconstancio/talos/compliance|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/pack/eval|github.com/aleconstancio/talos/packs/eval|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/pack|github.com/aleconstancio/talos/packs|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/db|github.com/aleconstancio/talos/infra/db|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/auth|github.com/aleconstancio/talos/infra/auth|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/worker|github.com/aleconstancio/talos/infra/worker|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/health|github.com/aleconstancio/talos/infra/health|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/budget|github.com/aleconstancio/talos/infra/budget|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/resilience|github.com/aleconstancio/talos/infra/resilience|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/streaming|github.com/aleconstancio/talos/infra/streaming|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/errors|github.com/aleconstancio/talos/util/errors|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/middleware/auth|github.com/aleconstancio/talos/util/middleware/auth|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/middleware/logging|github.com/aleconstancio/talos/util/middleware/logging|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/middleware/sentry|github.com/aleconstancio/talos/util/middleware/sentry|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/middleware/cors|github.com/aleconstancio/talos/util/middleware/cors|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/middleware/ratelimit|github.com/aleconstancio/talos/util/middleware/ratelimit|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/middleware/rbac|github.com/aleconstancio/talos/util/middleware/rbac|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/middleware/security|github.com/aleconstancio/talos/util/middleware/security|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/middleware|github.com/aleconstancio/talos/util/middleware|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/idgen|github.com/aleconstancio/talos/util/idgen|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/timeutil|github.com/aleconstancio/talos/util/timeutil|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/ctxutil|github.com/aleconstancio/talos/util/ctxutil|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/env|github.com/aleconstancio/talos/util/env|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/sse|github.com/aleconstancio/talos/util/sse|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/retry|github.com/aleconstancio/talos/util/retry|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/tracing|github.com/aleconstancio/talos/util/tracing|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/brformat|github.com/aleconstancio/talos/util/brformat|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/httperror|github.com/aleconstancio/talos/util/httperror|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/util/pagination|github.com/aleconstancio/talos/util/pagination|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/testing/vcr|github.com/aleconstancio/talos/util/vcr|g' \
+    -e 's|github.com/aleconstancio/talos/go-libs/video|github.com/aleconstancio/talos/video|g' \
     "$f"
 done
 ```
@@ -336,43 +336,43 @@ Wait — the script above processes all .go files. Let me simplify:
 
 ```bash
 find core providers memory identity persona session learning classify compliance packs infra util video -name "*.go" -exec sed -i \
-  -e 's|github.com/aleconstancio/thoth/go-libs/agent|github.com/aleconstancio/thoth/core/agent|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/maat|github.com/aleconstancio/thoth/core/context|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/gateway|github.com/aleconstancio/thoth/core/gateway|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/llmiface|github.com/aleconstancio/thoth/providers/llmiface|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/llm/openrouter|github.com/aleconstancio/thoth/providers/openrouter|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/llm/gemini|github.com/aleconstancio/thoth/providers/gemini|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/llm/shared|github.com/aleconstancio/thoth/providers/shared|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/memory|github.com/aleconstancio/thoth/memory|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/identity|github.com/aleconstancio/thoth/identity|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/minotaur|github.com/aleconstancio/thoth/persona|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/session|github.com/aleconstancio/thoth/session|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/learning|github.com/aleconstancio/thoth/learning|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/intelligence|github.com/aleconstancio/thoth/classify|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/compliance|github.com/aleconstancio/thoth/compliance|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/pack/eval|github.com/aleconstancio/thoth/packs/eval|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/pack|github.com/aleconstancio/thoth/packs|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/db|github.com/aleconstancio/thoth/infra/db|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/auth|github.com/aleconstancio/thoth/infra/auth|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/worker|github.com/aleconstancio/thoth/infra/worker|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/health|github.com/aleconstancio/thoth/infra/health|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/budget|github.com/aleconstancio/thoth/infra/budget|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/resilience|github.com/aleconstancio/thoth/infra/resilience|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/streaming|github.com/aleconstancio/thoth/infra/streaming|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/errors|github.com/aleconstancio/thoth/util/errors|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/middleware|github.com/aleconstancio/thoth/util/middleware|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/idgen|github.com/aleconstancio/thoth/util/idgen|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/timeutil|github.com/aleconstancio/thoth/util/timeutil|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/ctxutil|github.com/aleconstancio/thoth/util/ctxutil|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/env|github.com/aleconstancio/thoth/util/env|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/sse|github.com/aleconstancio/thoth/util/sse|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/retry|github.com/aleconstancio/thoth/util/retry|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/tracing|github.com/aleconstancio/thoth/util/tracing|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/brformat|github.com/aleconstancio/thoth/util/brformat|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/httperror|github.com/aleconstancio/thoth/util/httperror|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/pagination|github.com/aleconstancio/thoth/util/pagination|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/testing/vcr|github.com/aleconstancio/thoth/util/vcr|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/video|github.com/aleconstancio/thoth/video|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/agent|github.com/aleconstancio/talos/core/agent|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/maat|github.com/aleconstancio/talos/core/context|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/gateway|github.com/aleconstancio/talos/core/gateway|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/llmiface|github.com/aleconstancio/talos/providers/llmiface|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/llm/openrouter|github.com/aleconstancio/talos/providers/openrouter|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/llm/gemini|github.com/aleconstancio/talos/providers/gemini|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/llm/shared|github.com/aleconstancio/talos/providers/shared|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/memory|github.com/aleconstancio/talos/memory|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/identity|github.com/aleconstancio/talos/identity|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/minotaur|github.com/aleconstancio/talos/persona|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/session|github.com/aleconstancio/talos/session|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/learning|github.com/aleconstancio/talos/learning|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/intelligence|github.com/aleconstancio/talos/classify|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/compliance|github.com/aleconstancio/talos/compliance|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/pack/eval|github.com/aleconstancio/talos/packs/eval|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/pack|github.com/aleconstancio/talos/packs|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/db|github.com/aleconstancio/talos/infra/db|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/auth|github.com/aleconstancio/talos/infra/auth|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/worker|github.com/aleconstancio/talos/infra/worker|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/health|github.com/aleconstancio/talos/infra/health|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/budget|github.com/aleconstancio/talos/infra/budget|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/resilience|github.com/aleconstancio/talos/infra/resilience|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/streaming|github.com/aleconstancio/talos/infra/streaming|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/errors|github.com/aleconstancio/talos/util/errors|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/middleware|github.com/aleconstancio/talos/util/middleware|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/idgen|github.com/aleconstancio/talos/util/idgen|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/timeutil|github.com/aleconstancio/talos/util/timeutil|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/ctxutil|github.com/aleconstancio/talos/util/ctxutil|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/env|github.com/aleconstancio/talos/util/env|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/sse|github.com/aleconstancio/talos/util/sse|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/retry|github.com/aleconstancio/talos/util/retry|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/tracing|github.com/aleconstancio/talos/util/tracing|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/brformat|github.com/aleconstancio/talos/util/brformat|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/httperror|github.com/aleconstancio/talos/util/httperror|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/pagination|github.com/aleconstancio/talos/util/pagination|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/testing/vcr|github.com/aleconstancio/talos/util/vcr|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/video|github.com/aleconstancio/talos/video|g' \
   {} +
 ```
 
@@ -380,50 +380,50 @@ find core providers memory identity persona session learning classify compliance
 
 ```bash
 find apps cmd -name "*.go" -exec sed -i \
-  -e 's|github.com/aleconstancio/thoth/go-libs/agent|github.com/aleconstancio/thoth/core/agent|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/maat|github.com/aleconstancio/thoth/core/context|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/gateway|github.com/aleconstancio/thoth/core/gateway|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/llmiface|github.com/aleconstancio/thoth/providers/llmiface|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/llm/openrouter|github.com/aleconstancio/thoth/providers/openrouter|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/llm/gemini|github.com/aleconstancio/thoth/providers/gemini|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/llm/shared|github.com/aleconstancio/thoth/providers/shared|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/memory|github.com/aleconstancio/thoth/memory|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/identity|github.com/aleconstancio/thoth/identity|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/minotaur|github.com/aleconstancio/thoth/persona|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/session|github.com/aleconstancio/thoth/session|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/learning|github.com/aleconstancio/thoth/learning|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/intelligence|github.com/aleconstancio/thoth/classify|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/compliance|github.com/aleconstancio/thoth/compliance|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/pack/eval|github.com/aleconstancio/thoth/packs/eval|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/pack|github.com/aleconstancio/thoth/packs|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/db|github.com/aleconstancio/thoth/infra/db|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/auth|github.com/aleconstancio/thoth/infra/auth|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/worker|github.com/aleconstancio/thoth/infra/worker|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/health|github.com/aleconstancio/thoth/infra/health|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/budget|github.com/aleconstancio/thoth/infra/budget|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/resilience|github.com/aleconstancio/thoth/infra/resilience|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/streaming|github.com/aleconstancio/thoth/infra/streaming|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/errors|github.com/aleconstancio/thoth/util/errors|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/middleware|github.com/aleconstancio/thoth/util/middleware|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/idgen|github.com/aleconstancio/thoth/util/idgen|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/timeutil|github.com/aleconstancio/thoth/util/timeutil|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/ctxutil|github.com/aleconstancio/thoth/util/ctxutil|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/env|github.com/aleconstancio/thoth/util/env|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/sse|github.com/aleconstancio/thoth/util/sse|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/retry|github.com/aleconstancio/thoth/util/retry|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/tracing|github.com/aleconstancio/thoth/util/tracing|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/brformat|github.com/aleconstancio/thoth/util/brformat|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/httperror|github.com/aleconstancio/thoth/util/httperror|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/util/pagination|github.com/aleconstancio/thoth/util/pagination|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/testing/vcr|github.com/aleconstancio/thoth/util/vcr|g' \
-  -e 's|github.com/aleconstancio/thoth/go-libs/video|github.com/aleconstancio/thoth/video|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/agent|github.com/aleconstancio/talos/core/agent|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/maat|github.com/aleconstancio/talos/core/context|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/gateway|github.com/aleconstancio/talos/core/gateway|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/llmiface|github.com/aleconstancio/talos/providers/llmiface|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/llm/openrouter|github.com/aleconstancio/talos/providers/openrouter|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/llm/gemini|github.com/aleconstancio/talos/providers/gemini|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/llm/shared|github.com/aleconstancio/talos/providers/shared|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/memory|github.com/aleconstancio/talos/memory|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/identity|github.com/aleconstancio/talos/identity|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/minotaur|github.com/aleconstancio/talos/persona|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/session|github.com/aleconstancio/talos/session|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/learning|github.com/aleconstancio/talos/learning|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/intelligence|github.com/aleconstancio/talos/classify|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/compliance|github.com/aleconstancio/talos/compliance|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/pack/eval|github.com/aleconstancio/talos/packs/eval|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/pack|github.com/aleconstancio/talos/packs|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/db|github.com/aleconstancio/talos/infra/db|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/auth|github.com/aleconstancio/talos/infra/auth|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/worker|github.com/aleconstancio/talos/infra/worker|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/health|github.com/aleconstancio/talos/infra/health|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/budget|github.com/aleconstancio/talos/infra/budget|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/resilience|github.com/aleconstancio/talos/infra/resilience|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/streaming|github.com/aleconstancio/talos/infra/streaming|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/errors|github.com/aleconstancio/talos/util/errors|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/middleware|github.com/aleconstancio/talos/util/middleware|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/idgen|github.com/aleconstancio/talos/util/idgen|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/timeutil|github.com/aleconstancio/talos/util/timeutil|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/ctxutil|github.com/aleconstancio/talos/util/ctxutil|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/env|github.com/aleconstancio/talos/util/env|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/sse|github.com/aleconstancio/talos/util/sse|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/retry|github.com/aleconstancio/talos/util/retry|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/tracing|github.com/aleconstancio/talos/util/tracing|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/brformat|github.com/aleconstancio/talos/util/brformat|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/httperror|github.com/aleconstancio/talos/util/httperror|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/util/pagination|github.com/aleconstancio/talos/util/pagination|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/testing/vcr|github.com/aleconstancio/talos/util/vcr|g' \
+  -e 's|github.com/aleconstancio/talos/go-libs/video|github.com/aleconstancio/talos/video|g' \
   {} +
 ```
 
 - [ ] **Step 4: Verify no old import paths remain in new directories**
 
 ```bash
-grep -r "github.com/aleconstancio/thoth/go-libs/" core providers memory identity persona session learning classify compliance packs infra util video --include="*.go" | head -20
+grep -r "github.com/aleconstancio/talos/go-libs/" core providers memory identity persona session learning classify compliance packs infra util video --include="*.go" | head -20
 ```
 
 Expected: No matches (or only in test fixtures/VCR cassettes which are OK)
@@ -434,8 +434,8 @@ Expected: No matches (or only in test fixtures/VCR cassettes which are OK)
 git add -A
 git commit -m "refactor: update all import paths to new module structure
 
-Old: github.com/aleconstancio/thoth/go-libs/*
-New: github.com/aleconstancio/thoth/{core,providers,memory,...}/*"
+Old: github.com/aleconstancio/talos/go-libs/*
+New: github.com/aleconstancio/talos/{core,providers,memory,...}/*"
 ```
 
 ---
@@ -457,9 +457,9 @@ rm -f go.work go.work.sum
 - [ ] **Step 3: Delete individual go.mod files from apps/ and cmd/**
 
 ```bash
-rm -f apps/thoth-agentd/go.mod apps/thoth-agentd/go.sum
-rm -f apps/thoth-api/go.mod apps/thoth-api/go.sum
-rm -f cmd/thoth-pack/go.mod cmd/thoth-pack/go.sum
+rm -f apps/talos-agentd/go.mod apps/talos-agentd/go.sum
+rm -f apps/talos-api/go.mod apps/talos-api/go.sum
+rm -f cmd/talos-pack/go.mod cmd/talos-pack/go.sum
 ```
 
 - [ ] **Step 4: Delete domains/ (moved to packs/reference/)**
@@ -482,7 +482,7 @@ Expected: Only `./go.mod`
 git add -A
 git commit -m "chore: delete old go-libs/, go.work, and individual go.mod files
 
-Consolidate to single module: github.com/aleconstancio/thoth"
+Consolidate to single module: github.com/aleconstancio/talos"
 ```
 
 ---
@@ -500,7 +500,7 @@ Expected: May take a while to download dependencies. Should complete without err
 - [ ] **Step 2: Run goimports to fix any formatting issues**
 
 ```bash
-goimports -w -local github.com/aleconstancio/thoth core/ providers/ memory/ identity/ persona/ session/ learning/ classify/ compliance/ packs/ infra/ util/ video/ apps/ cmd/
+goimports -w -local github.com/aleconstancio/talos core/ providers/ memory/ identity/ persona/ session/ learning/ classify/ compliance/ packs/ infra/ util/ video/ apps/ cmd/
 ```
 
 - [ ] **Step 3: Verify build**
@@ -590,10 +590,10 @@ git commit -m "chore: update CI and build system for new module structure"
 
 ## Success Criteria
 
-1. Single `go.mod` at project root with module path `github.com/aleconstancio/thoth`
+1. Single `go.mod` at project root with module path `github.com/aleconstancio/talos`
 2. No `go-libs/` directory
 3. No `go.work` or `go.work.sum`
-4. All imports use new paths (`github.com/aleconstancio/thoth/{core,providers,...}/*`)
+4. All imports use new paths (`github.com/aleconstancio/talos/{core,providers,...}/*`)
 5. `go build ./...` passes
 6. `go test ./...` passes (except pre-existing worker panic)
 7. CI and build system updated

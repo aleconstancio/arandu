@@ -1,10 +1,10 @@
-# Thoth Go Agentic Framework
+# Talos Go Agentic Framework
 
-> Transform Thoth from a collection of 44 Go modules into a cohesive Go Agentic Framework.
+> Transform Talos from a collection of 44 Go modules into a cohesive Go Agentic Framework.
 
 ## Goal
 
-Make Thoth a production-focused Go Agentic Framework with a single import path, opinionated defaults, a full CLI, and a developer experience that gets from zero to working agent in 5 lines of code.
+Make Talos a production-focused Go Agentic Framework with a single import path, opinionated defaults, a full CLI, and a developer experience that gets from zero to working agent in 5 lines of code.
 
 ## Target Developer
 
@@ -12,7 +12,7 @@ Go developers building LLM-powered agents who want batteries-included tooling wi
 
 ## Competitive Positioning
 
-Not "Go's LangChain" — Thoth is a production-focused agentic framework with:
+Not "Go's LangChain" — Talos is a production-focused agentic framework with:
 - Budgeted context assembly (context engine) — unique differentiator
 - Domain Packs — declarative agent configuration as data
 - Compliance built-in — LGPD, PII anonymization, grounding validation
@@ -27,10 +27,10 @@ Not "Go's LangChain" — Thoth is a production-focused agentic framework with:
 44 separate `go.mod` files connected via `go.work`. Each package is independently versioned but tightly coupled via replace directives.
 
 ### Target State
-Single module: `github.com/aleconstancio/thoth`
+Single module: `github.com/aleconstancio/talos`
 
 ### Action
-1. Create single `go.mod` at project root with module path `github.com/aleconstancio/thoth`
+1. Create single `go.mod` at project root with module path `github.com/aleconstancio/talos`
 2. Delete all individual `go.mod` and `go.sum` files
 3. Delete `go.work` and `go.work.sum`
 4. Update all import paths across the codebase
@@ -113,13 +113,13 @@ go-libs/testing/vcr/    → util/vcr/
 
 ---
 
-## Phase 3: Framework Facade (`thoth/` package)
+## Phase 3: Framework Facade (`talos/` package)
 
 ### Files to Create
 
-**`thoth/server.go`** — Main entry point:
+**`talos/server.go`** — Main entry point:
 ```go
-package thoth
+package talos
 
 type Server struct {
     config    *Config
@@ -136,7 +136,7 @@ func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 func (s *Server) Stream(ctx context.Context, sessionID string) <-chan Event
 ```
 
-**`thoth/options.go`** — Configuration options:
+**`talos/options.go`** — Configuration options:
 ```go
 type Option func(*Config)
 
@@ -156,16 +156,16 @@ func WithDatabase(url string) Option
 func WithDefaults() Option
 ```
 
-**`thoth/config.go`** — Configuration loading:
+**`talos/config.go`** — Configuration loading:
 ```go
 type Config struct {
-    Port            int                        `yaml:"port" env:"THOTH_PORT"`
-    DefaultModel    string                     `yaml:"default_model" env:"THOTH_DEFAULT_MODEL"`
+    Port            int                        `yaml:"port" env:"TALOS_PORT"`
+    DefaultModel    string                     `yaml:"default_model" env:"TALOS_DEFAULT_MODEL"`
     Providers       map[string]ProviderConfig  `yaml:"providers"`
     MCP             map[string]MCPConfig       `yaml:"mcp"`
-    PackPath        string                     `yaml:"pack" env:"THOTH_PACK"`
+    PackPath        string                     `yaml:"pack" env:"TALOS_PACK"`
     DatabaseURL     string                     `yaml:"database_url" env:"DATABASE_URL"`
-    JWTSecret       string                     `yaml:"jwt_secret" env:"THOTH_JWT_SECRET"`
+    JWTSecret       string                     `yaml:"jwt_secret" env:"TALOS_JWT_SECRET"`
     SessionMaxAge   time.Duration              `yaml:"session_max_age"`
     SessionMaxTurns int                        `yaml:"session_max_turns"`
 }
@@ -174,7 +174,7 @@ func Load(path string) (*Config, error)
 func LoadFromEnv() *Config
 ```
 
-**`thoth/defaults.go`** — Sensible defaults:
+**`talos/defaults.go`** — Sensible defaults:
 ```go
 func defaultConfig() *Config {
     return &Config{
@@ -193,13 +193,13 @@ func defaultConfig() *Config {
 
 ### Files to Create
 
-**`cmd/thoth/main.go`** — CLI entry point:
+**`cmd/talos/main.go`** — CLI entry point:
 ```go
 package main
 
 func main() {
     app := &cli.App{
-        Name:  "thoth",
+        Name:  "talos",
         Usage: "Go Agentic Framework",
         Commands: []*cli.Command{
             newCommand(),
@@ -211,11 +211,11 @@ func main() {
 }
 ```
 
-**`cmd/thoth/new.go`** — Scaffold new project
+**`cmd/talos/new.go`** — Scaffold new project
 
-**`cmd/thoth/run.go`** — Start agent daemon
+**`cmd/talos/run.go`** — Start agent daemon
 
-**`cmd/thoth/pack.go`** — Pack management (move from cmd/thoth-pack)
+**`cmd/talos/pack.go`** — Pack management (move from cmd/talos-pack)
 
 ---
 
@@ -256,14 +256,14 @@ import (
     "log"
     "os"
 
-    "github.com/aleconstancio/thoth"
+    "github.com/aleconstancio/talos"
 )
 
 func main() {
-    s := thoth.NewServer(
-        thoth.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-        thoth.WithPack("./pack"),
-        thoth.WithDefaults(),
+    s := talos.NewServer(
+        talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+        talos.WithPack("./pack"),
+        talos.WithDefaults(),
     )
     if err := s.Run(context.Background()); err != nil {
         log.Fatal(err)
@@ -278,7 +278,7 @@ func main() {
 ### README.md Rewrite
 
 Position as a framework:
-- Quick start with `thoth new` and `thoth run`
+- Quick start with `talos new` and `talos run`
 - Feature list emphasizing unique capabilities
 - Import paths showing the clean API
 - Architecture diagram
@@ -301,15 +301,15 @@ Position as a framework:
 ## Success Criteria
 
 1. Single `go.mod` at project root
-2. `thoth/` package with `NewServer()`, `Run()`, `With*()` options
-3. `thoth.yaml` config file support
-4. `thoth new`, `thoth run`, `thoth pack` CLI commands
-5. All imports use `github.com/aleconstancio/thoth/...` paths
+2. `talos/` package with `NewServer()`, `Run()`, `With*()` options
+3. `talos.yaml` config file support
+4. `talos new`, `talos run`, `talos pack` CLI commands
+5. All imports use `github.com/aleconstancio/talos/...` paths
 6. `WithDefaults()` provides working agent with zero config
 7. Starter template is agent-first (10-line main.go)
-8. README positions Thoth as a framework
+8. README positions Talos as a framework
 9. All tests pass
-10. Both reference apps (thoth-api, thoth-agentd) still work
+10. Both reference apps (talos-api, talos-agentd) still work
 
 ---
 

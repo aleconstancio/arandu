@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/aleconstancio/thoth/packs"
+	"github.com/aleconstancio/talos/packs"
 )
 
 // writeFile is a helper to scaffold a pack directory in a tempdir.
@@ -233,7 +233,7 @@ func TestRunAll(t *testing.T) {
 // detailed findings — including the layered-anchor bug the harness
 // surfaced across all four production packs — are visible via
 //
-//	thoth-pack eval domains/<name>
+//	talos-pack eval domains/<name>
 //
 // in CI output.
 func TestRunAll_ReferencePacks(t *testing.T) {

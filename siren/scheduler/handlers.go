@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"log/slog"
 
-	"github.com/aleconstancio/thoth/infra/worker"
-	"github.com/aleconstancio/thoth/providers/socialiface"
+	"github.com/aleconstancio/talos/infra/worker"
+	"github.com/aleconstancio/talos/providers/socialiface"
 )
 
 type PostPublishHandler struct {

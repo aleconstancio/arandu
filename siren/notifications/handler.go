@@ -6,8 +6,8 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	authmw "github.com/aleconstancio/thoth/util/middleware/auth"
-	"github.com/aleconstancio/thoth/util/httperror"
+	authmw "github.com/aleconstancio/talos/util/middleware/auth"
+	"github.com/aleconstancio/talos/util/httperror"
 )
 
 type Repository struct {

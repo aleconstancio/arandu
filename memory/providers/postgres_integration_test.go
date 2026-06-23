@@ -9,7 +9,7 @@ import (
 	"time"
 
 	_ "github.com/lib/pq"
-	"github.com/aleconstancio/thoth/memory"
+	"github.com/aleconstancio/talos/memory"
 	"github.com/ory/dockertest/v3"
 )
 
@@ -24,7 +24,7 @@ func startPostgres(t *testing.T) (*sql.DB, func()) {
 	resource, err := pool.Run("postgres", "15-alpine", []string{
 		"POSTGRES_USER=test",
 		"POSTGRES_PASSWORD=test",
-		"POSTGRES_DB=thoth_test",
+		"POSTGRES_DB=talos_test",
 	})
 	if err != nil {
 		t.Fatalf("postgres container: %v", err)
@@ -32,7 +32,7 @@ func startPostgres(t *testing.T) (*sql.DB, func()) {
 
 	var db *sql.DB
 	if err := pool.Retry(func() error {
-		db, err = sql.Open("postgres", "postgres://test:test@localhost:"+resource.GetPort("5432/tcp")+"/thoth_test?sslmode=disable")
+		db, err = sql.Open("postgres", "postgres://test:test@localhost:"+resource.GetPort("5432/tcp")+"/talos_test?sslmode=disable")
 		if err != nil {
 			return err
 		}

@@ -1,8 +1,8 @@
-# Thoth Domain Packs
+# Talos Domain Packs
 
-Domain Packs are how Thoth ships a new vertical. A pack is a directory
+Domain Packs are how Talos ships a new vertical. A pack is a directory
 of declarative files (YAML + Markdown) that bundles everything needed
-to run a Thoth agent for a specific use case — no domain-specific Go
+to run a Talos agent for a specific use case — no domain-specific Go
 code required for the persona, tools, prompts, blueprints, or evals.
 
 ## Reference Packs
@@ -24,9 +24,9 @@ All four packs share:
 ## Validate Any Pack
 
 ```bash
-go run ./cmd/thoth-pack validate domains/<name>
-go run ./cmd/thoth-pack dump domains/<name>
-go run ./cmd/thoth-pack schema           # pack.yaml JSON Schema
+go run ./cmd/talos-pack validate domains/<name>
+go run ./cmd/talos-pack dump domains/<name>
+go run ./cmd/talos-pack schema           # pack.yaml JSON Schema
 ```
 
 ## Authoring a New Pack
@@ -36,7 +36,7 @@ go run ./cmd/thoth-pack schema           # pack.yaml JSON Schema
    file references.
 3. Add at least one persona, one tool, one blueprint, and one eval
    fixture set.
-4. `go run ./cmd/thoth-pack validate domains/<your-pack>` to confirm.
+4. `go run ./cmd/talos-pack validate domains/<your-pack>` to confirm.
 
 A new pack is "done" when the integration test in
 `packs/integration_test.go` for that pack passes.

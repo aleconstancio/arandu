@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/aleconstancio/thoth/util/ctxutil"
+	"github.com/aleconstancio/talos/util/ctxutil"
 )
 
 const requestIDKey = "httperror.request_id"

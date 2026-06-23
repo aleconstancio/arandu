@@ -5,7 +5,7 @@
 
 ## Overview
 
-Three interconnected additions to thoth's go-libs:
+Three interconnected additions to talos's go-libs:
 
 1. **ToolCategory** — typed category field on `ToolDefinition` in `llmiface` for routing, auditing, and compliance filtering
 2. **Playwright MCP convenience** — pre-configured adapter constructor in `gateway/mcp/`

@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// AuthRepository provides typed methods for the Thoth auth schema (organizations,
+// AuthRepository provides typed methods for the Talos auth schema (organizations,
 // users, user_organizations, sessions).
 type AuthRepository struct {
 	db *sql.DB

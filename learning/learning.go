@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/thoth/core/agent"
-	"github.com/aleconstancio/thoth/identity"
-	"github.com/aleconstancio/thoth/memory"
-	"github.com/aleconstancio/thoth/persona"
+	"github.com/aleconstancio/talos/core/agent"
+	"github.com/aleconstancio/talos/identity"
+	"github.com/aleconstancio/talos/memory"
+	"github.com/aleconstancio/talos/persona"
 )
 
 // StanceEventStore appends stance events to the identity ledger.

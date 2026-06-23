@@ -1,11 +1,11 @@
-# Getting Started with Thoth
+# Getting Started with Talos
 
-Thoth is a Go framework for building LLM-powered agents. It provides an HTTP server, tool system, session management, and MCP integration out of the box.
+Talos is a Go framework for building LLM-powered agents. It provides an HTTP server, tool system, session management, and MCP integration out of the box.
 
 ## Installation
 
 ```bash
-go get github.com/aleconstancio/thoth
+go get github.com/aleconstancio/talos
 ```
 
 ## Quick Start
@@ -18,13 +18,13 @@ import (
 	"log"
 	"os"
 
-	"github.com/aleconstancio/thoth"
+	"github.com/aleconstancio/talos"
 )
 
 func main() {
-	s := thoth.NewServer(
-		thoth.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-		thoth.WithDefaults(),
+	s := talos.NewServer(
+		talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+		talos.WithDefaults(),
 	)
 	if err := s.Run(context.Background()); err != nil {
 		log.Fatal(err)
@@ -51,7 +51,7 @@ curl -X POST http://localhost:8081/api/v1/agent/chat \
 
 ### YAML config file
 
-Create `thoth.yaml`:
+Create `talos.yaml`:
 
 ```yaml
 port: 8081
@@ -67,12 +67,12 @@ providers:
 Load it in code:
 
 ```go
-cfg, err := thoth.Load("thoth.yaml")
-s := thoth.NewServer(
-    thoth.WithPort(cfg.Port),
-    thoth.WithModel(cfg.DefaultModel),
-    thoth.WithProvider("openrouter", cfg.Providers["openrouter"]),
-    thoth.WithDefaults(),
+cfg, err := talos.Load("talos.yaml")
+s := talos.NewServer(
+    talos.WithPort(cfg.Port),
+    talos.WithModel(cfg.DefaultModel),
+    talos.WithProvider("openrouter", cfg.Providers["openrouter"]),
+    talos.WithDefaults(),
 )
 ```
 
@@ -80,28 +80,28 @@ s := thoth.NewServer(
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `THOTH_PORT` | HTTP listen port | `8081` |
-| `THOTH_MODEL` | Default LLM model | `openai/gpt-4o` |
-| `THOTH_DEFAULT_PROVIDER` | Default provider name | `openrouter` |
-| `THOTH_DATABASE_URL` | PostgreSQL connection string | — |
-| `THOTH_JWT_SECRET` | JWT signing secret | — |
-| `THOTH_DEBUG` | Enable debug logging (`true` or `1`) | `false` |
+| `TALOS_PORT` | HTTP listen port | `8081` |
+| `TALOS_MODEL` | Default LLM model | `openai/gpt-4o` |
+| `TALOS_DEFAULT_PROVIDER` | Default provider name | `openrouter` |
+| `TALOS_DATABASE_URL` | PostgreSQL connection string | — |
+| `TALOS_JWT_SECRET` | JWT signing secret | — |
+| `TALOS_DEBUG` | Enable debug logging (`true` or `1`) | `false` |
 
 ### Options
 
 Configure via functional options:
 
 ```go
-s := thoth.NewServer(
-    thoth.WithPort(9090),
-    thoth.WithModel("openai/gpt-4o"),
-    thoth.WithOpenRouter(apiKey),
-    thoth.WithGemini(apiKey),
-    thoth.WithPack("./my-pack"),
-    thoth.WithDebug(),
-    thoth.WithSessionMaxTurns(50),
-    thoth.WithSessionMaxAge(24 * time.Hour),
-    thoth.WithMCP("weather", thoth.MCPConfig{
+s := talos.NewServer(
+    talos.WithPort(9090),
+    talos.WithModel("openai/gpt-4o"),
+    talos.WithOpenRouter(apiKey),
+    talos.WithGemini(apiKey),
+    talos.WithPack("./my-pack"),
+    talos.WithDebug(),
+    talos.WithSessionMaxTurns(50),
+    talos.WithSessionMaxAge(24 * time.Hour),
+    talos.WithMCP("weather", talos.MCPConfig{
         Type:    "stdio",
         Command: "go",
         Args:    []string{"run", "./examples/mcp-server"},
@@ -114,9 +114,9 @@ s := thoth.NewServer(
 ### As an HTTP server
 
 ```go
-s := thoth.NewServer(
-    thoth.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-    thoth.WithDefaults(),
+s := talos.NewServer(
+    talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+    talos.WithDefaults(),
 )
 s.Run(context.Background())
 ```
@@ -124,12 +124,12 @@ s.Run(context.Background())
 ### As a Go library
 
 ```go
-s := thoth.NewServer(
-    thoth.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-    thoth.WithDefaults(),
+s := talos.NewServer(
+    talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+    talos.WithDefaults(),
 )
 
-resp, err := s.Chat(context.Background(), thoth.ChatRequest{
+resp, err := s.Chat(context.Background(), talos.ChatRequest{
     Message: "What is 2+2?",
 })
 fmt.Println(resp.Reply)
@@ -157,7 +157,7 @@ Use `gateway.FuncTool` to create type-safe tools with auto-generated JSON Schema
 
 ```go
 import (
-    "github.com/aleconstancio/thoth/core/gateway"
+    "github.com/aleconstancio/talos/core/gateway"
 )
 
 type CalcInput struct {
@@ -181,7 +181,7 @@ The `description` struct tag becomes the tool parameter description in the JSON 
 
 ## Domain Packs
 
-Domain Packs bundle personas, tools, blueprints, and prompts as declarative YAML + Markdown files. This lets you deploy a Thoth agent for a specific vertical without writing Go code.
+Domain Packs bundle personas, tools, blueprints, and prompts as declarative YAML + Markdown files. This lets you deploy a Talos agent for a specific vertical without writing Go code.
 
 ### Structure
 
@@ -220,10 +220,10 @@ prompts:
 ### Loading a pack
 
 ```go
-s := thoth.NewServer(
-    thoth.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-    thoth.WithPack("./my-pack"),
-    thoth.WithDefaults(),
+s := talos.NewServer(
+    talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+    talos.WithPack("./my-pack"),
+    talos.WithDefaults(),
 )
 ```
 
@@ -234,21 +234,21 @@ MCP (Model Context Protocol) lets agents call external tools over stdio or HTTP.
 ### Configure an MCP server
 
 ```go
-s := thoth.NewServer(
-    thoth.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-    thoth.WithMCP("filesystem", thoth.MCPConfig{
+s := talos.NewServer(
+    talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+    talos.WithMCP("filesystem", talos.MCPConfig{
         Type:    "stdio",
         Command: "npx",
         Args:    []string{"-y", "@modelcontextprotocol/server-filesystem", "/tmp"},
     }),
-    thoth.WithMCP("github", thoth.MCPConfig{
+    talos.WithMCP("github", talos.MCPConfig{
         Type: "http",
         URL:  "https://api.githubcopilot.com/mcp/",
         Headers: map[string]string{
             "Authorization": "Bearer " + os.Getenv("GITHUB_TOKEN"),
         },
     }),
-    thoth.WithDefaults(),
+    talos.WithDefaults(),
 )
 ```
 

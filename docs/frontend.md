@@ -1,4 +1,4 @@
-# Thoth Frontend
+# Talos Frontend
 
 > Svelte 5 components, bindrunes library consumption, dashboard.
 
@@ -36,9 +36,9 @@ All reactive state uses getters in return object. Export types alongside functio
 Keep state private — expose only what consumers need.
 
 ## Adding Components
-1. Create `.svelte` in `apps/thoth-web/src/lib/components/`
-2. Export from `apps/thoth-web/src/lib/index.ts`
-3. Add showcase to `apps/thoth-docs/src/routes/+page.svelte`
+1. Create `.svelte` in `apps/talos-web/src/lib/components/`
+2. Export from `apps/talos-web/src/lib/index.ts`
+3. Add showcase to `apps/talos-docs/src/routes/+page.svelte`
 4. Write tests if interactive
 
 ## Adding Composables
@@ -52,4 +52,4 @@ bindrunes (component library — provides bits-ui primitives, valibot validation
 lucide-svelte (icons), mode-watcher (dark/light), svelte-sonner (toasts)
 
 Note: bindrunes provides bits-ui, valibot, and createX() composables as transitive dependencies.
-Thoth-web wraps bindrunes' createX() with `useX()` naming convention.
+Talos-web wraps bindrunes' createX() with `useX()` naming convention.

@@ -25,7 +25,7 @@ func TestNewHandler(t *testing.T) {
 	}
 }
 
-func TestNewThothAgentRunner(t *testing.T) {
+func TestNewTalosAgentRunner(t *testing.T) {
 	runner := &mockRunner{response: "test response"}
 	if runner == nil {
 		t.Fatal("expected non-nil runner")

@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/aleconstancio/thoth/core/gateway"
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/talos/core/gateway"
+	"github.com/aleconstancio/talos/providers/llmiface"
 )
 
 var _ gateway.ToolExecutor = (*MCPRegistry)(nil)

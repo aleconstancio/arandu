@@ -20,12 +20,10 @@ type Event[T any] struct {
 	Payload T
 }
 
-// subscriberID is a unique identifier for each subscriber.
 type subscriberID uint64
 
 var nextID atomic.Uint64
 
-// subscriberEntry pairs a channel with its unique ID.
 type subscriberEntry[T any] struct {
 	id  subscriberID
 	ch  chan Event[T]
@@ -45,7 +43,7 @@ func NewBroker[T any]() *Broker[T] {
 	}
 }
 
-// Subscribe returns a channel that receives events. The channel is buffered.
+// Subscribe returns a channel that receives events.
 func (b *Broker[T]) Subscribe() <-chan Event[T] {
 	ch := make(chan Event[T], 64)
 	id := subscriberID(nextID.Add(1)) - 1
@@ -57,35 +55,28 @@ func (b *Broker[T]) Subscribe() <-chan Event[T] {
 	return ch
 }
 
-// Unsubscribe removes a subscriber channel by its receive-only channel reference.
-func (b *Broker[T]) Unsubscribe(ch <-chan Event[T]) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
+// SubscribeWithID returns a channel and an unsubscribe function.
+func (b *Broker[T]) SubscribeWithID() (<-chan Event[T], func()) {
+	ch := make(chan Event[T], 64)
+	id := subscriberID(nextID.Add(1)) - 1
 
-	// Find and remove the entry whose channel matches
-	for id, entry := range b.subscribers {
-		// Compare the underlying channel by reading from both is not possible
-		// So we use a different approach: store a reverse map
-		_ = id
-		_ = entry
+	b.mu.Lock()
+	b.subscribers[id] = &subscriberEntry[T]{id: id, ch: ch}
+	b.mu.Unlock()
+
+	unsub := func() {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		if entry, ok := b.subscribers[id]; ok {
+			close(entry.ch)
+			delete(b.subscribers, id)
+		}
 	}
 
-	// Since we can't compare receive-only channels, we provide a separate method
-}
-
-// UnsubscribeByID removes a subscriber by its ID.
-func (b *Broker[T]) UnsubscribeByID(id uint64) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	sid := subscriberID(id)
-	if entry, ok := b.subscribers[sid]; ok {
-		close(entry.ch)
-		delete(b.subscribers, sid)
-	}
+	return ch, unsub
 }
 
 // Publish sends an event to all subscribers non-blocking.
-// If a subscriber's buffer is full, the event is dropped for that subscriber.
 func (b *Broker[T]) Publish(eventType EventType, payload T) {
 	event := Event[T]{
 		Type:    eventType,
@@ -99,7 +90,6 @@ func (b *Broker[T]) Publish(eventType EventType, payload T) {
 		select {
 		case entry.ch <- event:
 		default:
-			// Drop event if subscriber buffer is full
 		}
 	}
 }

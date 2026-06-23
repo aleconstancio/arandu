@@ -3,8 +3,8 @@ package resilience
 import (
 	"context"
 
-	"github.com/aleconstancio/thoth/core/gateway"
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/talos/core/gateway"
+	"github.com/aleconstancio/talos/providers/llmiface"
 )
 
 func CircuitBreakerMiddleware(cb *CircuitBreaker) gateway.ToolExecutorMiddleware {

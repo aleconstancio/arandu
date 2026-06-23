@@ -3,7 +3,7 @@ package settings
 import (
 	"net/http"
 
-	"github.com/aleconstancio/thoth/util/httperror"
+	"github.com/aleconstancio/talos/util/httperror"
 )
 
 func (h *Handler) InviteMember(w http.ResponseWriter, r *http.Request) {

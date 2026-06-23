@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/aleconstancio/thoth/core/agent"
+	"github.com/aleconstancio/talos/core/agent"
 )
 
 type Orchestrator interface {

@@ -10,8 +10,8 @@ import (
 	billingsession "github.com/stripe/stripe-go/v82/billingportal/session"
 	checkoutsession "github.com/stripe/stripe-go/v82/checkout/session"
 	"github.com/stripe/stripe-go/v82/customer"
-	authmw "github.com/aleconstancio/thoth/util/middleware/auth"
-	"github.com/aleconstancio/thoth/util/httperror"
+	authmw "github.com/aleconstancio/talos/util/middleware/auth"
+	"github.com/aleconstancio/talos/util/httperror"
 )
 
 type Handler struct {

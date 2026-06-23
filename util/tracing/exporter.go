@@ -60,7 +60,7 @@ func InitExporterFromEnv(ctx context.Context) (func(context.Context) error, erro
 	endpoint := os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
 	serviceName := os.Getenv("OTEL_SERVICE_NAME")
 	if serviceName == "" {
-		serviceName = "thoth"
+		serviceName = "talos"
 	}
 
 	return InitExporter(ctx, endpoint, serviceName)

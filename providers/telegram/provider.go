@@ -7,7 +7,7 @@ import (
 	"strconv"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
-	"github.com/aleconstancio/thoth/providers/socialiface"
+	"github.com/aleconstancio/talos/providers/socialiface"
 )
 
 type Provider struct {

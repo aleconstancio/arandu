@@ -65,11 +65,16 @@ type ServerConfig struct {
 }
 
 func (s *MultiLSPService) Diagnostics(ctx context.Context, filePath string) ([]Diagnostic, error) {
+	// Get servers without holding the lock during execution
 	s.mu.RLock()
-	defer s.mu.RUnlock()
+	servers := make(map[string]*Server, len(s.servers))
+	for k, v := range s.servers {
+		servers[k] = v
+	}
+	s.mu.RUnlock()
 
 	// Try to find appropriate language server
-	for _, server := range s.servers {
+	for _, server := range servers {
 		diags, err := s.runDiagnostics(ctx, server, filePath)
 		if err == nil && len(diags) > 0 {
 			return diags, nil
@@ -77,7 +82,7 @@ func (s *MultiLSPService) Diagnostics(ctx context.Context, filePath string) ([]D
 	}
 
 	// Fallback: try go vet for Go files
-	if len(s.servers) == 0 || filePath == "" {
+	if len(servers) == 0 || filePath == "" {
 		return s.runGoVet(ctx, filePath)
 	}
 

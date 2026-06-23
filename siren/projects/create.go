@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/google/uuid"
-	authmw "github.com/aleconstancio/thoth/util/middleware/auth"
-	"github.com/aleconstancio/thoth/util/httperror"
+	authmw "github.com/aleconstancio/talos/util/middleware/auth"
+	"github.com/aleconstancio/talos/util/httperror"
 )
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {

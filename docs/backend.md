@@ -1,9 +1,9 @@
-# Thoth Backend
+# Talos Backend
 
 > Go packages, agent pipeline, LLM gateway, context engineering.
 
 ## Go Project
-Single Go module (`github.com/aleconstancio/thoth`) with packages organized by domain.
+Single Go module (`github.com/aleconstancio/talos`) with packages organized by domain.
 No workspace file — tests run per-package via `GOWORK=off`.
 
 ## Agent Pipeline

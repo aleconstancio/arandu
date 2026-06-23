@@ -9,8 +9,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/thoth/infra/cost"
-	"github.com/aleconstancio/thoth/providers/llmiface"
+	"github.com/aleconstancio/talos/infra/cost"
+	"github.com/aleconstancio/talos/providers/llmiface"
 )
 
 const (

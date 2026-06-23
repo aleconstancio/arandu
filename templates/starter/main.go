@@ -5,14 +5,14 @@ import (
 	"log"
 	"os"
 
-	"github.com/aleconstancio/thoth/thoth"
+	"github.com/aleconstancio/talos/talos"
 )
 
 func main() {
-	s := thoth.NewServer(
-		thoth.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-		thoth.WithPack("./pack"),
-		thoth.WithDefaults(),
+	s := talos.NewServer(
+		talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+		talos.WithPack("./pack"),
+		talos.WithDefaults(),
 	)
 	if err := s.Run(context.Background()); err != nil {
 		log.Fatal(err)
