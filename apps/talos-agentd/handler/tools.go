@@ -5,22 +5,14 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-
+	"github.com/aleconstancio/talos/apps/talos-agentd/api"
 	"github.com/aleconstancio/minos/httperror"
 )
-
-type toolRegisterRequest struct {
-	Name        string         `json:"name"`
-	Description string         `json:"description"`
-	Parameters  map[string]any `json:"parameters"`
-	WebhookURL  string         `json:"webhook_url,omitempty"`
-	AuthHeader  string         `json:"auth_header,omitempty"`
-}
 
 func (h *Handler) RegisterTool(w http.ResponseWriter, r *http.Request) {
 	organizationID := getOrganizationID(r)
 
-	var req toolRegisterRequest
+	var req api.ToolRegisterRequest
 	if err := httperror.DecodeBody(r, 1<<20, &req); err != nil {
 		writeJSONError(w, http.StatusBadRequest, "INVALID_JSON", "Invalid request body")
 		return
@@ -37,7 +29,7 @@ func (h *Handler) RegisterTool(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"status": "registered", "name": req.Name})
+	json.NewEncoder(w).Encode(api.ToolRegisterResponse{Status: "registered", Name: req.Name})
 }
 
 func (h *Handler) ListTools(w http.ResponseWriter, r *http.Request) {
@@ -64,5 +56,5 @@ func (h *Handler) DeleteTool(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"status": "unregistered", "name": name})
+	json.NewEncoder(w).Encode(api.ToolDeleteResponse{Status: "unregistered", Name: name})
 }

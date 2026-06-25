@@ -5,17 +5,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"time"
-)
 
-type HealthStatus struct {
-	Status string            `json:"status"`
-	Checks map[string]string `json:"checks,omitempty"`
-}
+	"github.com/aleconstancio/talos/apps/talos-agentd/api"
+)
 
 func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
 	deep := r.URL.Query().Get("deep") == "true"
 
-	status := HealthStatus{Status: "ok"}
+	status := api.HealthStatus{Status: "ok"}
 
 	if deep {
 		status.Checks = make(map[string]string)

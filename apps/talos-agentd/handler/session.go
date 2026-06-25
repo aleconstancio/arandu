@@ -6,6 +6,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/aleconstancio/talos/apps/talos-agentd/api"
 	"github.com/aleconstancio/minos/httperror"
 )
 
@@ -25,8 +26,13 @@ func (h *Handler) ListSessions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	apiSessions := make([]api.SessionInfo, 0, len(sessions))
+	for _, s := range sessions {
+		apiSessions = append(apiSessions, api.SessionInfo(s))
+	}
+
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(sessions)
+	json.NewEncoder(w).Encode(apiSessions)
 }
 
 func (h *Handler) GetSession(w http.ResponseWriter, r *http.Request) {
@@ -50,6 +56,8 @@ func (h *Handler) GetSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	apiInfo := api.SessionInfo(*info)
+
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(info)
+	json.NewEncoder(w).Encode(apiInfo)
 }

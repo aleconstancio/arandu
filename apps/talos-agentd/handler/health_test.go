@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/aleconstancio/talos/apps/talos-agentd/api"
 	"github.com/aleconstancio/talos/apps/talos-agentd/service"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
@@ -32,7 +33,7 @@ func TestHealth_Shallow(t *testing.T) {
 		t.Errorf("status: got %d, want %d", w.Code, http.StatusOK)
 	}
 
-	var status HealthStatus
+	var status api.HealthStatus
 	json.NewDecoder(w.Body).Decode(&status)
 	if status.Status != "ok" {
 		t.Errorf("status: got %q, want ok", status.Status)
@@ -72,7 +73,7 @@ func TestHealth_Deep_WithProviders(t *testing.T) {
 		t.Errorf("status: got %d, want %d", w.Code, http.StatusOK)
 	}
 
-	var status HealthStatus
+	var status api.HealthStatus
 	json.NewDecoder(w.Body).Decode(&status)
 	if status.Checks["database"] != "ok" {
 		t.Errorf("database check: got %q, want ok", status.Checks["database"])
