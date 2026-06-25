@@ -254,14 +254,9 @@ paths:
         "200":
           description: SSE stream of orchestration events.
           content:
-            application/json:
+            text/event-stream:
               schema:
-                $ref: "#/components/schemas/ShareData"
-                properties:
-                  event:
-                    type: string
-                  data:
-                    type: object
+                $ref: "#/components/schemas/OrchestrateStreamEvent"
               examples:
                 primary:
                   summary: Primary agent result
@@ -715,6 +710,16 @@ components:
           enum: [connected, chunk, done, error, tool_call_start, tool_call_delta, tool_call_end, tool_result]
         content:
           type: string
+
+    OrchestrateStreamEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          description: Event type (e.g. primary, secondary, done).
+        data:
+          type: object
+          description: Event payload.
 
     Session:
       type: object
