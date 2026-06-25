@@ -2,12 +2,9 @@ package compliance
 
 import "context"
 
-// Anonymizer anonymizes PII in text content
+// Anonymizer anonymizes PII in text content.
+// This is a one-way redaction: the token map is intentionally not returned.
+// The anonymized text cannot be deanonymized through this interface.
 type Anonymizer interface {
 	Anonymize(ctx context.Context, text string) (string, error)
-}
-
-// Validator validates that responses are grounded in context
-type Validator interface {
-	ValidateGrounding(ctx context.Context, response string, context []string) (bool, error)
 }
