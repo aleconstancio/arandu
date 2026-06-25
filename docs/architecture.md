@@ -63,7 +63,7 @@ engine/core/gateway (uses tool, adds LLM integration)
   ↑
 engine/core/agent (orchestrates pipeline)
   ↑
-engine/core/context (context engineering)
+engine/core/maat (context engineering)
 
 engine/intelligence (independent classifier)
 behavior/persona (independent identity)
@@ -78,7 +78,7 @@ util/* (foundation utilities)
 
 | Consumer | Imports |
 |----------|---------|
-| vico | engine/core/tool, engine/core/agent, engine/core/gateway, engine/core/context |
+| vico | engine/core/tool, engine/core/agent, engine/core/gateway, engine/core/maat |
 | maze | engine/core/gateway, behavior/identity, engine/intelligence, behavior/persona |
 
 ## Package Overview
@@ -147,9 +147,9 @@ Agent Pipeline (Run)
   │                   │
   │                   └── PersonaMemoryStore.Update()
   │
-  └──→ MemoryRetriever (engine/core/context layer)
+  └──→ MemoryRetriever (engine/core/maat layer)
             │
-            └── MemoryProvider.Recall() → context assembly via engine/core/context.Engine
+            └── MemoryProvider.Recall() → context assembly via engine/core/maat.Engine
 ```
 
 ### Key Components
@@ -159,7 +159,7 @@ Agent Pipeline (Run)
 | `LearningExecutor` | `engine/core/agent` | Interface for processing learning results |
 | `DefaultLearningExecutor` | `behavior/learning` | Orchestrates memory, stance, persona adaptation |
 | `LearningDispatcher` | `engine/core/agent` | Background goroutine launcher for learning |
-| `MemoryRetriever` | `engine/core/context` | Bridges memory into context assembly as a Blueprint layer |
+| `MemoryRetriever` | `engine/core/maat` | Bridges memory into context assembly as a Blueprint layer |
 | `SalienceConsolidator` | `engine/memory` | Merges related memory units |
 | `TimeSegmenter` | `engine/memory` | Groups observations by time windows |
 
@@ -171,13 +171,13 @@ Agent Pipeline (Run)
 4. **Stance extraction** — Observations with source "stance_update" become `StanceEvent` writes
 5. **Persona adaptation** — Observations with source "persona_adjust" update `AdaptivePersonaMemory`
 6. **Consolidation** — Background loop periodically merges related episodic memories by topic
-7. **Recall integration** — `engine/core/context.MemoryRetriever` retrieves stored memories as a Blueprint layer in context assembly (the feedback loop)
+7. **Recall integration** — `engine/core/maat.MemoryRetriever` retrieves stored memories as a Blueprint layer in context assembly (the feedback loop)
 
 ### Consumer Wiring
 
 ```go
 import (
-    "github.com/aleconstancio/talos/engine/core/context"
+    "github.com/aleconstancio/talos/engine/core/maat"
     "github.com/aleconstancio/talos/engine/memory"
     "github.com/aleconstancio/talos/behavior/learning"
 )
@@ -226,9 +226,9 @@ dispatcher.Dispatch(ctx, *result.Learning)
 
 ### Module Boundaries
 
-- `engine/core/agent` defines `LearningExecutor` interface and depends on `engine/intelligence`, `engine/core/context`, `behavior/persona` for concrete types
+- `engine/core/agent` defines `LearningExecutor` interface and depends on `engine/intelligence`, `engine/core/maat`, `behavior/persona` for concrete types
 - `behavior/learning` package implements `LearningExecutor` by composing memory, identity, persona
-- `engine/core/context.MemoryRetriever` bridges memory into context assembly — recall is a core/context concern, not a pipeline stage
+- `engine/core/maat.MemoryRetriever` bridges memory into context assembly — recall is a core/context concern, not a pipeline stage
 - Consumer wires everything together at startup
 
 ## Session Management

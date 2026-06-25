@@ -12,7 +12,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
-	"github.com/aleconstancio/talos/engine/core/context"
+	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/behavior/persona"
 	"github.com/aleconstancio/minos/sse"

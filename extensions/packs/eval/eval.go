@@ -7,7 +7,7 @@ import (
 
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/talos/engine/intelligence"
-	"github.com/aleconstancio/talos/engine/core/context"
+	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/extensions/packs"
 	"github.com/aleconstancio/talos/behavior/persona"
 )

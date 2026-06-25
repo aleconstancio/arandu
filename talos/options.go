@@ -18,7 +18,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/agent/skill"
 	"github.com/aleconstancio/talos/engine/core/agent/snapshot"
 	"github.com/aleconstancio/talos/engine/core/agent/tools"
-	"github.com/aleconstancio/talos/engine/core/context/compact"
+	"github.com/aleconstancio/talos/engine/core/maat/compact"
 	"github.com/aleconstancio/minos/cost"
 	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/engine/memory/vector"

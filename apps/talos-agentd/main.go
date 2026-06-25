@@ -23,7 +23,7 @@ import (
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	_ "github.com/aleconstancio/talos/engine/providers/gemini"
 	_ "github.com/aleconstancio/talos/engine/providers/openrouter"
-	"github.com/aleconstancio/talos/engine/core/context"
+	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/engine/memory/compilers"
 	memoryproviders "github.com/aleconstancio/talos/engine/memory/providers"

@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	maat "github.com/aleconstancio/talos/engine/core/context"
+	"github.com/aleconstancio/talos/engine/core/maat"
 	evalpkg "github.com/aleconstancio/talos/extensions/packs/eval"
 	"github.com/aleconstancio/talos/extensions/packs"
 	minotaur "github.com/aleconstancio/talos/behavior/persona"

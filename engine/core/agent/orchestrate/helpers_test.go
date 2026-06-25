@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/aleconstancio/talos/engine/core/agent"
-	"github.com/aleconstancio/talos/engine/core/context"
+	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/behavior/persona"
 )
 

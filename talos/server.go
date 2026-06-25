@@ -17,7 +17,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/minos/auth/permission"
 	"github.com/aleconstancio/talos/engine/core/agent/tools"
-	maat "github.com/aleconstancio/talos/engine/core/context"
+	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/minos/db"
 	"github.com/aleconstancio/talos/behavior/learning"
