@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 // PersonaRepository defines the data access layer needed for persona resolution.
@@ -56,12 +58,51 @@ var adaptiveLabels = map[string]string{
 }
 
 // Resolve returns the active identity, overlay, and adaptive memory for a given channel and context.
-func (r *Resolver) Resolve(ctx context.Context, channelID, intent, mode string) (ResolvedPersona, error) {
+// It implements the persona.Resolver interface. The context map should contain:
+//   - "channel_id" (string): the channel to resolve for
+//   - "intent" (string): the detected intent
+//   - "mode" (string): the interaction mode
+func (r *Resolver) Resolve(ctx context.Context, participantID string, contextMap map[string]interface{}) (*persona.ResolvedPersona, error) {
 	_ = ctx
+	_ = participantID
 
+	channelID := ""
+	intent := ""
+	mode := ""
+	if contextMap != nil {
+		if v, ok := contextMap["channel_id"].(string); ok {
+			channelID = v
+		}
+		if v, ok := contextMap["intent"].(string); ok {
+			intent = v
+		}
+		if v, ok := contextMap["mode"].(string); ok {
+			mode = v
+		}
+	}
+
+	rp := r.resolveInternal(channelID, intent, mode)
+	return r.toPersona(&rp), nil
+}
+
+// toPersona converts a minotaur ResolvedPersona to a persona.ResolvedPersona.
+func (r *Resolver) toPersona(rp *ResolvedPersona) *persona.ResolvedPersona {
+	if rp == nil {
+		return &persona.ResolvedPersona{}
+	}
+	return &persona.ResolvedPersona{
+		ID:           rp.Identity.ID,
+		Name:         rp.Identity.Name,
+		SystemPrompt: rp.BuildSystemPrompt(),
+	}
+}
+
+// resolveInternal contains the core resolution logic. It is used by both
+// the public Resolve method and internal tests.
+func (r *Resolver) resolveInternal(channelID, intent, mode string) ResolvedPersona {
 	policy, err := r.repo.GetPersonaPolicy(channelID)
 	if err != nil {
-		return r.fallback(channelID), nil
+		return r.fallback(channelID)
 	}
 
 	identityID := strings.TrimSpace(policy.DefaultIdentityID)
@@ -117,7 +158,7 @@ func (r *Resolver) Resolve(ctx context.Context, channelID, intent, mode string) 
 		Identity:      identity,
 		Overlays:      overlays,
 		AdaptiveStyle: adaptiveStyle,
-	}, nil
+	}
 }
 
 // resolveOverlays selects overlays based on policy configuration.

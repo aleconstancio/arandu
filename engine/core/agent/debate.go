@@ -11,7 +11,7 @@ import (
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	"github.com/aleconstancio/talos/engine/core/agent/llmutil"
 	"github.com/aleconstancio/talos/engine/core/maat"
-	"github.com/aleconstancio/talos/behavior/minotaur"
+	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 // DebateConfig configures the Analyst-Critic debate loop.
@@ -250,7 +250,7 @@ func (g *DebateGenerator) Generate(
 	ctx context.Context,
 	input *PipelineInput,
 	assembledCtx *maat.AssembledContext,
-	p *minotaur.ResolvedPersona,
+	p *persona.ResolvedPersona,
 	gateResult *GaterResult,
 ) (*GatewayTurnResult, error) {
 	if input == nil {

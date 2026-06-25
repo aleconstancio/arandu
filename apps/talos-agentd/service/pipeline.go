@@ -13,6 +13,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/persona"
 	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/behavior/minotaur"
 	"github.com/aleconstancio/minos/sse"
@@ -123,12 +124,12 @@ func (r *sessionRetriever) Retrieve(_ context.Context, _ map[string]string, budg
 	return items, nil
 }
 
-// personaResolverAdapter wraps minotaur.Resolver as an agent.PersonaSelector.
+// personaResolverAdapter wraps persona.Resolver as an agent.PersonaSelector.
 type personaResolverAdapter struct {
-	resolver *minotaur.Resolver
+	resolver persona.Resolver
 }
 
-func (a *personaResolverAdapter) Select(ctx context.Context, input *agent.PipelineInput) (*minotaur.ResolvedPersona, error) {
+func (a *personaResolverAdapter) Select(ctx context.Context, input *agent.PipelineInput) (*persona.ResolvedPersona, error) {
 	channelID := ""
 	intent := ""
 	if input != nil {
@@ -137,11 +138,15 @@ func (a *personaResolverAdapter) Select(ctx context.Context, input *agent.Pipeli
 			intent = input.Metadata["intent"]
 		}
 	}
-	p, err := a.resolver.Resolve(ctx, channelID, intent, "")
+	contextMap := map[string]interface{}{
+		"channel_id": channelID,
+		"intent":     intent,
+	}
+	p, err := a.resolver.Resolve(ctx, input.ParticipantID, contextMap)
 	if err != nil {
 		return nil, fmt.Errorf("persona resolve: %w", err)
 	}
-	return &p, nil
+	return p, nil
 }
 
 // gatewayGenerator wraps gateway.ExecuteWithTools() as a pipeline Generator stage.
@@ -158,7 +163,7 @@ func (g *gatewayGenerator) Generate(
 	ctx context.Context,
 	input *agent.PipelineInput,
 	assembledCtx *maat.AssembledContext,
-	p *minotaur.ResolvedPersona,
+	p *persona.ResolvedPersona,
 	gateResult *agent.GaterResult,
 ) (*agent.GatewayTurnResult, error) {
 	systemPrompt := ""
@@ -321,13 +326,21 @@ type packToolDef struct {
 }
 
 // personaFromPack extracts a ResolvedPersona from pack persona data.
-func personaFromPack(packPersona *minotaur.CoreIdentityProfile, overlays []minotaur.PersonaOverlay) *minotaur.ResolvedPersona {
+// It builds the system prompt from the identity and overlays.
+func personaFromPack(packPersona *minotaur.CoreIdentityProfile, overlays []minotaur.PersonaOverlay) *persona.ResolvedPersona {
 	if packPersona == nil {
-		return &minotaur.ResolvedPersona{}
+		return &persona.ResolvedPersona{}
 	}
-	return &minotaur.ResolvedPersona{
+	// Build system prompt from identity and overlays
+	resolved := minotaur.ResolvedPersona{
 		Identity: *packPersona,
 		Overlays: overlays,
+	}
+	systemPrompt := resolved.BuildSystemPrompt()
+	return &persona.ResolvedPersona{
+		ID:           packPersona.ID,
+		Name:         packPersona.Name,
+		SystemPrompt: systemPrompt,
 	}
 }
 

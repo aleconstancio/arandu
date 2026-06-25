@@ -6,7 +6,7 @@ import (
 
 	"github.com/aleconstancio/talos/engine/intelligence"
 	"github.com/aleconstancio/talos/engine/core/maat"
-	"github.com/aleconstancio/talos/behavior/minotaur"
+	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 type benchIngester struct{}
@@ -29,19 +29,19 @@ func (b *benchAssembler) Assemble(_ context.Context, _ *PipelineInput) (*maat.As
 
 type benchPersonaSelector struct{}
 
-func (b *benchPersonaSelector) Select(_ context.Context, _ *PipelineInput) (*minotaur.ResolvedPersona, error) {
-	return &minotaur.ResolvedPersona{}, nil
+func (b *benchPersonaSelector) Select(_ context.Context, _ *PipelineInput) (*persona.ResolvedPersona, error) {
+	return &persona.ResolvedPersona{}, nil
 }
 
 type benchGater struct{}
 
-func (b *benchGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *minotaur.ResolvedPersona) (*GaterResult, error) {
+func (b *benchGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona) (*GaterResult, error) {
 	return &GaterResult{ShouldProceed: true}, nil
 }
 
 type benchGenerator struct{}
 
-func (b *benchGenerator) Generate(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *minotaur.ResolvedPersona, _ *GaterResult) (*GatewayTurnResult, error) {
+func (b *benchGenerator) Generate(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona, _ *GaterResult) (*GatewayTurnResult, error) {
 	return &GatewayTurnResult{ReplyText: "bench response"}, nil
 }
 

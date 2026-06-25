@@ -9,7 +9,7 @@ import (
 
 	"github.com/aleconstancio/talos/engine/intelligence"
 	"github.com/aleconstancio/talos/engine/core/maat"
-	"github.com/aleconstancio/talos/behavior/minotaur"
+	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 // Mock implementations using concrete types
@@ -41,11 +41,11 @@ func (m *mockAssembler) Assemble(_ context.Context, _ *PipelineInput) (*maat.Ass
 }
 
 type mockPersonaSelector struct {
-	result *minotaur.ResolvedPersona
+	result *persona.ResolvedPersona
 	err    error
 }
 
-func (m *mockPersonaSelector) Select(_ context.Context, _ *PipelineInput) (*minotaur.ResolvedPersona, error) {
+func (m *mockPersonaSelector) Select(_ context.Context, _ *PipelineInput) (*persona.ResolvedPersona, error) {
 	return m.result, m.err
 }
 
@@ -54,7 +54,7 @@ type mockGater struct {
 	err    error
 }
 
-func (m *mockGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *minotaur.ResolvedPersona) (*GaterResult, error) {
+func (m *mockGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona) (*GaterResult, error) {
 	return m.result, m.err
 }
 
@@ -63,7 +63,7 @@ type mockGenerator struct {
 	err    error
 }
 
-func (m *mockGenerator) Generate(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *minotaur.ResolvedPersona, _ *GaterResult) (*GatewayTurnResult, error) {
+func (m *mockGenerator) Generate(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona, _ *GaterResult) (*GatewayTurnResult, error) {
 	return m.result, m.err
 }
 
@@ -82,7 +82,7 @@ func TestAgentRunFullPipeline(t *testing.T) {
 		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1", Content: "hello"}},
 		Classifier:       &mockClassifier{result: intelligence.DetailedClassification{Primary: "greeting"}},
 		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: false}},
-		PersonaSelector:  &mockPersonaSelector{result: &minotaur.ResolvedPersona{}},
+		PersonaSelector:  &mockPersonaSelector{result: &persona.ResolvedPersona{}},
 		Gater:            &mockGater{result: &GaterResult{ShouldProceed: true}},
 		Generator:        &mockGenerator{result: &GatewayTurnResult{ReplyText: "Hello there!"}},
 		Validator:        &mockValidator{result: &maat.GroundingResult{Valid: true}},
@@ -262,7 +262,7 @@ func TestAgentRunGaterError(t *testing.T) {
 		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
 		Classifier:       &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}},
 		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: false}},
-		PersonaSelector:  &mockPersonaSelector{result: &minotaur.ResolvedPersona{}},
+		PersonaSelector:  &mockPersonaSelector{result: &persona.ResolvedPersona{}},
 		Gater:            &mockGater{err: errors.New("gate failed")},
 	}
 	_, err := a.Run(context.Background(), "test")
@@ -279,7 +279,7 @@ func TestAgentRunGeneratorError(t *testing.T) {
 		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
 		Classifier:       &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}},
 		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: false}},
-		PersonaSelector:  &mockPersonaSelector{result: &minotaur.ResolvedPersona{}},
+		PersonaSelector:  &mockPersonaSelector{result: &persona.ResolvedPersona{}},
 		Gater:            &mockGater{result: &GaterResult{ShouldProceed: true}},
 		Generator:        &mockGenerator{err: errors.New("generate failed")},
 	}
@@ -297,7 +297,7 @@ func TestAgentRunValidatorError(t *testing.T) {
 		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
 		Classifier:       &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}},
 		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: false}},
-		PersonaSelector:  &mockPersonaSelector{result: &minotaur.ResolvedPersona{}},
+		PersonaSelector:  &mockPersonaSelector{result: &persona.ResolvedPersona{}},
 		Gater:            &mockGater{result: &GaterResult{ShouldProceed: true}},
 		Generator:        &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}},
 		Validator:        &mockValidator{err: errors.New("validate failed")},
@@ -315,7 +315,7 @@ func TestModularPipelineStages(t *testing.T) {
 	ing := &mockIngester{input: &PipelineInput{TurnID: "m1", Content: "modular test"}}
 	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "modularCategory"}}
 	asm := &mockAssembler{result: &maat.AssembledContext{Blocked: false}}
-	sel := &mockPersonaSelector{result: &minotaur.ResolvedPersona{}}
+	sel := &mockPersonaSelector{result: &persona.ResolvedPersona{}}
 	gat := &mockGater{result: &GaterResult{ShouldProceed: true}}
 	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "Modular Response"}}
 	val := &mockValidator{result: &maat.GroundingResult{Valid: true}}

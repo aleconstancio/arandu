@@ -19,9 +19,9 @@ import (
 	"github.com/aleconstancio/talos/engine/core/gateway/mcp"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/persona"
 	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/extensions/packs"
-	"github.com/aleconstancio/talos/behavior/minotaur"
 	"github.com/aleconstancio/minos/sse"
 )
 
@@ -37,10 +37,10 @@ type AgentService struct {
 
 	// Optional dependencies for full pipeline wiring
 	maatEngine      *maat.Engine
-	personaResolver *minotaur.Resolver
+	personaResolver persona.Resolver
 	memStore        memory.MemoryProvider
 	blueprint       *maat.Blueprint
-	packPersona     *minotaur.ResolvedPersona
+	packPersona     *persona.ResolvedPersona
 	broker          *sse.SSEBroker
 	maxTurns        int
 	mcpRegistry     *mcp.MCPRegistry
@@ -79,7 +79,7 @@ func (s *AgentService) WithMaatEngine(e *maat.Engine) *AgentService {
 }
 
 // WithPersonaResolver sets the persona resolver for identity/overlay selection.
-func (s *AgentService) WithPersonaResolver(r *minotaur.Resolver) *AgentService {
+func (s *AgentService) WithPersonaResolver(r persona.Resolver) *AgentService {
 	s.personaResolver = r
 	return s
 }
@@ -97,7 +97,7 @@ func (s *AgentService) WithBlueprint(bp *maat.Blueprint) *AgentService {
 }
 
 // WithPackPersona sets a persona loaded from a Domain Pack.
-func (s *AgentService) WithPackPersona(p *minotaur.ResolvedPersona) *AgentService {
+func (s *AgentService) WithPackPersona(p *persona.ResolvedPersona) *AgentService {
 	s.packPersona = p
 	return s
 }
@@ -264,7 +264,7 @@ func (s *AgentService) Chat(ctx context.Context, organizationID string, req Chat
 	} else if s.packPersona != nil {
 		ps = &staticPersonaSelector{persona: s.packPersona}
 	} else {
-		ps = &staticPersonaSelector{persona: &minotaur.ResolvedPersona{}}
+		ps = &staticPersonaSelector{persona: &persona.ResolvedPersona{}}
 	}
 
 	gater := agent.PermissiveGater{}
@@ -525,10 +525,10 @@ func (s *AgentService) ExecuteTool(ctx context.Context, organizationID string, c
 
 // staticPersonaSelector returns a fixed persona for the pipeline.
 type staticPersonaSelector struct {
-	persona *minotaur.ResolvedPersona
+	persona *persona.ResolvedPersona
 }
 
-func (s *staticPersonaSelector) Select(_ context.Context, _ *agent.PipelineInput) (*minotaur.ResolvedPersona, error) {
+func (s *staticPersonaSelector) Select(_ context.Context, _ *agent.PipelineInput) (*persona.ResolvedPersona, error) {
 	return s.persona, nil
 }
 

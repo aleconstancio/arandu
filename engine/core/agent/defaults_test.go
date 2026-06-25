@@ -6,7 +6,7 @@ import (
 
 	"github.com/aleconstancio/talos/engine/intelligence"
 	"github.com/aleconstancio/talos/engine/core/maat"
-	"github.com/aleconstancio/talos/behavior/minotaur"
+	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 func TestNoOpValidatorReturnsValid(t *testing.T) {
@@ -32,14 +32,14 @@ func TestPermissiveGaterAllowsAll(t *testing.T) {
 }
 
 func TestStaticPersonaSelectorReturnsConfigured(t *testing.T) {
-	p := &minotaur.ResolvedPersona{Identity: minotaur.CoreIdentityProfile{Name: "test-persona"}}
+	p := &persona.ResolvedPersona{ID: "test", Name: "test-persona"}
 	s := StaticPersonaSelector{Persona: p}
 	result, err := s.Select(context.Background(), nil)
 	if err != nil {
 		t.Fatalf("Select() error: %v", err)
 	}
-	if result.Identity.Name != "test-persona" {
-		t.Fatalf("expected 'test-persona', got %v", result.Identity.Name)
+	if result.Name != "test-persona" {
+		t.Fatalf("expected 'test-persona', got %v", result.Name)
 	}
 }
 
@@ -58,7 +58,7 @@ func TestStaticClassifierReturnsConfigured(t *testing.T) {
 func TestStaticGeneratorExecutesFunc(t *testing.T) {
 	called := false
 	g := StaticGenerator{
-		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ *maat.AssembledContext, p *minotaur.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
+		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ *maat.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
 			called = true
 			return &GatewayTurnResult{ReplyText: "test"}, nil
 		},
@@ -77,7 +77,7 @@ func TestStaticGeneratorExecutesFunc(t *testing.T) {
 
 func TestStaticGeneratorReturnsError(t *testing.T) {
 	g := StaticGenerator{
-		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ *maat.AssembledContext, p *minotaur.ResolvedPersona, g *GaterResult) (*GatewayTurnResult, error) {
+		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ *maat.AssembledContext, p *persona.ResolvedPersona, g *GaterResult) (*GatewayTurnResult, error) {
 			return nil, nil
 		},
 	}

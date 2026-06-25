@@ -6,7 +6,7 @@ import (
 	"github.com/aleconstancio/talos/engine/intelligence"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	"github.com/aleconstancio/talos/engine/core/maat"
-	"github.com/aleconstancio/talos/behavior/minotaur"
+	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 // LGPDConsent captures consent state for a pipeline run.
@@ -36,7 +36,7 @@ type PipelineState struct {
 	CheckpointID   string
 	Input          *PipelineInput
 	Context        *maat.AssembledContext
-	Persona        *minotaur.ResolvedPersona
+	Persona        *persona.ResolvedPersona
 	Generated      *GatewayTurnResult
 	GateResult     *GaterResult
 	Validation     *maat.GroundingResult

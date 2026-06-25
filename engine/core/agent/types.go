@@ -4,7 +4,7 @@ import (
 	"github.com/aleconstancio/talos/engine/intelligence"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	"github.com/aleconstancio/talos/engine/core/maat"
-	"github.com/aleconstancio/talos/behavior/minotaur"
+	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 // PipelineInput is the normalized input after ingestion.
@@ -45,7 +45,7 @@ type MemoryOp struct {
 type TurnResult struct {
 	Input            *PipelineInput                `json:"input"`
 	Classification   intelligence.DetailedClassification `json:"classification,omitempty"`
-	Persona          *minotaur.ResolvedPersona      `json:"persona,omitempty"`
+	Persona          *persona.ResolvedPersona        `json:"persona,omitempty"`
 	Gate             *GaterResult                  `json:"gate,omitempty"`
 	Generated        *GatewayTurnResult            `json:"generated,omitempty"`
 	Assembled        *maat.AssembledContext         `json:"assembled,omitempty"`

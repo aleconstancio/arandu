@@ -1,11 +1,21 @@
 package minotaur
 
 import (
-	"context"
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/aleconstancio/talos/engine/core/persona"
 )
+
+// resolveForTest calls the internal resolution logic and returns both
+// the minotaur ResolvedPersona (for internal assertions) and the persona.ResolvedPersona.
+func resolveForTest(t *testing.T, r *Resolver, channelID, intent, mode string) (*ResolvedPersona, *persona.ResolvedPersona) {
+	t.Helper()
+	rp := r.resolveInternal(channelID, intent, mode)
+	p := r.toPersona(&rp)
+	return &rp, p
+}
 
 type mockRepo struct {
 	identities map[string]CoreIdentityProfile
@@ -83,10 +93,7 @@ func TestResolverFallbackOnMissingPolicy(t *testing.T) {
 	repo.seedOverlays()
 	r := NewResolver(repo)
 
-	result, err := r.Resolve(context.Background(), "unknown-channel", "", "")
-	if err != nil {
-		t.Fatalf("Resolve() error: %v", err)
-	}
+	result, _ := resolveForTest(t, r, "unknown-channel", "", "")
 	if result.Identity.ID != DefaultCoreIdentityID {
 		t.Errorf("expected default identity, got %s", result.Identity.ID)
 	}
@@ -110,10 +117,7 @@ func TestResolverUsesPolicy(t *testing.T) {
 	}
 	r := NewResolver(repo)
 
-	result, err := r.Resolve(context.Background(), "test-channel", "", "")
-	if err != nil {
-		t.Fatalf("Resolve() error: %v", err)
-	}
+	result, _ := resolveForTest(t, r, "test-channel", "", "")
 	if result.Identity.ID != DefaultCoreIdentityID {
 		t.Errorf("expected %s, got %s", DefaultCoreIdentityID, result.Identity.ID)
 	}
@@ -141,10 +145,7 @@ func TestResolverIntentMapSelection(t *testing.T) {
 	}
 	r := NewResolver(repo)
 
-	result, err := r.Resolve(context.Background(), "test-channel", "clarify", "")
-	if err != nil {
-		t.Fatalf("Resolve() error: %v", err)
-	}
+	result, _ := resolveForTest(t, r, "test-channel", "clarify", "")
 	if result.Overlays[0].ID != "analyst" {
 		t.Errorf("expected analyst overlay for clarify intent, got %s", result.Overlays[0].ID)
 	}
@@ -166,10 +167,7 @@ func TestResolverModeMapFallback(t *testing.T) {
 	}
 	r := NewResolver(repo)
 
-	result, err := r.Resolve(context.Background(), "test-channel", "unknown_intent", "question")
-	if err != nil {
-		t.Fatalf("Resolve() error: %v", err)
-	}
+	result, _ := resolveForTest(t, r, "test-channel", "unknown_intent", "question")
 	if result.Overlays[0].ID != "teacher" {
 		t.Errorf("expected teacher overlay for question mode, got %s", result.Overlays[0].ID)
 	}
@@ -192,10 +190,7 @@ func TestResolverManualOverride(t *testing.T) {
 	}
 	r := NewResolver(repo)
 
-	result, err := r.Resolve(context.Background(), "test-channel", "", "")
-	if err != nil {
-		t.Fatalf("Resolve() error: %v", err)
-	}
+	result, _ := resolveForTest(t, r, "test-channel", "", "")
 	if result.Identity.ID != ErisCoreIdentityID {
 		t.Errorf("expected Eris identity via override, got %s", result.Identity.ID)
 	}
@@ -220,10 +215,7 @@ func TestResolverTeamMode(t *testing.T) {
 	}
 	r := NewResolver(repo)
 
-	result, err := r.Resolve(context.Background(), "test-channel", "", "")
-	if err != nil {
-		t.Fatalf("Resolve() error: %v", err)
-	}
+	result, _ := resolveForTest(t, r, "test-channel", "", "")
 	if len(result.Overlays) != 2 {
 		t.Errorf("team mode: expected 2 overlays, got %d", len(result.Overlays))
 	}
@@ -247,10 +239,7 @@ func TestResolverDisabledIdentityFallsBack(t *testing.T) {
 	}
 	r := NewResolver(repo)
 
-	result, err := r.Resolve(context.Background(), "test-channel", "", "")
-	if err != nil {
-		t.Fatalf("Resolve() error: %v", err)
-	}
+	result, _ := resolveForTest(t, r, "test-channel", "", "")
 	// Should fall back to DefaultCoreIdentityProfile() which creates a fresh enabled identity
 	if !result.Identity.IsEnabled {
 		t.Error("expected fallback identity to be enabled")
@@ -493,10 +482,7 @@ func TestResolverAdaptiveMemoryFiltering(t *testing.T) {
 	}
 	r := NewResolver(repo)
 
-	result, err := r.Resolve(context.Background(), "test-channel", "", "")
-	if err != nil {
-		t.Fatalf("Resolve() error: %v", err)
-	}
+	result, _ := resolveForTest(t, r, "test-channel", "", "")
 	if result.AdaptiveStyle == nil {
 		t.Error("expected adaptive style from memory")
 	}

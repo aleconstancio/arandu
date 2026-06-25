@@ -24,6 +24,7 @@ import (
 	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/engine/memory/compilers"
 	memoryproviders "github.com/aleconstancio/talos/engine/memory/providers"
+	"github.com/aleconstancio/talos/engine/core/persona"
 	"github.com/aleconstancio/talos/behavior/minotaur"
 	"github.com/aleconstancio/talos/engine/providers/gemini"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
@@ -546,7 +547,7 @@ type gatewayGenerator struct {
 	registry *gateway.DefaultToolRegistry
 }
 
-func (gg *gatewayGenerator) Generate(ctx context.Context, input *agent.PipelineInput, assembledCtx *maat.AssembledContext, p *minotaur.ResolvedPersona, gateResult *agent.GaterResult) (*agent.GatewayTurnResult, error) {
+func (gg *gatewayGenerator) Generate(ctx context.Context, input *agent.PipelineInput, assembledCtx *maat.AssembledContext, p *persona.ResolvedPersona, gateResult *agent.GaterResult) (*agent.GatewayTurnResult, error) {
 	systemPrompt := ""
 	if assembledCtx != nil {
 		systemPrompt = assembledCtx.Prompt
@@ -586,15 +587,18 @@ func (ma *maatAssembler) Assemble(ctx context.Context, input *agent.PipelineInpu
 }
 
 type personaSelector struct {
-	resolver *minotaur.Resolver
+	resolver persona.Resolver
 }
 
-func (ps *personaSelector) Select(ctx context.Context, input *agent.PipelineInput) (*minotaur.ResolvedPersona, error) {
-	result, err := ps.resolver.Resolve(ctx, "default", "", "")
+func (ps *personaSelector) Select(ctx context.Context, input *agent.PipelineInput) (*persona.ResolvedPersona, error) {
+	contextMap := map[string]interface{}{
+		"channel_id": "default",
+	}
+	result, err := ps.resolver.Resolve(ctx, "", contextMap)
 	if err != nil {
 		return nil, err
 	}
-	return &result, nil
+	return result, nil
 }
 
 // memoryProvider is a type alias to keep the import clean.
