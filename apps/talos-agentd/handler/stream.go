@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/aleconstancio/talos/apps/talos-agentd/api"
 	"github.com/aleconstancio/minos/httperror"
 	"github.com/aleconstancio/minos/sse"
 )
@@ -18,13 +19,13 @@ func (h *Handler) Stream(w http.ResponseWriter, r *http.Request) {
 	organizationID := getOrganizationID(r)
 	sessionID := chi.URLParam(r, "sessionID")
 	if sessionID == "" {
-		httperror.SendError(w, "SESSION_REQUIRED", "Session ID is required", http.StatusBadRequest)
+		httperror.SendError(w, api.ErrCodeSessionRequired, "Session ID is required", http.StatusBadRequest)
 		return
 	}
 
 	ctx := setAgentID(r.Context(), agentID)
 	if _, err := h.agent.GetSession(ctx, organizationID, sessionID); err != nil {
-		httperror.SendError(w, "NOT_FOUND", "Session not found", http.StatusNotFound)
+		httperror.SendError(w, api.ErrCodeNotFound, "Session not found", http.StatusNotFound)
 		return
 	}
 

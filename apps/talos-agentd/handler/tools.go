@@ -14,17 +14,17 @@ func (h *Handler) RegisterTool(w http.ResponseWriter, r *http.Request) {
 
 	var req api.ToolRegisterRequest
 	if err := httperror.DecodeBody(r, 1<<20, &req); err != nil {
-		writeJSONError(w, http.StatusBadRequest, "INVALID_JSON", "Invalid request body")
+		httperror.SendError(w, api.ErrCodeInvalidJSON, "Invalid request body", http.StatusBadRequest)
 		return
 	}
 
 	if req.Name == "" || req.Description == "" || req.Parameters == nil {
-		writeJSONError(w, http.StatusBadRequest, "INVALID_TOOL", "Tool name, description, and parameters are required")
+		httperror.SendError(w, api.ErrCodeInvalidTool, "Tool name, description, and parameters are required", http.StatusBadRequest)
 		return
 	}
 
 	if err := h.agent.RegisterDynamicTool(organizationID, req.Name, req.Description, req.Parameters, req.WebhookURL, req.AuthHeader); err != nil {
-		writeJSONError(w, http.StatusBadRequest, "INVALID_WEBHOOK", err.Error())
+		httperror.SendError(w, api.ErrCodeInvalidWebhook, err.Error(), http.StatusBadRequest)
 		return
 	}
 
@@ -46,12 +46,12 @@ func (h *Handler) DeleteTool(w http.ResponseWriter, r *http.Request) {
 
 	name := chi.URLParam(r, "name")
 	if name == "" {
-		writeJSONError(w, http.StatusBadRequest, "INVALID_NAME", "Tool name is required")
+		httperror.SendError(w, api.ErrCodeInvalidName, "Tool name is required", http.StatusBadRequest)
 		return
 	}
 
 	if ok := h.agent.UnregisterTool(organizationID, name); !ok {
-		writeJSONError(w, http.StatusNotFound, "NOT_FOUND", "Tool not found")
+		httperror.SendError(w, api.ErrCodeNotFound, "Tool not found", http.StatusNotFound)
 		return
 	}
 

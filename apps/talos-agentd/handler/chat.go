@@ -18,12 +18,12 @@ func (h *Handler) Chat(w http.ResponseWriter, r *http.Request) {
 
 	var req api.ChatRequest
 	if err := httperror.DecodeBody(r, 1<<20, &req); err != nil {
-		writeJSONError(w, http.StatusBadRequest, "INVALID_JSON", "Invalid request body")
+		httperror.SendError(w, api.ErrCodeInvalidJSON, "Invalid request body", http.StatusBadRequest)
 		return
 	}
 
 	if req.Prompt == "" {
-		writeJSONError(w, http.StatusBadRequest, "PROMPT_REQUIRED", "Prompt is required")
+		httperror.SendError(w, api.ErrCodePromptRequired, "Prompt is required", http.StatusBadRequest)
 		return
 	}
 
@@ -33,7 +33,7 @@ func (h *Handler) Chat(w http.ResponseWriter, r *http.Request) {
 	resp, err := h.agent.Chat(ctx, organizationID, service.ChatRequest(req))
 	if err != nil {
 		h.logger.Error("chat handler error", "error", err, "organization_id", organizationID, "agent_id", agentID)
-		writeJSONError(w, http.StatusInternalServerError, "CHAT_ERROR", "Failed to process chat request")
+		httperror.SendInternalError(w, r, api.ErrCodeChatError, err, http.StatusInternalServerError)
 		return
 	}
 

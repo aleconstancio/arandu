@@ -22,7 +22,7 @@ func (h *Handler) ListSessions(w http.ResponseWriter, r *http.Request) {
 	sessions, err := h.agent.ListSessions(ctx, organizationID)
 	if err != nil {
 		h.logger.Error("list sessions error", "error", err, "organization_id", organizationID, "agent_id", agentID)
-		httperror.SendInternalError(w, r, "LIST_ERROR", err, http.StatusInternalServerError)
+		httperror.SendInternalError(w, r, api.ErrCodeInternal, err, http.StatusInternalServerError)
 		return
 	}
 
@@ -44,7 +44,7 @@ func (h *Handler) GetSession(w http.ResponseWriter, r *http.Request) {
 	organizationID := getOrganizationID(r)
 	sessionID := chi.URLParam(r, "sessionID")
 	if sessionID == "" {
-		httperror.SendError(w, "SESSION_REQUIRED", "Session ID is required", http.StatusBadRequest)
+		httperror.SendError(w, api.ErrCodeSessionRequired, "Session ID is required", http.StatusBadRequest)
 		return
 	}
 
@@ -52,7 +52,7 @@ func (h *Handler) GetSession(w http.ResponseWriter, r *http.Request) {
 	info, err := h.agent.GetSession(ctx, organizationID, sessionID)
 	if err != nil {
 		h.logger.Error("get session error", "error", err, "organization_id", organizationID, "agent_id", agentID, "session_id", sessionID)
-		httperror.SendError(w, "NOT_FOUND", "Session not found", http.StatusNotFound)
+		httperror.SendError(w, api.ErrCodeNotFound, "Session not found", http.StatusNotFound)
 		return
 	}
 
