@@ -64,11 +64,31 @@ func New(cfg Config, agentSvc *service.AgentService) *http.Server {
 
 	r.Get("/health", h.Health)
 
+	// New route structure with agent_id path parameter
 	r.Group(func(r chi.Router) {
 		r.Use(authmw.Auth(cfg.JWTSecret))
 		r.Use(authmw.RequireOrganization)
 		r.Use(rbac.RequireRole("admin", "lawyer", "reviewer", "viewer"))
 		r.Use(cfg.RateLimiter.Middleware)
+
+		r.Route("/v1/agents/{agent_id}", func(r chi.Router) {
+			r.Post("/chat", h.Chat)
+			r.Get("/chat/{sessionID}/stream", h.Stream)
+			r.Get("/sessions", h.ListSessions)
+			r.Get("/sessions/{sessionID}", h.GetSession)
+			r.Post("/tools/register", h.RegisterTool)
+			r.Get("/tools", h.ListTools)
+			r.Delete("/tools/{name}", h.DeleteTool)
+		})
+	})
+
+	// Legacy routes with deprecation headers (backward compatibility)
+	r.Group(func(r chi.Router) {
+		r.Use(authmw.Auth(cfg.JWTSecret))
+		r.Use(authmw.RequireOrganization)
+		r.Use(rbac.RequireRole("admin", "lawyer", "reviewer", "viewer"))
+		r.Use(cfg.RateLimiter.Middleware)
+		r.Use(deprecationMiddleware)
 
 		r.Post("/api/v1/agent/chat", h.Chat)
 		r.Get("/api/v1/agent/chat/{sessionID}/stream", h.Stream)
@@ -86,6 +106,16 @@ func New(cfg Config, agentSvc *service.AgentService) *http.Server {
 		WriteTimeout: 5 * time.Minute,
 		IdleTimeout:  120 * time.Second,
 	}
+}
+
+func deprecationMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Deprecation", "true")
+		w.Header().Set("Sunset", "Sat, 01 Jan 2027 00:00:00 GMT")
+		// Note: Link header would need the new route path, but we don't have agent_id here
+		// For now, just indicate deprecation
+		next.ServeHTTP(w, r)
+	})
 }
 
 func corsOptions(origins []string) cors.Options {

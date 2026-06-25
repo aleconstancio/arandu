@@ -18,6 +18,11 @@ type toolRegisterRequest struct {
 }
 
 func (h *Handler) RegisterTool(w http.ResponseWriter, r *http.Request) {
+	agentID := chi.URLParam(r, "agent_id")
+	if agentID == "" {
+		agentID = "default" // backward compatibility for old routes
+	}
+
 	organizationID := getOrganizationID(r)
 
 	var req toolRegisterRequest
@@ -31,6 +36,9 @@ func (h *Handler) RegisterTool(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ctx := setAgentID(r.Context(), agentID)
+	_ = ctx // agent_id stored in context for future use
+
 	if err := h.agent.RegisterDynamicTool(organizationID, req.Name, req.Description, req.Parameters, req.WebhookURL, req.AuthHeader); err != nil {
 		writeJSONError(w, http.StatusBadRequest, "INVALID_WEBHOOK", err.Error())
 		return
@@ -41,7 +49,13 @@ func (h *Handler) RegisterTool(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) ListTools(w http.ResponseWriter, r *http.Request) {
+	agentID := chi.URLParam(r, "agent_id")
+	if agentID == "" {
+		agentID = "default" // backward compatibility for old routes
+	}
+
 	organizationID := getOrganizationID(r)
+	_ = setAgentID(r.Context(), agentID) // agent_id stored in context for future use
 
 	tools := h.agent.ListTools(organizationID)
 
@@ -50,6 +64,11 @@ func (h *Handler) ListTools(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) DeleteTool(w http.ResponseWriter, r *http.Request) {
+	agentID := chi.URLParam(r, "agent_id")
+	if agentID == "" {
+		agentID = "default" // backward compatibility for old routes
+	}
+
 	organizationID := getOrganizationID(r)
 
 	name := chi.URLParam(r, "name")
@@ -57,6 +76,8 @@ func (h *Handler) DeleteTool(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusBadRequest, "INVALID_NAME", "Tool name is required")
 		return
 	}
+
+	_ = setAgentID(r.Context(), agentID) // agent_id stored in context for future use
 
 	if ok := h.agent.UnregisterTool(organizationID, name); !ok {
 		writeJSONError(w, http.StatusNotFound, "NOT_FOUND", "Tool not found")

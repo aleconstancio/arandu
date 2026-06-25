@@ -4,11 +4,17 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/aleconstancio/talos/apps/talos-agentd/service"
 	"github.com/aleconstancio/minos/httperror"
 )
 
 func (h *Handler) Chat(w http.ResponseWriter, r *http.Request) {
+	agentID := chi.URLParam(r, "agent_id")
+	if agentID == "" {
+		agentID = "default" // backward compatibility for old routes
+	}
+
 	var req service.ChatRequest
 	if err := httperror.DecodeBody(r, 1<<20, &req); err != nil {
 		writeJSONError(w, http.StatusBadRequest, "INVALID_JSON", "Invalid request body")
@@ -21,11 +27,11 @@ func (h *Handler) Chat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	organizationID := getOrganizationID(r)
-	ctx := r.Context()
+	ctx := setAgentID(r.Context(), agentID)
 
 	resp, err := h.agent.Chat(ctx, organizationID, req)
 	if err != nil {
-		h.logger.Error("chat handler error", "error", err, "organization_id", organizationID)
+		h.logger.Error("chat handler error", "error", err, "organization_id", organizationID, "agent_id", agentID)
 		writeJSONError(w, http.StatusInternalServerError, "CHAT_ERROR", "Failed to process chat request")
 		return
 	}

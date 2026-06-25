@@ -10,11 +10,17 @@ import (
 )
 
 func (h *Handler) ListSessions(w http.ResponseWriter, r *http.Request) {
-	organizationID := getOrganizationID(r)
+	agentID := chi.URLParam(r, "agent_id")
+	if agentID == "" {
+		agentID = "default" // backward compatibility for old routes
+	}
 
-	sessions, err := h.agent.ListSessions(r.Context(), organizationID)
+	organizationID := getOrganizationID(r)
+	ctx := setAgentID(r.Context(), agentID)
+
+	sessions, err := h.agent.ListSessions(ctx, organizationID)
 	if err != nil {
-		h.logger.Error("list sessions error", "error", err, "organization_id", organizationID)
+		h.logger.Error("list sessions error", "error", err, "organization_id", organizationID, "agent_id", agentID)
 		httperror.SendInternalError(w, r, "LIST_ERROR", err, http.StatusInternalServerError)
 		return
 	}
@@ -24,17 +30,22 @@ func (h *Handler) ListSessions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) GetSession(w http.ResponseWriter, r *http.Request) {
-	organizationID := getOrganizationID(r)
+	agentID := chi.URLParam(r, "agent_id")
+	if agentID == "" {
+		agentID = "default" // backward compatibility for old routes
+	}
 
+	organizationID := getOrganizationID(r)
 	sessionID := chi.URLParam(r, "sessionID")
 	if sessionID == "" {
 		httperror.SendError(w, "SESSION_REQUIRED", "Session ID is required", http.StatusBadRequest)
 		return
 	}
 
-	info, err := h.agent.GetSession(r.Context(), organizationID, sessionID)
+	ctx := setAgentID(r.Context(), agentID)
+	info, err := h.agent.GetSession(ctx, organizationID, sessionID)
 	if err != nil {
-		h.logger.Error("get session error", "error", err, "organization_id", organizationID, "session_id", sessionID)
+		h.logger.Error("get session error", "error", err, "organization_id", organizationID, "agent_id", agentID, "session_id", sessionID)
 		httperror.SendError(w, "NOT_FOUND", "Session not found", http.StatusNotFound)
 		return
 	}
