@@ -1,9 +1,10 @@
 # Talos — Agent Laws
 
-> The intelligence engine of Oficina de Dédalo.
+> The Go framework for building production-ready AI agents.
 
 ## Architecture
-The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composing processing stages. Learning is out-of-band via `LearningDispatcher` + `LearningExecutor`. The worker pattern provides event-driven orchestration for production deployments. Types are concrete (`intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*maat.AssembledContext`) — not `any`.
+
+The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composing processing stages. Learning is out-of-band via `LearningDispatcher` + `LearningExecutor`. Types are concrete (`intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*maat.AssembledContext`) — not `any`.
 
 ## Module Structure
 
@@ -63,6 +64,7 @@ The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composi
 - Interface-driven design — consumers implement only what they need
 - VCR testing for LLM providers — no real API calls in CI
 - Concrete types — `intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*maat.AssembledContext`
+- Version: Talos v1.0.0 (unified version, no per-module versions)
 
 ## Anti-Patterns
 - Don't import across Go modules without workspace replace
