@@ -35,17 +35,16 @@ talos/
 │   ├── compliance/           # PII anonymization + grounding validation
 │   ├── packs/                # Domain Pack loader + validation + eval harness
 │   │   ├── eval/             # Pack evaluation harness
-│   │   └── reference/        # Reference domain packs (discord, support, sales, marketing)
+│   │   └── reference/        # Reference domain packs (customer-support, discord-cognitive, marketing-research, sales-assist)
 │   └── video/                # Video processing utilities
-├── util/
-│   ├── middleware/            # HTTP middleware (auth, logging, sentry)
-│   └── vcr/                  # VCR test framework
 ├── apps/
 │   ├── talos-api/            # REST API server (chi router, JWT auth, RBAC, SSE)
 │   └── talos-agentd/         # Agentic runtime daemon (agent pipeline + LLM gateway)
 ├── cmd/
 │   ├── talos/                # Main binary
 │   └── talos-pack/           # Domain Pack CLI (validate, dump, schema)
+├── examples/                 # Example projects (mcp-server, simple-agent, streaming-agent)
+├── security/                 # Security verification utilities
 ├── templates/starter/        # Starter project template
 ├── docs/                     # Architecture docs, specs, plans
 ├── Taskfile.yaml             # Canonical build system
@@ -134,6 +133,7 @@ When running as an HTTP server, the following endpoints are exposed:
 | `GET /api/v1/agent/costs` | GET | Cost information (if cost tracker enabled) |
 | `GET /api/v1/agent/costs/budget` | GET | Budget status (if budget limit set) |
 | `POST /api/v1/agent/orchestrate` | POST | Multi-agent orchestration (if orchestrator enabled) |
+| `POST /api/v1/agent/orchestrate/stream` | POST | SSE streaming for multi-agent orchestration |
 | `POST /api/v1/agent/policy/evaluate` | POST | Policy evaluation (if policy service enabled) |
 | `GET /api/v1/agent/mode` | GET | Get agent mode (if mode service enabled) |
 | `POST /api/v1/agent/mode` | POST | Set agent mode |
