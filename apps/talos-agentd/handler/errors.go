@@ -10,6 +10,10 @@ import (
 
 type contextKey string
 
+// agentIDKey stores the agent identifier in context. The service layer does not
+// currently read this value; it is extracted here as structural scaffolding so
+// that future middleware or service methods can scope work to a specific agent
+// without a signature change.
 const agentIDKey contextKey = "agent_id"
 
 func writeJSONError(w http.ResponseWriter, statusCode int, code string, message string) {
