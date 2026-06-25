@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 
-	"github.com/aleconstancio/talos/engine/classify"
+	"github.com/aleconstancio/talos/engine/intelligence"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	"github.com/aleconstancio/talos/engine/core/context"
 	"github.com/aleconstancio/talos/behavior/persona"

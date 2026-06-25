@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/classify"
+	"github.com/aleconstancio/talos/engine/intelligence"
 	"github.com/aleconstancio/talos/engine/core/context"
 	"github.com/aleconstancio/talos/behavior/persona"
 )
