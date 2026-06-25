@@ -1,0 +1,860 @@
+openapi: "3.1.0"
+info:
+  title: Talos Agent API
+  description: |
+    REST API for the Talos AI agent platform. Provides chat, streaming,
+    orchestration, session management, and operational endpoints.
+  version: "1.0.0"
+  contact:
+    name: Talos
+
+servers:
+  - url: http://localhost:8081
+    description: Local development server
+
+paths:
+  /health:
+    get:
+      operationId: healthCheck
+      summary: Health check
+      tags: [System]
+      parameters:
+        - name: deep
+          in: query
+          schema:
+            type: string
+            enum: ["true", "false"]
+            default: "false"
+          description: Perform deep health checks on subsystems.
+      responses:
+        "200":
+          description: Server is healthy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+              example:
+                status: ok
+                service: talos
+        "503":
+          description: Server is degraded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+              example:
+                status: degraded
+                service: talos
+                checks:
+                  providers:
+                    status: degraded
+                    message: no providers configured
+
+  /api/v1/agent/chat:
+    post:
+      operationId: chat
+      summary: Send a chat message
+      tags: [Chat]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+            example:
+              message: "Hello, how are you?"
+              session_id: "sess_abc123"
+      responses:
+        "200":
+          description: Chat response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+              example:
+                session_id: "sess_abc123"
+                reply: "I'm doing well, thank you! How can I help?"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/agent/chat/{id}/stream:
+    get:
+      operationId: streamChat
+      summary: Stream chat response via SSE
+      tags: [Chat]
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      responses:
+        "200":
+          description: SSE stream of chat events.
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/StreamEvent"
+              examples:
+                chunk:
+                  summary: Text chunk
+                  value: |
+                    event: chunk
+                    data: {"type":"chunk","content":"Hello"}
+
+                done:
+                  summary: Stream complete
+                  value: |
+                    event: done
+                    data: {"type":"done","content":"sess_abc123"}
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/agent/sessions:
+    get:
+      operationId: listSessions
+      summary: List all sessions
+      tags: [Sessions]
+      responses:
+        "200":
+          description: List of sessions.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+              example:
+                - id: "sess_abc123"
+                  created_at: "2026-06-25T10:00:00Z"
+                  turns:
+                    - role: user
+                      content: "Hello"
+                      timestamp: "2026-06-25T10:00:00Z"
+                    - role: assistant
+                      content: "Hi there!"
+                      timestamp: "2026-06-25T10:00:01Z"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/agent/sessions/{id}:
+    get:
+      operationId: getSession
+      summary: Get a session by ID
+      tags: [Sessions]
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      responses:
+        "200":
+          description: Session details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/agent/costs:
+    get:
+      operationId: getCosts
+      summary: Get total cost for a period
+      tags: [Costs]
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            default: "24h"
+          description: Go duration string (e.g. "24h", "168h").
+      responses:
+        "200":
+          description: Cost summary.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CostResponse"
+              example:
+                organization_id: default
+                total_cost: 1.23
+                period: "24h"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/agent/costs/budget:
+    get:
+      operationId: checkBudget
+      summary: Check budget status
+      tags: [Costs]
+      responses:
+        "200":
+          description: Budget status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BudgetResponse"
+              example:
+                organization_id: default
+                total_cost: 1.23
+                limit: 10.0
+                exceeded: false
+                period_start: "2026-06-24T00:00:00Z"
+                period_end: "2026-06-25T00:00:00Z"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/agent/orchestrate:
+    post:
+      operationId: orchestrate
+      summary: Run orchestration
+      tags: [Orchestration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrchestrateRequest"
+            example:
+              message: "Analyze this codebase and suggest improvements"
+      responses:
+        "200":
+          description: Orchestration result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrchestrateResponse"
+              example:
+                primary: "The codebase follows clean architecture patterns."
+                agent_states:
+                  reviewer: "Found 3 minor issues."
+                  security: "No vulnerabilities detected."
+                trace:
+                  - agent: reviewer
+                    duration_ms: 1200
+                  - agent: security
+                    duration_ms: 800
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/agent/orchestrate/stream:
+    post:
+      operationId: streamOrchestrate
+      summary: Stream orchestration results via SSE
+      tags: [Orchestration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrchestrateRequest"
+      responses:
+        "200":
+          description: SSE stream of orchestration events.
+          content:
+            text/event-stream:
+              schema:
+                type: object
+                properties:
+                  event:
+                    type: string
+                  data:
+                    type: object
+              examples:
+                primary:
+                  summary: Primary agent result
+                  value: |
+                    event: primary
+                    data: {"text":"Analysis complete."}
+                done:
+                  summary: Orchestration complete
+                  value: |
+                    event: done
+                    data: {"trace":[],"metadata":{}}
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/agent/policy/evaluate:
+    post:
+      operationId: evaluatePolicy
+      summary: Evaluate a policy against an action and resource
+      tags: [Policy]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, resource]
+              properties:
+                action:
+                  type: string
+                  example: "read"
+                resource:
+                  type: string
+                  example: "file:///etc/passwd"
+      responses:
+        "200":
+          description: Policy evaluation result.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  effect:
+                    type: string
+                    enum: [allow, deny]
+              example:
+                effect: deny
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/agent/mode:
+    get:
+      operationId: getMode
+      summary: Get current agent mode
+      tags: [Mode]
+      responses:
+        "200":
+          description: Current mode configuration.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModeResponse"
+              example:
+                mode: normal
+                deny_write: false
+                deny_exec: false
+    post:
+      operationId: setMode
+      summary: Switch agent mode
+      tags: [Mode]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode:
+                  type: string
+                  enum: [normal, plan, inspect]
+                  example: plan
+      responses:
+        "200":
+          description: Mode switched.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mode:
+                    type: string
+              example:
+                mode: plan
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/agent/skills:
+    get:
+      operationId: listSkills
+      summary: List available skills
+      tags: [Skills]
+      responses:
+        "200":
+          description: List of skills.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    description:
+                      type: string
+              example:
+                - name: go-best-practices
+                  description: "Go workspace patterns, error handling, interfaces, testing, and concurrency."
+                - name: flutter-setup-declarative-routing
+                  description: "Configure MaterialApp.router using a package like go_router."
+
+  /api/v1/agent/skills/{name}:
+    get:
+      operationId: getSkill
+      summary: Get a skill's content
+      tags: [Skills]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Skill name.
+      responses:
+        "200":
+          description: Skill content (plain text).
+          content:
+            text/plain:
+              schema:
+                type: string
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/agent/references:
+    get:
+      operationId: listReferences
+      summary: List all references
+      tags: [References]
+      responses:
+        "200":
+          description: List of references.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Reference"
+              example:
+                - name: "my-repo"
+                  type: git
+                  path: "https://github.com/org/repo"
+                  description: "Main repository"
+    post:
+      operationId: addReference
+      summary: Add a new reference
+      tags: [References]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddReferenceRequest"
+            example:
+              name: "my-repo"
+              path: "https://github.com/org/repo"
+              type: git
+              description: "Main repository"
+      responses:
+        "200":
+          description: Reference added.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+              example:
+                status: added
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/agent/share:
+    post:
+      operationId: shareSession
+      summary: Create a share link for a session
+      tags: [Sharing]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id]
+              properties:
+                session_id:
+                  type: string
+              example:
+                session_id: "sess_abc123"
+      responses:
+        "200":
+          description: Share link created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareLink"
+              example:
+                id: "share_xyz789"
+                url: "https://app.example.com/shared/share_xyz789"
+                created_at: "2026-06-25T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/shared/{id}:
+    get:
+      operationId: getShared
+      summary: Get a shared conversation
+      tags: [Sharing]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Share link ID.
+      responses:
+        "200":
+          description: Shared conversation data.
+          content:
+            application/json:
+              schema:
+                type: object
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/agent/questions:
+    get:
+      operationId: listQuestions
+      summary: List pending questions
+      tags: [Questions]
+      responses:
+        "200":
+          description: List of pending questions.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Question"
+              example:
+                - id: "q_001"
+                  text: "Which framework should we use?"
+                  options:
+                    - "React"
+                    - "Vue"
+                    - "Svelte"
+
+  /api/v1/agent/questions/{id}/reply:
+    post:
+      operationId: replyQuestion
+      summary: Reply to a pending question
+      tags: [Questions]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Question ID.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [values]
+              properties:
+                values:
+                  type: array
+                  items:
+                    type: string
+              example:
+                values:
+                  - "React"
+      responses:
+        "200":
+          description: Reply submitted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+              example:
+                status: replied
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/acp:
+    post:
+      operationId: handleACP
+      summary: Process an ACP JSON-RPC message
+      tags: [ACP]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: JSON-RPC 2.0 message.
+              properties:
+                jsonrpc:
+                  type: string
+                  enum: ["2.0"]
+                method:
+                  type: string
+                params:
+                  type: object
+                id:
+                  oneOf:
+                    - type: string
+                    - type: integer
+              example:
+                jsonrpc: "2.0"
+                method: "tools/list"
+                params: {}
+                id: 1
+      responses:
+        "200":
+          description: JSON-RPC response.
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                jsonrpc: "2.0"
+                result:
+                  tools: []
+                id: 1
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+components:
+  parameters:
+    SessionId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Session ID.
+
+  responses:
+    BadRequest:
+      description: Bad request.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/APIError"
+          example:
+            error: invalid request
+    NotFound:
+      description: Resource not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/APIError"
+          example:
+            error: session not found
+    InternalError:
+      description: Internal server error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/APIError"
+          example:
+            error: agent run failed
+
+  schemas:
+    APIError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        detail:
+          type: string
+
+    HealthStatus:
+      type: object
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        service:
+          type: string
+        checks:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              status:
+                type: string
+                enum: [ok, degraded]
+              message:
+                type: string
+
+    ChatRequest:
+      type: object
+      required: [message]
+      properties:
+        session_id:
+          type: string
+          description: Existing session ID. Omit to create a new session.
+        message:
+          type: string
+
+    ChatResponse:
+      type: object
+      properties:
+        session_id:
+          type: string
+        reply:
+          type: string
+
+    StreamEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [chunk, done, error, tool_call_start, tool_call_end, tool_result]
+        content:
+          type: string
+
+    Session:
+      type: object
+      properties:
+        id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        turns:
+          type: array
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+                enum: [user, assistant]
+              content:
+                type: string
+              timestamp:
+                type: string
+                format: date-time
+
+    CostResponse:
+      type: object
+      properties:
+        organization_id:
+          type: string
+        total_cost:
+          type: number
+          format: double
+        period:
+          type: string
+
+    BudgetResponse:
+      type: object
+      properties:
+        organization_id:
+          type: string
+        total_cost:
+          type: number
+          format: double
+        limit:
+          type: number
+          format: double
+        exceeded:
+          type: boolean
+        period_start:
+          type: string
+          format: date-time
+        period_end:
+          type: string
+          format: date-time
+
+    OrchestrateRequest:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    OrchestrateResponse:
+      type: object
+      properties:
+        primary:
+          type: string
+        agent_states:
+          type: object
+          additionalProperties:
+            type: string
+        trace:
+          type: array
+          items:
+            type: object
+            properties:
+              agent:
+                type: string
+              duration_ms:
+                type: integer
+        metadata:
+          type: object
+
+    ModeResponse:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [normal, plan, inspect]
+        deny_write:
+          type: boolean
+        deny_exec:
+          type: boolean
+
+    Reference:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [git, local]
+        path:
+          type: string
+        description:
+          type: string
+
+    AddReferenceRequest:
+      type: object
+      required: [name, path, type]
+      properties:
+        name:
+          type: string
+        path:
+          type: string
+        type:
+          type: string
+          enum: [git, local]
+        description:
+          type: string
+
+    ShareLink:
+      type: object
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+          format: uri
+        created_at:
+          type: string
+          format: date-time
+
+    Question:
+      type: object
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
