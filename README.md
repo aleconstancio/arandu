@@ -28,7 +28,7 @@ Talos is a modular Go platform for building LLM-powered agents. It provides shar
                       └─────────┘
 ```
 
-talos-api serves as the data/CRUD layer. talos-agentd handles all AI workloads. Both share the domain modules (core/, providers/, infra/, util/, etc.). External consumers (Maze, Vico) connect to talos-agentd for agentic capabilities.
+talos-api serves as the data/CRUD layer. talos-agentd handles all AI workloads. Both share the engine/, behavior/, and extensions/ modules. External consumers (Maze, Vico) connect to talos-agentd for agentic capabilities.
 
 ## Prerequisites
 
@@ -193,52 +193,37 @@ talos/
 ├── apps/
 │   ├── talos-api/         # REST API server (chi router, JWT auth, RBAC, SSE)
 │   └── talos-agentd/      # Agentic runtime daemon (agent pipeline + LLM gateway)
-├── core/
-│   ├── agent/             # 7-stage agent orchestration pipeline + LearningDispatcher
-│   ├── context/           # Context engineering engine (MMU - 6-phase assembly)
-│   └── gateway/           # LLM gateway with tool-calling loop + FuncTool[T]
-│       └── mcp/           # Model Context Protocol (MCP) adapter
-├── providers/
-│   ├── llmiface/          # Platform-agnostic LLM client interface + provider registry
-│   ├── openrouter/        # OpenRouter client (OpenAI-compatible)
-│   ├── gemini/            # Google Gemini client
-│   └── shared/            # Shared HTTP utilities + VCR test framework
-├── infra/
-│   ├── auth/              # JWT + bcrypt password hashing
-│   ├── budget/            # Token budget management
-│   ├── cost/              # Token cost tracking
-│   ├── db/                # Database connectivity and test helpers
-│   ├── health/            # Health check handlers
-│   ├── resilience/        # Circuit breaker, retry, rate limiting
-│   ├── streaming/         # SSE streaming infrastructure
-│   └── worker/            # Event-driven worker pattern
-├── memory/                # Episodic/semantic memory management
-├── identity/              # Event-sourced participant identity
-├── persona/               # Identity profiles + style overlays + resolver
-├── session/               # Session management
-├── learning/              # Learning pipeline
-├── classify/              # Keyword-based content classifier (27 categories)
-├── compliance/            # Compliance and policy enforcement
-├── packs/                 # Domain Pack loader (persona + tool + blueprint + eval)
-│   ├── eval/              # Pack evaluation harness
-│   └── reference/         # Reference domain packs (discord, support, sales, marketing)
-├── video/                 # Video processing utilities
-├── util/
-│   ├── errors/            # Custom error types
-│   ├── httperror/         # HTTP error responses
-│   ├── middleware/         # HTTP middleware (auth, logging, sentry)
-│   ├── idgen/             # ID generation
-│   ├── timeutil/          # Time utilities
-│   ├── ctxutil/           # Context utilities
-│   ├── env/               # Environment variable helpers
-│   ├── sse/               # SSE broker
-│   ├── retry/             # Retry utilities
-│   ├── tracing/           # OpenTelemetry tracing
-│   ├── brformat/          # Byte rate formatting
-│   ├── pagination/        # Pagination utilities
-│   └── vcr/               # VCR test framework
+├── engine/
+│   ├── core/
+│   │   ├── agent/         # Agent orchestration pipeline (stages, routing, streaming)
+│   │   ├── gateway/       # LLM gateway with tool-calling loop + MCP adapter
+│   │   ├── maat/          # Context assembly engine (retrieve → dedup → allocate → render)
+│   │   ├── compliance/    # Compliance interfaces
+│   │   ├── persona/       # Persona interfaces
+│   │   └── tool/          # Tool adapter and registry
+│   ├── intelligence/      # Content classification + tone analysis
+│   ├── memory/            # Episodic/semantic memory (compilers, providers, recall, vector)
+│   └── providers/
+│       ├── llmiface/      # Platform-agnostic LLM client interface + provider registry
+│       ├── openrouter/    # OpenRouter client (OpenAI-compatible)
+│       ├── gemini/        # Google Gemini client
+│       ├── shared/        # Shared HTTP utilities
+│       └── social/        # Social platform clients (Bluesky, Telegram, Twitter)
+├── behavior/
+│   ├── identity/          # Event-sourced participant identity
+│   ├── learning/          # Learning pipeline (stance events, persona)
+│   ├── minotaur/          # Persona resolver + style overlays + seeds
+│   └── session/           # Session management (store, memory)
+├── extensions/
+│   ├── compliance/        # Compliance pipeline + anonymization + grounding
+│   ├── packs/             # Domain Pack loader (persona + tool + blueprint + eval)
+│   └── video/             # Video processing utilities
+├── talos/                 # Core HTTP server package (config, handlers, middleware, streaming)
+├── security/              # Supply chain security (dependency verification)
+├── examples/              # Working examples (mcp-server, simple-agent, streaming-agent)
 ├── cmd/
-│   └── talos-pack/        # Domain Pack CLI (validate, dump, schema)
+│   ├── talos/             # Main CLI (new, run, pack)
+│   └── talos-pack/        # Pack CLI (validate, dump, schema)
 ├── docs/                  # Design docs, architecture specs
 └── templates/starter/     # Starter project template
 ```
@@ -247,14 +232,39 @@ talos/
 
 | Library | Import Path | Description |
 |---------|-------------|-------------|
-| `agent` | `talos/core/agent` | Agentic pipeline orchestrator (ingest -> classify -> retrieve -> gate -> generate -> validate; learning is out-of-band via `LearningDispatcher` + `LearningExecutor`) |
-| `gateway` | `talos/core/gateway` | `GatewayRepository`, `LLMClient`, `Messenger` interfaces + types |
-| `context` | `talos/core/context` | Budgeted context assembly: retrieve -> dedup -> allocate -> gate -> render |
-| `identity` | `talos/identity` | Event-sourced `StanceEvent` projection -> `ParticipantProjection` |
-| `classify` | `talos/classify` | `ClassifyDetailed()` + `AnalyzeTone()` - zero-dependency classification |
-| `pack` | `talos/packs` | Domain Pack loader — packs bundle personas, tools, blueprints, prompts, and evals as data (YAML + Markdown) so a new vertical ships without Go code |
-| `persona` | `talos/persona` | Identity profiles, style overlays, adaptive memory, `Resolver` |
-| `util/*` | `talos/util/*` | Shared utilities (timezone, env, ID gen, HTTP errors, middleware) |
+| `agent` | `engine/core/agent` | Agent orchestration pipeline (stages, routing, streaming, learning) |
+| `gateway` | `engine/core/gateway` | `GatewayRepository`, `LLMClient`, `Messenger` interfaces + MCP adapter |
+| `maat` | `engine/core/maat` | Budgeted context assembly: retrieve → dedup → allocate → gate → render |
+| `intelligence` | `engine/intelligence` | Content classification + tone analysis (`ClassifyDetailed()`, `AnalyzeTone()`) |
+| `memory` | `engine/memory` | Episodic/semantic memory (compilers, providers, recall, vector) |
+| `identity` | `behavior/identity` | Event-sourced `StanceEvent` projection → `ParticipantProjection` |
+| `minotaur` | `behavior/minotaur` | Persona resolver, style overlays, adaptive memory |
+| `session` | `behavior/session` | Session management (store, memory) |
+| `pack` | `extensions/packs` | Domain Pack loader — packs bundle personas, tools, blueprints, prompts, and evals as data (YAML + Markdown) |
+| `compliance` | `extensions/compliance` | Compliance pipeline + anonymization + grounding |
+| `talos` | `talos` | Core HTTP server (config, handlers, middleware, streaming) |
+| `security` | `security` | Supply chain security (dependency verification) |
+
+### `talos/` — Core HTTP Server
+
+The `talos` package is the core HTTP server that wires together the agent pipeline, context engine, LLM gateway, and tool support. It provides:
+
+- **Config**: JSON config loading with environment variable overrides
+- **Handlers**: REST endpoints for chat, streaming, sessions, and tool registration
+- **Middleware**: Authentication, logging, Sentry error tracking
+- **Streaming**: SSE (Server-Sent Events) broker for real-time agent responses
+
+### `security/` — Supply Chain Security
+
+The `security` package provides tools for verifying project dependencies and ensuring supply chain integrity. Use `VerifyDependencies()` to run `go mod verify` and detect tampered modules.
+
+### `examples/` — Working Examples
+
+The `examples/` directory contains runnable demonstrations:
+
+- **mcp-server/**: Example MCP server for extending agent capabilities
+- **simple-agent/**: Minimal agent with YAML config
+- **streaming-agent/**: Agent with real-time SSE streaming
 
 ## Development
 
@@ -317,8 +327,8 @@ Services: `postgres` (port 5432), `api` (port 8080), `agentd` (port 8081).
 
 ## Consumers
 
-- **Maze** (`/home/ale/Projects/maze`) - Discord cognitive bot. Imports: gateway, identity, intelligence, persona, util/timeutil
-- **Vico** (`/home/ale/Projects/vico`) - Legal automation platform. Imports: maat, util/middleware
+- **Maze** (`/home/ale/Projects/maze`) - Discord cognitive bot. Imports: engine/core/gateway, behavior/identity, engine/intelligence, behavior/minotaur
+- **Vico** (`/home/ale/Projects/vico`) - Legal automation platform. Imports: engine/core/maat
 
 ## Railway Deployment
 
