@@ -12,7 +12,7 @@ talos/
 │   │   ├── context/           # MMU / context engineering engine (Blueprint DSL)
 │   │   ├── gateway/           # LLM gateway + tool system + MCP
 │   │   └── tool/              # Canonical Tool interface and adapters
-│   ├── classify/              # Content classifier (27 categories)
+│   ├── intelligence/          # Content classifier (27 categories)
 │   ├── memory/                # Episodic/semantic memory (providers, compilers, recall)
 │   └── providers/
 │       ├── llmiface/          # Platform-agnostic LLM interface + provider registry
@@ -65,7 +65,7 @@ engine/core/agent (orchestrates pipeline)
   ↑
 engine/core/context (context engineering)
 
-engine/classify (independent classifier)
+engine/intelligence (independent classifier)
 behavior/persona (independent identity)
 behavior/identity (independent event sourcing)
 engine/memory (independent memory)
@@ -79,7 +79,7 @@ util/* (foundation utilities)
 | Consumer | Imports |
 |----------|---------|
 | vico | engine/core/tool, engine/core/agent, engine/core/gateway, engine/core/context |
-| maze | engine/core/gateway, behavior/identity, engine/classify, behavior/persona |
+| maze | engine/core/gateway, behavior/identity, engine/intelligence, behavior/persona |
 
 ## Package Overview
 
@@ -89,7 +89,7 @@ util/* (foundation utilities)
 - `gateway/` - LLM gateway and tool execution
 - `context/` - Context engineering and assembly
 
-### engine/classify/
+### engine/intelligence/
 - Content classifier (27 categories)
 
 ### engine/memory/
@@ -226,7 +226,7 @@ dispatcher.Dispatch(ctx, *result.Learning)
 
 ### Module Boundaries
 
-- `engine/core/agent` defines `LearningExecutor` interface and depends on `engine/classify`, `engine/core/context`, `behavior/persona` for concrete types
+- `engine/core/agent` defines `LearningExecutor` interface and depends on `engine/intelligence`, `engine/core/context`, `behavior/persona` for concrete types
 - `behavior/learning` package implements `LearningExecutor` by composing memory, identity, persona
 - `engine/core/context.MemoryRetriever` bridges memory into context assembly — recall is a core/context concern, not a pipeline stage
 - Consumer wires everything together at startup
