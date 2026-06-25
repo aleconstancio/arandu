@@ -25,6 +25,7 @@ import (
 	_ "github.com/aleconstancio/talos/engine/providers/openrouter"
 	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/memory"
+	complianceext "github.com/aleconstancio/talos/extensions/compliance"
 	"github.com/aleconstancio/talos/engine/memory/compilers"
 	memoryproviders "github.com/aleconstancio/talos/engine/memory/providers"
 	"github.com/aleconstancio/talos/behavior/minotaur"
@@ -200,7 +201,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 	dispatcher := agent.NewLearningDispatcher(executor, slog.Default())
 
 	// Create maat engine for budgeted context assembly
-	maatEngine := maat.NewEngine(nil) // uses SimpleTokenCounter (word-count heuristic)
+	maatEngine := maat.NewEngineWithOptions(nil, maat.WithAnonymizer(complianceext.NewAnonymizer(nil)))
 
 	// Create persona resolver (nil repo = uses fallback defaults)
 	personaResolver := minotaur.NewResolver(nil)
