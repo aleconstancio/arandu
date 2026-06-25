@@ -59,17 +59,15 @@ The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composi
 - `examples/` — Example configurations
 
 ## Laws
-- Go workspace via `go.work` — modules in `engine/`, `behavior/`, `extensions/`, `apps/`, etc.
+- Single `go.mod` at root with local modules in `engine/`, `behavior/`, `extensions/`, `apps/`, etc.
 - Interface-driven design — consumers implement only what they need
 - VCR testing for LLM providers — no real API calls in CI
-- Structured errors via `util/errors` (`Op` + `Msg` + `Err`)
 - Concrete types — `intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*maat.AssembledContext`
 
 ## Anti-Patterns
 - Don't import across Go modules without workspace replace
 - Don't make real LLM calls in tests
 - Don't bypass the provider registry
-- Don't use implicit any in TypeScript
 
 ## Routing
 - Go library tasks → `docs/backend.md`
