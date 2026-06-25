@@ -254,9 +254,9 @@ paths:
         "200":
           description: SSE stream of orchestration events.
           content:
-            text/event-stream:
+            application/json:
               schema:
-                type: object
+                $ref: "#/components/schemas/ShareData"
                 properties:
                   event:
                     type: string
@@ -509,7 +509,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: "#/components/schemas/ShareData"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -712,7 +712,7 @@ components:
       properties:
         type:
           type: string
-          enum: [chunk, done, error, tool_call_start, tool_call_end, tool_result]
+          enum: [connected, chunk, done, error, tool_call_start, tool_call_delta, tool_call_end, tool_result]
         content:
           type: string
 
@@ -721,22 +721,79 @@ components:
       properties:
         id:
           type: string
+        organization_id:
+          type: string
         created_at:
+          type: string
+          format: date-time
+        updated_at:
           type: string
           format: date-time
         turns:
           type: array
           items:
-            type: object
-            properties:
-              role:
-                type: string
-                enum: [user, assistant]
-              content:
-                type: string
-              timestamp:
-                type: string
-                format: date-time
+            $ref: "#/components/schemas/Turn"
+        status:
+          type: string
+          enum: [active, completed, error]
+        prompt_tokens:
+          type: integer
+          format: int64
+        completion_tokens:
+          type: integer
+          format: int64
+        cost:
+          type: number
+          format: double
+        summary_message_id:
+          type: string
+
+    Turn:
+      type: object
+      properties:
+        id:
+          type: string
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        tool_calls:
+          type: array
+          items:
+            $ref: "#/components/schemas/ToolCall"
+        tool_results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ToolResult"
+        timestamp:
+          type: string
+          format: date-time
+
+    ToolCall:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        function:
+          $ref: "#/components/schemas/FunctionCall"
+
+    FunctionCall:
+      type: object
+      properties:
+        name:
+          type: string
+        arguments:
+          type: string
+
+    ToolResult:
+      type: object
+      properties:
+        output: {}
+        is_error:
+          type: boolean
 
     CostResponse:
       type: object
@@ -840,12 +897,36 @@ components:
       properties:
         id:
           type: string
+        session_id:
+          type: string
         url:
           type: string
           format: uri
+        secret:
+          type: string
         created_at:
           type: string
           format: date-time
+
+    ShareData:
+      type: object
+      properties:
+        link:
+          $ref: "#/components/schemas/ShareLink"
+        session:
+          $ref: "#/components/schemas/Session"
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/TurnData"
+
+    TurnData:
+      type: object
+      properties:
+        role:
+          type: string
+        content:
+          type: string
 
     Question:
       type: object
