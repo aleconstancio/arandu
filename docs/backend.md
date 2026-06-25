@@ -28,7 +28,7 @@ VCR testing framework: recorded HTTP cassettes, no real API calls in CI.
 
 ## Testing
 - Go: standard `testing` package, each package has `_test.go`
-- VCR: `util/vcr/` for LLM provider tests
+- VCR: `engine/providers/shared/vcr/` for LLM provider tests
 
 ## Verification
 ```bash

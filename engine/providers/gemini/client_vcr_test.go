@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/aleconstancio/talos/util/vcr"
+	"github.com/aleconstancio/talos/engine/providers/shared/vcr"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 

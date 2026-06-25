@@ -209,7 +209,7 @@ jobs:
             ["go-libs/video"]="video"
             ["go-libs/pack"]="packs"
             ["go-libs/pack/eval"]="packs/eval"
-            ["go-libs/testing/vcr"]="util/vcr"
+            ["go-libs/testing/vcr"]="engine/providers/shared/vcr"
             ["go-libs/util/env"]="util/env"
             ["go-libs/util/idgen"]="util/idgen"
             ["go-libs/util/ctxutil"]="util/ctxutil"
