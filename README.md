@@ -208,7 +208,10 @@ talos/
 │       ├── openrouter/    # OpenRouter client (OpenAI-compatible)
 │       ├── gemini/        # Google Gemini client
 │       ├── shared/        # Shared HTTP utilities
-│       └── social/        # Social platform clients (Bluesky, Telegram, Twitter)
+│       ├── socialiface/    # Social platform interface + registry
+│       ├── bluesky/        # Bluesky client
+│       ├── telegram/       # Telegram client
+│       └── twitter/        # Twitter client
 ├── behavior/
 │   ├── identity/          # Event-sourced participant identity
 │   ├── learning/          # Learning pipeline (stance events, persona)
