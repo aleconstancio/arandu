@@ -66,7 +66,7 @@ engine/core/agent (orchestrates pipeline)
 engine/core/maat (context engineering)
 
 engine/intelligence (independent classifier)
-behavior/persona (independent identity)
+behavior/minotaur (independent identity)
 behavior/identity (independent event sourcing)
 engine/memory (independent memory)
 behavior/session (session management)
@@ -79,7 +79,7 @@ util/* (foundation utilities)
 | Consumer | Imports |
 |----------|---------|
 | vico | engine/core/tool, engine/core/agent, engine/core/gateway, engine/core/maat |
-| maze | engine/core/gateway, behavior/identity, engine/intelligence, behavior/persona |
+| maze | engine/core/gateway, behavior/identity, engine/intelligence, behavior/minotaur |
 
 ## Package Overview
 
@@ -226,7 +226,7 @@ dispatcher.Dispatch(ctx, *result.Learning)
 
 ### Module Boundaries
 
-- `engine/core/agent` defines `LearningExecutor` interface and depends on `engine/intelligence`, `engine/core/maat`, `behavior/persona` for concrete types
+- `engine/core/agent` defines `LearningExecutor` interface and depends on `engine/intelligence`, `engine/core/maat`, `behavior/minotaur` for concrete types
 - `behavior/learning` package implements `LearningExecutor` by composing memory, identity, persona
 - `engine/core/maat.MemoryRetriever` bridges memory into context assembly — recall is a core/context concern, not a pipeline stage
 - Consumer wires everything together at startup
