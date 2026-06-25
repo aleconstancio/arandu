@@ -50,6 +50,8 @@ vendor/
 /thoth-agentd
 /thoth-api
 /thoth-pack
+/main
+/talos-agentd
 
 # Agent internal
 .opencode/
