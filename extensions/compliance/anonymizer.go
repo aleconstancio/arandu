@@ -1,6 +1,7 @@
 package compliance
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 	"strings"
@@ -86,8 +87,9 @@ func NewAnonymizer(rules []AnonymizeRule) *Anonymizer {
 	return &Anonymizer{rules: rules}
 }
 
-// Anonymize scans text for PII, replaces matches with tokens, returns the token map.
-func (a *Anonymizer) Anonymize(text string) (string, *TokenMap) {
+// AnonymizePII scans text for PII, replaces matches with tokens, returns the token map.
+// This is the original implementation that returns a reversible TokenMap.
+func (a *Anonymizer) AnonymizePII(text string) (string, *TokenMap) {
 	tm := NewTokenMap()
 	result := text
 
@@ -129,4 +131,11 @@ func (a *Anonymizer) Deanonymize(text string, tm *TokenMap) string {
 		result = strings.ReplaceAll(result, token, entry.Original)
 	})
 	return result
+}
+
+// Anonymize anonymizes PII in text and discards the token map.
+// This satisfies the compliance.Anonymizer interface.
+func (a *Anonymizer) Anonymize(_ context.Context, text string) (string, error) {
+	result, _ := a.AnonymizePII(text)
+	return result, nil
 }

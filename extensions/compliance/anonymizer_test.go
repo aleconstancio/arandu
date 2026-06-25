@@ -8,7 +8,7 @@ import (
 func TestAnonymizeEmail(t *testing.T) {
 	a := NewAnonymizer(nil)
 	input := "Contact me at joao@example.com for details"
-	output, tm := a.Anonymize(input)
+	output, tm := a.AnonymizePII(input)
 
 	if output == input {
 		t.Fatal("expected output to differ from input")
@@ -29,7 +29,7 @@ func TestAnonymizeEmail(t *testing.T) {
 func TestAnonymizePhone(t *testing.T) {
 	a := NewAnonymizer(nil)
 	input := "Call (11) 99999-1234 for info"
-	output, tm := a.Anonymize(input)
+	output, tm := a.AnonymizePII(input)
 
 	if tm.Len() != 1 {
 		t.Fatalf("expected 1 token, got %d", tm.Len())
@@ -44,7 +44,7 @@ func TestAnonymizePhone(t *testing.T) {
 func TestAnonymizeName(t *testing.T) {
 	a := NewAnonymizer(nil)
 	input := "Maria Silva sent the report"
-	output, tm := a.Anonymize(input)
+	output, tm := a.AnonymizePII(input)
 
 	if tm.Len() != 1 {
 		t.Fatalf("expected 1 token, got %d", tm.Len())
@@ -62,7 +62,7 @@ func TestAnonymizeName(t *testing.T) {
 func TestAnonymizeMultiple(t *testing.T) {
 	a := NewAnonymizer(nil)
 	input := "João Silva (joao@email.com) lives at Rua Augusta, 1200"
-	output, tm := a.Anonymize(input)
+	output, tm := a.AnonymizePII(input)
 
 	if tm.Len() < 2 {
 		t.Fatalf("expected at least 2 tokens, got %d", tm.Len())
@@ -77,7 +77,7 @@ func TestAnonymizeMultiple(t *testing.T) {
 func TestAnonymizeNoPII(t *testing.T) {
 	a := NewAnonymizer(nil)
 	input := "The quick brown fox jumps over the lazy dog"
-	output, tm := a.Anonymize(input)
+	output, tm := a.AnonymizePII(input)
 
 	if output != input {
 		t.Errorf("expected no change, got: %s", output)
@@ -90,7 +90,7 @@ func TestAnonymizeNoPII(t *testing.T) {
 func TestTokenMapAccessors(t *testing.T) {
 	a := NewAnonymizer(nil)
 	input := "Contact joao@example.com or call (11) 99999-1234"
-	_, tm := a.Anonymize(input)
+	_, tm := a.AnonymizePII(input)
 
 	if tm.Len() != 2 {
 		t.Fatalf("expected 2 tokens, got %d", tm.Len())

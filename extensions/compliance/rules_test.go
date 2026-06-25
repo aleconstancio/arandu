@@ -35,7 +35,7 @@ func TestLGPDProfile_StripsAll(t *testing.T) {
 	a := NewAnonymizer(rules)
 
 	input := "João Silva (joao@email.com) call (11) 99999-1234"
-	output, tm := a.Anonymize(input)
+	output, tm := a.AnonymizePII(input)
 
 	if tm.Len() < 2 {
 		t.Errorf("expected at least 2 tokens, got %d: %s", tm.Len(), output)
@@ -52,7 +52,7 @@ func TestVicoProfile_InheritsLGPD(t *testing.T) {
 	a := NewAnonymizer(rules)
 
 	input := "Contact Maria at maria@vico.ai or (11) 88888-5555"
-	output, tm := a.Anonymize(input)
+	output, tm := a.AnonymizePII(input)
 
 	if tm.Len() < 2 {
 		t.Errorf("expected at least 2 tokens, got %d: %s", tm.Len(), output)

@@ -65,7 +65,7 @@ func TestPIIRedactionHookDeanonymizes(t *testing.T) {
 	hook := NewPIIRedactionHook(a)
 
 	input := "Olá, sou Maria Silva e meu email é maria@test.com"
-	anonymized, tm := a.Anonymize(input)
+	anonymized, tm := a.AnonymizePII(input)
 
 	ctx := ContextWithTokenMap(context.Background(), tm)
 

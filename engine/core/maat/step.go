@@ -3,7 +3,6 @@ package maat
 import (
 	"context"
 
-	"github.com/aleconstancio/talos/extensions/compliance"
 	"github.com/aleconstancio/minos/errors"
 )
 
@@ -31,7 +30,6 @@ type AssemblyState struct {
 	AuditID            string
 	Prompt             string
 	Preamble           string
-	TokenMaps          map[string]*compliance.TokenMap
 }
 
 // StepChain runs a sequence of assembly steps.

@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/talos/extensions/compliance"
+	"github.com/aleconstancio/talos/engine/core/compliance"
 	"github.com/aleconstancio/minos/errors"
 )
 
@@ -31,7 +31,7 @@ type Engine struct {
 	Logger            *slog.Logger
 	PostAssemblyHooks []PostAssemblyHook
 	OutputHooks       []OutputHook
-	Anonymizer        *compliance.PipelineAnonymizer
+	Anonymizer        compliance.Anonymizer
 	customSteps       []AssemblyStep
 }
 
@@ -90,9 +90,9 @@ func WithOutputHook(h OutputHook) EngineOption {
 	}
 }
 
-// WithAnonymizer sets a pipeline anonymizer that redacts PII from context items
+// WithAnonymizer sets an anonymizer that redacts PII from context items
 // before LLM processing. The anonymizer runs after allocation and before rendering.
-func WithAnonymizer(a *compliance.PipelineAnonymizer) EngineOption {
+func WithAnonymizer(a compliance.Anonymizer) EngineOption {
 	return func(e *Engine) {
 		e.Anonymizer = a
 	}

@@ -14,7 +14,13 @@ func NewPipelineAnonymizer(a *Anonymizer) *PipelineAnonymizer {
 
 // AnonymizePrompt strips PII from user input before LLM call.
 func (p *PipelineAnonymizer) AnonymizePrompt(text string) (string, *TokenMap) {
-	return p.Anonymizer.Anonymize(text)
+	return p.Anonymizer.AnonymizePII(text)
+}
+
+// Anonymize anonymizes PII in text and discards the token map.
+// This satisfies the compliance.Anonymizer interface.
+func (p *PipelineAnonymizer) Anonymize(ctx context.Context, text string) (string, error) {
+	return p.Anonymizer.Anonymize(ctx, text)
 }
 
 // DeanonymizeResponse restores PII in LLM output after generation.
