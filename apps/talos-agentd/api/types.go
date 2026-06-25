@@ -2,32 +2,16 @@
 package api
 
 import (
-	"encoding/json"
 	"time"
 )
 
 // ChatRequest represents the request body for the chat endpoint.
 type ChatRequest struct {
-	Prompt    string `json:"prompt" validate:"required"`
+	Prompt    string `json:"prompt"`
 	SessionID string `json:"session_id,omitempty"`
 	ChannelID string `json:"channel_id,omitempty"`
 	Model     string `json:"model,omitempty"`
 	Provider  string `json:"provider,omitempty"`
-}
-
-// ChatResponse represents the response body for the chat endpoint.
-type ChatResponse struct {
-	SessionID string           `json:"session_id"`
-	ReplyText string           `json:"reply_text"`
-	ToolCalls []ToolCallResult `json:"tool_calls,omitempty"`
-	Citations []string         `json:"citations,omitempty"`
-}
-
-// ToolCallResult represents the result of a tool call within a chat response.
-type ToolCallResult struct {
-	Name   string          `json:"name"`
-	Output json.RawMessage `json:"output"`
-	Error  bool            `json:"error"`
 }
 
 // SessionInfo contains metadata about a chat session.
@@ -40,9 +24,9 @@ type SessionInfo struct {
 
 // ToolRegisterRequest represents the request body for registering a tool.
 type ToolRegisterRequest struct {
-	Name        string         `json:"name" validate:"required"`
-	Description string         `json:"description" validate:"required"`
-	Parameters  map[string]any `json:"parameters" validate:"required"`
+	Name        string         `json:"name"`
+	Description string         `json:"description"`
+	Parameters  map[string]any `json:"parameters"`
 	WebhookURL  string         `json:"webhook_url,omitempty"`
 	AuthHeader  string         `json:"auth_header,omitempty"`
 }
