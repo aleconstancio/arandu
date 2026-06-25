@@ -11,7 +11,7 @@ import (
 	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/engine/memory/compilers"
 	"github.com/aleconstancio/talos/engine/memory/providers"
-	"github.com/aleconstancio/talos/behavior/persona"
+	"github.com/aleconstancio/talos/behavior/minotaur"
 )
 
 // TestIntegrationFullPipeline tests the complete learning flow:

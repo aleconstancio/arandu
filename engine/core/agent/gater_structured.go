@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/aleconstancio/talos/engine/core/maat"
-	"github.com/aleconstancio/talos/behavior/persona"
+	"github.com/aleconstancio/talos/behavior/minotaur"
 )
 
 // GateMetadata holds structured gate decision fields.

@@ -11,7 +11,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/maat"
 	evalpkg "github.com/aleconstancio/talos/extensions/packs/eval"
 	"github.com/aleconstancio/talos/extensions/packs"
-	minotaur "github.com/aleconstancio/talos/behavior/persona"
+	"github.com/aleconstancio/talos/behavior/minotaur"
 )
 
 func runValidate(dir string) error {

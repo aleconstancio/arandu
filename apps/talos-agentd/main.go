@@ -27,7 +27,7 @@ import (
 	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/engine/memory/compilers"
 	memoryproviders "github.com/aleconstancio/talos/engine/memory/providers"
-	"github.com/aleconstancio/talos/behavior/persona"
+	"github.com/aleconstancio/talos/behavior/minotaur"
 	"github.com/aleconstancio/minos/middleware/ratelimit"
 	middlewaresentry "github.com/aleconstancio/minos/middleware/sentry"
 	"github.com/aleconstancio/minos/sse"

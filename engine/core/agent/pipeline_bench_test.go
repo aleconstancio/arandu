@@ -6,7 +6,7 @@ import (
 
 	"github.com/aleconstancio/talos/engine/intelligence"
 	"github.com/aleconstancio/talos/engine/core/maat"
-	"github.com/aleconstancio/talos/behavior/persona"
+	"github.com/aleconstancio/talos/behavior/minotaur"
 )
 
 type benchIngester struct{}

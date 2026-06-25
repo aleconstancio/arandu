@@ -5,7 +5,7 @@ import (
 	"sync"
 
 	"github.com/aleconstancio/talos/behavior/identity"
-	"github.com/aleconstancio/talos/behavior/persona"
+	"github.com/aleconstancio/talos/behavior/minotaur"
 )
 
 // InMemoryStanceStore implements StanceEventStore with in-memory storage.

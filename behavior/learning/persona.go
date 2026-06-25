@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/aleconstancio/talos/engine/memory"
-	"github.com/aleconstancio/talos/behavior/persona"
+	"github.com/aleconstancio/talos/behavior/minotaur"
 )
 
 // adaptPersona updates persona memory from persona adjustment observations.

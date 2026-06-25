@@ -5,7 +5,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/aleconstancio/talos/behavior/persona"
+	"github.com/aleconstancio/talos/behavior/minotaur"
 	"gopkg.in/yaml.v3"
 )
 
