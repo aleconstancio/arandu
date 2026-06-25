@@ -19,32 +19,32 @@ import (
 
 // Dump types used by the JSON summary output.
 
-type PersonaDump struct {
+type personaDump struct {
 	ID          string   `json:"id"`
 	Name        string   `json:"name"`
 	DisplayName string   `json:"display_name"`
 	Overlays    []string `json:"overlays"`
 }
 
-type BlueprintDump struct {
+type blueprintDump struct {
 	Name         string   `json:"name"`
 	RendererName string   `json:"renderer"`
 	Layers       []string `json:"layers"`
 }
 
-type EvalDump struct {
+type evalDump struct {
 	Name     string `json:"name"`
 	Fixtures int    `json:"fixtures"`
 }
 
-type PromptDump struct {
+type promptDump struct {
 	Name string `json:"name"`
 	Size int    `json:"size"`
 }
 
 // RunValidate loads a pack from dir and prints a validation summary.
-func RunValidate(dir string) error {
-	p, err := pack.LoadFromDir(context.Background(), dir)
+func RunValidate(ctx context.Context, dir string) error {
+	p, err := pack.LoadFromDir(ctx, dir)
 	if err != nil {
 		return err
 	}
@@ -58,23 +58,23 @@ func RunValidate(dir string) error {
 }
 
 // RunDump loads a pack from dir and prints a structured JSON summary.
-func RunDump(dir string) error {
-	p, err := pack.LoadFromDir(context.Background(), dir)
+func RunDump(ctx context.Context, dir string) error {
+	p, err := pack.LoadFromDir(ctx, dir)
 	if err != nil {
 		return err
 	}
 	out := struct {
 		Manifest   pack.Manifest   `json:"manifest"`
-		Personas   []PersonaDump   `json:"personas"`
+		Personas   []personaDump   `json:"personas"`
 		Tools      []pack.Tool     `json:"tools"`
-		Blueprints []BlueprintDump `json:"blueprints"`
-		Evals      []EvalDump      `json:"evals"`
-		Prompts    []PromptDump    `json:"prompts"`
+		Blueprints []blueprintDump `json:"blueprints"`
+		Evals      []evalDump      `json:"evals"`
+		Prompts    []promptDump    `json:"prompts"`
 	}{
 		Manifest: p.Manifest,
 	}
 	for _, ps := range p.Personas {
-		out.Personas = append(out.Personas, PersonaDump{
+		out.Personas = append(out.Personas, personaDump{
 			ID:          ps.CoreIdentityProfile.ID,
 			Name:        ps.CoreIdentityProfile.Name,
 			DisplayName: ps.CoreIdentityProfile.DisplayName,
@@ -85,20 +85,20 @@ func RunDump(dir string) error {
 		out.Tools = append(out.Tools, t)
 	}
 	for _, bp := range p.Blueprints {
-		out.Blueprints = append(out.Blueprints, BlueprintDump{
+		out.Blueprints = append(out.Blueprints, blueprintDump{
 			Name:         bp.Name,
 			RendererName: bp.RendererName,
 			Layers:       LayerNames(bp.Layers),
 		})
 	}
 	for _, e := range p.Evals {
-		out.Evals = append(out.Evals, EvalDump{
+		out.Evals = append(out.Evals, evalDump{
 			Name:     e.Name,
 			Fixtures: len(e.Fixtures),
 		})
 	}
 	for _, pr := range p.Prompts {
-		out.Prompts = append(out.Prompts, PromptDump{
+		out.Prompts = append(out.Prompts, promptDump{
 			Name: pr.Name,
 			Size: len(pr.Content),
 		})
@@ -110,12 +110,12 @@ func RunDump(dir string) error {
 }
 
 // RunEval loads a pack from dir, runs all eval fixtures, and prints results.
-func RunEval(dir string) error {
-	p, err := pack.LoadFromDir(context.Background(), dir)
+func RunEval(ctx context.Context, dir string) error {
+	p, err := pack.LoadFromDir(ctx, dir)
 	if err != nil {
 		return err
 	}
-	report, err := evalpkg.RunAll(context.Background(), p)
+	report, err := evalpkg.RunAll(ctx, p)
 	if err != nil {
 		return err
 	}
@@ -161,8 +161,8 @@ func RunSchema() error {
 	return nil
 }
 
-// RequireDir returns the first element of args, or an error if args is empty.
-func RequireDir(args []string) (string, error) {
+// requireDir returns the first element of args, or an error if args is empty.
+func requireDir(args []string) (string, error) {
 	if len(args) < 1 {
 		return "", fmt.Errorf("missing pack directory argument")
 	}

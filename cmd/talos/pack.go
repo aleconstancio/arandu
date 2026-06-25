@@ -1,19 +1,21 @@
 package main
 
 import (
+	"context"
+
 	"github.com/aleconstancio/talos/extensions/packs/cli"
 )
 
-func runValidate(dir string) error {
-	return cli.RunValidate(dir)
+func runValidate(ctx context.Context, dir string) error {
+	return cli.RunValidate(ctx, dir)
 }
 
-func runDump(dir string) error {
-	return cli.RunDump(dir)
+func runDump(ctx context.Context, dir string) error {
+	return cli.RunDump(ctx, dir)
 }
 
-func runEval(dir string) error {
-	return cli.RunEval(dir)
+func runEval(ctx context.Context, dir string) error {
+	return cli.RunEval(ctx, dir)
 }
 
 func runSchema() error {

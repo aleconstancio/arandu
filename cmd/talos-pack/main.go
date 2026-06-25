@@ -9,6 +9,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 
@@ -35,21 +36,22 @@ func main() {
 		fmt.Print(usage)
 		os.Exit(2)
 	}
+	ctx := context.Background()
 	switch os.Args[1] {
 	case "-h", "--help", "help":
 		fmt.Print(usage)
 	case "validate":
-		if err := runValidate(os.Args[2:]); err != nil {
+		if err := runValidate(ctx, os.Args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "talos-pack: %v\n", err)
 			os.Exit(1)
 		}
 	case "dump":
-		if err := runDump(os.Args[2:]); err != nil {
+		if err := runDump(ctx, os.Args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "talos-pack: %v\n", err)
 			os.Exit(1)
 		}
 	case "eval":
-		if err := runEval(os.Args[2:]); err != nil {
+		if err := runEval(ctx, os.Args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "talos-pack: %v\n", err)
 			os.Exit(1)
 		}
@@ -64,28 +66,25 @@ func main() {
 	}
 }
 
-func runValidate(args []string) error {
-	dir, err := cli.RequireDir(args)
-	if err != nil {
-		return err
+func runValidate(ctx context.Context, args []string) error {
+	if len(args) < 1 {
+		return fmt.Errorf("missing pack directory argument")
 	}
-	return cli.RunValidate(dir)
+	return cli.RunValidate(ctx, args[0])
 }
 
-func runDump(args []string) error {
-	dir, err := cli.RequireDir(args)
-	if err != nil {
-		return err
+func runDump(ctx context.Context, args []string) error {
+	if len(args) < 1 {
+		return fmt.Errorf("missing pack directory argument")
 	}
-	return cli.RunDump(dir)
+	return cli.RunDump(ctx, args[0])
 }
 
-func runEval(args []string) error {
-	dir, err := cli.RequireDir(args)
-	if err != nil {
-		return err
+func runEval(ctx context.Context, args []string) error {
+	if len(args) < 1 {
+		return fmt.Errorf("missing pack directory argument")
 	}
-	return cli.RunEval(dir)
+	return cli.RunEval(ctx, args[0])
 }
 
 func runSchema() error {

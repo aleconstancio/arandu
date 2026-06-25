@@ -75,7 +75,7 @@ var packValidateCmd = &cobra.Command{
 	Short: "Load and validate a pack",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		return runValidate(args[0])
+		return runValidate(cmd.Context(), args[0])
 	},
 }
 
@@ -84,7 +84,7 @@ var packDumpCmd = &cobra.Command{
 	Short: "Print a structured summary",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		return runDump(args[0])
+		return runDump(cmd.Context(), args[0])
 	},
 }
 
@@ -93,7 +93,7 @@ var packEvalCmd = &cobra.Command{
 	Short: "Run a pack's eval fixtures",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		return runEval(args[0])
+		return runEval(cmd.Context(), args[0])
 	},
 }
 
