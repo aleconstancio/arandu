@@ -6,6 +6,6 @@ for a given channel, intent, and conversational mode.
 
 ```go
 resolver := persona.NewResolver(repo)
-resolved, _ := resolver.Resolve(ctx, "channel-1", "clarify", "")
+resolved, _ := resolver.Resolve(ctx, "channel-1", map[string]interface{}{})
 prompt := resolved.BuildSystemPrompt()
 ```

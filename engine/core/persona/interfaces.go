@@ -6,10 +6,9 @@ import "context"
 // The SystemPrompt field holds the pre-built system prompt from identity
 // and style components. BuildSystemPrompt returns it directly.
 type ResolvedPersona struct {
-	ID           string                 `json:"id"`
-	Name         string                 `json:"name"`
-	SystemPrompt string                 `json:"system_prompt"`
-	Style        map[string]interface{} `json:"style,omitempty"`
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	SystemPrompt string `json:"system_prompt"`
 }
 
 // BuildSystemPrompt returns the pre-built system prompt for this persona.
