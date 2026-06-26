@@ -26,6 +26,7 @@ import (
 	memoryproviders "github.com/aleconstancio/talos/engine/memory/providers"
 	"github.com/aleconstancio/talos/engine/core/persona"
 	personaimpl "github.com/aleconstancio/talos/behavior/persona"
+	"github.com/aleconstancio/talos/engine/providers/shared/jsonutil"
 	"github.com/aleconstancio/talos/engine/providers/gemini"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	"github.com/aleconstancio/talos/engine/providers/openrouter"
@@ -628,11 +629,7 @@ func (a *baseToolAdapter) Execute(ctx context.Context, input json.RawMessage) (l
 }
 
 func marshalOrError(v any) json.RawMessage {
-	raw, err := json.Marshal(v)
-	if err != nil {
-		return json.RawMessage(`"marshal error"`)
-	}
-	return raw
+	return jsonutil.MarshalOrError(v)
 }
 
 func (s *Server) wireCompliance() error {
