@@ -374,17 +374,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_ = s.sessionStore.AddTurn(r.Context(), organizationID, req.SessionID, session.Turn{
-		Role:      "user",
-		Content:   req.Message,
-		Timestamp: time.Now(),
-	}, s.config.SessionMaxTurns)
-
-	_ = s.sessionStore.AddTurn(r.Context(), organizationID, req.SessionID, session.Turn{
-		Role:      "assistant",
-		Content:   result.Generated.ReplyText,
-		Timestamp: time.Now(),
-	}, s.config.SessionMaxTurns)
+	s.persistConversationTurns(r.Context(), organizationID, req.SessionID, req.Message, result.Generated.ReplyText)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(ChatResponse{
@@ -439,29 +429,14 @@ func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 	}
 
 	// Auto-compact check
-	if s.config.Compactor != nil {
-		shouldCompact, err := s.config.Compactor.ShouldCompact(ctx, req.SessionID)
-		if err == nil && shouldCompact {
-			_ = s.config.Compactor.Compact(ctx, req.SessionID)
-		}
-	}
+	s.maybeCompact(ctx, req.SessionID)
 
 	result, err := s.agent.Run(ctx, req.Message)
 	if err != nil {
 		return nil, fmt.Errorf("talos: agent run: %w", err)
 	}
 
-	_ = s.sessionStore.AddTurn(ctx, organizationID, req.SessionID, session.Turn{
-		Role:      "user",
-		Content:   req.Message,
-		Timestamp: time.Now(),
-	}, s.config.SessionMaxTurns)
-
-	_ = s.sessionStore.AddTurn(ctx, organizationID, req.SessionID, session.Turn{
-		Role:      "assistant",
-		Content:   result.Generated.ReplyText,
-		Timestamp: time.Now(),
-	}, s.config.SessionMaxTurns)
+	s.persistConversationTurns(ctx, organizationID, req.SessionID, req.Message, result.Generated.ReplyText)
 
 	return &ChatResponse{
 		SessionID: req.SessionID,
@@ -514,16 +489,7 @@ func (s *Server) Stream(ctx context.Context, sessionID string, message string) (
 
 			case gateway.StreamEventDone:
 				payload, _ := event.Payload.(gateway.DonePayload)
-				_ = s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
-					Role:      "user",
-					Content:   message,
-					Timestamp: time.Now(),
-				}, s.config.SessionMaxTurns)
-				_ = s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
-					Role:      "assistant",
-					Content:   payload.Text,
-					Timestamp: time.Now(),
-				}, s.config.SessionMaxTurns)
+				s.persistConversationTurns(ctx, organizationID, sessionID, message, payload.Text)
 				ch <- StreamEvent{Type: "done", Content: sessionID}
 
 			case gateway.StreamEventError:

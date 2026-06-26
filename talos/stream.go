@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/talos/behavior/session"
@@ -67,16 +66,7 @@ func (s *Server) streamAgentResponse(ctx context.Context, w http.ResponseWriter,
 
 		case gateway.StreamEventDone:
 			payload, _ := event.Payload.(gateway.DonePayload)
-			_ = s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
-				Role:      "user",
-				Content:   message,
-				Timestamp: time.Now(),
-			}, s.config.SessionMaxTurns)
-			_ = s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
-				Role:      "assistant",
-				Content:   payload.Text,
-				Timestamp: time.Now(),
-			}, s.config.SessionMaxTurns)
+			s.persistConversationTurns(ctx, organizationID, sessionID, message, payload.Text)
 
 			s.writeSSE(w, flusher, "done", map[string]string{
 				"session_id": sessionID,
