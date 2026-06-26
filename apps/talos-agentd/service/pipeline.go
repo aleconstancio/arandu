@@ -15,7 +15,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/core/persona"
 	"github.com/aleconstancio/talos/engine/memory"
-	"github.com/aleconstancio/talos/behavior/persona"
+	personaimpl "github.com/aleconstancio/talos/behavior/persona"
 	"github.com/aleconstancio/minos/sse"
 )
 
@@ -138,11 +138,11 @@ func (a *personaResolverAdapter) Select(ctx context.Context, input *agent.Pipeli
 			intent = input.Metadata["intent"]
 		}
 	}
-	contextMap := map[string]interface{}{
-		"channel_id": channelID,
-		"intent":     intent,
+	rctx := persona.ResolveContext{
+		ChannelID: channelID,
+		Intent:    intent,
 	}
-	p, err := a.resolver.Resolve(ctx, input.ParticipantID, contextMap)
+	p, err := a.resolver.Resolve(ctx, input.ParticipantID, rctx)
 	if err != nil {
 		return nil, fmt.Errorf("persona resolve: %w", err)
 	}
@@ -327,12 +327,12 @@ type packToolDef struct {
 
 // personaFromPack extracts a ResolvedPersona from pack persona data.
 // It builds the system prompt from the identity and overlays.
-func personaFromPack(packPersona *persona.CoreIdentityProfile, overlays []persona.PersonaOverlay) *persona.ResolvedPersona {
+func personaFromPack(packPersona *personaimpl.CoreIdentityProfile, overlays []personaimpl.PersonaOverlay) *persona.ResolvedPersona {
 	if packPersona == nil {
 		return &persona.ResolvedPersona{}
 	}
 	// Build system prompt from identity and overlays
-	resolved := persona.ResolvedPersona{
+	resolved := personaimpl.ResolvedPersona{
 		Identity: *packPersona,
 		Overlays: overlays,
 	}
