@@ -7,13 +7,12 @@ package intelligence
 import (
 	"strings"
 	"unicode"
+
+	"github.com/aleconstancio/talos/engine/core/classification"
 )
 
-type ToneProfile struct {
-	Intensity float64 `json:"intensity"` // 0.0 to 1.0 (Caps/!)
-	Euphoria  float64 `json:"euphoria"` // 0.0 to 1.0 (Laughs/Hype)
-	Conflict  float64 `json:"conflict"` // 0.0 to 1.0 (Negative triggers)
-}
+// ToneProfile is an alias for classification.ToneProfile for backward compatibility.
+type ToneProfile = classification.ToneProfile
 
 // AnalyzeTone evaluates intensity, euphoria (hype/laughs), and conflict potential.
 func AnalyzeTone(lower, original string) ToneProfile {

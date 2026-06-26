@@ -7,14 +7,12 @@ package intelligence
 import (
 	"sort"
 	"strings"
+
+	"github.com/aleconstancio/talos/engine/core/classification"
 )
 
-type Classification struct {
-	Primary    Category `json:"primary"`
-	Categories []Category `json:"categories"`
-	Scores     map[Category]int `json:"scores"`
-	Tone       ToneProfile `json:"tone"`
-}
+// Classification is an alias for classification.Classification for backward compatibility.
+type Classification = classification.Classification
 
 // Classify performs keyword-based semantic analysis on message content, including fuzzy matching for typos.
 func Classify(content string) Category {
@@ -167,7 +165,8 @@ func finalizeClassification(bestCat Category, maxScore int, c, raw string, score
 	}
 }
 
-func (c Classification) CategoryStrings() []string {
+// CategoryStrings returns the categories as strings.
+func CategoryStrings(c Classification) []string {
 	if len(c.Categories) == 0 {
 		if c.Primary == "" {
 			return nil
@@ -185,23 +184,11 @@ func (c Classification) CategoryStrings() []string {
 	return out
 }
 
-func (c Classification) ScoreStrings() map[string]int {
-	if len(c.Scores) == 0 {
-		if c.Primary == "" {
-			return nil
-		}
-		return map[string]int{string(c.Primary): 1}
-	}
-
+// ScoreStrings returns the scores as string keys.
+func ScoreStrings(c Classification) map[string]int {
 	out := make(map[string]int, len(c.Scores))
-	for category, score := range c.Scores {
-		if category == "" || score <= 0 {
-			continue
-		}
-		out[string(category)] = score
-	}
-	if len(out) == 0 && c.Primary != "" {
-		out[string(c.Primary)] = 1
+	for k, v := range c.Scores {
+		out[string(k)] = v
 	}
 	return out
 }

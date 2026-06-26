@@ -4,7 +4,10 @@
  */
 package intelligence
 
-type Category string
+import "github.com/aleconstancio/talos/engine/core/classification"
+
+// Category is an alias for classification.Category for backward compatibility.
+type Category = classification.Category
 
 const (
 	// Core Philosophy - Destrinchado
