@@ -1,10 +1,10 @@
 package agent
 
 import (
-	"github.com/aleconstancio/talos/engine/intelligence"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/core/classification"
 	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/core/persona"
+	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 // PipelineInput is the normalized input after ingestion.
@@ -44,7 +44,7 @@ type MemoryOp struct {
 // TurnResult captures the full output of a pipeline run.
 type TurnResult struct {
 	Input            *PipelineInput                `json:"input"`
-	Classification   intelligence.DetailedClassification `json:"classification,omitempty"`
+	Classification   classification.Classification `json:"classification,omitempty"`
 	Persona          *persona.ResolvedPersona        `json:"persona,omitempty"`
 	Gate             *GaterResult                  `json:"gate,omitempty"`
 	Generated        *GatewayTurnResult            `json:"generated,omitempty"`

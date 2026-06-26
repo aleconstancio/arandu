@@ -3,10 +3,10 @@ package agent
 import (
 	"time"
 
-	"github.com/aleconstancio/talos/engine/intelligence"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/core/classification"
 	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/core/persona"
+	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 // LGPDConsent captures consent state for a pipeline run.
@@ -40,7 +40,7 @@ type PipelineState struct {
 	Generated      *GatewayTurnResult
 	GateResult     *GaterResult
 	Validation     *maat.GroundingResult
-	Classification intelligence.DetailedClassification
+	Classification classification.Classification
 	Blocked        bool
 	BlockReason    string
 	Gated          bool

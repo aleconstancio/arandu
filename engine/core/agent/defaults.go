@@ -3,10 +3,10 @@ package agent
 import (
 	"context"
 
-	"github.com/aleconstancio/talos/engine/intelligence"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/core/classification"
 	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/core/persona"
+	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 type NoOpValidator struct{}
@@ -30,10 +30,10 @@ func (s StaticPersonaSelector) Select(_ context.Context, _ *PipelineInput) (*per
 }
 
 type StaticClassifier struct {
-	Classification intelligence.DetailedClassification
+	Classification classification.Classification
 }
 
-func (s StaticClassifier) Classify(_ context.Context, _ *PipelineInput) (intelligence.DetailedClassification, error) {
+func (s StaticClassifier) Classify(_ context.Context, _ *PipelineInput) (classification.Classification, error) {
 	return s.Classification, nil
 }
 

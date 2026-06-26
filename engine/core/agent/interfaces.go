@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 
-	"github.com/aleconstancio/talos/engine/intelligence"
+	"github.com/aleconstancio/talos/engine/core/classification"
 	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/core/persona"
 )
@@ -13,7 +13,7 @@ type Ingester interface {
 }
 
 type Classifier interface {
-	Classify(ctx context.Context, input *PipelineInput) (intelligence.DetailedClassification, error)
+	Classify(ctx context.Context, input *PipelineInput) (classification.Classification, error)
 }
 
 type ContextAssembler interface {
