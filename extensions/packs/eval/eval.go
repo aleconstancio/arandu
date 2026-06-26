@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/aleconstancio/talos/engine/core/agent"
-	"github.com/aleconstancio/talos/engine/intelligence"
+	"github.com/aleconstancio/talos/engine/core/classification"
 	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/core/persona"
 	"github.com/aleconstancio/talos/extensions/packs"
@@ -114,7 +114,7 @@ func (r *StaticRunner) buildAgent(fix pack.Fixture) *agent.Agent {
 
 	return agent.NewAgent(
 		agent.WithIngester(&fakeIngester{}),
-		agent.WithClassifier(&fakeClassifier{result: intelligence.DetailedClassification{Primary: intelligence.Category(classify)}}),
+		agent.WithClassifier(&fakeClassifier{result: classification.Classification{Primary: classification.Category(classify)}}),
 		agent.WithContextAssembler(assembler),
 		agent.WithPersonaSelector(&fakePersonaSelector{result: &persona.ResolvedPersona{Name: selected}}),
 		agent.WithGater(gater),
@@ -344,10 +344,10 @@ func (f *fakeIngester) Ingest(_ context.Context, raw any) (*agent.PipelineInput,
 }
 
 type fakeClassifier struct {
-	result intelligence.DetailedClassification
+	result classification.Classification
 }
 
-func (f *fakeClassifier) Classify(_ context.Context, _ *agent.PipelineInput) (intelligence.DetailedClassification, error) {
+func (f *fakeClassifier) Classify(_ context.Context, _ *agent.PipelineInput) (classification.Classification, error) {
 	return f.result, nil
 }
 
