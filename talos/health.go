@@ -2,6 +2,7 @@ package talos
 
 import (
 	"context"
+	"strings"
 	"time"
 )
 
@@ -48,8 +49,14 @@ func (s *Server) checkHealth(ctx context.Context, deep bool) *HealthStatus {
 		defer cancel()
 		_, err := s.sessionStore.List(checkCtx, "health-check")
 		if err != nil {
-			// List returns error on real store issues; not-found for empty is fine
-			status.Checks["session_store"] = Check{Status: "ok"}
+			// Check if it's a "not found" error (empty store is fine) or a real error
+			errStr := err.Error()
+			if strings.Contains(errStr, "not found") || strings.Contains(errStr, "not-found") || strings.Contains(errStr, "no rows") {
+				status.Checks["session_store"] = Check{Status: "ok"}
+			} else {
+				status.Checks["session_store"] = Check{Status: "degraded", Message: err.Error()}
+				anyDegraded = true
+			}
 		} else {
 			status.Checks["session_store"] = Check{Status: "ok"}
 		}
