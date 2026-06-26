@@ -1,4 +1,7 @@
-package agent
+// Package comms implements inter-agent communication.
+// This package provides a message-passing system for agents to communicate
+// with each other through a pub/sub pattern.
+package comms
 
 import (
 	"context"
@@ -7,7 +10,7 @@ import (
 	"time"
 )
 
-// AgentMessage is a message sent between agents.
+// AgentMessage represents a message between agents.
 type AgentMessage struct {
 	From      string         `json:"from"`
 	To        string         `json:"to"`
@@ -17,141 +20,107 @@ type AgentMessage struct {
 	ID        string         `json:"id"`
 }
 
-// MessageType constants for common inter-agent messages.
-const (
-	MessageTypeHandoff    = "handoff"     // Agent hands off to another agent
-	MessageTypeQuery      = "query"       // Agent requests information
-	MessageTypeResponse   = "response"    // Response to a query
-	MessageTypeBroadcast  = "broadcast"   // Message to all agents
-	MessageTypeCollaborate = "collaborate" // Request for collaboration
-)
-
 // AgentComms defines the interface for inter-agent communication.
 type AgentComms interface {
-	// Send sends a message to a specific agent.
 	Send(ctx context.Context, msg AgentMessage) error
-
-	// Broadcast sends a message to all agents.
 	Broadcast(ctx context.Context, msg AgentMessage) error
-
-	// Subscribe returns a channel of messages for a specific agent.
 	Subscribe(ctx context.Context, agentID string) (<-chan AgentMessage, error)
-
-	// Unsubscribe stops receiving messages for an agent.
 	Unsubscribe(ctx context.Context, agentID string) error
 }
 
-// InMemoryComms is a simple in-memory implementation of AgentComms.
+// InMemoryComms implements AgentComms with in-memory channels.
 type InMemoryComms struct {
 	mu          sync.RWMutex
-	subscribers map[string][]chan AgentMessage
+	subscribers map[string]chan AgentMessage
 }
 
-// NewInMemoryComms creates a new in-memory communication system.
+// NewInMemoryComms creates a new InMemoryComms instance.
 func NewInMemoryComms() *InMemoryComms {
 	return &InMemoryComms{
-		subscribers: make(map[string][]chan AgentMessage),
+		subscribers: make(map[string]chan AgentMessage),
 	}
 }
 
 // Send sends a message to a specific agent.
 func (c *InMemoryComms) Send(ctx context.Context, msg AgentMessage) error {
 	c.mu.RLock()
-	defer c.mu.RUnlock()
+	ch, ok := c.subscribers[msg.To]
+	c.mu.RUnlock()
 
-	if msg.Timestamp.IsZero() {
-		msg.Timestamp = time.Now()
-	}
-	if msg.ID == "" {
-		msg.ID = fmt.Sprintf("msg-%d", time.Now().UnixNano())
-	}
-
-	subs, ok := c.subscribers[msg.To]
-	if !ok || len(subs) == 0 {
+	if !ok {
 		return fmt.Errorf("agent %s not subscribed", msg.To)
 	}
 
-	for _, ch := range subs {
-		select {
-		case ch <- msg:
-		default:
-			// Channel full, skip
-		}
+	select {
+	case ch <- msg:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	default:
+		return fmt.Errorf("inbox full for agent %s", msg.To)
 	}
-
-	return nil
 }
 
-// Broadcast sends a message to all agents.
+// Broadcast sends a message to all subscribed agents.
 func (c *InMemoryComms) Broadcast(ctx context.Context, msg AgentMessage) error {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 
-	if msg.Timestamp.IsZero() {
-		msg.Timestamp = time.Now()
-	}
-	if msg.ID == "" {
-		msg.ID = fmt.Sprintf("msg-%d", time.Now().UnixNano())
-	}
-
-	for agentID, subs := range c.subscribers {
+	for agentID, ch := range c.subscribers {
 		if agentID == msg.From {
 			continue // Don't send to self
 		}
-		for _, ch := range subs {
-			select {
-			case ch <- msg:
-			default:
-				// Channel full, skip
-			}
+		select {
+		case ch <- msg:
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
+			// Skip agents with full inboxes
 		}
 	}
-
 	return nil
 }
 
-// Subscribe returns a channel of messages for a specific agent.
+// Subscribe creates a channel for an agent to receive messages.
 func (c *InMemoryComms) Subscribe(ctx context.Context, agentID string) (<-chan AgentMessage, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	ch := make(chan AgentMessage, 64)
-	c.subscribers[agentID] = append(c.subscribers[agentID], ch)
+	if _, exists := c.subscribers[agentID]; exists {
+		return nil, fmt.Errorf("agent %s already subscribed", agentID)
+	}
 
+	ch := make(chan AgentMessage, 100)
+	c.subscribers[agentID] = ch
 	return ch, nil
 }
 
-// Unsubscribe stops receiving messages for an agent.
+// Unsubscribe removes an agent's message channel.
 func (c *InMemoryComms) Unsubscribe(ctx context.Context, agentID string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	subs, ok := c.subscribers[agentID]
-	if !ok {
-		return nil
+	ch, exists := c.subscribers[agentID]
+	if !exists {
+		return fmt.Errorf("agent %s not subscribed", agentID)
 	}
 
-	for _, ch := range subs {
-		close(ch)
-	}
-
+	close(ch)
 	delete(c.subscribers, agentID)
 	return nil
 }
 
-// AgentWithComms extends Agent with inter-agent communication capabilities.
+// AgentWithComms wraps an Agent with communication capabilities.
 type AgentWithComms struct {
-	*Agent
-	comms    AgentComms
-	agentID  string
+	agentID string
+	comms   AgentComms
 }
 
-// NewAgentWithComms creates an agent with communication capabilities.
-func NewAgentWithComms(a *Agent, comms AgentComms, agentID string) *AgentWithComms {
+// NewAgentWithComms creates a new AgentWithComms instance.
+func NewAgentWithComms(agentID string, comms AgentComms) *AgentWithComms {
 	return &AgentWithComms{
-		Agent:   a,
-		comms:   comms,
 		agentID: agentID,
+		comms:   comms,
 	}
 }
 
@@ -163,41 +132,42 @@ func (a *AgentWithComms) Send(ctx context.Context, to string, msgType string, pa
 		Type:      msgType,
 		Payload:   payload,
 		Timestamp: time.Now(),
+		ID:        fmt.Sprintf("%s-%d", a.agentID, time.Now().UnixNano()),
 	}
 	return a.comms.Send(ctx, msg)
 }
 
-// Broadcast sends a message to all other agents.
+// Broadcast sends a message to all agents.
 func (a *AgentWithComms) Broadcast(ctx context.Context, msgType string, payload map[string]any) error {
 	msg := AgentMessage{
 		From:      a.agentID,
-		To:        "*", // Broadcast
 		Type:      msgType,
 		Payload:   payload,
 		Timestamp: time.Now(),
+		ID:        fmt.Sprintf("%s-%d", a.agentID, time.Now().UnixNano()),
 	}
 	return a.comms.Broadcast(ctx, msg)
 }
 
-// Listen starts listening for incoming messages and processes them.
+// Listen starts listening for incoming messages.
 func (a *AgentWithComms) Listen(ctx context.Context, handler func(AgentMessage) error) error {
 	ch, err := a.comms.Subscribe(ctx, a.agentID)
 	if err != nil {
 		return err
 	}
+	defer a.comms.Unsubscribe(ctx, a.agentID)
 
 	for {
 		select {
-		case <-ctx.Done():
-			return ctx.Err()
 		case msg, ok := <-ch:
 			if !ok {
 				return nil
 			}
 			if err := handler(msg); err != nil {
-				// Log error but continue listening
-				continue
+				return err
 			}
+		case <-ctx.Done():
+			return ctx.Err()
 		}
 	}
 }
