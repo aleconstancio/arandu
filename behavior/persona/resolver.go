@@ -6,8 +6,6 @@ package persona
 
 import (
 	"context"
-	"fmt"
-	"sort"
 	"strings"
 	"time"
 
@@ -23,14 +21,8 @@ type PersonaRepository interface {
 	ListAdaptivePersonaMemories(channelID string) ([]AdaptivePersonaMemory, error)
 }
 
-// ResolvedPersona contains the final resolved identity and style components.
-// Overlays holds the active style modules in order of application (later overlays override earlier ones).
-type ResolvedPersona struct {
-	Identity      CoreIdentityProfile
-	Overlays      []PersonaOverlay
-	AdaptiveStyle map[string]any
-	Locale        string
-}
+// ResolvedPersona is an alias for persona.ResolvedPersona for backward compatibility.
+type ResolvedPersona = persona.ResolvedPersona
 
 // Resolver handles the logic of selecting the right persona components for a turn.
 type Resolver struct {
@@ -248,41 +240,6 @@ func adaptiveLabel(locale string) string {
 	return adaptiveLabels["pt-BR"]
 }
 
-// BuildSystemPrompt constructs the final system prompt from the resolved persona.
-// Multiple overlays are concatenated in order, with later overlays overriding earlier styles.
-func (rp ResolvedPersona) BuildSystemPrompt() string {
-	var sb strings.Builder
-	sb.WriteString(rp.Identity.IdentityPrompt)
-	sb.WriteString("\n\n")
-
-	for i, overlay := range rp.Overlays {
-		if i == 0 {
-			sb.WriteString(styleLabel(rp.Locale))
-			sb.WriteString(" ")
-		} else {
-			sb.WriteString("\n\n")
-			sb.WriteString(modulationLabel(rp.Locale))
-			sb.WriteString(" ")
-		}
-		sb.WriteString(overlay.StylePrompt)
-	}
-
-	if len(rp.AdaptiveStyle) > 0 {
-		sb.WriteString("\n\n")
-		sb.WriteString(adaptiveLabel(rp.Locale))
-		sb.WriteString("\n")
-		keys := make([]string, 0, len(rp.AdaptiveStyle))
-		for key := range rp.AdaptiveStyle {
-			keys = append(keys, key)
-		}
-		sort.Strings(keys)
-		for _, key := range keys {
-			sb.WriteString(fmt.Sprintf("- %s: %v\n", key, rp.AdaptiveStyle[key]))
-		}
-	}
-
-	return strings.TrimSpace(sb.String())
-}
 
 func (r *Resolver) firstNonEmptyString(strs []string) string {
 	for _, s := range strs {

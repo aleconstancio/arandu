@@ -7,38 +7,15 @@ package persona
 import (
 	"context"
 	"time"
+
+	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
-// CoreIdentityProfile defines the top-level identity family for a bot.
-type CoreIdentityProfile struct {
-	ID             string    `json:"id"`
-	Name           string    `json:"name"`
-	DisplayName    string    `json:"display_name"`
-	AvatarURL      string    `json:"avatar_url"`
-	Description    string    `json:"description"`
-	IdentityPrompt string    `json:"identity_prompt"`
-	CoreValues     []string  `json:"core_values"`
-	IsEnabled      bool      `json:"is_enabled"`
-	IsDefault      bool      `json:"is_default"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
-}
+// CoreIdentityProfile is an alias for persona.CoreIdentityProfile for backward compatibility.
+type CoreIdentityProfile = persona.CoreIdentityProfile
 
-// PersonaOverlay defines a style/posture module attached to a core identity.
-type PersonaOverlay struct {
-	ID             string             `json:"id"`
-	IdentityID     string             `json:"identity_id"`
-	Name           string             `json:"name"`
-	Description    string             `json:"description"`
-	StylePrompt    string             `json:"style_prompt"`
-	Traits         map[string]float64 `json:"traits"`
-	AllowedIntents []string           `json:"allowed_intents"`
-	IsEnabled      bool               `json:"is_enabled"`
-	IsDefault      bool               `json:"is_default"`
-	SortOrder      int                `json:"sort_order"`
-	CreatedAt      time.Time          `json:"created_at"`
-	UpdatedAt      time.Time          `json:"updated_at"`
-}
+// PersonaOverlay is an alias for persona.PersonaOverlay for backward compatibility.
+type PersonaOverlay = persona.PersonaOverlay
 
 // AdaptivePersonaMemory holds bounded, updateable style adjustments.
 type AdaptivePersonaMemory struct {
