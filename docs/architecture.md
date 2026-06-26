@@ -70,6 +70,7 @@ talos/
 ├── cmd/
 │   ├── talos/              # Main CLI
 │   └── talos-pack/         # Pack CLI
+├── security/               # Supply chain verification
 ├── examples/               # Working examples
 └── docs/                   # Documentation
 ```
@@ -138,8 +139,7 @@ talos (SDK — wires everything together)
   ├── behavior/minotaur (persona resolver)
   ├── behavior/session (session management)
   ├── behavior/learning (learning pipeline)
-  ├── extensions/* (extensions)
-  └── util/* (foundation utilities)
+  └── extensions/* (extensions)
 ```
 
 ## API Reference

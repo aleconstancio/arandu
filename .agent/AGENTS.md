@@ -55,7 +55,7 @@ The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composi
 - HTTP server, handlers, middleware, orchestration, streaming, options
 
 ### Infrastructure
-- `docs/` — Architecture, backend, frontend, getting-started docs, OpenAPI spec
+- `docs/` — Architecture, backend, OpenAPI spec
 - `templates/` — Code templates
 - `examples/` — Example configurations
 
@@ -67,7 +67,6 @@ The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composi
 - Version: Talos v1.0.0 (unified version, no per-module versions)
 
 ## Anti-Patterns
-- Don't import across Go modules without workspace replace
 - Don't make real LLM calls in tests
 - Don't bypass the provider registry
 

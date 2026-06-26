@@ -3,6 +3,7 @@
 > The Go framework for building production-ready AI agents.
 
 [![Go 1.26+](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat&logo=go)](https://go.dev)
+[![Version](https://img.shields.io/badge/version-1.0.0-green.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Talos is a batteries-included Go framework for building, deploying, and scaling AI agents. It provides a 7-stage pipeline architecture, context engineering, memory systems, tool integration, and MCP support — everything you need to ship agentic applications.
@@ -176,6 +177,8 @@ srv := talos.NewServer(
 | `GET` | `/api/v1/agent/tools` | List tools |
 | `DELETE` | `/api/v1/agent/tools/{name}` | Unregister tool |
 
+> **Note:** New `/v1/agents/{agent_id}/` routes are available for multi-agent deployments. See [OpenAPI spec](docs/openapi.yaml) for details.
+
 ## Repository Structure
 
 ```
@@ -253,8 +256,8 @@ railway up --service talos-agentd --dockerfile apps/talos-agentd/Dockerfile
 
 - [Architecture](docs/architecture.md) — System design and package structure
 - [Backend](docs/backend.md) — Go packages and patterns
-- [Frontend](docs/frontend.md) — Svelte 5 components
 - [OpenAPI](docs/openapi.yaml) — API specification
+- [Changelog](CHANGELOG.md) — Version history and changes
 
 ## License
 

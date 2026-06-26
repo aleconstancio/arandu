@@ -30,7 +30,17 @@ VCR testing framework: recorded HTTP cassettes, no real API calls in CI.
 
 ## Error Handling
 
-`util/errors` — `Op` + `Msg` + `Err` structured error wrapping.
+Sentinel errors are used for programmatic error handling:
+
+```go
+if errors.Is(err, session.ErrSessionNotFound) {
+    // handle missing session
+}
+
+if errors.Is(err, gateway.ErrToolNotFound) {
+    // handle missing tool
+}
+```
 
 ## Testing
 
