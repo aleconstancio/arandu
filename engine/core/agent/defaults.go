@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"github.com/aleconstancio/talos/engine/core/classification"
+	"github.com/aleconstancio/talos/engine/core/llm"
 	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/core/persona"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 type NoOpValidator struct{}
@@ -45,9 +45,9 @@ func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, ass
 	if g.GenerateFunc != nil {
 		return g.GenerateFunc(ctx, input, assembledCtx, p, gateResult)
 	}
-	return &GatewayTurnResult{
-		ReplyText: "static reply",
-		LLMCompletion: llmiface.Completion{
+		return &GatewayTurnResult{
+			ReplyText: "static reply",
+			LLMCompletion: llm.Completion{
 			Text: "static reply",
 		},
 	}, nil

@@ -4,9 +4,9 @@ import (
 	"time"
 
 	"github.com/aleconstancio/talos/engine/core/classification"
+	"github.com/aleconstancio/talos/engine/core/llm"
 	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/core/persona"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 // LGPDConsent captures consent state for a pipeline run.
@@ -103,7 +103,7 @@ func (s *PipelineState) Clone() *PipelineState {
 		genCopy := *s.Generated
 		// Deep copy ToolCalls slice
 		if len(s.Generated.LLMCompletion.ToolCalls) > 0 {
-			genCopy.LLMCompletion.ToolCalls = make([]llmiface.ToolCall, len(s.Generated.LLMCompletion.ToolCalls))
+			genCopy.LLMCompletion.ToolCalls = make([]llm.ToolCall, len(s.Generated.LLMCompletion.ToolCalls))
 			copy(genCopy.LLMCompletion.ToolCalls, s.Generated.LLMCompletion.ToolCalls)
 		}
 		cp.Generated = &genCopy

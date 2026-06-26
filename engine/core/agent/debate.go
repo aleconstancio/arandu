@@ -8,10 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	"github.com/aleconstancio/talos/engine/core/agent/llmutil"
+	"github.com/aleconstancio/talos/engine/core/llm"
 	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/core/persona"
+	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 // DebateConfig configures the Analyst-Critic debate loop.
@@ -271,7 +272,7 @@ func (g *DebateGenerator) Generate(
 
 	return &GatewayTurnResult{
 		ReplyText: replyText,
-		LLMCompletion: llmiface.Completion{
+		LLMCompletion: llm.Completion{
 			Text: replyText,
 		},
 	}, nil
