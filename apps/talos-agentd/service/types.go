@@ -2,9 +2,11 @@ package service
 
 import (
 	"encoding/json"
-	"time"
+
+	"github.com/aleconstancio/talos/apps/talos-agentd/api"
 )
 
+// ChatRequest represents a chat request for the agent service.
 type ChatRequest struct {
 	Prompt    string `json:"prompt"`
 	SessionID string `json:"session_id,omitempty"`
@@ -13,6 +15,7 @@ type ChatRequest struct {
 	Provider  string `json:"provider,omitempty"`
 }
 
+// ChatResponse is the response body for the chat endpoint.
 type ChatResponse struct {
 	SessionID  string            `json:"session_id"`
 	ReplyText  string            `json:"reply_text"`
@@ -20,15 +23,12 @@ type ChatResponse struct {
 	Citations  []string          `json:"citations,omitempty"`
 }
 
+// SessionInfo is an alias for api.SessionInfo for backward compatibility.
+type SessionInfo = api.SessionInfo
+
+// ToolCallResult represents a tool call result.
 type ToolCallResult struct {
 	Name   string          `json:"name"`
 	Output json.RawMessage `json:"output"`
 	Error  bool            `json:"error"`
-}
-
-type SessionInfo struct {
-	ID        string    `json:"id"`
-	TurnCount int       `json:"turn_count"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
 }
