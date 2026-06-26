@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/intelligence"
+	"github.com/aleconstancio/talos/engine/core/classification"
 	"github.com/aleconstancio/talos/engine/core/maat"
 )
 
@@ -70,7 +70,7 @@ func TestPipelineRouterSkipsStages(t *testing.T) {
 	var stagesRun []string
 	track := &trackingStage{name: "track", ran: &stagesRun}
 
-	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}}
+	cls := &mockClassifier{result: classification.Classification{Primary: "test"}}
 	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}}
 	val := &mockValidator{result: &maat.GroundingResult{Valid: true}}
 
@@ -103,7 +103,7 @@ func TestPipelineRouterSkipsStages(t *testing.T) {
 }
 
 func TestPipelineRouterEndShortCircuitsPipeline(t *testing.T) {
-	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}}
+	cls := &mockClassifier{result: classification.Classification{Primary: "test"}}
 	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}}
 
 	// Route: classify → end (skip everything after)
@@ -127,7 +127,7 @@ func TestPipelineRouterEndShortCircuitsPipeline(t *testing.T) {
 }
 
 func TestPipelineRouterUnknownTargetReturnsError(t *testing.T) {
-	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}}
+	cls := &mockClassifier{result: classification.Classification{Primary: "test"}}
 
 	router := NewStaticRouter(map[string]string{
 		"classify": "nonexistent_stage",
@@ -147,7 +147,7 @@ func TestPipelineRouterUnknownTargetReturnsError(t *testing.T) {
 
 func TestPipelineMaxIterationsGuard(t *testing.T) {
 	// Router that creates a cycle: classify → validate → classify
-	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}}
+	cls := &mockClassifier{result: classification.Classification{Primary: "test"}}
 	val := &mockValidator{result: &maat.GroundingResult{Valid: true}}
 
 	router := NewStaticRouter(map[string]string{
@@ -176,7 +176,7 @@ func TestPipelineEmitterEventsWithRouter(t *testing.T) {
 		mu.Unlock()
 	})
 
-	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}}
+	cls := &mockClassifier{result: classification.Classification{Primary: "test"}}
 	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}}
 
 	router := NewStaticRouter(map[string]string{

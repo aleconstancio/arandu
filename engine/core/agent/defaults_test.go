@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/intelligence"
+	"github.com/aleconstancio/talos/engine/core/classification"
 	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/core/persona"
 )
@@ -44,7 +44,7 @@ func TestStaticPersonaSelectorReturnsConfigured(t *testing.T) {
 }
 
 func TestStaticClassifierReturnsConfigured(t *testing.T) {
-	c := intelligence.DetailedClassification{Primary: "test-category"}
+	c := classification.Classification{Primary: "test-category"}
 	s := StaticClassifier{Classification: c}
 	result, err := s.Classify(context.Background(), nil)
 	if err != nil {

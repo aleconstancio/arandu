@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/intelligence"
+	"github.com/aleconstancio/talos/engine/core/classification"
 	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/core/persona"
 )
@@ -17,8 +17,8 @@ func (b *benchIngester) Ingest(_ context.Context, _ any) (*PipelineInput, error)
 
 type benchClassifier struct{}
 
-func (b *benchClassifier) Classify(_ context.Context, _ *PipelineInput) (intelligence.DetailedClassification, error) {
-	return intelligence.DetailedClassification{Primary: "bench"}, nil
+func (b *benchClassifier) Classify(_ context.Context, _ *PipelineInput) (classification.Classification, error) {
+	return classification.Classification{Primary: "bench"}, nil
 }
 
 type benchAssembler struct{}

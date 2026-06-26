@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/intelligence"
+	"github.com/aleconstancio/talos/engine/core/classification"
 	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/core/persona"
 )
@@ -23,11 +23,11 @@ func (m *mockIngester) Ingest(_ context.Context, _ any) (*PipelineInput, error) 
 }
 
 type mockClassifier struct {
-	result intelligence.DetailedClassification
+	result classification.Classification
 	err    error
 }
 
-func (m *mockClassifier) Classify(_ context.Context, _ *PipelineInput) (intelligence.DetailedClassification, error) {
+func (m *mockClassifier) Classify(_ context.Context, _ *PipelineInput) (classification.Classification, error) {
 	return m.result, m.err
 }
 
@@ -80,7 +80,7 @@ func (m *mockValidator) Validate(_ context.Context, _ *GatewayTurnResult, _ *maa
 func TestAgentRunFullPipeline(t *testing.T) {
 	a := &Agent{
 		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1", Content: "hello"}},
-		Classifier:       &mockClassifier{result: intelligence.DetailedClassification{Primary: "greeting"}},
+		Classifier:       &mockClassifier{result: classification.Classification{Primary: "greeting"}},
 		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: false}},
 		PersonaSelector:  &mockPersonaSelector{result: &persona.ResolvedPersona{}},
 		Gater:            &mockGater{result: &GaterResult{ShouldProceed: true}},
@@ -103,7 +103,7 @@ func TestAgentRunFullPipeline(t *testing.T) {
 func TestAgentRunNoGenerator(t *testing.T) {
 	a := &Agent{
 		Ingester:   &mockIngester{input: &PipelineInput{TurnID: "t1"}},
-		Classifier: &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}},
+		Classifier: &mockClassifier{result: classification.Classification{Primary: "test"}},
 	}
 
 	_, err := a.Run(context.Background(), "msg")
@@ -155,7 +155,7 @@ func TestAgentRunClassifyError(t *testing.T) {
 func TestAgentRunGated(t *testing.T) {
 	a := &Agent{
 		Ingester:   &mockIngester{input: &PipelineInput{TurnID: "t1"}},
-		Classifier: &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}},
+		Classifier: &mockClassifier{result: classification.Classification{Primary: "test"}},
 		Gater: &mockGater{result: &GaterResult{
 			ShouldProceed: false,
 			Reason:        "not appropriate",
@@ -180,7 +180,7 @@ func TestAgentRunGated(t *testing.T) {
 func TestAgentRunBlocked(t *testing.T) {
 	a := &Agent{
 		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
-		Classifier:       &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}},
+		Classifier:       &mockClassifier{result: classification.Classification{Primary: "test"}},
 		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: true}},
 	}
 
@@ -244,7 +244,7 @@ func TestAgentRunContextAssemblerError(t *testing.T) {
 func TestAgentRunPersonaSelectorError(t *testing.T) {
 	a := &Agent{
 		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
-		Classifier:       &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}},
+		Classifier:       &mockClassifier{result: classification.Classification{Primary: "test"}},
 		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: false}},
 		PersonaSelector:  &mockPersonaSelector{err: errors.New("persona failed")},
 	}
@@ -260,7 +260,7 @@ func TestAgentRunPersonaSelectorError(t *testing.T) {
 func TestAgentRunGaterError(t *testing.T) {
 	a := &Agent{
 		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
-		Classifier:       &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}},
+		Classifier:       &mockClassifier{result: classification.Classification{Primary: "test"}},
 		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: false}},
 		PersonaSelector:  &mockPersonaSelector{result: &persona.ResolvedPersona{}},
 		Gater:            &mockGater{err: errors.New("gate failed")},
@@ -277,7 +277,7 @@ func TestAgentRunGaterError(t *testing.T) {
 func TestAgentRunGeneratorError(t *testing.T) {
 	a := &Agent{
 		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
-		Classifier:       &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}},
+		Classifier:       &mockClassifier{result: classification.Classification{Primary: "test"}},
 		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: false}},
 		PersonaSelector:  &mockPersonaSelector{result: &persona.ResolvedPersona{}},
 		Gater:            &mockGater{result: &GaterResult{ShouldProceed: true}},
@@ -295,7 +295,7 @@ func TestAgentRunGeneratorError(t *testing.T) {
 func TestAgentRunValidatorError(t *testing.T) {
 	a := &Agent{
 		Ingester:         &mockIngester{input: &PipelineInput{TurnID: "t1"}},
-		Classifier:       &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}},
+		Classifier:       &mockClassifier{result: classification.Classification{Primary: "test"}},
 		ContextAssembler: &mockAssembler{result: &maat.AssembledContext{Blocked: false}},
 		PersonaSelector:  &mockPersonaSelector{result: &persona.ResolvedPersona{}},
 		Gater:            &mockGater{result: &GaterResult{ShouldProceed: true}},
@@ -313,7 +313,7 @@ func TestAgentRunValidatorError(t *testing.T) {
 
 func TestModularPipelineStages(t *testing.T) {
 	ing := &mockIngester{input: &PipelineInput{TurnID: "m1", Content: "modular test"}}
-	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "modularCategory"}}
+	cls := &mockClassifier{result: classification.Classification{Primary: "modularCategory"}}
 	asm := &mockAssembler{result: &maat.AssembledContext{Blocked: false}}
 	sel := &mockPersonaSelector{result: &persona.ResolvedPersona{}}
 	gat := &mockGater{result: &GaterResult{ShouldProceed: true}}

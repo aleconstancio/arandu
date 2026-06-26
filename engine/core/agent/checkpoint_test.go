@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/intelligence"
+	"github.com/aleconstancio/talos/engine/core/classification"
 )
 
 // memCheckpointer is a test in-memory checkpointer.
@@ -128,7 +128,7 @@ func TestPipelineStateClone(t *testing.T) {
 
 func TestPipelineCheckpointsAfterEachStage(t *testing.T) {
 	cp := newMemCheckpointer()
-	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}}
+	cls := &mockClassifier{result: classification.Classification{Primary: "test"}}
 	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}}
 
 	p := NewPipeline(
@@ -163,7 +163,7 @@ func TestPipelineCheckpointsAfterEachStage(t *testing.T) {
 
 func TestPipelineCheckpointErrorLoggedNotFatal(t *testing.T) {
 	cp := &errorCheckpointer{saveErr: fmt.Errorf("disk full")}
-	cls := &mockClassifier{result: intelligence.DetailedClassification{Primary: "test"}}
+	cls := &mockClassifier{result: classification.Classification{Primary: "test"}}
 	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}}
 
 	p := NewPipeline(
