@@ -262,9 +262,9 @@ func (s *AgentService) Chat(ctx context.Context, organizationID string, req Chat
 	if s.personaResolver != nil {
 		ps = &personaResolverAdapter{resolver: s.personaResolver}
 	} else if s.packPersona != nil {
-		ps = &staticPersonaSelector{persona: s.packPersona}
+		ps = &agent.StaticPersonaSelector{Persona: s.packPersona}
 	} else {
-		ps = &staticPersonaSelector{persona: &persona.ResolvedPersona{}}
+		ps = &agent.StaticPersonaSelector{Persona: &persona.ResolvedPersona{}}
 	}
 
 	gater := agent.PermissiveGater{}
@@ -521,15 +521,6 @@ func (s *AgentService) ExecuteTool(ctx context.Context, organizationID string, c
 		}, fmt.Errorf("%w: %s", gateway.ErrToolExecutionFailed, err.Error())
 	}
 	return result, nil
-}
-
-// staticPersonaSelector returns a fixed persona for the pipeline.
-type staticPersonaSelector struct {
-	persona *persona.ResolvedPersona
-}
-
-func (s *staticPersonaSelector) Select(_ context.Context, _ *agent.PipelineInput) (*persona.ResolvedPersona, error) {
-	return s.persona, nil
 }
 
 // simpleAssembler is a fallback that returns the raw input as context.
