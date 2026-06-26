@@ -86,10 +86,7 @@ func (s *Server) handleStreamOrchestrate(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("X-Accel-Buffering", "no")
+	writeSSEHeaders(w)
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {

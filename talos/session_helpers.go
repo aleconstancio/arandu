@@ -2,6 +2,7 @@ package talos
 
 import (
 	"context"
+	"net/http"
 	"time"
 
 	"github.com/aleconstancio/talos/behavior/session"
@@ -37,4 +38,12 @@ func (s *Server) maybeCompact(ctx context.Context, sessionID string) {
 	if err == nil && shouldCompact {
 		_ = s.config.Compactor.Compact(ctx, sessionID)
 	}
+}
+
+// writeSSEHeaders sets the standard SSE headers on the response writer.
+func writeSSEHeaders(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("X-Accel-Buffering", "no")
 }
