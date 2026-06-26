@@ -58,30 +58,12 @@ var adaptiveLabels = map[string]string{
 }
 
 // Resolve returns the active identity, overlay, and adaptive memory for a given channel and context.
-// It implements the persona.Resolver interface. The context map should contain:
-//   - "channel_id" (string): the channel to resolve for
-//   - "intent" (string): the detected intent
-//   - "mode" (string): the interaction mode
-func (r *Resolver) Resolve(ctx context.Context, participantID string, contextMap map[string]interface{}) (*persona.ResolvedPersona, error) {
+// It implements the persona.Resolver interface.
+func (r *Resolver) Resolve(ctx context.Context, participantID string, rctx persona.ResolveContext) (*persona.ResolvedPersona, error) {
 	_ = ctx
 	_ = participantID
 
-	channelID := ""
-	intent := ""
-	mode := ""
-	if contextMap != nil {
-		if v, ok := contextMap["channel_id"].(string); ok {
-			channelID = v
-		}
-		if v, ok := contextMap["intent"].(string); ok {
-			intent = v
-		}
-		if v, ok := contextMap["mode"].(string); ok {
-			mode = v
-		}
-	}
-
-	rp := r.resolveInternal(channelID, intent, mode)
+	rp := r.resolveInternal(rctx.ChannelID, rctx.Intent, rctx.Mode)
 	return r.toPersona(&rp), nil
 }
 

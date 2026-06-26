@@ -592,10 +592,10 @@ type personaSelector struct {
 }
 
 func (ps *personaSelector) Select(ctx context.Context, input *agent.PipelineInput) (*persona.ResolvedPersona, error) {
-	contextMap := map[string]interface{}{
-		"channel_id": "default",
+	rctx := persona.ResolveContext{
+		ChannelID: "default",
 	}
-	result, err := ps.resolver.Resolve(ctx, "", contextMap)
+	result, err := ps.resolver.Resolve(ctx, "", rctx)
 	if err != nil {
 		return nil, err
 	}

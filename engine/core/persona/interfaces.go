@@ -19,9 +19,14 @@ func (rp *ResolvedPersona) BuildSystemPrompt() string {
 	return rp.SystemPrompt
 }
 
+// ResolveContext contains the context parameters for persona resolution.
+type ResolveContext struct {
+	ChannelID string `json:"channel_id"`
+	Intent    string `json:"intent"`
+	Mode      string `json:"mode"`
+}
+
 // Resolver resolves a persona for a given context.
-// Implementations should map the generic parameters to their internal
-// resolution logic (e.g. channelID, intent, mode for minotaur).
 type Resolver interface {
-	Resolve(ctx context.Context, participantID string, context map[string]interface{}) (*ResolvedPersona, error)
+	Resolve(ctx context.Context, participantID string, rctx ResolveContext) (*ResolvedPersona, error)
 }
