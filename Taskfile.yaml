@@ -29,8 +29,8 @@ tasks:
   format:go:
     desc: Format Go code
     cmds:
-      - gofmt -w core/ providers/ memory/ identity/ persona/ session/ learning/ classify/ compliance/ packs/ infra/ util/ video/
-      - goimports -w -local github.com/aleconstancio/talos core/ providers/ memory/ identity/ persona/ session/ learning/ classify/ compliance/ packs/ infra/ util/ video/
+      - gofmt -w engine/ behavior/ extensions/ apps/ cmd/ talos/
+      - goimports -w -local github.com/aleconstancio/talos engine/ behavior/ extensions/ apps/ cmd/ talos/
 
   check:
     desc: Run all checks (vet)
@@ -45,7 +45,7 @@ tasks:
   test:go:
     desc: Run Go tests per module (GOWORK=off)
     cmds:
-      - for dir in core/agent core/context core/gateway providers/llmiface providers/openrouter providers/gemini providers/shared memory identity persona session learning classify compliance packs packs/eval infra/db infra/auth infra/worker infra/health infra/budget infra/resilience infra/streaming util/errors util/middleware util/idgen util/timeutil util/ctxutil util/env util/sse util/retry util/tracing util/brformat util/httperror util/pagination engine/providers/shared/vcr video apps/talos-api apps/talos-agentd cmd/talos-pack; do echo "=== Testing $$dir ==="; (cd $$dir && GOWORK=off go test -coverprofile=coverage.out -covermode=atomic ./...) || exit 1; done
+      - for dir in engine/core/agent engine/core/maat engine/core/gateway engine/providers/llmiface engine/providers/openrouter engine/providers/gemini engine/providers/shared engine/memory behavior/identity behavior/minotaur behavior/session behavior/learning engine/intelligence extensions/compliance extensions/packs extensions/packs/eval extensions/video apps/talos-api apps/talos-agentd cmd/talos-pack; do echo "=== Testing $$dir ==="; (cd $$dir && GOWORK=off go test -coverprofile=coverage.out -covermode=atomic ./...) || exit 1; done
 
   vet:
     desc: Run go vet on all Go modules
@@ -74,14 +74,14 @@ tasks:
       - go run ./apps/talos-agentd schema > schema.json
 
   pack:validate:
-    desc: Validate a Talos Domain Pack (defaults to packs/reference/discord-cognitive)
+    desc: Validate a Talos Domain Pack (defaults to extensions/packs/reference/discord-cognitive)
     cmds:
-      - go run ./cmd/talos-pack validate {{.CLI_ARGS | default "packs/reference/discord-cognitive"}}
+      - go run ./cmd/talos-pack validate {{.CLI_ARGS | default "extensions/packs/reference/discord-cognitive"}}
 
   pack:dump:
     desc: Dump a Talos Domain Pack summary as JSON
     cmds:
-      - go run ./cmd/talos-pack dump {{.CLI_ARGS | default "packs/reference/discord-cognitive"}}
+      - go run ./cmd/talos-pack dump {{.CLI_ARGS | default "extensions/packs/reference/discord-cognitive"}}
 
   pack:schema:
     desc: Print the pack.yaml JSON Schema
@@ -91,27 +91,27 @@ tasks:
   pack:eval:
     desc: Run a pack's eval fixtures through the static harness
     cmds:
-      - go run ./cmd/talos-pack eval {{.CLI_ARGS | default "packs/reference/discord-cognitive"}}
+      - go run ./cmd/talos-pack eval {{.CLI_ARGS | default "extensions/packs/reference/discord-cognitive"}}
 
   pack:eval:all:
     desc: Run the eval harness against every reference pack
     cmds:
-      - go run ./cmd/talos-pack eval packs/reference/discord-cognitive
-      - go run ./cmd/talos-pack eval packs/reference/customer-support
-      - go run ./cmd/talos-pack eval packs/reference/sales-assist
-      - go run ./cmd/talos-pack eval packs/reference/marketing-research
+      - go run ./cmd/talos-pack eval extensions/packs/reference/discord-cognitive
+      - go run ./cmd/talos-pack eval extensions/packs/reference/customer-support
+      - go run ./cmd/talos-pack eval extensions/packs/reference/sales-assist
+      - go run ./cmd/talos-pack eval extensions/packs/reference/marketing-research
 
   test:vcr:
     desc: Run VCR tests (replay mode)
     cmds:
-      - go test -tags=vcr ./providers/openrouter/...
-      - go test -tags=vcr ./providers/gemini/...
+      - go test -tags=vcr ./engine/providers/openrouter/...
+      - go test -tags=vcr ./engine/providers/gemini/...
 
   test:vcr:record:
     desc: Record new VCR cassettes
     cmds:
-      - go test -tags=vcr -record ./providers/openrouter/...
-      - go test -tags=vcr -record ./providers/gemini/...
+      - go test -tags=vcr -record ./engine/providers/openrouter/...
+      - go test -tags=vcr -record ./engine/providers/gemini/...
 
   security:audit:
     desc: Verify dependencies and check for vulnerabilities
