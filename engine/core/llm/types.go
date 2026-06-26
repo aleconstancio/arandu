@@ -3,6 +3,22 @@
 // for LLM requests and responses, without depending on specific implementations.
 package llm
 
+import "context"
+
+// LLMClient is the core interface for LLM interactions.
+type LLMClient interface {
+	Complete(ctx context.Context, messages []Message, stop []string, opts RequestOptions) (Completion, error)
+	CompleteStream(ctx context.Context, messages []Message, stop []string, opts RequestOptions) (<-chan StreamChunk, error)
+}
+
+// StreamChunk represents a single chunk from a streaming LLM response.
+type StreamChunk struct {
+	Delta        string     `json:"delta,omitempty"`
+	ToolCalls    []ToolCall `json:"tool_calls,omitempty"`
+	FinishReason string     `json:"finish_reason,omitempty"`
+	Err          error      `json:"-"`
+}
+
 // Message represents a message in an LLM conversation.
 type Message struct {
 	Role       string      `json:"role"`
@@ -57,9 +73,9 @@ type ToolCategory string
 
 // ToolDefinition describes a tool available to the LLM.
 type ToolDefinition struct {
-	Name        string     `json:"name"`
-	Description string     `json:"description"`
-	Parameters  Function   `json:"parameters,omitempty"`
+	Name        string       `json:"name"`
+	Description string       `json:"description"`
+	Parameters  Function     `json:"parameters,omitempty"`
 	Category    ToolCategory `json:"category,omitempty"`
 }
 
@@ -72,6 +88,6 @@ type Function struct {
 
 // ToolResult represents the result of executing a tool.
 type ToolResult struct {
-	Content  interface{} `json:"content"`
-	IsError  bool        `json:"is_error,omitempty"`
+	Content interface{} `json:"content"`
+	IsError bool        `json:"is_error,omitempty"`
 }

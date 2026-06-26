@@ -12,7 +12,6 @@ import (
 	"github.com/aleconstancio/talos/engine/core/llm"
 	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/core/persona"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 // DebateConfig configures the Analyst-Critic debate loop.
@@ -215,7 +214,7 @@ Respond in JSON with: approved, divergences, detailed_critique, suggestions.`,
 
 // LLMCaller is the interface for making LLM chat calls.
 type LLMCaller interface {
-	Complete(ctx context.Context, messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (llmiface.Completion, error)
+	Complete(ctx context.Context, messages []llm.Message, stop []string, opts llm.RequestOptions) (llm.Completion, error)
 }
 
 // --- DebateGenerator ---
@@ -310,12 +309,12 @@ func (g *DebateGenerator) RunDebate(ctx context.Context, prompt string) (*Debate
 		cfg.Emitter.Emit(DebateEvent{Type: DebateEventRoundStarted, Round: 1})
 	}
 
-	var analystHistory []llmiface.Message
-	analystHistory = append(analystHistory, llmiface.Message{
+	var analystHistory []llm.Message
+	analystHistory = append(analystHistory, llm.Message{
 		Role:    "system",
 		Content: cfg.AnalystPrompt,
 	})
-	analystHistory = append(analystHistory, llmiface.Message{
+	analystHistory = append(analystHistory, llm.Message{
 		Role:    "user",
 		Content: prompt,
 	})
@@ -328,7 +327,7 @@ func (g *DebateGenerator) RunDebate(ctx context.Context, prompt string) (*Debate
 		// 1. Run Analyst
 		analystStart := time.Now()
 		analystCtx, analystCancel := context.WithTimeout(debateCtx, cfg.PerCallTimeout)
-		analystResp, err := g.llm.Complete(analystCtx, analystHistory, nil, llmiface.RequestOptions{
+		analystResp, err := g.llm.Complete(analystCtx, analystHistory, nil, llm.RequestOptions{
 			Model:            g.model,
 			Temperature:      float64Ptr(0.1),
 			ResponseMimeType: "application/json",
@@ -343,7 +342,7 @@ func (g *DebateGenerator) RunDebate(ctx context.Context, prompt string) (*Debate
 			return nil, fmt.Errorf("debate round %d: analyst unmarshal failed: %w (raw: %s)", round, err, analystText)
 		}
 
-		analystHistory = append(analystHistory, llmiface.Message{
+		analystHistory = append(analystHistory, llm.Message{
 			Role:    "assistant",
 			Content: analystText,
 		})
@@ -358,13 +357,13 @@ func (g *DebateGenerator) RunDebate(ctx context.Context, prompt string) (*Debate
 		// 2. Run Critic
 		criticStart := time.Now()
 		criticPrompt := fmt.Sprintf("Context:\n%s\n\nAnalyst Output:\n%s", prompt, analystText)
-		criticMessages := []llmiface.Message{
+		criticMessages := []llm.Message{
 			{Role: "system", Content: cfg.CriticPrompt},
 			{Role: "user", Content: criticPrompt},
 		}
 
 		criticCtx, criticCancel := context.WithTimeout(debateCtx, cfg.PerCallTimeout)
-		criticResp, err := g.llm.Complete(criticCtx, criticMessages, nil, llmiface.RequestOptions{
+		criticResp, err := g.llm.Complete(criticCtx, criticMessages, nil, llm.RequestOptions{
 			Model:            g.model,
 			Temperature:      float64Ptr(0.1),
 			ResponseMimeType: "application/json",
@@ -418,7 +417,7 @@ func (g *DebateGenerator) RunDebate(ctx context.Context, prompt string) (*Debate
 					finalCritic.DetailedCritique,
 					finalCritic.Suggestions)
 			}
-			analystHistory = append(analystHistory, llmiface.Message{
+			analystHistory = append(analystHistory, llm.Message{
 				Role:    "user",
 				Content: feedback,
 			})
