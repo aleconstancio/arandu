@@ -26,7 +26,7 @@ type BudgetResponse struct {
 // handleGetCosts returns the total cost for the default organization over a period.
 // Query params: period (default "24h")
 func (s *Server) handleGetCosts(w http.ResponseWriter, r *http.Request) {
-	const organizationID = "default"
+	organizationID := DefaultOrganizationID
 
 	periodStr := r.URL.Query().Get("period")
 	if periodStr == "" {
@@ -54,7 +54,7 @@ func (s *Server) handleGetCosts(w http.ResponseWriter, r *http.Request) {
 
 // handleCheckBudget checks the budget status for the default organization.
 func (s *Server) handleCheckBudget(w http.ResponseWriter, r *http.Request) {
-	const organizationID = "default"
+	organizationID := DefaultOrganizationID
 
 	status, err := s.config.CostTracker.CheckBudget(r.Context(), organizationID)
 	if err != nil {

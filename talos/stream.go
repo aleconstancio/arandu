@@ -34,7 +34,7 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 
 	s.writeSSE(w, flusher, "connected", map[string]string{"session_id": sessionID})
 
-	const organizationID = "default"
+	organizationID := DefaultOrganizationID
 	sesh, err := s.sessionStore.Get(r.Context(), organizationID, sessionID)
 	if err != nil {
 		s.writeSSE(w, flusher, "error", map[string]string{"message": "session not found"})

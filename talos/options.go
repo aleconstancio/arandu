@@ -154,7 +154,7 @@ func WithCostTracker(tracker cost.CostTracker) Option {
 func WithBudgetLimit(maxCost float64, period time.Duration) Option {
 	return func(c *Config) {
 		c.BudgetLimit = &cost.BudgetLimit{
-			OrganizationID: "default",
+			OrganizationID: DefaultOrganizationID,
 			MaxCost:        maxCost,
 			Period:         period,
 		}

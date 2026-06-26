@@ -30,6 +30,9 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// DefaultOrganizationID is the default organization ID for single-tenant deployments.
+const DefaultOrganizationID = "default"
+
 // Config holds the Talos server configuration.
 type Config struct {
 	Port            int                       `yaml:"port" json:"port"`

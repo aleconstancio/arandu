@@ -345,7 +345,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	const organizationID = "default"
+	organizationID := DefaultOrganizationID
 
 	if req.SessionID == "" {
 		sesh, err := s.sessionStore.Create(r.Context(), organizationID)
@@ -394,7 +394,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
-	const organizationID = "default"
+	organizationID := DefaultOrganizationID
 	sessions, err := s.sessionStore.List(r.Context(), organizationID)
 	if err != nil {
 		writeError(w, NewInternalError("failed to list sessions"))
@@ -411,7 +411,7 @@ func (s *Server) handleGetSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	const organizationID = "default"
+	organizationID := DefaultOrganizationID
 	sesh, err := s.sessionStore.Get(r.Context(), organizationID, sessionID)
 	if err != nil {
 		writeError(w, NewNotFoundError("session not found"))
@@ -428,7 +428,7 @@ func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 		return nil, fmt.Errorf("talos: wire: %w", err)
 	}
 
-	const organizationID = "default"
+	organizationID := DefaultOrganizationID
 
 	if req.SessionID == "" {
 		sesh, err := s.sessionStore.Create(ctx, organizationID)
@@ -475,7 +475,7 @@ func (s *Server) Stream(ctx context.Context, sessionID string, message string) (
 		return nil, fmt.Errorf("talos: wire: %w", err)
 	}
 
-	const organizationID = "default"
+	organizationID := DefaultOrganizationID
 
 	if sessionID == "" {
 		sesh, err := s.sessionStore.Create(ctx, organizationID)
@@ -593,7 +593,7 @@ type personaSelector struct {
 
 func (ps *personaSelector) Select(ctx context.Context, input *agent.PipelineInput) (*persona.ResolvedPersona, error) {
 	rctx := persona.ResolveContext{
-		ChannelID: "default",
+		ChannelID: DefaultOrganizationID,
 	}
 	result, err := ps.resolver.Resolve(ctx, "", rctx)
 	if err != nil {
