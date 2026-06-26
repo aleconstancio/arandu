@@ -18,7 +18,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/talos/engine/core/gateway/mcp"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/core/persona"
 	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/extensions/packs"
@@ -36,10 +36,10 @@ type AgentService struct {
 	dispatcher      *agent.LearningDispatcher
 
 	// Optional dependencies for full pipeline wiring
-	maatEngine      *maat.Engine
+	promptEngine      *prompt.Engine
 	personaResolver persona.Resolver
 	memStore        memory.MemoryProvider
-	blueprint       *maat.Blueprint
+	blueprint       *prompt.Blueprint
 	packPersona     *persona.ResolvedPersona
 	broker          *sse.SSEBroker
 	maxTurns        int
@@ -72,9 +72,9 @@ func (s *AgentService) WithLearningDispatcher(d *agent.LearningDispatcher) *Agen
 	return s
 }
 
-// WithMaatEngine sets the maat context engine for budgeted context assembly.
-func (s *AgentService) WithMaatEngine(e *maat.Engine) *AgentService {
-	s.maatEngine = e
+// WithPromptEngine sets the prompt context engine for budgeted context assembly.
+func (s *AgentService) WithPromptEngine(e *prompt.Engine) *AgentService {
+	s.promptEngine = e
 	return s
 }
 
@@ -91,7 +91,7 @@ func (s *AgentService) WithMemoryStore(m memory.MemoryProvider) *AgentService {
 }
 
 // WithBlueprint sets a custom Blueprint for context assembly.
-func (s *AgentService) WithBlueprint(bp *maat.Blueprint) *AgentService {
+func (s *AgentService) WithBlueprint(bp *prompt.Blueprint) *AgentService {
 	s.blueprint = bp
 	return s
 }
@@ -238,14 +238,14 @@ func (s *AgentService) Chat(ctx context.Context, organizationID string, req Chat
 	ingester := newChatIngester(turns, req, organizationID)
 	classifier := agent.NewDefaultIntelligenceClassifier()
 
-	// Context assembler: use maat engine if available, else simple fallback
+	// Context assembler: use prompt engine if available, else simple fallback
 	var assembler agent.ContextAssembler
-	if s.maatEngine != nil {
+	if s.promptEngine != nil {
 		bp := s.resolveBlueprint(turns)
 		// Estimate tool definition tokens (~4 chars per token per def)
 		externalTokens := estimateToolDefTokens(toolDefs)
-		assembler = &maatAssembler{
-			engine:             s.maatEngine,
+		assembler = &promptAssembler{
+			engine:             s.promptEngine,
 			blueprint:          *bp,
 			memStore:           s.memStore,
 			logger:             s.logger,
@@ -341,7 +341,7 @@ func (s *AgentService) Chat(ctx context.Context, organizationID string, req Chat
 }
 
 // resolveBlueprint returns the configured Blueprint, or creates a default one.
-func (s *AgentService) resolveBlueprint(turns []sessionTurn) *maat.Blueprint {
+func (s *AgentService) resolveBlueprint(turns []sessionTurn) *prompt.Blueprint {
 	if s.blueprint != nil {
 		return blueprintFromPack(s.blueprint, s.memStore, turns)
 	}
@@ -537,8 +537,8 @@ type simpleAssembler struct {
 	systemPrompt string
 }
 
-func (s *simpleAssembler) Assemble(_ context.Context, input *agent.PipelineInput) (*maat.AssembledContext, error) {
-	return &maat.AssembledContext{
+func (s *simpleAssembler) Assemble(_ context.Context, input *agent.PipelineInput) (*prompt.AssembledContext, error) {
+	return &prompt.AssembledContext{
 		Preamble: s.systemPrompt,
 		Prompt:   input.Content,
 		Blocked:  false,

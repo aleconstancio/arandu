@@ -2,7 +2,7 @@ package agent
 
 import (
 	"github.com/aleconstancio/talos/engine/core/classification"
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/core/persona"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
@@ -48,8 +48,8 @@ type TurnResult struct {
 	Persona          *persona.ResolvedPersona        `json:"persona,omitempty"`
 	Gate             *GaterResult                  `json:"gate,omitempty"`
 	Generated        *GatewayTurnResult            `json:"generated,omitempty"`
-	Assembled        *maat.AssembledContext         `json:"assembled,omitempty"`
-	Validation       *maat.GroundingResult         `json:"validation,omitempty"`
+	Assembled        *prompt.AssembledContext         `json:"assembled,omitempty"`
+	Validation       *prompt.GroundingResult         `json:"validation,omitempty"`
 	Learning         *LearningResult               `json:"learning,omitempty"`
 	Blocked          bool                          `json:"blocked"`
 	BlockReason      string                        `json:"block_reason,omitempty"`

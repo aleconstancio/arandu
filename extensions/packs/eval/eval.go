@@ -7,7 +7,7 @@ import (
 
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/talos/engine/intelligence"
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/core/persona"
 	"github.com/aleconstancio/talos/extensions/packs"
 )
@@ -107,7 +107,7 @@ func (r *StaticRunner) buildAgent(fix pack.Fixture) *agent.Agent {
 		reply: r.buildReply(fix),
 	}
 
-	// Validator: real maat.GroundingValidator against the pack's
+	// Validator: real prompt.GroundingValidator against the pack's
 	// default blueprint. If the pack has no grounding rule, no
 	// validator is attached and any reply passes.
 	validator := r.buildValidator()
@@ -201,11 +201,11 @@ func (r *StaticRunner) buildValidator() agent.Validator {
 	// anchor layer. The mock generator emits an anchor of the form
 	// "[<layer>:42]" for each required layer, and the validator
 	// will verify it against this list.
-	items := make(map[string][]maat.ContextItem)
+	items := make(map[string][]prompt.ContextItem)
 	for _, layer := range bp.Grounding.RequiredAnchors {
-		items[layer] = []maat.ContextItem{{ID: "42"}}
+		items[layer] = []prompt.ContextItem{{ID: "42"}}
 	}
-	mv := maat.NewGroundingValidator(*bp.Grounding, items)
+	mv := prompt.NewGroundingValidator(*bp.Grounding, items)
 	return &groundingAdapter{v: mv}
 }
 
@@ -353,8 +353,8 @@ func (f *fakeClassifier) Classify(_ context.Context, _ *agent.PipelineInput) (in
 
 type fakeAssembler struct{}
 
-func (f *fakeAssembler) Assemble(_ context.Context, _ *agent.PipelineInput) (*maat.AssembledContext, error) {
-	return &maat.AssembledContext{Blocked: false}, nil
+func (f *fakeAssembler) Assemble(_ context.Context, _ *agent.PipelineInput) (*prompt.AssembledContext, error) {
+	return &prompt.AssembledContext{Blocked: false}, nil
 }
 
 type fakePersonaSelector struct {
@@ -370,7 +370,7 @@ type fakeGater struct {
 	reason string
 }
 
-func (f *fakeGater) ShouldProceed(_ context.Context, _ *agent.PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona) (*agent.GaterResult, error) {
+func (f *fakeGater) ShouldProceed(_ context.Context, _ *agent.PipelineInput, _ *prompt.AssembledContext, _ *persona.ResolvedPersona) (*agent.GaterResult, error) {
 	return &agent.GaterResult{ShouldProceed: f.allow, Reason: f.reason}, nil
 }
 
@@ -378,18 +378,18 @@ type fakeGenerator struct {
 	reply string
 }
 
-func (f *fakeGenerator) Generate(_ context.Context, _ *agent.PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona, _ *agent.GaterResult) (*agent.GatewayTurnResult, error) {
+func (f *fakeGenerator) Generate(_ context.Context, _ *agent.PipelineInput, _ *prompt.AssembledContext, _ *persona.ResolvedPersona, _ *agent.GaterResult) (*agent.GatewayTurnResult, error) {
 	return &agent.GatewayTurnResult{ReplyText: f.reply}, nil
 }
 
-// groundingAdapter bridges maat.GroundingValidator to the agent.Validator interface.
+// groundingAdapter bridges prompt.GroundingValidator to the agent.Validator interface.
 type groundingAdapter struct {
-	v *maat.GroundingValidator
+	v *prompt.GroundingValidator
 }
 
-func (g *groundingAdapter) Validate(_ context.Context, out *agent.GatewayTurnResult, _ *maat.AssembledContext) (*maat.GroundingResult, error) {
+func (g *groundingAdapter) Validate(_ context.Context, out *agent.GatewayTurnResult, _ *prompt.AssembledContext) (*prompt.GroundingResult, error) {
 	return asPointer(g.v.Validate(context.Background(), out.ReplyText)), nil
 }
 
 // AsPointer returns the GroundingResult as a pointer.
-func asPointer(r maat.GroundingResult) *maat.GroundingResult { return &r }
+func asPointer(r prompt.GroundingResult) *prompt.GroundingResult { return &r }

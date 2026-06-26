@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aleconstancio/talos/engine/core/classification"
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
@@ -23,8 +23,8 @@ func (b *benchClassifier) Classify(_ context.Context, _ *PipelineInput) (classif
 
 type benchAssembler struct{}
 
-func (b *benchAssembler) Assemble(_ context.Context, _ *PipelineInput) (*maat.AssembledContext, error) {
-	return &maat.AssembledContext{Blocked: false}, nil
+func (b *benchAssembler) Assemble(_ context.Context, _ *PipelineInput) (*prompt.AssembledContext, error) {
+	return &prompt.AssembledContext{Blocked: false}, nil
 }
 
 type benchPersonaSelector struct{}
@@ -35,20 +35,20 @@ func (b *benchPersonaSelector) Select(_ context.Context, _ *PipelineInput) (*per
 
 type benchGater struct{}
 
-func (b *benchGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona) (*GaterResult, error) {
+func (b *benchGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *prompt.AssembledContext, _ *persona.ResolvedPersona) (*GaterResult, error) {
 	return &GaterResult{ShouldProceed: true}, nil
 }
 
 type benchGenerator struct{}
 
-func (b *benchGenerator) Generate(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona, _ *GaterResult) (*GatewayTurnResult, error) {
+func (b *benchGenerator) Generate(_ context.Context, _ *PipelineInput, _ *prompt.AssembledContext, _ *persona.ResolvedPersona, _ *GaterResult) (*GatewayTurnResult, error) {
 	return &GatewayTurnResult{ReplyText: "bench response"}, nil
 }
 
 type benchValidator struct{}
 
-func (b *benchValidator) Validate(_ context.Context, _ *GatewayTurnResult, _ *maat.AssembledContext) (*maat.GroundingResult, error) {
-	return &maat.GroundingResult{Valid: true}, nil
+func (b *benchValidator) Validate(_ context.Context, _ *GatewayTurnResult, _ *prompt.AssembledContext) (*prompt.GroundingResult, error) {
+	return &prompt.GroundingResult{Valid: true}, nil
 }
 
 func BenchmarkPipeline_Simple(b *testing.B) {

@@ -32,7 +32,7 @@ personas:
 tools:
   - file: tools/echo.yaml
 blueprints:
-  - file: blueprints/maat/default.yaml
+  - file: blueprints/prompt/default.yaml
     default: true
 evals:
   - file: evals/fixtures/smoke.jsonl
@@ -93,7 +93,7 @@ func TestLoadFromDir_Success(t *testing.T) {
 	writeFile(t, root, "pack.yaml", validManifest)
 	writeFile(t, root, "personas/agent.yaml", validPersona)
 	writeFile(t, root, "tools/echo.yaml", validTool)
-	writeFile(t, root, "blueprints/maat/default.yaml", validBlueprint)
+	writeFile(t, root, "blueprints/prompt/default.yaml", validBlueprint)
 	writeFile(t, root, "evals/fixtures/smoke.jsonl", validFixture)
 
 	p, err := LoadFromDir(context.Background(), root)

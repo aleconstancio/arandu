@@ -4,20 +4,20 @@ import (
 	"context"
 
 	"github.com/aleconstancio/talos/engine/core/classification"
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/core/persona"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 type NoOpValidator struct{}
 
-func (NoOpValidator) Validate(_ context.Context, _ *GatewayTurnResult, _ *maat.AssembledContext) (*maat.GroundingResult, error) {
-	return &maat.GroundingResult{Valid: true}, nil
+func (NoOpValidator) Validate(_ context.Context, _ *GatewayTurnResult, _ *prompt.AssembledContext) (*prompt.GroundingResult, error) {
+	return &prompt.GroundingResult{Valid: true}, nil
 }
 
 type PermissiveGater struct{}
 
-func (PermissiveGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona) (*GaterResult, error) {
+func (PermissiveGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *prompt.AssembledContext, _ *persona.ResolvedPersona) (*GaterResult, error) {
 	return &GaterResult{ShouldProceed: true}, nil
 }
 
@@ -38,10 +38,10 @@ func (s StaticClassifier) Classify(_ context.Context, _ *PipelineInput) (classif
 }
 
 type StaticGenerator struct {
-	GenerateFunc func(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
+	GenerateFunc func(ctx context.Context, input *PipelineInput, assembledCtx *prompt.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
 }
 
-func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
+func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, assembledCtx *prompt.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
 	if g.GenerateFunc != nil {
 		return g.GenerateFunc(ctx, input, assembledCtx, p, gateResult)
 	}

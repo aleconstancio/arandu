@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/aleconstancio/talos/engine/core/classification"
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/core/persona"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
@@ -35,11 +35,11 @@ type PipelineState struct {
 	TurnID         string
 	CheckpointID   string
 	Input          *PipelineInput
-	Context        *maat.AssembledContext
+	Context        *prompt.AssembledContext
 	Persona        *persona.ResolvedPersona
 	Generated      *GatewayTurnResult
 	GateResult     *GaterResult
-	Validation     *maat.GroundingResult
+	Validation     *prompt.GroundingResult
 	Classification classification.Classification
 	Blocked        bool
 	BlockReason    string

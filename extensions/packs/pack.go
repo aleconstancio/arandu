@@ -16,7 +16,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/behavior/persona"
 	"github.com/aleconstancio/minos/errors"
 	"gopkg.in/yaml.v3"
@@ -99,7 +99,7 @@ type Pack struct {
 	Manifest   Manifest
 	Personas   []Persona
 	Tools      []Tool
-	Blueprints []*maat.Blueprint
+	Blueprints []*prompt.Blueprint
 	Prompts    []Prompt
 	Evals      []Eval
 }
@@ -120,7 +120,7 @@ func (p *Pack) DefaultPersona() *Persona {
 }
 
 // DefaultBlueprint returns the blueprint marked default, or nil.
-func (p *Pack) DefaultBlueprint() *maat.Blueprint {
+func (p *Pack) DefaultBlueprint() *prompt.Blueprint {
 	for _, ref := range p.Manifest.Blueprints {
 		if ref.Default {
 			for _, bp := range p.Blueprints {
@@ -178,7 +178,7 @@ func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 
 	for i, ref := range m.Blueprints {
 		bpPath := filepath.Join(abs, ref.File)
-		bp, err := maat.BlueprintFromYAML(bpPath)
+		bp, err := prompt.BlueprintFromYAML(bpPath)
 		if err != nil {
 			return nil, errors.E("LoadFromDir", fmt.Sprintf("%s: blueprint[%d]", bpPath, i), err)
 		}

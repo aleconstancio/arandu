@@ -17,7 +17,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/minos/auth/permission"
 	"github.com/aleconstancio/talos/engine/core/agent/tools"
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/minos/db"
 	"github.com/aleconstancio/talos/behavior/learning"
@@ -166,7 +166,7 @@ func (s *Server) wire() error {
 		)
 	}
 	registry := gateway.NewToolRegistry(slog.Default())
-	contextEngine := maat.NewEngine(nil)
+	contextEngine := prompt.NewEngine(nil)
 	personaResolver := personaimpl.NewResolver(nil)
 
 	s.gw = gw
@@ -186,7 +186,7 @@ func (s *Server) wire() error {
 
 	s.agent = &agent.Agent{
 		Ingester:         &staticIngester{},
-		ContextAssembler: &maatAssembler{engine: contextEngine},
+		ContextAssembler: &promptAssembler{engine: contextEngine},
 		PersonaSelector:  &personaSelector{resolver: personaResolver},
 		Gater:            &agent.PermissiveGater{},
 		Generator:        &gatewayGenerator{gateway: gw, registry: registry},
@@ -548,7 +548,7 @@ type gatewayGenerator struct {
 	registry *gateway.DefaultToolRegistry
 }
 
-func (gg *gatewayGenerator) Generate(ctx context.Context, input *agent.PipelineInput, assembledCtx *maat.AssembledContext, p *persona.ResolvedPersona, gateResult *agent.GaterResult) (*agent.GatewayTurnResult, error) {
+func (gg *gatewayGenerator) Generate(ctx context.Context, input *agent.PipelineInput, assembledCtx *prompt.AssembledContext, p *persona.ResolvedPersona, gateResult *agent.GaterResult) (*agent.GatewayTurnResult, error) {
 	systemPrompt := ""
 	if assembledCtx != nil {
 		systemPrompt = assembledCtx.Prompt
@@ -579,12 +579,12 @@ func (si *staticIngester) Ingest(ctx context.Context, raw any) (*agent.PipelineI
 	return &agent.PipelineInput{Content: s}, nil
 }
 
-type maatAssembler struct {
-	engine *maat.Engine
+type promptAssembler struct {
+	engine *prompt.Engine
 }
 
-func (ma *maatAssembler) Assemble(ctx context.Context, input *agent.PipelineInput) (*maat.AssembledContext, error) {
-	return ma.engine.Assemble(ctx, maat.Blueprint{}, nil, maat.AssembleOptions{})
+func (ma *promptAssembler) Assemble(ctx context.Context, input *agent.PipelineInput) (*prompt.AssembledContext, error) {
+	return ma.engine.Assemble(ctx, prompt.Blueprint{}, nil, prompt.AssembleOptions{})
 }
 
 type personaSelector struct {

@@ -12,7 +12,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/core/persona"
 	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/behavior/persona"
@@ -50,10 +50,10 @@ func (i *chatIngester) Ingest(_ context.Context, _ any) (*agent.PipelineInput, e
 	}, nil
 }
 
-// maatAssembler wraps maat.Engine to assemble budgeted, grounded context.
-type maatAssembler struct {
-	engine             *maat.Engine
-	blueprint          maat.Blueprint
+// promptAssembler wraps prompt.Engine to assemble budgeted, grounded context.
+type promptAssembler struct {
+	engine             *prompt.Engine
+	blueprint          prompt.Blueprint
 	memStore           memory.MemoryProvider
 	logger             *slog.Logger
 	modelContextWindow int
@@ -61,7 +61,7 @@ type maatAssembler struct {
 	externalTokens     int
 }
 
-func (a *maatAssembler) Assemble(ctx context.Context, input *agent.PipelineInput) (*maat.AssembledContext, error) {
+func (a *promptAssembler) Assemble(ctx context.Context, input *agent.PipelineInput) (*prompt.AssembledContext, error) {
 	params := input.Metadata
 	if params == nil {
 		params = make(map[string]string)
@@ -78,7 +78,7 @@ func (a *maatAssembler) Assemble(ctx context.Context, input *agent.PipelineInput
 		reserve = 8000
 	}
 
-	opts := maat.AssembleOptions{
+	opts := prompt.AssembleOptions{
 		ModelContextWindow: window,
 		ResponseReserve:    reserve,
 		ExternalTokens:     a.externalTokens,
@@ -86,25 +86,25 @@ func (a *maatAssembler) Assemble(ctx context.Context, input *agent.PipelineInput
 
 	assembled, err := a.engine.Assemble(ctx, a.blueprint, params, opts)
 	if err != nil {
-		return nil, fmt.Errorf("maat assemble: %w", err)
+		return nil, fmt.Errorf("prompt assemble: %w", err)
 	}
 	return assembled, nil
 }
 
-// sessionRetriever implements maat.Retriever for session history turns.
+// sessionRetriever implements prompt.Retriever for session history turns.
 // Returns turns in reverse chronological order (most recent first) so that
 // budget pressure cuts older turns, not recent ones.
 type sessionRetriever struct {
 	turns []sessionTurn
 }
 
-func (r *sessionRetriever) Retrieve(_ context.Context, _ map[string]string, budgetHint int) ([]maat.ContextItem, error) {
+func (r *sessionRetriever) Retrieve(_ context.Context, _ map[string]string, budgetHint int) ([]prompt.ContextItem, error) {
 	if len(r.turns) == 0 {
 		return nil, nil
 	}
 
 	// Iterate in reverse — most recent turns first
-	items := make([]maat.ContextItem, 0, len(r.turns))
+	items := make([]prompt.ContextItem, 0, len(r.turns))
 	usedTokens := 0
 	for i := len(r.turns) - 1; i >= 0; i-- {
 		t := r.turns[i]
@@ -114,7 +114,7 @@ func (r *sessionRetriever) Retrieve(_ context.Context, _ map[string]string, budg
 		if budgetHint > 0 && usedTokens+len(content)/4 > budgetHint {
 			break
 		}
-		items = append(items, maat.ContextItem{
+		items = append(items, prompt.ContextItem{
 			ID:        fmt.Sprintf("turn-%d-%s", i, t.Role),
 			Content:   content,
 			Relevance: 0.5,
@@ -162,7 +162,7 @@ type gatewayGenerator struct {
 func (g *gatewayGenerator) Generate(
 	ctx context.Context,
 	input *agent.PipelineInput,
-	assembledCtx *maat.AssembledContext,
+	assembledCtx *prompt.AssembledContext,
 	p *persona.ResolvedPersona,
 	gateResult *agent.GaterResult,
 ) (*agent.GatewayTurnResult, error) {
@@ -219,8 +219,8 @@ func (a *toolExecutorAdapter) ExecuteTool(ctx context.Context, call llmiface.Too
 }
 
 // defaultBlueprint creates a general-purpose Blueprint for talos-agentd.
-func defaultBlueprint(memStore memory.MemoryProvider, turns []sessionTurn) maat.Blueprint {
-	layers := []maat.Layer{
+func defaultBlueprint(memStore memory.MemoryProvider, turns []sessionTurn) prompt.Blueprint {
+	layers := []prompt.Layer{
 		{
 			Name:        "history",
 			Priority:    60,
@@ -233,23 +233,23 @@ func defaultBlueprint(memStore memory.MemoryProvider, turns []sessionTurn) maat.
 	}
 
 	if memStore != nil {
-		layers = append(layers, maat.Layer{
+		layers = append(layers, prompt.Layer{
 			Name:        "memory",
 			Priority:    40,
 			MaxTokens:   2000,
 			MinTokens:   0,
 			Usage:       "recalled_memory",
 			IsKnowledge: false,
-			Retriever: &maat.MemoryRetriever{
+			Retriever: &prompt.MemoryRetriever{
 				Provider: memStore,
 				MaxItems: 10,
 			},
 		})
 	}
 
-	return maat.Blueprint{
+	return prompt.Blueprint{
 		Name: "talos-default",
-		Preamble: maat.Preamble{
+		Preamble: prompt.Preamble{
 			Role:     "assistant",
 			Audience: "user",
 			Style:    "helpful, concise, evidence-grounded",
@@ -260,15 +260,15 @@ func defaultBlueprint(memStore memory.MemoryProvider, turns []sessionTurn) maat.
 			},
 		},
 		Layers: layers,
-		Grounding: &maat.GroundingRule{
+		Grounding: &prompt.GroundingRule{
 			AnchorFormat:    "\\[([^\\]]+)\\]",
 			RequiredAnchors: []string{},
 			MinAnchors:      0,
 			Strict:          false,
 		},
-		Gates: []maat.Gate{
-			func() maat.Gate {
-				g, err := maat.NewRegexGate("injection-guard", maat.GateBlock, nil)
+		Gates: []prompt.Gate{
+			func() prompt.Gate {
+				g, err := prompt.NewRegexGate("injection-guard", prompt.GateBlock, nil)
 				if err != nil {
 					return nil
 				}
@@ -344,8 +344,8 @@ func personaFromPack(packPersona *persona.CoreIdentityProfile, overlays []person
 	}
 }
 
-// blueprintFromPack converts a pack blueprint to a maat blueprint with retrievers attached.
-func blueprintFromPack(bp *maat.Blueprint, memStore memory.MemoryProvider, turns []sessionTurn) *maat.Blueprint {
+// blueprintFromPack converts a pack blueprint to a prompt blueprint with retrievers attached.
+func blueprintFromPack(bp *prompt.Blueprint, memStore memory.MemoryProvider, turns []sessionTurn) *prompt.Blueprint {
 	if bp == nil {
 		bp2 := defaultBlueprint(memStore, turns)
 		return &bp2
@@ -362,7 +362,7 @@ func blueprintFromPack(bp *maat.Blueprint, memStore memory.MemoryProvider, turns
 			layer.Retriever = &sessionRetriever{turns: turns}
 		case strings.Contains(layer.Usage, "memory") || layer.Name == "recall":
 			if memStore != nil {
-				layer.Retriever = &maat.MemoryRetriever{
+				layer.Retriever = &prompt.MemoryRetriever{
 					Provider: memStore,
 					MaxItems: 10,
 				}

@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/aleconstancio/talos/engine/core/agent"
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
@@ -28,7 +28,7 @@ type stubGenerator struct {
 	err   error
 }
 
-func (g *stubGenerator) Generate(_ context.Context, _ *agent.PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona, _ *agent.GaterResult) (*agent.GatewayTurnResult, error) {
+func (g *stubGenerator) Generate(_ context.Context, _ *agent.PipelineInput, _ *prompt.AssembledContext, _ *persona.ResolvedPersona, _ *agent.GaterResult) (*agent.GatewayTurnResult, error) {
 	if g.err != nil {
 		return nil, g.err
 	}

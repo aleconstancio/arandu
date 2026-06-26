@@ -8,7 +8,7 @@ import (
 
 	"github.com/aleconstancio/talos/behavior/session"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 )
 
 // mockLLMClient is a test double that returns predefined completions.
@@ -177,25 +177,25 @@ func TestChatToolCall(t *testing.T) {
 
 func TestChatWithMaatEngine(t *testing.T) {
 	llm := &mockLLMClient{
-		completion: llmiface.Completion{Text: "maat response"},
+		completion: llmiface.Completion{Text: "prompt response"},
 	}
 	providers := map[string]llmiface.LLMClient{"test": llm}
 	store := 	session.NewMemoryStore()
-	engine := maat.NewEngine(nil)
+	engine := prompt.NewEngine(nil)
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil).
 		WithMaatEngine(engine)
 
 	resp, err := svc.Chat(context.Background(), "organization-1", ChatRequest{
-		Prompt:    "test with maat",
+		Prompt:    "test with prompt",
 		ChannelID: "ch-1",
 	})
 	if err != nil {
 		t.Fatalf("Chat() error: %v", err)
 	}
 
-	if resp.ReplyText != "maat response" {
-		t.Errorf("ReplyText = %q, want %q", resp.ReplyText, "maat response")
+	if resp.ReplyText != "prompt response" {
+		t.Errorf("ReplyText = %q, want %q", resp.ReplyText, "prompt response")
 	}
 }
 

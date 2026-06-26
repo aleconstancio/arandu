@@ -28,7 +28,7 @@ func (p *PipelineAnonymizer) DeanonymizeResponse(text string, tm *TokenMap) stri
 	return p.Anonymizer.Deanonymize(text, tm)
 }
 
-// PIIRedactionHook adapts Anonymizer to maat's OutputHook interface.
+// PIIRedactionHook adapts Anonymizer to prompt's OutputHook interface.
 // It restores PII tokens in LLM output by reading the TokenMap from the context.
 type PIIRedactionHook struct {
 	anonymizer *Anonymizer

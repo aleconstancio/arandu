@@ -12,7 +12,7 @@ import (
 	"strings"
 
 	"github.com/aleconstancio/talos/behavior/persona"
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/extensions/packs"
 	evalpkg "github.com/aleconstancio/talos/extensions/packs/eval"
 )
@@ -178,8 +178,8 @@ func OverlayNames(os []persona.PersonaOverlay) []string {
 	return out
 }
 
-// LayerNames extracts layer names from a slice of maat.Layer.
-func LayerNames(ls []maat.Layer) []string {
+// LayerNames extracts layer names from a slice of prompt.Layer.
+func LayerNames(ls []prompt.Layer) []string {
 	out := make([]string, 0, len(ls))
 	for _, l := range ls {
 		out = append(out, l.Name)

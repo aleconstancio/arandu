@@ -31,7 +31,7 @@ personas:
   - file: personas/p.yaml
     default: true
 blueprints:
-  - file: blueprints/maat/bp.yaml
+  - file: blueprints/prompt/bp.yaml
     default: true
 evals:
   - file: evals/fixtures/fx.jsonl
@@ -95,7 +95,7 @@ func scaffoldPack(t *testing.T, fixtures string) *pack.Pack {
 	root := t.TempDir()
 	writeFile(t, root, "pack.yaml", packYAML)
 	writeFile(t, root, "personas/p.yaml", personaYAML)
-	writeFile(t, root, "blueprints/maat/bp.yaml", blueprintYAML)
+	writeFile(t, root, "blueprints/prompt/bp.yaml", blueprintYAML)
 	writeFile(t, root, "evals/fixtures/fx.jsonl", fixtures)
 
 	p, err := pack.LoadFromDir(context.Background(), root)

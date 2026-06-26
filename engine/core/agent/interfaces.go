@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/aleconstancio/talos/engine/core/classification"
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
@@ -17,7 +17,7 @@ type Classifier interface {
 }
 
 type ContextAssembler interface {
-	Assemble(ctx context.Context, input *PipelineInput) (*maat.AssembledContext, error)
+	Assemble(ctx context.Context, input *PipelineInput) (*prompt.AssembledContext, error)
 }
 
 type PersonaSelector interface {
@@ -25,13 +25,13 @@ type PersonaSelector interface {
 }
 
 type Gater interface {
-	ShouldProceed(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *persona.ResolvedPersona) (*GaterResult, error)
+	ShouldProceed(ctx context.Context, input *PipelineInput, assembledCtx *prompt.AssembledContext, p *persona.ResolvedPersona) (*GaterResult, error)
 }
 
 type Generator interface {
-	Generate(ctx context.Context, input *PipelineInput, assembledCtx *maat.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
+	Generate(ctx context.Context, input *PipelineInput, assembledCtx *prompt.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
 }
 
 type Validator interface {
-	Validate(ctx context.Context, output *GatewayTurnResult, assembledCtx *maat.AssembledContext) (*maat.GroundingResult, error)
+	Validate(ctx context.Context, output *GatewayTurnResult, assembledCtx *prompt.AssembledContext) (*prompt.GroundingResult, error)
 }

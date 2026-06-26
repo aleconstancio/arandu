@@ -23,7 +23,7 @@ import (
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	_ "github.com/aleconstancio/talos/engine/providers/gemini"
 	_ "github.com/aleconstancio/talos/engine/providers/openrouter"
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/memory"
 	complianceext "github.com/aleconstancio/talos/extensions/compliance"
 	"github.com/aleconstancio/talos/engine/memory/compilers"
@@ -200,8 +200,8 @@ func runServer(cmd *cobra.Command, args []string) error {
 	// Create learning dispatcher
 	dispatcher := agent.NewLearningDispatcher(executor, slog.Default())
 
-	// Create maat engine for budgeted context assembly
-	maatEngine := maat.NewEngineWithOptions(nil, maat.WithAnonymizer(complianceext.NewAnonymizer(nil)))
+	// Create prompt engine for budgeted context assembly
+	promptEngine := prompt.NewEngineWithOptions(nil, prompt.WithAnonymizer(complianceext.NewAnonymizer(nil)))
 
 	// Create persona resolver (nil repo = uses fallback defaults)
 	personaResolver := persona.NewResolver(nil)
@@ -213,7 +213,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 		cfg.DefaultProvider,
 		slog.Default(),
 	).WithLearningDispatcher(dispatcher).
-		WithMaatEngine(maatEngine).
+		WithPromptEngine(promptEngine).
 		WithPersonaResolver(personaResolver).
 		WithMemoryStore(memStore).
 		WithBroker(broker).

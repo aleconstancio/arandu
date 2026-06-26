@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aleconstancio/talos/engine/core/classification"
-	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 )
 
 func TestStaticRouterReturnsTransition(t *testing.T) {
@@ -72,7 +72,7 @@ func TestPipelineRouterSkipsStages(t *testing.T) {
 
 	cls := &mockClassifier{result: classification.Classification{Primary: "test"}}
 	gen := &mockGenerator{result: &GatewayTurnResult{ReplyText: "ok"}}
-	val := &mockValidator{result: &maat.GroundingResult{Valid: true}}
+	val := &mockValidator{result: &prompt.GroundingResult{Valid: true}}
 
 	// Route: classify → skip retrieve+persona+gate → generate
 	router := NewStaticRouter(map[string]string{
@@ -148,7 +148,7 @@ func TestPipelineRouterUnknownTargetReturnsError(t *testing.T) {
 func TestPipelineMaxIterationsGuard(t *testing.T) {
 	// Router that creates a cycle: classify → validate → classify
 	cls := &mockClassifier{result: classification.Classification{Primary: "test"}}
-	val := &mockValidator{result: &maat.GroundingResult{Valid: true}}
+	val := &mockValidator{result: &prompt.GroundingResult{Valid: true}}
 
 	router := NewStaticRouter(map[string]string{
 		"classify": "validate",
@@ -185,7 +185,7 @@ func TestPipelineEmitterEventsWithRouter(t *testing.T) {
 
 	p := NewPipeline(
 		WithStage(ClassifyStage(cls)),
-		WithStage(ValidateStage(&mockValidator{result: &maat.GroundingResult{Valid: true}})),
+		WithStage(ValidateStage(&mockValidator{result: &prompt.GroundingResult{Valid: true}})),
 		WithStage(GenerateStage(gen)),
 		WithRouter(router),
 		WithEmitter(emitter),
