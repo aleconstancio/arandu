@@ -15,7 +15,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/core/persona"
 	"github.com/aleconstancio/talos/engine/memory"
-	"github.com/aleconstancio/talos/behavior/minotaur"
+	"github.com/aleconstancio/talos/behavior/persona"
 	"github.com/aleconstancio/minos/sse"
 )
 
@@ -327,12 +327,12 @@ type packToolDef struct {
 
 // personaFromPack extracts a ResolvedPersona from pack persona data.
 // It builds the system prompt from the identity and overlays.
-func personaFromPack(packPersona *minotaur.CoreIdentityProfile, overlays []minotaur.PersonaOverlay) *persona.ResolvedPersona {
+func personaFromPack(packPersona *persona.CoreIdentityProfile, overlays []persona.PersonaOverlay) *persona.ResolvedPersona {
 	if packPersona == nil {
 		return &persona.ResolvedPersona{}
 	}
 	// Build system prompt from identity and overlays
-	resolved := minotaur.ResolvedPersona{
+	resolved := persona.ResolvedPersona{
 		Identity: *packPersona,
 		Overlays: overlays,
 	}

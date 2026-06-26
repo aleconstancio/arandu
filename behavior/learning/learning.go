@@ -14,7 +14,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/talos/behavior/identity"
 	"github.com/aleconstancio/talos/engine/memory"
-	"github.com/aleconstancio/talos/behavior/minotaur"
+	"github.com/aleconstancio/talos/behavior/persona"
 )
 
 // StanceEventStore appends stance events to the identity ledger.
@@ -24,7 +24,7 @@ type StanceEventStore interface {
 
 // PersonaMemoryStore updates adaptive persona memory.
 type PersonaMemoryStore interface {
-	Update(ctx context.Context, mem minotaur.AdaptivePersonaMemory) error
+	Update(ctx context.Context, mem persona.AdaptivePersonaMemory) error
 }
 
 var _ agent.LearningExecutor = (*DefaultLearningExecutor)(nil)

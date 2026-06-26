@@ -17,7 +17,7 @@ import (
 	"path/filepath"
 
 	"github.com/aleconstancio/talos/engine/core/maat"
-	"github.com/aleconstancio/talos/behavior/minotaur"
+	"github.com/aleconstancio/talos/behavior/persona"
 	"github.com/aleconstancio/minos/errors"
 	"gopkg.in/yaml.v3"
 )
@@ -46,8 +46,8 @@ type FileRef struct {
 
 // Persona groups a core identity with one or more overlays.
 type Persona struct {
-	CoreIdentityProfile minotaur.CoreIdentityProfile
-	Overlays            []minotaur.PersonaOverlay
+	CoreIdentityProfile persona.CoreIdentityProfile
+	Overlays            []persona.PersonaOverlay
 }
 
 // Tool is the declarative spec for a tool the agent can call.

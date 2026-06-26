@@ -1,4 +1,4 @@
-package minotaur
+package persona
 
 import (
 	"context"

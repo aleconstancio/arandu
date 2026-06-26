@@ -5,7 +5,7 @@ import (
 	"sync"
 
 	"github.com/aleconstancio/talos/behavior/identity"
-	"github.com/aleconstancio/talos/behavior/minotaur"
+	"github.com/aleconstancio/talos/behavior/persona"
 )
 
 // InMemoryStanceStore implements StanceEventStore with in-memory storage.
@@ -42,22 +42,22 @@ func (s *InMemoryStanceStore) Events() []identity.StanceEvent {
 // InMemoryPersonaStore implements PersonaMemoryStore with in-memory storage.
 type InMemoryPersonaStore struct {
 	mu       sync.RWMutex
-	memories map[string]minotaur.AdaptivePersonaMemory
+	memories map[string]persona.AdaptivePersonaMemory
 }
 
 // NewInMemoryPersonaStore creates a new InMemoryPersonaStore.
 func NewInMemoryPersonaStore() *InMemoryPersonaStore {
 	return &InMemoryPersonaStore{
-		memories: make(map[string]minotaur.AdaptivePersonaMemory),
+		memories: make(map[string]persona.AdaptivePersonaMemory),
 	}
 }
 
-func personaKey(mem minotaur.AdaptivePersonaMemory) string {
+func personaKey(mem persona.AdaptivePersonaMemory) string {
 	return mem.ChannelID + ":" + mem.IdentityID + ":" + mem.PersonaID
 }
 
 // Update upserts adaptive persona memory.
-func (s *InMemoryPersonaStore) Update(_ context.Context, mem minotaur.AdaptivePersonaMemory) error {
+func (s *InMemoryPersonaStore) Update(_ context.Context, mem persona.AdaptivePersonaMemory) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.memories[personaKey(mem)] = mem
@@ -65,10 +65,10 @@ func (s *InMemoryPersonaStore) Update(_ context.Context, mem minotaur.AdaptivePe
 }
 
 // Get returns the adaptive persona memory for the given composite key.
-func (s *InMemoryPersonaStore) Get(channelID, identityID, personaID string) (minotaur.AdaptivePersonaMemory, bool) {
+func (s *InMemoryPersonaStore) Get(channelID, identityID, personaID string) (persona.AdaptivePersonaMemory, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	key := personaKey(minotaur.AdaptivePersonaMemory{
+	key := personaKey(persona.AdaptivePersonaMemory{
 		ChannelID:  channelID,
 		IdentityID: identityID,
 		PersonaID:  personaID,

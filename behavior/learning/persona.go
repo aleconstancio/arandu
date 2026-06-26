@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/aleconstancio/talos/engine/memory"
-	"github.com/aleconstancio/talos/behavior/minotaur"
+	"github.com/aleconstancio/talos/behavior/persona"
 )
 
 // adaptPersona updates persona memory from persona adjustment observations.
@@ -24,7 +24,7 @@ func (e *DefaultLearningExecutor) adaptPersona(ctx context.Context, observations
 			continue
 		}
 
-		mem := minotaur.AdaptivePersonaMemory{
+		mem := persona.AdaptivePersonaMemory{
 			AdaptiveStyle: obs.Metadata,
 			Confidence:    0.5,
 			Source:        "learning",

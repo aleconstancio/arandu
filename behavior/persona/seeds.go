@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Maze Project
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
-package minotaur
+package persona
 
 const (
 	DefaultCoreIdentityID  = "talos_core"

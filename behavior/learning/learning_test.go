@@ -8,7 +8,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/talos/behavior/identity"
 	"github.com/aleconstancio/talos/engine/memory"
-	"github.com/aleconstancio/talos/behavior/minotaur"
+	"github.com/aleconstancio/talos/behavior/persona"
 )
 
 func TestExecuteProcessesStanceUpdates(t *testing.T) {
@@ -308,10 +308,10 @@ func (m *mockStanceStore) Append(_ context.Context, event identity.StanceEvent) 
 type mockPersonaStore struct {
 	mu    sync.Mutex
 	count int
-	mems  []minotaur.AdaptivePersonaMemory
+	mems  []persona.AdaptivePersonaMemory
 }
 
-func (m *mockPersonaStore) Update(_ context.Context, mem minotaur.AdaptivePersonaMemory) error {
+func (m *mockPersonaStore) Update(_ context.Context, mem persona.AdaptivePersonaMemory) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.count++
@@ -342,7 +342,7 @@ func (f *failingStanceStore) Append(_ context.Context, _ identity.StanceEvent) e
 
 type failingPersonaStore struct{ err error }
 
-func (f *failingPersonaStore) Update(_ context.Context, _ minotaur.AdaptivePersonaMemory) error {
+func (f *failingPersonaStore) Update(_ context.Context, _ persona.AdaptivePersonaMemory) error {
 	return f.err
 }
 

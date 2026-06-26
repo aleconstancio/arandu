@@ -28,7 +28,7 @@ import (
 	complianceext "github.com/aleconstancio/talos/extensions/compliance"
 	"github.com/aleconstancio/talos/engine/memory/compilers"
 	memoryproviders "github.com/aleconstancio/talos/engine/memory/providers"
-	"github.com/aleconstancio/talos/behavior/minotaur"
+	"github.com/aleconstancio/talos/behavior/persona"
 	"github.com/aleconstancio/minos/middleware/ratelimit"
 	middlewaresentry "github.com/aleconstancio/minos/middleware/sentry"
 	"github.com/aleconstancio/minos/sse"
@@ -204,7 +204,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 	maatEngine := maat.NewEngineWithOptions(nil, maat.WithAnonymizer(complianceext.NewAnonymizer(nil)))
 
 	// Create persona resolver (nil repo = uses fallback defaults)
-	personaResolver := minotaur.NewResolver(nil)
+	personaResolver := persona.NewResolver(nil)
 
 	agentSvc := service.NewAgentService(
 		sessionStore,

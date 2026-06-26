@@ -25,7 +25,7 @@ import (
 	"github.com/aleconstancio/talos/engine/memory/compilers"
 	memoryproviders "github.com/aleconstancio/talos/engine/memory/providers"
 	"github.com/aleconstancio/talos/engine/core/persona"
-	"github.com/aleconstancio/talos/behavior/minotaur"
+	personaimpl "github.com/aleconstancio/talos/behavior/persona"
 	"github.com/aleconstancio/talos/engine/providers/gemini"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	"github.com/aleconstancio/talos/engine/providers/openrouter"
@@ -166,7 +166,7 @@ func (s *Server) wire() error {
 	}
 	registry := gateway.NewToolRegistry(slog.Default())
 	contextEngine := maat.NewEngine(nil)
-	personaResolver := minotaur.NewResolver(nil)
+	personaResolver := personaimpl.NewResolver(nil)
 
 	s.gw = gw
 	s.toolRegistry = registry

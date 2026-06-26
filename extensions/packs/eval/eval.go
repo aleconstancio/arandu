@@ -8,8 +8,8 @@ import (
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/talos/engine/intelligence"
 	"github.com/aleconstancio/talos/engine/core/maat"
+	"github.com/aleconstancio/talos/engine/core/persona"
 	"github.com/aleconstancio/talos/extensions/packs"
-	"github.com/aleconstancio/talos/behavior/minotaur"
 )
 
 // Result is the outcome of running a single fixture.
@@ -116,7 +116,7 @@ func (r *StaticRunner) buildAgent(fix pack.Fixture) *agent.Agent {
 		agent.WithIngester(&fakeIngester{}),
 		agent.WithClassifier(&fakeClassifier{result: intelligence.DetailedClassification{Primary: intelligence.Category(classify)}}),
 		agent.WithContextAssembler(assembler),
-		agent.WithPersonaSelector(&fakePersonaSelector{result: &minotaur.ResolvedPersona{Identity: minotaur.CoreIdentityProfile{Name: selected}}}),
+		agent.WithPersonaSelector(&fakePersonaSelector{result: &persona.ResolvedPersona{Name: selected}}),
 		agent.WithGater(gater),
 		agent.WithGenerator(generator),
 		agent.WithValidator(validator),
@@ -257,7 +257,7 @@ func (r *StaticRunner) checkAssertions(turn *agent.TurnResult, fix pack.Fixture,
 	if want, ok := fix.Expect["overlay"].(string); ok && want != "" {
 		personaVal := ""
 		if turn.Persona != nil {
-			personaVal = turn.Persona.Identity.Name
+			personaVal = turn.Persona.Name
 		}
 		parts := strings.SplitN(personaVal, "/", 2)
 		got := ""
@@ -358,10 +358,10 @@ func (f *fakeAssembler) Assemble(_ context.Context, _ *agent.PipelineInput) (*ma
 }
 
 type fakePersonaSelector struct {
-	result *minotaur.ResolvedPersona
+	result *persona.ResolvedPersona
 }
 
-func (f *fakePersonaSelector) Select(_ context.Context, _ *agent.PipelineInput) (*minotaur.ResolvedPersona, error) {
+func (f *fakePersonaSelector) Select(_ context.Context, _ *agent.PipelineInput) (*persona.ResolvedPersona, error) {
 	return f.result, nil
 }
 
@@ -370,7 +370,7 @@ type fakeGater struct {
 	reason string
 }
 
-func (f *fakeGater) ShouldProceed(_ context.Context, _ *agent.PipelineInput, _ *maat.AssembledContext, _ *minotaur.ResolvedPersona) (*agent.GaterResult, error) {
+func (f *fakeGater) ShouldProceed(_ context.Context, _ *agent.PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona) (*agent.GaterResult, error) {
 	return &agent.GaterResult{ShouldProceed: f.allow, Reason: f.reason}, nil
 }
 
@@ -378,7 +378,7 @@ type fakeGenerator struct {
 	reply string
 }
 
-func (f *fakeGenerator) Generate(_ context.Context, _ *agent.PipelineInput, _ *maat.AssembledContext, _ *minotaur.ResolvedPersona, _ *agent.GaterResult) (*agent.GatewayTurnResult, error) {
+func (f *fakeGenerator) Generate(_ context.Context, _ *agent.PipelineInput, _ *maat.AssembledContext, _ *persona.ResolvedPersona, _ *agent.GaterResult) (*agent.GatewayTurnResult, error) {
 	return &agent.GatewayTurnResult{ReplyText: f.reply}, nil
 }
 
@@ -393,6 +393,3 @@ func (g *groundingAdapter) Validate(_ context.Context, out *agent.GatewayTurnRes
 
 // AsPointer returns the GroundingResult as a pointer.
 func asPointer(r maat.GroundingResult) *maat.GroundingResult { return &r }
-
-// keep persona import live for future expansion
-var _ = minotaur.PersonaOverlay{}
