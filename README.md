@@ -197,7 +197,7 @@ talos/
 ├── behavior/
 │   ├── identity/           # Event-sourced identity
 │   ├── learning/           # Learning pipeline
-│   ├── minotaur/           # Persona resolver
+│   ├── persona/           # Persona resolver
 │   └── session/            # Session management
 ├── extensions/
 │   ├── compliance/         # PII anonymization

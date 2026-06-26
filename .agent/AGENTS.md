@@ -36,7 +36,7 @@ The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composi
 - `learning/` — Learning executor with observation pipeline, persona, stance, store
 - `identity/` — Identity management
 - `session/` — Session management and storage
-- `minotaur/` — Persona overlay, modulation, resolution, seeds
+- `persona/` — Persona overlay, modulation, resolution, seeds
 
 ### Extensions (`extensions/`)
 - `compliance/` — PII anonymization and grounding validation pipeline

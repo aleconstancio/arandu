@@ -57,7 +57,7 @@ talos/
 ├── behavior/
 │   ├── identity/           # Event-sourced identity
 │   ├── learning/           # Learning pipeline
-│   ├── minotaur/           # Persona resolver
+│   ├── persona/           # Persona resolver
 │   └── session/            # Session management
 ├── extensions/
 │   ├── compliance/         # PII anonymization
@@ -136,7 +136,7 @@ talos (SDK — wires everything together)
   ├── engine/memory (independent memory)
   ├── engine/providers/* (LLM + social providers)
   ├── behavior/identity (independent event sourcing)
-  ├── behavior/minotaur (persona resolver)
+  ├── behavior/persona (persona resolver)
   ├── behavior/session (session management)
   ├── behavior/learning (learning pipeline)
   └── extensions/* (extensions)
