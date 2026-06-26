@@ -2,6 +2,7 @@ package prompt
 
 import (
 	"context"
+	"slices"
 	"testing"
 )
 
@@ -293,7 +294,7 @@ func TestGroundingValidator_NonCapturingLayerSkipsAnchors(t *testing.T) {
 	if res.IsValid() {
 		t.Errorf("non-capturing layer should fail validation; got valid with anchors %v", res.Anchors())
 	}
-	if !contains(res.MissingAnchors(), "required:kb") {
+	if !slices.Contains(res.MissingAnchors(), "required:kb") {
 		t.Errorf("expected required:kb in missing anchors, got %v", res.MissingAnchors())
 	}
 
@@ -312,11 +313,5 @@ func TestGroundingValidator_NonCapturingLayerSkipsAnchors(t *testing.T) {
 	}
 }
 
-func contains(xs []string, want string) bool {
-	for _, x := range xs {
-		if x == want {
-			return true
-		}
-	}
-	return false
-}
+// contains is a helper function that checks if a string slice contains a value.
+// Deprecated: Use slices.Contains() instead.

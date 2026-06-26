@@ -3,6 +3,7 @@ package memory
 import (
 	"context"
 	"math"
+	"slices"
 	"sort"
 	"time"
 )
@@ -109,7 +110,7 @@ func (c *SalienceConsolidator) Consolidate(_ context.Context, units []MemoryUnit
 
 		// Merge participants.
 		for _, p := range u.Participants {
-			if !contains(base.Participants, p) {
+			if !slices.Contains(base.Participants, p) {
 				base.Participants = append(base.Participants, p)
 			}
 		}
@@ -144,11 +145,5 @@ func cloneUnit(u MemoryUnit) *MemoryUnit {
 	return &clone
 }
 
-func contains(s []string, v string) bool {
-	for _, item := range s {
-		if item == v {
-			return true
-		}
-	}
-	return false
-}
+// contains is a helper function that checks if a string slice contains a value.
+// Deprecated: Use slices.Contains() instead.
