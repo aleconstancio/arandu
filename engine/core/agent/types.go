@@ -2,9 +2,9 @@ package agent
 
 import (
 	"github.com/aleconstancio/talos/engine/core/classification"
-	"github.com/aleconstancio/talos/engine/core/llm"
 	"github.com/aleconstancio/talos/engine/core/maat"
 	"github.com/aleconstancio/talos/engine/core/persona"
+	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 // PipelineInput is the normalized input after ingestion.
@@ -28,7 +28,7 @@ type ReasoningStep struct {
 type ResponsePlan struct {
 	Reasoning    []ReasoningStep      `json:"reasoning,omitempty"`
 	ResponseText string               `json:"response_text"`
-	ToolCalls    []llm.ToolCall  `json:"tool_calls,omitempty"`
+	ToolCalls    []llmiface.ToolCall  `json:"tool_calls,omitempty"`
 	MemoryOps    []MemoryOp           `json:"memory_ops,omitempty"`
 	Citations    []string             `json:"citations,omitempty"`
 	Meta         map[string]any       `json:"meta,omitempty"`
@@ -64,7 +64,7 @@ type GatewayTurnResult struct {
 	InternalMonologue  string                `json:"internal_monologue,omitempty"`
 	GroundingLedger    []string              `json:"grounding_ledger,omitempty"`
 	StanceUpdates      []string              `json:"stance_updates,omitempty"`
-	LLMCompletion      llm.Completion   `json:"llm_completion,omitempty"`
+	LLMCompletion      llmiface.Completion   `json:"llm_completion,omitempty"`
 	ResponsePlan       *ResponsePlan         `json:"response_plan,omitempty"`
 }
 
