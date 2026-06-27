@@ -1,6 +1,6 @@
 # session — Session Management
 
-Package `session` (github.com/aleconstancio/talos/session) manages
+Package `session` (github.com/aleconstancio/talos/behavior/session) manages
 multi-turn conversation sessions scoped to tenants, with automatic turn trimming.
 
 ## Key Types
@@ -16,7 +16,7 @@ multi-turn conversation sessions scoped to tenants, with automatic turn trimming
 ## Usage
 
 ```go
-import "github.com/aleconstancio/talos/session"
+import "github.com/aleconstancio/talos/behavior/session"
 
 // In-memory store (max 50 turns per session)
 store := session.NewInMemoryStore(50)
@@ -43,5 +43,5 @@ removed, _ := store.CleanupExpired(ctx, 30*24*time.Hour)
 ## Package Path
 
 ```
-github.com/aleconstancio/talos/session
+github.com/aleconstancio/talos/behavior/session
 ```

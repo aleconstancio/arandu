@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 var (
@@ -28,7 +28,7 @@ type MCPServerConfig struct {
 type AgentConfig struct {
 	Port            string                         `json:"port" jsonschema:"description=Port to listen on,default=8081"`
 	JWTSecret       []byte                         `json:"-" jsonschema:"description=JWT signing secret (required)"`
-	Providers       map[string]llmiface.ProviderConfig `json:"providers" jsonschema:"description=LLM provider configurations"`
+	Providers       map[string]domain.ProviderConfig `json:"providers" jsonschema:"description=LLM provider configurations"`
 	DefaultModel    string                         `json:"default_model" jsonschema:"description=Default model ID,default=openai/gpt-4o"`
 	DefaultProvider string                         `json:"default_provider" jsonschema:"description=Default provider name,default=openrouter"`
 	PackPath        string                         `json:"pack_path,omitempty" jsonschema:"description=Path to a Domain Pack directory to load at startup"`
@@ -81,9 +81,9 @@ func LoadFromEnv() (*AgentConfig, error) {
 	openrouterAPIKey := os.Getenv("OPENROUTER_API_KEY")
 	if openrouterAPIKey != "" {
 		if cfg.Providers == nil {
-			cfg.Providers = make(map[string]llmiface.ProviderConfig)
+			cfg.Providers = make(map[string]domain.ProviderConfig)
 		}
-		cfg.Providers["openrouter"] = llmiface.ProviderConfig{
+		cfg.Providers["openrouter"] = domain.ProviderConfig{
 			Name:    "openrouter",
 			Type:    "openrouter",
 			BaseURL: "https://openrouter.ai/api/v1",
@@ -94,9 +94,9 @@ func LoadFromEnv() (*AgentConfig, error) {
 	geminiAPIKey := os.Getenv("GEMINI_API_KEY")
 	if geminiAPIKey != "" {
 		if cfg.Providers == nil {
-			cfg.Providers = make(map[string]llmiface.ProviderConfig)
+			cfg.Providers = make(map[string]domain.ProviderConfig)
 		}
-		cfg.Providers["gemini"] = llmiface.ProviderConfig{
+		cfg.Providers["gemini"] = domain.ProviderConfig{
 			Name:    "gemini",
 			Type:    "gemini",
 			BaseURL: "https://generativelanguage.googleapis.com/v1beta",

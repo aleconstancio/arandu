@@ -4,9 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/core/classification"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 func TestNoOpValidatorReturnsValid(t *testing.T) {
@@ -32,7 +31,7 @@ func TestPermissiveGaterAllowsAll(t *testing.T) {
 }
 
 func TestStaticPersonaSelectorReturnsConfigured(t *testing.T) {
-	p := &persona.ResolvedPersona{ID: "test", Name: "test-persona"}
+	p := &domain.ResolvedPersona{ID: "test", Name: "test-persona"}
 	s := StaticPersonaSelector{Persona: p}
 	result, err := s.Select(context.Background(), nil)
 	if err != nil {
@@ -44,7 +43,7 @@ func TestStaticPersonaSelectorReturnsConfigured(t *testing.T) {
 }
 
 func TestStaticClassifierReturnsConfigured(t *testing.T) {
-	c := classification.Classification{Primary: "test-category"}
+	c := domain.Classification{Primary: "test-category"}
 	s := StaticClassifier{Classification: c}
 	result, err := s.Classify(context.Background(), nil)
 	if err != nil {
@@ -57,8 +56,8 @@ func TestStaticClassifierReturnsConfigured(t *testing.T) {
 
 func TestStaticGeneratorExecutesFunc(t *testing.T) {
 	called := false
-	g := StaticGenerator{
-		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ *prompt.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
+		g := StaticGenerator{
+		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ *prompt.AssembledContext, p *domain.ResolvedPersona, gateResult *GateResult) (*GatewayTurnResult, error) {
 			called = true
 			return &GatewayTurnResult{ReplyText: "test"}, nil
 		},
@@ -76,8 +75,8 @@ func TestStaticGeneratorExecutesFunc(t *testing.T) {
 }
 
 func TestStaticGeneratorReturnsError(t *testing.T) {
-	g := StaticGenerator{
-		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ *prompt.AssembledContext, p *persona.ResolvedPersona, g *GaterResult) (*GatewayTurnResult, error) {
+		g := StaticGenerator{
+		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ *prompt.AssembledContext, p *domain.ResolvedPersona, g *GateResult) (*GatewayTurnResult, error) {
 			return nil, nil
 		},
 	}

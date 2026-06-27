@@ -11,7 +11,7 @@ Package `learning` implements the agent learning executor for memory compilation
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/talos/learning"
+import "github.com/aleconstancio/talos/behavior/learning"
 
 executor := learning.NewDefaultLearningExecutor(
     memoryProvider, segmenter, compiler,

@@ -2,253 +2,411 @@
 
 > The Go framework for building production-ready AI agents.
 
-## Overview
+## Design Principles
 
-Talos is a modular Go framework for building AI agents. It provides a 7-stage pipeline architecture, context engineering, memory systems, tool integration, and MCP support.
+1. **domain-first**: All shared types live in `domain/` with zero project imports
+2. **interface-driven**: Consumers implement only what they need
+3. **layered dependencies**: Each layer depends only on layers below it
+4. **composable**: Pick and choose components
 
-## System Architecture
+## Dependency Graph
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                              Talos Framework                                │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                             │
-│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐             │
-│  │  Agent Pipeline  │  │ Context Engine  │  │  Memory System  │             │
-│  │  ─────────────── │  │  ────────────── │  │  ────────────  │             │
-│  │  7-stage         │  │  Budgeted       │  │  Episodic      │             │
-│  │  orchestration   │  │  assembly       │  │  Semantic      │             │
-│  └────────┬────────┘  └────────┬────────┘  └────────┬────────┘             │
-│           │                    │                     │                      │
-│           └────────────────────┼─────────────────────┘                      │
-│                                │                                            │
-│  ┌─────────────────────────────┼─────────────────────────────┐              │
-│  │                        LLM Gateway                        │              │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  │              │
-│  │  │ OpenRouter│  │  Gemini  │  │   MCP    │  │  Tools   │  │              │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘  │              │
-│  └───────────────────────────────────────────────────────────┘              │
-│                                                                             │
-│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐             │
-│  │    Learning     │  │   Compliance    │  │   Orchestration │             │
-│  │  ─────────────  │  │  ─────────────  │  │  ────────────── │             │
-│  │  Background     │  │  PII            │  │  Multi-agent    │             │
-│  │  adaptation     │  │  anonymization  │  │  swarm          │             │
-│  └─────────────────┘  └─────────────────┘  └─────────────────┘             │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────┐
+│                     apps/talos-agentd                    │
+│              (production daemon application)             │
+└────────────────────────┬────────────────────────────────┘
+                         │
+┌────────────────────────▼────────────────────────────────┐
+│                      talos/                              │
+│        (HTTP server, handlers, wiring, config)          │
+└───────┬───────────────┬───────────────┬────────────────┘
+        │               │               │
+┌───────▼──────┐ ┌──────▼──────┐ ┌──────▼──────┐
+│  behavior/   │ │ extensions/ │ │  security/   │
+│  persona     │ │ compliance  │ │  JWT verify  │
+│  session     │ │ packs       │ │              │
+│  learning    │ │ video       │ │              │
+│  identity    │ │             │ │              │
+│  compact     │ │             │ │              │
+│  share       │ │             │ │              │
+└───────┬──────┘ └──────┬──────┘ └──────┬──────┘
+        │               │               │
+┌───────▼───────────────▼───────────────▼────────────────┐
+│                     engine/                             │
+│  ┌─────────────┐  ┌──────────────┐  ┌───────────────┐ │
+│  │  core/       │  │  memory/     │  │  providers/   │ │
+│  │  agent       │  │  providers   │  │  gemini       │ │
+│  │  gateway     │  │  vector      │  │  openrouter   │ │
+│  │  prompt      │  │  compilers   │  │  telegram     │ │
+│  │  cost        │  │  pipeline    │  │  bluesky      │ │
+│  │  compliance  │  │              │  │  twitter      │ │
+│  │  errors      │  │              │  │  llmiface     │ │
+│  │  jsonutil    │  │              │  │  socialiface  │ │
+│  └─────────────┘  └──────────────┘  └───────────────┘ │
+└────────────────────────────┬───────────────────────────┘
+                             │
+┌────────────────────────────▼───────────────────────────┐
+│                     domain/                             │
+│       (pure types, zero project imports)                │
+└─────────────────────────────────────────────────────────┘
 ```
 
 ## Package Structure
 
 ```
 talos/
-├── engine/
+├── domain/                     # Pure domain types (zero imports)
+│   ├── types.go                # Core types: Classification, ToolDefinition, TurnResult
+│   ├── gateway.go              # WorkingMessage, OutboundMessage, GateResponse, ReplyResponse
+│   ├── llm.go                  # LLMClient, Message, RequestOptions, ProviderConfig, ModelInfo
+│   ├── memory.go               # MemoryUnit, MemoryProvider, Segmenter, Compiler, DecayStrategy
+│   └── learning.go             # LearningExecutor, LearningDispatcher, LearningResult
+│
+├── engine/                     # Engine layer (depends on domain/)
 │   ├── core/
-│   │   ├── agent/          # 7-stage pipeline orchestrator
-│   │   ├── gateway/        # LLM gateway + tool system + MCP
-│   │   ├── prompt/         # Context engineering engine
-│   │   ├── compliance/     # Compliance interfaces
-│   │   └── persona/        # Persona interfaces
-│   ├── intelligence/       # Content classifier (27 categories)
-│   ├── memory/             # Episodic/semantic memory
-│   └── providers/          # LLM + social providers
-├── behavior/
-│   ├── identity/           # Event-sourced identity
-│   ├── learning/           # Learning pipeline
-│   ├── persona/           # Persona resolver
-│   └── session/            # Session management
-├── extensions/
-│   ├── compliance/         # PII anonymization
-│   ├── packs/              # Domain Pack loader
-│   └── video/              # Video processing
-├── talos/                  # SDK package (server + library)
+│   │   ├── agent/              # 7-stage agent pipeline
+│   │   │   ├── agent.go        # Agent orchestrator
+│   │   │   ├── pipeline.go     # Pipeline runner with stages, routing, checkpointing
+│   │   │   ├── stage.go        # Stage interface
+│   │   │   ├── default_stages.go  # Ingest, Classify, Retrieve, Persona, Gate, Generate, Validate
+│   │   │   ├── interfaces.go   # Ingester, Classifier, ContextAssembler, PersonaSelector, Gater, Generator, Validator
+│   │   │   ├── state.go        # PipelineState
+│   │   │   ├── routing.go      # Stage router
+│   │   │   ├── retry.go        # Retry policies
+│   │   │   ├── checkpoint.go   # Checkpointing
+│   │   │   ├── streaming.go    # SSE streaming
+│   │   │   ├── events.go       # Stage events
+│   │   │   ├── metrics.go      # Metrics collector
+│   │   │   ├── adapters/       # Static, Gateway adapters
+│   │   │   ├── backlog/        # Backlog processing
+│   │   │   ├── chain/          # Chain of thought
+│   │   │   ├── comms/          # Communication
+│   │   │   ├── debate/         # Multi-agent debate
+│   │   │   ├── human/          # Human-in-the-loop
+│   │   │   ├── llmutil/        # LLM utilities
+│   │   │   ├── lsp/            # LSP integration
+│   │   │   ├── mode/           # Operation modes
+│   │   │   ├── orchestrate/    # Multi-agent orchestration
+│   │   │   ├── policy/         # Policy engine
+│   │   │   ├── projinit/       # Project initialization
+│   │   │   ├── question/       # Q&A
+│   │   │   ├── reference/      # Reference management
+│   │   │   ├── skill/          # Skill system
+│   │   │   ├── snapshot/       # Snapshot capture
+│   │   │   └── tools/          # BaseTool, SearchProvider
+│   │   │
+│   │   ├── gateway/            # LLM gateway
+│   │   │   ├── gateway.go      # Gateway with tool execution loop
+│   │   │   ├── registry.go     # Tool registry
+│   │   │   ├── tool.go         # Tool types
+│   │   │   ├── stream.go       # Streaming
+│   │   │   ├── mcp/            # MCP client
+│   │   │   ├── messaging/      # Message handling
+│   │   │   └── repository/     # Tool repository
+│   │   │
+│   │   ├── prompt/             # Context engineering engine
+│   │   │   ├── engine.go       # Engine: retrieve → dedup → allocate → gate → render
+│   │   │   ├── blueprint.go    # Blueprint definitions
+│   │   │   ├── allocator.go    # Token budget allocator
+│   │   │   ├── dedup.go        # Jaccard deduplication
+│   │   │   ├── gate.go         # Content gating
+│   │   │   ├── renderer.go     # XML renderer
+│   │   │   ├── retriever.go    # Context retriever
+│   │   │   ├── grounding.go    # Grounding validation
+│   │   │   ├── memory_retriever.go  # Memory-backed retriever
+│   │   │   ├── tokenizer.go    # Token counting
+│   │   │   ├── budget/         # Budget management
+│   │   │   ├── grounding/      # Grounding rules
+│   │   │   ├── rendering/      # Renderers
+│   │   │   ├── steps/          # Assembly steps
+│   │   │   ├── promptcore/     # Core types
+│   │   │   └── tokenizer/      # Tokenizers
+│   │   │
+│   │   ├── cost/               # Cost tracking interface
+│   │   ├── compliance/         # Compliance interface (Anonymizer)
+│   │   ├── errors/             # Error types
+│   │   └── jsonutil/           # JSON utilities
+│   │
+│   ├── memory/                 # Memory system
+│   │   ├── pipeline.go         # CompilationPipeline: Segmenter → Compiler → Consolidator
+│   │   ├── schema.go           # Memory schema
+│   │   ├── types.go            # Memory types
+│   │   ├── segment.go          # Segmentation
+│   │   ├── consolidate.go      # Consolidation
+│   │   ├── decay.go            # Exponential decay
+│   │   ├── compress.go         # Compression
+│   │   ├── keywords.go         # Keyword extraction
+│   │   ├── retrieval.go        # Retrieval
+│   │   ├── interfaces.go       # Re-exports from domain
+│   │   ├── compilers/          # Rule-based compiler
+│   │   ├── providers/          # InMemory, Postgres, SQLite providers
+│   │   ├── vector/             # Vector search (pgvector)
+│   │   └── internal/           # Internal utilities
+│   │
+│   └── providers/              # LLM & social providers
+│       ├── gemini/             # Gemini API client
+│       ├── openrouter/         # OpenAI-compatible (OpenRouter, etc.)
+│       ├── telegram/           # Telegram bot
+│       ├── bluesky/            # Bluesky client
+│       ├── twitter/            # Twitter/X client
+│       ├── llmiface/           # LLM provider registry
+│       ├── socialiface/        # Social provider registry
+│       └── internal/           # Internal utilities
+│
+├── behavior/                   # Behavioral subsystems
+│   ├── persona/                # Persona resolution (CoreIdentityProfile + PersonaOverlay)
+│   ├── session/                # Conversation session management
+│   ├── learning/               # Background learning pipeline
+│   │   ├── setup.go            # Executor + dispatcher wiring
+│   │   ├── learning.go         # DefaultLearningExecutor
+│   │   ├── pipeline.go         # Learning pipeline
+│   │   ├── stance.go           # Stance event extraction
+│   │   ├── persona.go          # Persona adaptation
+│   │   └── store.go            # In-memory stores
+│   ├── identity/               # Identity management
+│   ├── compact/                # Context compaction
+│   └── share/                  # Share links
+│
+├── extensions/                 # Optional extensions
+│   ├── compliance/             # LGPD/Vico compliance profiles, PII anonymizer
+│   ├── packs/                  # Pack system (tool/persona/reference bundles)
+│   └── video/                  # Video processing
+│
+├── talos/                      # HTTP server & application layer
+│   ├── server.go               # HTTP server
+│   ├── handlers.go             # Chat, stream, session handlers
+│   ├── orchestrate_handler.go  # Multi-agent orchestration
+│   ├── stream.go               # SSE streaming
+│   ├── wire.go                 # Dependency injection
+│   ├── config.go               # Config loading (YAML, env)
+│   ├── options.go              # Functional options
+│   ├── middleware.go           # HTTP middleware
+│   ├── health.go               # Health checks
+│   ├── errors.go               # Error handling
+│   └── types.go                # Server types
+│
 ├── apps/
-│   ├── talos-api/          # REST API server
-│   └── talos-agentd/       # Agentic runtime daemon
+│   └── talos-agentd/           # Production daemon
+│       ├── main.go             # Entry point
+│       ├── api/                # API routes
+│       ├── config/             # Config
+│       ├── handler/            # HTTP handlers
+│       ├── server/             # Server
+│       └── service/            # Business logic
+│
 ├── cmd/
-│   ├── talos/              # Main CLI
-│   └── talos-pack/         # Pack CLI
-├── security/               # Supply chain verification
-├── examples/               # Working examples
-└── docs/                   # Documentation
+│   ├── talos/                  # CLI: run, new, pack commands
+│   └── talos-pack/             # Pack CLI
+│
+├── security/                   # JWT verification
+│
+├── examples/                   # Example applications
+│
+└── templates/                  # Project templates
 ```
 
 ## Core Components
 
 ### Agent Pipeline
 
-The agent pipeline is a 7-stage orchestrator that processes messages through a series of stages:
+The agent pipeline processes inputs through 7 sequential stages:
 
 ```
 Input → Ingest → Classify → Retrieve → Persona → Gate → Generate → Validate → Output
 ```
 
-Each stage is optional (nil = skip) and can be customized via functional options.
+| Stage | Interface | Reads | Writes | Description |
+|-------|-----------|-------|--------|-------------|
+| **Ingest** | `Ingester` | `Metrics["raw"]` | `Input`, `TurnID` | Normalizes raw input into `PipelineInput` |
+| **Classify** | `Classifier` | `Input` | `Classification` | Categorizes content with tone analysis |
+| **Retrieve** | `ContextAssembler` | `Input` | `Context`, `Blocked` | Assembles context via prompt engine |
+| **Persona** | `PersonaSelector` | `Input` | `Persona` | Resolves identity + persona overlays |
+| **Gate** | `Gater` | `Input`, `Context`, `Persona` | `GateResult`, `Gated` | Decides whether to proceed |
+| **Generate** | `Generator` | `Input`, `Context`, `Persona`, `GateResult` | `Generated` | Calls LLM with tool execution loop |
+| **Validate** | `Validator` | `Generated`, `Context` | `Validation` | Grounds response against context |
 
-### Context Engine (Maat)
+Each stage is nil-safe: if the interface is nil, the stage is a no-op. Stages can be composed independently via `NewAgent(WithIngester(...), WithGenerator(...))`.
 
-The context engine assembles the prompt by:
-1. **Retrieving** relevant items from memory and context
-2. **Deduplicating** similar content
-3. **Allocating** token budgets across layers
-4. **Gating** content through compliance checks
-5. **Rendering** the final prompt
+The pipeline supports routing (jump to any stage), retry policies, checkpointing, stage middleware, and event emission.
+
+### Context Engineering (Prompt Engine)
+
+The prompt engine (`engine/core/prompt/`) assembles budgeted, grounded LLM prompts:
+
+```
+Blueprint → Validate → Preamble → Retrieve → Deduplicate → Allocate → Gate → Anonymize → Render → Hooks
+```
+
+Key concepts:
+
+- **Blueprint**: Defines context sources, layers, token budget, renderer, and gating rules
+- **Retriever**: Sources context items (static, Postgres, hybrid search, memory-backed)
+- **Deduplicator**: Jaccard similarity filtering across context items
+- **Allocator**: Distributes token budget across layers proportionally
+- **Gate**: Regex-based content filtering (block/modify/pass)
+- **Anonymizer**: PII redaction before LLM processing
+- **Renderer**: XML formatting of final prompt
+- **Tokenizer**: Token counting (word heuristic or tiktoken)
+
+The engine supports post-assembly hooks (non-blocking audit/telemetry) and output hooks (blocking post-generation transforms like PII redaction).
 
 ### Memory System
 
-The memory system provides:
-- **Episodic Memory** — Conversation history and observations
-- **Semantic Memory** — Facts and knowledge extracted from conversations
-- **Consolidation** — Merging related memories by topic
-- **Decay** — Time-based relevance reduction
-- **Vector Recall** — Semantic similarity search
+Multi-tier memory architecture:
+
+```
+Observations → Segmenter → Compiler → MemoryUnit → Store
+                                           ↓
+                              Consolidator ← Multiple Units
+                                           ↓
+                              DecayStrategy → Eviction
+                                           ↓
+                              Promoter → Tier Migration
+```
+
+**Memory Tiers**: Working → Episodic → Semantic → Procedural
+
+**Memory Capsule Kinds**: EpisodeSnapshot, CaptureSlice, DailySummary, TopicSummary, CategorySummary
+
+**Key interfaces** (defined in `domain/`):
+- `MemoryProvider`: Store, Recall, GetByTier, DeleteByID, Forget, Count
+- `Segmenter`: Splits observations into compilable segments
+- `Compiler`: Turns a segment into a MemoryUnit
+- `Consolidator`: Merges multiple MemoryUnits into summaries
+- `DecayStrategy`: Exponential decay scoring and eviction
+- `Promoter`: Handles tier transitions
+
+**Providers**: InMemory, Postgres, SQLite (in `engine/memory/providers/`)
+
+**Vector search**: pgvector-based semantic recall (in `engine/memory/vector/`)
 
 ### LLM Gateway
 
-The gateway provides a unified interface to LLM providers:
-- **Provider Registry** — Runtime provider selection
-- **Tool Calling** — Automatic tool execution during generation
-- **MCP Integration** — External tool servers via stdio, HTTP, or SSE
-- **Cost Tracking** — Token usage and budget management
+The gateway (`engine/core/gateway/`) manages LLM interactions:
+
+- **Gateway**: Structured output and multi-round tool execution
+- **ToolRegistry**: Registers and executes tools
+- **MCPRegistry**: Model Context Protocol client connections
+- **Stream**: SSE streaming support
+
+The gateway implements a tool execution loop: call LLM → execute tools → append results → call LLM again (up to `maxRounds`). It tracks token usage via the `CostTracker` interface.
+
+**Provider implementations** (`engine/providers/`):
+- `gemini/`: Google Gemini API
+- `openrouter/`: OpenAI-compatible APIs (OpenRouter, OpenAI, etc.)
+- `telegram/`, `bluesky/`, `twitter/`: Social platform providers
 
 ### Learning Pipeline
 
-The learning pipeline processes conversation outcomes into stored memories, stance events, and persona adjustments that feed back into future context assembly.
-
-## Dependency Chain
+Background learning after pipeline completion:
 
 ```
-talos (SDK — wires everything together)
-  │
-  ├── engine/core/prompt (context engineering)
-  │     ↑
-  ├── engine/core/agent/tools (tool implementations)
-  │     ↑
-  ├── engine/core/gateway (uses tool, adds LLM integration)
-  │     ↑
-  ├── engine/core/agent (orchestrates pipeline)
-  │     ↑
-  ├── engine/core/prompt (context engineering)
-  │
-  ├── engine/intelligence (independent classifier)
-  ├── engine/memory (independent memory)
-  ├── engine/providers/* (LLM + social providers)
-  ├── behavior/identity (independent event sourcing)
-  ├── behavior/persona (persona resolver)
-  ├── behavior/session (session management)
-  ├── behavior/learning (learning pipeline)
-  └── extensions/* (extensions)
+LearningResult → LearningDispatcher → LearningExecutor
+                                         ↓
+                              ┌───────────┴───────────┐
+                              ↓                       ↓
+                     Stance Extraction        Persona Adaptation
+                     (stance events)          (adaptive style)
+                              ↓                       ↓
+                     Memory Consolidation     Memory Eviction
+                     (6h interval)            (24h interval)
 ```
 
-## API Reference
+The `LearningDispatcher` launches learning in a detached background goroutine. Learning never blocks the response pipeline and uses its own timeout (default 30s).
 
-### HTTP Endpoints
+**Components** (`behavior/learning/`):
+- `DefaultLearningExecutor`: Processes learning results
+- `StanceStore`: Tracks stance events
+- `PersonaStore`: Tracks persona adaptations
+- `SalienceConsolidator`: Merges related memories
+- `ExponentialDecay`: Time-based memory decay
 
-| Method | Path | Description |
-|--------|------|-------------|
-| `GET` | `/health` | Health check (`?deep=true` for deps) |
-| `POST` | `/api/v1/agent/chat` | Send message, get response |
-| `GET` | `/api/v1/agent/chat/{id}/stream` | SSE streaming |
-| `GET` | `/api/v1/agent/sessions` | List sessions |
-| `GET` | `/api/v1/agent/sessions/{id}` | Get session |
-| `POST` | `/api/v1/agent/tools/register` | Register tool |
-| `GET` | `/api/v1/agent/tools` | List tools |
-| `DELETE` | `/api/v1/agent/tools/{name}` | Unregister tool |
+## Domain Types
 
-### Go Library
+Key types in `domain/` (zero project imports):
 
-```go
-// Create server
-srv := talos.NewServer(
-    talos.WithOpenRouter(apiKey),
-    talos.WithDefaults(),
-)
+| Type | File | Purpose |
+|------|------|---------|
+| `PipelineInput` | `types.go` | Normalized input after ingestion |
+| `Classification` | `types.go` | Content classification with tone |
+| `ResolvedPersona` | `types.go` | Resolved identity + overlays |
+| `TurnResult` | `types.go` | Full pipeline output |
+| `GatewayTurnResult` | `types.go` | Generator stage output |
+| `ResponsePlan` | `types.go` | Structured LLM output |
+| `ToolDefinition` | `types.go` | Tool schema for LLM |
+| `ToolCall` | `types.go` | Tool call from LLM |
+| `Completion` | `types.go` | LLM completion result |
+| `WorkingMessage` | `gateway.go` | Chat message in working memory |
+| `OutboundMessage` | `gateway.go` | Platform-agnostic outbound envelope |
+| `GateResponse` | `gateway.go` | Ambient gate structured output |
+| `ReplyResponse` | `gateway.go` | Reply turn structured output |
+| `LLMClient` | `llm.go` | LLM provider interface |
+| `Message` | `llm.go` | Platform-agnostic chat message |
+| `ProviderConfig` | `llm.go` | LLM provider configuration |
+| `MemoryUnit` | `memory.go` | Core memory record |
+| `MemoryProvider` | `memory.go` | Storage backend interface |
+| `LearningDispatcher` | `learning.go` | Background learning manager |
 
-// Chat
-resp, err := srv.Chat(ctx, talos.ChatRequest{
-    Message: "hello",
-})
+## Key Interfaces
 
-// Stream
-stream, err := srv.Stream(ctx, talos.ChatRequest{
-    Message: "hello",
-})
-for event := range stream {
-    fmt.Print(event.Data)
-}
-```
+| Interface | Package | Signature | Purpose |
+|-----------|---------|-----------|---------|
+| `Classifier` | `domain` | `Classify(ctx, content) (Classification, error)` | Content classification |
+| `Resolver` | `domain` | `Resolve(ctx, participantID, ResolveContext) (*ResolvedPersona, error)` | Persona resolution |
+| `LLMClient` | `domain` | `Complete(ctx, messages, stop, RequestOptions) (Completion, error)` | LLM completion |
+| `LLMClient` | `domain` | `CompleteStream(ctx, messages, stop, RequestOptions) (<-chan StreamChunk, error)` | Streaming LLM |
+| `MemoryProvider` | `domain` | `Store(ctx, MemoryUnit) error` | Memory storage |
+| `MemoryProvider` | `domain` | `Recall(ctx, query, RecallOptions) ([]MemoryUnit, error)` | Memory recall |
+| `Segmenter` | `domain` | `Segment(ctx, []Observation) ([]Segment, error)` | Observation segmentation |
+| `Compiler` | `domain` | `Compile(ctx, Segment) (*MemoryUnit, error)` | Segment compilation |
+| `Consolidator` | `domain` | `Consolidate(ctx, []MemoryUnit) (*MemoryUnit, error)` | Memory consolidation |
+| `DecayStrategy` | `domain` | `Score(unit, now) float64` | Memory decay scoring |
+| `Promoter` | `domain` | `Promote(ctx, MemoryUnit) (MemoryTier, bool)` | Tier transitions |
+| `LearningExecutor` | `domain` | `Execute(ctx, LearningResult)` | Background learning |
+| `CostTracker` | `engine/core/cost` | `RecordUsage(ctx, TokenUsage) error` | Token usage tracking |
+| `Anonymizer` | `engine/core/compliance` | `Anonymize(ctx, text) (string, error)` | PII redaction |
+| `Ingester` | `engine/core/agent` | `Ingest(ctx, raw) (*PipelineInput, error)` | Input normalization |
+| `Gater` | `engine/core/agent` | `ShouldProceed(ctx, input, ctx, persona) (*GateResult, error)` | Pipeline gating |
+| `Generator` | `engine/core/agent` | `Generate(ctx, input, ctx, persona, gate) (*GatewayTurnResult, error)` | LLM generation |
+| `Validator` | `engine/core/agent` | `Validate(ctx, output, ctx) (*GroundingResult, error)` | Grounding validation |
+| `ToolExecutor` | `engine/core/gateway` | `ExecuteTool(ctx, ToolCall) (ToolResult, error)` | Tool execution |
+| `Retriever` | `engine/core/prompt` | Retrieves context items for prompt assembly |
+| `Gate` | `engine/core/prompt` | Content filtering (pass/block/modify) |
+| `Renderer` | `engine/core/prompt` | Renders assembled context to prompt |
+| `TokenCounter` | `engine/core/prompt` | Token counting for budget management |
+
+## Testing Strategy
+
+- **Unit tests**: Standard Go `testing` package alongside source files
+- **Integration tests**: Postgres-backed tests using `ory/dockertest` for ephemeral databases
+- **VCR-style**: LLM provider tests use recorded responses (see `engine/providers/`)
+- **Benchmarks**: Pipeline benchmarks in `engine/core/agent/pipeline_bench_test.go`
+- **Build tags**: `//go:build integration` for database-dependent tests
 
 ## Configuration
 
-### Functional Options
+Configuration loads from YAML files or environment variables:
 
-```go
-srv := talos.NewServer(
-    // LLM
-    talos.WithOpenRouter(apiKey),
-    talos.WithModel("openai/gpt-4o"),
-
-    // Auth
-    talos.WithAuth(jwtSecret),
-    talos.WithDatabase(postgresURL),
-
-    // Features
-    talos.WithLearning(),
-    talos.WithCompliance("lgpd"),
-    talos.WithMCP("filesystem", talos.MCPConfig{...}),
-
-    // Multi-agent
-    talos.WithOrchestrator(orchestrator),
-
-    // Cost
-    talos.WithCostTracker(tracker),
-    talos.WithBudgetLimit(100.0, "daily"),
-)
+```yaml
+port: 8081
+default_model: openai/gpt-4o
+default_provider: openrouter
+providers:
+  openrouter:
+    type: openrouter
+    base_url: https://openrouter.ai/api/v1
+    api_key: ${OPENROUTER_API_KEY}
+mcp:
+  filesystem:
+    type: stdio
+    command: npx
+    args: ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]
+compliance_profile: lgpd
+learning_enabled: true
+database_url: postgres://user:pass@localhost:5432/talos
 ```
 
-### Environment Variables
+**Environment variables**: `TALOS_PORT`, `TALOS_MODEL`, `TALOS_DEFAULT_PROVIDER`, `TALOS_DATABASE_URL`, `TALOS_JWT_SECRET`, `TALOS_DEBUG`
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `OPENROUTER_API_KEY` | — | OpenRouter API key |
-| `GEMINI_API_KEY` | — | Google Gemini API key |
-| `TALOS_DEFAULT_MODEL` | `openai/gpt-4o` | Default LLM model |
-| `TALOS_JWT_SECRET` | — | JWT signing key |
-| `DATABASE_URL` | — | PostgreSQL connection string |
-| `TALOS_AGENT_PORT` | `8081` | HTTP listen port |
-
-## Error Handling
-
-Sentinel errors are used for programmatic error handling:
-
-```go
-if errors.Is(err, session.ErrSessionNotFound) {
-    // handle missing session
-}
-
-if errors.Is(err, gateway.ErrToolNotFound) {
-    // handle missing tool
-}
-
-if errors.Is(err, agent.ErrStageTimeout) {
-    // handle stage timeout
-}
-```
-
-## Testing
-
-```bash
-# Run all tests
-go test ./...
-
-# Run specific package
-go test ./engine/core/agent/...
-
-# Run with race detection
-go test -race ./...
-```
-
-## License
-
-MIT License — see [LICENSE](../LICENSE) for details.
+**Functional options**: The `talos.Server` and `talos.Config` support `With*` options for runtime configuration of session stores, memory providers, vector stores, prompt engines, and persona resolvers.

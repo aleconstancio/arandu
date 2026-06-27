@@ -4,9 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
+	"github.com/aleconstancio/talos/engine/core/jsonutil"
 	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 // StreamEvent represents a single event from the streaming gateway.
@@ -76,9 +77,9 @@ type StreamConfig struct {
 	Model        string
 	SystemPrompt string
 	UserPrompt   interface{}
-	Tools        []llmiface.ToolDefinition
+	Tools        []domain.ToolDefinition
 	MaxRounds    int
-	RequestOpts  []llmiface.RequestOptions
+	RequestOpts  []domain.RequestOptions
 }
 
 // ExecuteWithToolsStream runs the agent loop with streaming output. It returns
@@ -109,14 +110,14 @@ func (g *Gateway) streamAgentLoop(
 		cfg.MaxRounds = DefaultMaxToolRounds
 	}
 
-	var requestOpts llmiface.RequestOptions
+	var requestOpts domain.RequestOptions
 	if len(cfg.RequestOpts) > 0 {
 		requestOpts = cfg.RequestOpts[0]
 	}
 	requestOpts.Model = cfg.Model
 	requestOpts.Tools = cfg.Tools
 
-	messages := []llmiface.Message{
+	messages := []domain.Message{
 		{Role: "system", Content: cfg.SystemPrompt},
 		{Role: "user", Content: cfg.UserPrompt},
 	}
@@ -135,17 +136,16 @@ func (g *Gateway) streamAgentLoop(
 
 		toolCalls, text := g.consumeStream(ctx, completion, events)
 
-		g.recordUsage(ctx, cfg.Model, llmiface.Completion{Text: text})
+		g.recordUsage(ctx, cfg.Model, domain.Completion{Text: text})
 
 		if len(toolCalls) == 0 {
 			sendDone(events, text, "")
 			return
 		}
 
-		// Reassemble full tool calls from streamed deltas
 		fullToolCalls := reassembleToolCalls(toolCalls)
 
-		messages = append(messages, llmiface.Message{
+		messages = append(messages, domain.Message{
 			Role:      "assistant",
 			Content:   text,
 			ToolCalls: fullToolCalls,
@@ -172,19 +172,16 @@ func (g *Gateway) streamAgentLoop(
 
 			if execErr != nil {
 				result = domain.ToolResult{
-					Content: marshalOrError(fmt.Sprintf("tool execution error: %s", execErr.Error())),
+					Output:  jsonutil.MarshalOrError(fmt.Sprintf("tool execution error: %s", execErr.Error())),
 					IsError: true,
 				}
 			}
 
-			sendToolResult(events, call, llmiface.ToolResult{
-				Output:  result.Content.(json.RawMessage),
-				IsError: result.IsError,
-			})
+			sendToolResult(events, call, result)
 
-			messages = append(messages, llmiface.Message{
+			messages = append(messages, domain.Message{
 				Role:       "tool",
-				Content:    result.Content,
+				Content:    result.Output,
 				ToolCallID: call.ID,
 			})
 		}
@@ -201,40 +198,39 @@ func (g *Gateway) streamAgentLoop(
 	}
 
 	toolCalls, text := g.consumeStream(ctx, completion, events)
-	g.recordUsage(ctx, cfg.Model, llmiface.Completion{Text: text})
+	g.recordUsage(ctx, cfg.Model, domain.Completion{Text: text})
 	sendDone(events, text, "")
-	_ = toolCalls // final round, tool calls ignored
+	_ = toolCalls
 }
 
 func (g *Gateway) consumeStream(
 	ctx context.Context,
-	streamCh <-chan llmiface.StreamChunk,
+	streamCh <-chan domain.StreamChunk,
 	events chan<- StreamEvent,
 ) (map[int]*streamToolCallAccum, string) {
 	toolCalls := make(map[int]*streamToolCallAccum)
-	var text string
+	var textBuilder strings.Builder
 
 	for {
 		select {
 		case <-ctx.Done():
-			return toolCalls, text
+			return toolCalls, textBuilder.String()
 		case chunk, ok := <-streamCh:
 			if !ok {
-				return toolCalls, text
+				return toolCalls, textBuilder.String()
 			}
 			if chunk.Err != nil {
 				emitError(events, fmt.Sprintf("stream read error: %v", chunk.Err))
-				return toolCalls, text
+				return toolCalls, textBuilder.String()
 			}
 			if chunk.Delta != "" {
-				text += chunk.Delta
+				textBuilder.WriteString(chunk.Delta)
 				events <- StreamEvent{
 					Type:    StreamEventTextDelta,
 					Payload: TextDeltaPayload{Text: chunk.Delta},
 				}
 			}
 		for _, tc := range chunk.ToolCalls {
-			// Find or create accumulator by matching on ID or name
 			var acc *streamToolCallAccum
 			for _, a := range toolCalls {
 				if (tc.ID != "" && a.ID == tc.ID) || (tc.Function.Name != "" && a.Name == tc.Function.Name && tc.ID == "") {
@@ -280,16 +276,16 @@ type streamToolCallAccum struct {
 	Arguments string
 }
 
-func reassembleToolCalls(accums map[int]*streamToolCallAccum) []llmiface.ToolCall {
+func reassembleToolCalls(accums map[int]*streamToolCallAccum) []domain.ToolCall {
 	if len(accums) == 0 {
 		return nil
 	}
-	calls := make([]llmiface.ToolCall, 0, len(accums))
+	calls := make([]domain.ToolCall, 0, len(accums))
 	for _, acc := range accums {
-		calls = append(calls, llmiface.ToolCall{
+		calls = append(calls, domain.ToolCall{
 			ID:   acc.ID,
 			Type: "function",
-			Function: llmiface.FunctionCall{
+			Function: domain.FunctionCall{
 				Name:      acc.Name,
 				Arguments: acc.Arguments,
 			},
@@ -298,7 +294,7 @@ func reassembleToolCalls(accums map[int]*streamToolCallAccum) []llmiface.ToolCal
 	return calls
 }
 
-func sendToolCallEnd(events chan<- StreamEvent, call llmiface.ToolCall) {
+func sendToolCallEnd(events chan<- StreamEvent, call domain.ToolCall) {
 	events <- StreamEvent{
 		Type: StreamEventToolCallEnd,
 		Payload: ToolCallEndPayload{
@@ -309,7 +305,7 @@ func sendToolCallEnd(events chan<- StreamEvent, call llmiface.ToolCall) {
 	}
 }
 
-func sendToolResult(events chan<- StreamEvent, call llmiface.ToolCall, result llmiface.ToolResult) {
+func sendToolResult(events chan<- StreamEvent, call domain.ToolCall, result domain.ToolResult) {
 	events <- StreamEvent{
 		Type: StreamEventToolResult,
 		Payload: ToolResultPayload{

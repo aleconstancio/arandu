@@ -9,7 +9,7 @@ import (
 
 	"github.com/aleconstancio/talos/apps/talos-agentd/api"
 	"github.com/aleconstancio/talos/apps/talos-agentd/service"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 type mockHealthChecker struct {
@@ -21,7 +21,7 @@ func (m *mockHealthChecker) Ping(_ context.Context) error {
 }
 
 func TestHealth_Shallow(t *testing.T) {
-	svc := service.NewAgentService(nil, map[string]llmiface.LLMClient{"test": nil}, "", "", nil)
+	svc := service.NewAgentService(nil, map[string]domain.LLMClient{"test": nil}, "", "", nil)
 	h := New(Config{AgentService: svc})
 
 	req := httptest.NewRequest("GET", "/health", nil)
@@ -41,7 +41,7 @@ func TestHealth_Shallow(t *testing.T) {
 }
 
 func TestHealth_Deep_Degraded(t *testing.T) {
-	svc := service.NewAgentService(nil, map[string]llmiface.LLMClient{}, "", "", nil)
+	svc := service.NewAgentService(nil, map[string]domain.LLMClient{}, "", "", nil)
 	h := New(Config{
 		AgentService: svc,
 		Health:       &mockHealthChecker{err: nil},
@@ -58,7 +58,7 @@ func TestHealth_Deep_Degraded(t *testing.T) {
 }
 
 func TestHealth_Deep_WithProviders(t *testing.T) {
-	svc := service.NewAgentService(nil, map[string]llmiface.LLMClient{"test": nil}, "", "", nil)
+	svc := service.NewAgentService(nil, map[string]domain.LLMClient{"test": nil}, "", "", nil)
 	h := New(Config{
 		AgentService: svc,
 		Health:       &mockHealthChecker{err: nil},

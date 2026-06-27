@@ -6,16 +6,12 @@ package service
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"strings"
 
 	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/talos/engine/core/gateway"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/engine/core/persona"
-	"github.com/aleconstancio/talos/engine/memory"
 	personaimpl "github.com/aleconstancio/talos/behavior/persona"
 	"github.com/aleconstancio/minos/sse"
 )
@@ -51,47 +47,6 @@ func (i *chatIngester) Ingest(_ context.Context, _ any) (*agent.PipelineInput, e
 	}, nil
 }
 
-// promptAssembler wraps prompt.Engine to assemble budgeted, grounded context.
-type promptAssembler struct {
-	engine             *prompt.Engine
-	blueprint          prompt.Blueprint
-	memStore           memory.MemoryProvider
-	logger             *slog.Logger
-	modelContextWindow int
-	responseReserve    int
-	externalTokens     int
-}
-
-func (a *promptAssembler) Assemble(ctx context.Context, input *agent.PipelineInput) (*prompt.AssembledContext, error) {
-	params := input.Metadata
-	if params == nil {
-		params = make(map[string]string)
-	}
-	params["query"] = input.Content
-	params["text"] = input.Content
-
-	window := a.modelContextWindow
-	if window <= 0 {
-		window = 128000
-	}
-	reserve := a.responseReserve
-	if reserve <= 0 {
-		reserve = 8000
-	}
-
-	opts := prompt.AssembleOptions{
-		ModelContextWindow: window,
-		ResponseReserve:    reserve,
-		ExternalTokens:     a.externalTokens,
-	}
-
-	assembled, err := a.engine.Assemble(ctx, a.blueprint, params, opts)
-	if err != nil {
-		return nil, fmt.Errorf("prompt assemble: %w", err)
-	}
-	return assembled, nil
-}
-
 // sessionRetriever implements prompt.Retriever for session history turns.
 // Returns turns in reverse chronological order (most recent first) so that
 // budget pressure cuts older turns, not recent ones.
@@ -125,102 +80,9 @@ func (r *sessionRetriever) Retrieve(_ context.Context, _ map[string]string, budg
 	return items, nil
 }
 
-// personaResolverAdapter wraps persona.Resolver as an agent.PersonaSelector.
-type personaResolverAdapter struct {
-	resolver persona.Resolver
-}
-
-func (a *personaResolverAdapter) Select(ctx context.Context, input *agent.PipelineInput) (*persona.ResolvedPersona, error) {
-	channelID := ""
-	intent := ""
-	if input != nil {
-		channelID = input.ChannelID
-		if input.Metadata != nil {
-			intent = input.Metadata["intent"]
-		}
-	}
-	rctx := persona.ResolveContext{
-		ChannelID: channelID,
-		Intent:    intent,
-	}
-	p, err := a.resolver.Resolve(ctx, input.ParticipantID, rctx)
-	if err != nil {
-		return nil, fmt.Errorf("persona resolve: %w", err)
-	}
-	return p, nil
-}
-
-// gatewayGenerator wraps gateway.ExecuteWithTools() as a pipeline Generator stage.
-type gatewayGenerator struct {
-	gw        *gateway.Gateway
-	model     string
-	toolExec  gateway.ToolExecutor
-	toolDefs  []llmiface.ToolDefinition
-	maxRounds int
-	logger    *slog.Logger
-}
-
-func (g *gatewayGenerator) Generate(
-	ctx context.Context,
-	input *agent.PipelineInput,
-	assembledCtx *prompt.AssembledContext,
-	p *persona.ResolvedPersona,
-	gateResult *agent.GaterResult,
-) (*agent.GatewayTurnResult, error) {
-	systemPrompt := ""
-	if assembledCtx != nil {
-		systemPrompt = assembledCtx.Preamble
-	}
-	if p != nil {
-		personaPrompt := p.BuildSystemPrompt()
-		if personaPrompt != "" {
-			if systemPrompt != "" {
-				systemPrompt = systemPrompt + "\n\n" + personaPrompt
-			} else {
-				systemPrompt = personaPrompt
-			}
-		}
-	}
-	if systemPrompt == "" {
-		systemPrompt = "You are Talos, a helpful AI assistant."
-	}
-
-	userPrompt := input.Content
-	if assembledCtx != nil && assembledCtx.Prompt != "" {
-		userPrompt = assembledCtx.Prompt
-	}
-
-	completion, err := g.gw.ExecuteWithTools(
-		ctx,
-		g.model,
-		systemPrompt,
-		userPrompt,
-		g.toolDefs,
-		g.toolExec,
-		g.maxRounds,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("gateway generate: %w", err)
-	}
-
-	return &agent.GatewayTurnResult{
-		ReplyText: completion.Text,
-		Completion: domain.Completion{
-			Text:         completion.Text,
-			ToolCalls:    convertToolCalls(completion.ToolCalls),
-			FinishReason: completion.FinishReason,
-			Usage: &domain.Usage{
-				PromptTokens:     completion.Usage.PromptTokens,
-				CompletionTokens: completion.Usage.CompletionTokens,
-				TotalTokens:      completion.Usage.TotalTokens,
-			},
-		},
-	}, nil
-}
-
 // toolExecutorAdapter adapts AgentService's tool registry to gateway.ToolExecutor.
 type toolExecutorAdapter struct {
-	agentSvc *AgentService
+	agentSvc       *AgentService
 	organizationID string
 }
 
@@ -228,24 +90,8 @@ func (a *toolExecutorAdapter) ExecuteTool(ctx context.Context, call domain.ToolC
 	return a.agentSvc.ExecuteTool(ctx, a.organizationID, call)
 }
 
-// convertToolCalls converts llmiface.ToolCall slice to domain.ToolCall slice.
-func convertToolCalls(calls []llmiface.ToolCall) []domain.ToolCall {
-	result := make([]domain.ToolCall, len(calls))
-	for i, c := range calls {
-		result[i] = domain.ToolCall{
-			ID:   c.ID,
-			Type: c.Type,
-			Function: domain.FunctionCall{
-				Name:      c.Function.Name,
-				Arguments: c.Function.Arguments,
-			},
-		}
-	}
-	return result
-}
-
 // defaultBlueprint creates a general-purpose Blueprint for talos-agentd.
-func defaultBlueprint(memStore memory.MemoryProvider, turns []sessionTurn) prompt.Blueprint {
+func defaultBlueprint(memStore domain.MemoryProvider, turns []sessionTurn) prompt.Blueprint {
 	layers := []prompt.Layer{
 		{
 			Name:        "history",
@@ -313,28 +159,17 @@ Always cite your sources when providing information from retrieved context.`
 }
 
 // compileToolDefinitions converts registered tools to LLM tool definitions.
-func compileToolDefinitions(tools map[string]gateway.Tool) []llmiface.ToolDefinition {
-	defs := make([]llmiface.ToolDefinition, 0, len(tools))
-	for _, tool := range tools {
-		defs = append(defs, llmiface.ToolDefinition{
-			Type: "function",
-			Function: llmiface.Function{
-				Name:        tool.Name(),
-				Description: tool.Description(),
-				Parameters:  tool.Schema(),
-			},
-		})
-	}
-	return defs
+func compileToolDefinitions(tools map[string]gateway.Tool) []domain.ToolDefinition {
+	return gateway.ToolDefinitions(tools)
 }
 
 // toolDefsFromPack converts pack tool definitions to LLM tool definitions.
-func toolDefsFromPack(packTools []packToolDef) []llmiface.ToolDefinition {
-	defs := make([]llmiface.ToolDefinition, 0, len(packTools))
+func toolDefsFromPack(packTools []packToolDef) []domain.ToolDefinition {
+	defs := make([]domain.ToolDefinition, 0, len(packTools))
 	for _, t := range packTools {
-		defs = append(defs, llmiface.ToolDefinition{
+		defs = append(defs, domain.ToolDefinition{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        t.Name,
 				Description: t.Description,
 				Parameters:  t.Parameters,
@@ -353,9 +188,9 @@ type packToolDef struct {
 
 // personaFromPack extracts a ResolvedPersona from pack persona data.
 // It builds the system prompt from the identity and overlays.
-func personaFromPack(packPersona *personaimpl.CoreIdentityProfile, overlays []personaimpl.PersonaOverlay) *persona.ResolvedPersona {
+func personaFromPack(packPersona *personaimpl.CoreIdentityProfile, overlays []personaimpl.PersonaOverlay) *domain.ResolvedPersona {
 	if packPersona == nil {
-		return &persona.ResolvedPersona{}
+		return &domain.ResolvedPersona{}
 	}
 	// Build system prompt from identity and overlays
 	resolved := personaimpl.ResolvedPersona{
@@ -363,7 +198,7 @@ func personaFromPack(packPersona *personaimpl.CoreIdentityProfile, overlays []pe
 		Overlays: overlays,
 	}
 	systemPrompt := resolved.BuildSystemPrompt()
-	return &persona.ResolvedPersona{
+	return &domain.ResolvedPersona{
 		ID:           packPersona.ID,
 		Name:         packPersona.Name,
 		SystemPrompt: systemPrompt,
@@ -371,7 +206,7 @@ func personaFromPack(packPersona *personaimpl.CoreIdentityProfile, overlays []pe
 }
 
 // blueprintFromPack converts a pack blueprint to a prompt blueprint with retrievers attached.
-func blueprintFromPack(bp *prompt.Blueprint, memStore memory.MemoryProvider, turns []sessionTurn) *prompt.Blueprint {
+func blueprintFromPack(bp *prompt.Blueprint, memStore domain.MemoryProvider, turns []sessionTurn) *prompt.Blueprint {
 	if bp == nil {
 		bp2 := defaultBlueprint(memStore, turns)
 		return &bp2
@@ -420,7 +255,7 @@ func (e *brokerEmitter) Emit(event agent.StageEvent) {
 
 // estimateToolDefTokens rough-estimates the token count of tool definitions.
 // Uses ~4 chars per token as a conservative heuristic.
-func estimateToolDefTokens(defs []llmiface.ToolDefinition) int {
+func estimateToolDefTokens(defs []domain.ToolDefinition) int {
 	total := 0
 	for _, d := range defs {
 		total += len(d.Function.Name)/4 + len(d.Function.Description)/4 + 20 // base overhead

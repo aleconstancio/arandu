@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/providers/shared/vcr"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/providers/internal/shared/vcr"
+	"github.com/aleconstancio/talos/domain"
 )
 
 var record = flag.Bool("record", false, "record new VCR cassettes")
@@ -38,11 +38,11 @@ func newTestClient(t *testing.T) *Client {
 func TestClient_Complete_BasicMessage(t *testing.T) {
 	client := newTestClient(t)
 
-	messages := []llmiface.Message{
+	messages := []domain.Message{
 		{Role: "user", Content: "Hello, world!"},
 	}
 
-	completion, err := client.Complete(context.Background(), messages, nil, llmiface.RequestOptions{
+	completion, err := client.Complete(context.Background(), messages, nil, domain.RequestOptions{
 		Model: "gemini-2.0-flash",
 	})
 	if err != nil {
@@ -57,12 +57,12 @@ func TestClient_Complete_BasicMessage(t *testing.T) {
 func TestClient_Complete_WithSystemInstruction(t *testing.T) {
 	client := newTestClient(t)
 
-	messages := []llmiface.Message{
+	messages := []domain.Message{
 		{Role: "system", Content: "You are a helpful assistant."},
 		{Role: "user", Content: "What is the capital of France?"},
 	}
 
-	completion, err := client.Complete(context.Background(), messages, nil, llmiface.RequestOptions{
+	completion, err := client.Complete(context.Background(), messages, nil, domain.RequestOptions{
 		Model: "gemini-2.0-flash",
 	})
 	if err != nil {
@@ -77,13 +77,13 @@ func TestClient_Complete_WithSystemInstruction(t *testing.T) {
 func TestClient_Complete_MessageTranslation(t *testing.T) {
 	client := newTestClient(t)
 
-	messages := []llmiface.Message{
+	messages := []domain.Message{
 		{Role: "user", Content: "Hello"},
 		{Role: "assistant", Content: "Hi there!"},
 		{Role: "user", Content: "How are you?"},
 	}
 
-	completion, err := client.Complete(context.Background(), messages, nil, llmiface.RequestOptions{
+	completion, err := client.Complete(context.Background(), messages, nil, domain.RequestOptions{
 		Model: "gemini-2.0-flash",
 	})
 	if err != nil {
@@ -98,14 +98,14 @@ func TestClient_Complete_MessageTranslation(t *testing.T) {
 func TestClient_Complete_WithToolCall(t *testing.T) {
 	client := newTestClient(t)
 
-	messages := []llmiface.Message{
+	messages := []domain.Message{
 		{Role: "user", Content: "What's the weather in London?"},
 	}
 
-	tools := []llmiface.ToolDefinition{
+	tools := []domain.ToolDefinition{
 		{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        "get_weather",
 				Description: "Get weather for a city",
 				Parameters: map[string]interface{}{
@@ -122,7 +122,7 @@ func TestClient_Complete_WithToolCall(t *testing.T) {
 		},
 	}
 
-	completion, err := client.Complete(context.Background(), messages, nil, llmiface.RequestOptions{
+	completion, err := client.Complete(context.Background(), messages, nil, domain.RequestOptions{
 		Model: "gemini-2.0-flash",
 		Tools: tools,
 	})
@@ -138,11 +138,11 @@ func TestClient_Complete_WithToolCall(t *testing.T) {
 func TestClient_Complete_ErrorResponse(t *testing.T) {
 	client := newTestClient(t)
 
-	messages := []llmiface.Message{
+	messages := []domain.Message{
 		{Role: "user", Content: ""},
 	}
 
-	_, err := client.Complete(context.Background(), messages, nil, llmiface.RequestOptions{
+	_, err := client.Complete(context.Background(), messages, nil, domain.RequestOptions{
 		Model: "invalid-model-that-does-not-exist",
 	})
 

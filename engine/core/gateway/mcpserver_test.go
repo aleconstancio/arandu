@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 type stubTool struct {
@@ -25,13 +25,13 @@ func (t *stubTool) Schema() map[string]any {
 	}
 	return map[string]any{"type": "object", "properties": map[string]any{}}
 }
-func (t *stubTool) Execute(ctx context.Context, input json.RawMessage) (llmiface.ToolResult, error) {
+func (t *stubTool) Execute(ctx context.Context, input json.RawMessage) (domain.ToolResult, error) {
 	out, err := t.handler(ctx, input)
 	if err != nil {
-		return llmiface.ToolResult{}, err
+		return domain.ToolResult{}, err
 	}
 	raw, _ := json.Marshal(out)
-	return llmiface.ToolResult{Output: raw}, nil
+	return domain.ToolResult{Output: raw}, nil
 }
 
 func mcpTestRegistry(tools ...Tool) *DefaultToolRegistry {

@@ -2,19 +2,16 @@ package prompt
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"time"
 
 	"github.com/aleconstancio/talos/engine/core/compliance"
-	"github.com/aleconstancio/minos/errors"
+	"github.com/aleconstancio/talos/engine/core/errors"
+	"github.com/aleconstancio/talos/engine/core/prompt/steps"
 )
 
 // PostAssemblyHook runs after context assembly completes.
-type PostAssemblyHook interface {
-	Name() string
-	AfterAssembly(ctx context.Context, assembled *AssembledContext) error
-}
+type PostAssemblyHook = steps.PostAssemblyHook
 
 // OutputHook runs after LLM generation, can modify output.
 type OutputHook interface {
@@ -24,47 +21,68 @@ type OutputHook interface {
 
 // Engine coordinates retrieval, budgeting, gating, and rendering.
 type Engine struct {
-	Tokenizer         TokenCounter
-	Deduplicator      *Deduplicator
-	Renderer          Renderer
-	RendererRegistry  map[string]Renderer
-	Logger            *slog.Logger
-	PostAssemblyHooks []PostAssemblyHook
-	OutputHooks       []OutputHook
-	Anonymizer        compliance.Anonymizer
+	tokenizer         TokenCounter
+	deduplicator      *Deduplicator
+	renderer          Renderer
+	rendererRegistry  map[string]Renderer
+	logger            *slog.Logger
+	postAssemblyHooks []PostAssemblyHook
+	outputHooks       []OutputHook
+	anonymizer        compliance.Anonymizer
 	customSteps       []AssemblyStep
 }
 
-// NewEngine creates an engine with the given token counter.
-// If tokenizer is nil, a SimpleTokenCounter is used (word-count heuristic).
-func NewEngine(tokenizer TokenCounter) *Engine {
-	if tokenizer == nil {
-		tokenizer = &SimpleTokenCounter{}
-	}
-	return &Engine{
-		Tokenizer:        tokenizer,
-		Deduplicator:     NewDeduplicator(DefaultJaccardThreshold),
-		Renderer:         &XMLRenderer{},
-		RendererRegistry: make(map[string]Renderer),
-		Logger:           slog.Default(),
-	}
-}
+// Logger returns the engine's logger. Satisfies steps.HookRunner.
+func (e *Engine) Logger() *slog.Logger { return e.logger }
+
+// PostAssemblyHooks returns the engine's post-assembly hooks. Satisfies steps.HookRunner.
+func (e *Engine) PostAssemblyHooks() []PostAssemblyHook { return e.postAssemblyHooks }
 
 // EngineOption configures an Engine.
 type EngineOption func(*Engine)
+
+// NewEngine creates an engine with the given options.
+// If no tokenizer is provided, a SimpleTokenCounter is used (word-count heuristic).
+func NewEngine(opts ...EngineOption) *Engine {
+	e := &Engine{
+		tokenizer:        &SimpleTokenCounter{},
+		deduplicator:     NewDeduplicator(DefaultJaccardThreshold),
+		renderer:         &XMLRenderer{},
+		rendererRegistry: make(map[string]Renderer),
+		logger:           slog.Default(),
+	}
+	for _, opt := range opts {
+		opt(e)
+	}
+	return e
+}
+
+// NewEngineWithOptions creates an engine with a specific tokenizer and custom options.
+func NewEngineWithOptions(tokenizer TokenCounter, opts ...EngineOption) *Engine {
+	return NewEngine(append([]EngineOption{WithTokenizer(tokenizer)}, opts...)...)
+}
+
+// WithTokenizer sets the token counter used for budget calculations.
+func WithTokenizer(t TokenCounter) EngineOption {
+	return func(e *Engine) {
+		if t != nil {
+			e.tokenizer = t
+		}
+	}
+}
 
 // WithRenderer registers a named renderer in the engine's registry.
 // Blueprints can select it via the RendererName field.
 func WithRenderer(name string, r Renderer) EngineOption {
 	return func(e *Engine) {
-		e.RendererRegistry[name] = r
+		e.rendererRegistry[name] = r
 	}
 }
 
 // WithDefaultRenderer sets the default renderer (used when blueprint has no RendererName).
 func WithDefaultRenderer(r Renderer) EngineOption {
 	return func(e *Engine) {
-		e.Renderer = r
+		e.renderer = r
 	}
 }
 
@@ -75,7 +93,7 @@ func WithDefaultRenderer(r Renderer) EngineOption {
 // prevent a valid assembly from reaching the caller.
 func WithPostAssemblyHook(h PostAssemblyHook) EngineOption {
 	return func(e *Engine) {
-		e.PostAssemblyHooks = append(e.PostAssemblyHooks, h)
+		e.postAssemblyHooks = append(e.postAssemblyHooks, h)
 	}
 }
 
@@ -86,7 +104,7 @@ func WithPostAssemblyHook(h PostAssemblyHook) EngineOption {
 // policy compliance where failing to apply the hook would be worse than aborting.
 func WithOutputHook(h OutputHook) EngineOption {
 	return func(e *Engine) {
-		e.OutputHooks = append(e.OutputHooks, h)
+		e.outputHooks = append(e.outputHooks, h)
 	}
 }
 
@@ -94,37 +112,28 @@ func WithOutputHook(h OutputHook) EngineOption {
 // before LLM processing. The anonymizer runs after allocation and before rendering.
 func WithAnonymizer(a compliance.Anonymizer) EngineOption {
 	return func(e *Engine) {
-		e.Anonymizer = a
+		e.anonymizer = a
 	}
 }
 
 // WithCustomSteps appends custom assembly steps after the default chain.
-func WithCustomSteps(steps ...AssemblyStep) EngineOption {
+func WithCustomSteps(customSteps ...AssemblyStep) EngineOption {
 	return func(e *Engine) {
-		e.customSteps = append(e.customSteps, steps...)
+		e.customSteps = append(e.customSteps, customSteps...)
 	}
-}
-
-// NewEngineWithOptions creates an engine with custom options.
-func NewEngineWithOptions(tokenizer TokenCounter, opts ...EngineOption) *Engine {
-	e := NewEngine(tokenizer)
-	for _, opt := range opts {
-		opt(e)
-	}
-	return e
 }
 
 // selectRenderer picks the renderer for a blueprint.
 func (e *Engine) selectRenderer(bp Blueprint) Renderer {
-	if e.RendererRegistry == nil {
-		return e.Renderer
+	if e.rendererRegistry == nil {
+		return e.renderer
 	}
 	if bp.RendererName != "" {
-		if r, ok := e.RendererRegistry[bp.RendererName]; ok {
+		if r, ok := e.rendererRegistry[bp.RendererName]; ok {
 			return r
 		}
 	}
-	return e.Renderer
+	return e.renderer
 }
 
 // DefaultModelContextWindow is the default token context window (128K for GPT-4o/Gemini 1.5).
@@ -164,7 +173,7 @@ func (e *Engine) Assemble(
 	select { case <-ctx.Done(): return nil, errors.E("Assemble", "context cancelled", ctx.Err()); default: }
 
 	if err := bp.Validate(); err != nil {
-		e.Logger.Error("blueprint validation failed", "error", err, "blueprint", bp.Name)
+		e.logger.Error("blueprint validation failed", "error", err, "blueprint", bp.Name)
 		return nil, err
 	}
 
@@ -175,23 +184,23 @@ func (e *Engine) Assemble(
 		ResponseReserve:    opts.ResponseReserve,
 	}
 
-	steps := []AssemblyStep{
-		&PreambleStep{Renderer: e.selectRenderer(bp), Tokenizer: e.Tokenizer},
+	pipelineSteps := []AssemblyStep{
+		&PreambleStep{Renderer: e.selectRenderer(bp), Tokenizer: e.tokenizer},
 		&RetrieveStep{},
-		&DedupStep{Deduplicator: e.Deduplicator},
+		&DedupStep{Deduplicator: e.deduplicator},
 		&AllocateStep{},
 		&GateStep{},
-		&AnonymizeStep{Anonymizer: e.Anonymizer},
+		&AnonymizeStep{Anonymizer: e.anonymizer},
 		&RenderStep{Renderer: e.selectRenderer(bp)},
 	}
-	steps = append(steps, e.customSteps...)
-	chain := NewStepChain(steps...)
+	pipelineSteps = append(pipelineSteps, e.customSteps...)
+	chain := NewStepChain(pipelineSteps...)
 
 	if err := chain.Run(ctx, state); err != nil {
 		return nil, err
 	}
 
-	e.Logger.Info("context assembly completed successfully",
+	e.logger.Info("context assembly completed successfully",
 		"blueprint", bp.Name,
 		"audit_id", state.AuditID,
 		"duration", time.Since(startTime),
@@ -220,51 +229,12 @@ func (e *Engine) Assemble(
 	return assembled, nil
 }
 
-// renderGroundingInstructions generates the grounding instruction string
-// from the blueprint's GroundingRule and the available layer/item IDs.
-func renderGroundingInstructions(rule *GroundingRule, layers []Layer) string {
-	if rule == nil {
-		return ""
-	}
-
-	var b []string
-	b = append(b, "CITATION REQUIRED: Reference source items using the format "+rule.AnchorFormat)
-	if len(rule.RequiredAnchors) > 0 {
-		b = append(b, fmt.Sprintf("Required sources: %v", rule.RequiredAnchors))
-	}
-	if rule.MinAnchors > 0 {
-		b = append(b, fmt.Sprintf("Minimum citations: %d", rule.MinAnchors))
-	}
-	return joinNonEmpty(b, "\n")
-}
-
-func joinNonEmpty(parts []string, sep string) string {
-	var nonEmpty []string
-	for _, p := range parts {
-		if p != "" {
-			nonEmpty = append(nonEmpty, p)
-		}
-	}
-	return join(nonEmpty, sep)
-}
-
-func join(s []string, sep string) string {
-	if len(s) == 0 {
-		return ""
-	}
-	result := s[0]
-	for _, part := range s[1:] {
-		result += sep + part
-	}
-	return result
-}
-
 // ApplyOutputHooks runs all output hooks on the generated text.
 func (e *Engine) ApplyOutputHooks(ctx context.Context, output string, assembled *AssembledContext) (string, error) {
-	for _, hook := range e.OutputHooks {
+	for _, hook := range e.outputHooks {
 		modified, err := hook.AfterGeneration(ctx, output, assembled)
 		if err != nil {
-			e.Logger.Error("output hook failed",
+			e.logger.Error("output hook failed",
 				"hook", hook.Name(),
 				"error", err,
 			)
@@ -275,8 +245,6 @@ func (e *Engine) ApplyOutputHooks(ctx context.Context, output string, assembled 
 	return output, nil
 }
 
-// Note on concurrency: An Engine's exported fields may be mutated concurrently.
-// The caller should not modify Tokenizer, Deduplicator, Renderer, Logger,
-// PostAssemblyHooks, or OutputHooks while a call to Assemble is in-flight.
-// Assemble itself is safe to call from multiple goroutines provided the above
-// fields are not written concurrently.
+// Note on concurrency: An Engine is safe to call from multiple goroutines.
+// All configuration is set at construction time via EngineOption; there are
+// no exported mutable fields to race on.

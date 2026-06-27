@@ -21,13 +21,14 @@ jobs:
           - engine/core/agent
           - engine/core/gateway
           - engine/core/prompt
-          - engine/core/classification
-          - engine/core/persona
+          - engine/providers/internal/shared
+          - talos
+          - behavior/compact
+          - behavior/share
           - engine/core/compliance
           - engine/providers/llmiface
           - engine/providers/openrouter
           - engine/providers/gemini
-          - engine/providers/shared
           - engine/memory
           - engine/intelligence
           - behavior/identity
@@ -51,7 +52,7 @@ jobs:
         working-directory: ${{ matrix.module }}
         run: GOWORK=off go test -race -coverprofile=coverage.out -covermode=atomic ./...
       - name: Upload coverage
-        if: matrix.module != 'apps/talos-api' && matrix.module != 'apps/talos-agentd'
+        if: matrix.module != 'apps/talos-agentd'
         uses: codecov/codecov-action@v4
         with:
           files: ${{ matrix.module }}/coverage.out
@@ -180,7 +181,5 @@ jobs:
     needs: [test-go]
     steps:
       - uses: actions/checkout@v4
-      - name: Build talos-api
-        run: docker build -t talos-api -f apps/talos-api/Dockerfile .
       - name: Build talos-agentd
         run: docker build -t talos-agentd -f apps/talos-agentd/Dockerfile .

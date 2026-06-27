@@ -14,8 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/providers/shared"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/providers/internal/shared"
+	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/minos/retry"
 )
 
 const (
@@ -24,9 +25,11 @@ const (
 	completionsPath   = "/chat/completions"
 	refererHeader     = "https://github.com/aleconstancio/talos"
 	titleHeader       = "Talos"
+	maxRetries        = 3
+	initialBackoff    = 1 * time.Second
 )
 
-var _ llmiface.LLMClient = (*Client)(nil)
+var _ domain.LLMClient = (*Client)(nil)
 
 type Client struct {
 	shared.BaseHTTPClient
@@ -42,7 +45,7 @@ func WithLogger(l *slog.Logger) ClientOption {
 	return func(c *Client) { c.Logger = l }
 }
 
-func NewClient(cfg llmiface.ProviderConfig) (llmiface.LLMClient, error) {
+func NewClient(cfg domain.ProviderConfig) (domain.LLMClient, error) {
 	baseURL := cfg.BaseURL
 	if baseURL == "" {
 		baseURL = defaultBaseURL
@@ -59,19 +62,19 @@ func NewClient(cfg llmiface.ProviderConfig) (llmiface.LLMClient, error) {
 	}, nil
 }
 
-func (c *Client) Complete(ctx context.Context, messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (llmiface.Completion, error) {
+func (c *Client) Complete(ctx context.Context, messages []domain.Message, stop []string, opts domain.RequestOptions) (domain.Completion, error) {
 	reqBody, err := c.buildRequest(messages, stop, opts)
 	if err != nil {
-		return llmiface.Completion{}, fmt.Errorf("build request: %w", err)
+		return domain.Completion{}, fmt.Errorf("build request: %w", err)
 	}
 
 	if opts.Stream {
-		return llmiface.Completion{}, fmt.Errorf("use CompleteStream for streaming requests")
+		return domain.Completion{}, fmt.Errorf("use CompleteStream for streaming requests")
 	}
 	return c.completeSync(ctx, reqBody)
 }
 
-func (c *Client) CompleteStream(ctx context.Context, messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (<-chan llmiface.StreamChunk, error) {
+func (c *Client) CompleteStream(ctx context.Context, messages []domain.Message, stop []string, opts domain.RequestOptions) (<-chan domain.StreamChunk, error) {
 	reqBody, err := c.buildRequest(messages, stop, opts)
 	if err != nil {
 		return nil, fmt.Errorf("build request: %w", err)
@@ -100,7 +103,7 @@ func (c *Client) CompleteStream(ctx context.Context, messages []llmiface.Message
 		return nil, err
 	}
 
-	ch := make(chan llmiface.StreamChunk, 64)
+	ch := make(chan domain.StreamChunk, 64)
 	go func() {
 		defer resp.Body.Close()
 		defer close(ch)
@@ -126,7 +129,7 @@ func (c *Client) CompleteStream(ctx context.Context, messages []llmiface.Message
 			}
 
 			for _, choice := range chunk.Choices {
-				sc := llmiface.StreamChunk{}
+				sc := domain.StreamChunk{}
 				if choice.Delta.Content != "" {
 					sc.Delta = choice.Delta.Content
 				}
@@ -145,72 +148,84 @@ func (c *Client) CompleteStream(ctx context.Context, messages []llmiface.Message
 		}
 
 		if err := scanner.Err(); err != nil {
-			ch <- llmiface.StreamChunk{Err: fmt.Errorf("read SSE stream: %w", err)}
+			ch <- domain.StreamChunk{Err: fmt.Errorf("read SSE stream: %w", err)}
 		}
 	}()
 
 	return ch, nil
 }
 
-func (c *Client) completeSync(ctx context.Context, reqBody openaiChatRequest) (llmiface.Completion, error) {
+func (c *Client) completeSync(ctx context.Context, reqBody openaiChatRequest) (domain.Completion, error) {
 	bodyBytes, err := json.Marshal(reqBody)
 	if err != nil {
-		return llmiface.Completion{}, fmt.Errorf("marshal request: %w", err)
+		return domain.Completion{}, fmt.Errorf("marshal request: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+completionsPath, bytes.NewReader(bodyBytes))
-	if err != nil {
-		return llmiface.Completion{}, fmt.Errorf("create request: %w", err)
-	}
-	c.setHeaders(req)
+	url := c.BaseURL + completionsPath
 
-	resp, err := c.HTTPClient.Do(req)
-	if err != nil {
-		return llmiface.Completion{}, fmt.Errorf("http request: %w", err)
-	}
-	defer resp.Body.Close()
+	var result domain.Completion
+	err = retry.Do(ctx, retry.Config{
+		MaxAttempts: maxRetries,
+		BaseDelay:   initialBackoff,
+		Jitter:      true,
+	}, func() error {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(bodyBytes))
+		if err != nil {
+			return fmt.Errorf("create request: %w", err)
+		}
+		c.setHeaders(req)
 
-	if err := shared.CheckHTTPError(resp); err != nil {
-		return llmiface.Completion{}, err
-	}
+		resp, err := c.HTTPClient.Do(req)
+		if err != nil {
+			return fmt.Errorf("http request: %w", err)
+		}
+		defer resp.Body.Close()
 
-	var result openaiChatResponse
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return llmiface.Completion{}, fmt.Errorf("decode response: %w", err)
-	}
+		if err := shared.CheckHTTPError(resp); err != nil {
+			return err
+		}
 
-	return c.toCompletion(result), nil
+		var orResp openaiChatResponse
+		if decodeErr := json.NewDecoder(resp.Body).Decode(&orResp); decodeErr != nil {
+			return fmt.Errorf("decode response: %w", decodeErr)
+		}
+
+		result = c.toCompletion(orResp)
+		return nil
+	})
+
+	return result, err
 }
 
-func (c *Client) completeStream(ctx context.Context, reqBody openaiChatRequest) (llmiface.Completion, error) {
+func (c *Client) completeStream(ctx context.Context, reqBody openaiChatRequest) (domain.Completion, error) {
 	reqBody.Stream = true
 
 	bodyBytes, err := json.Marshal(reqBody)
 	if err != nil {
-		return llmiface.Completion{}, fmt.Errorf("marshal request: %w", err)
+		return domain.Completion{}, fmt.Errorf("marshal request: %w", err)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+completionsPath, bytes.NewReader(bodyBytes))
 	if err != nil {
-		return llmiface.Completion{}, fmt.Errorf("create request: %w", err)
+		return domain.Completion{}, fmt.Errorf("create request: %w", err)
 	}
 	c.setHeaders(req)
 	req.Header.Set("Accept", "text/event-stream")
 
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
-		return llmiface.Completion{}, fmt.Errorf("http request: %w", err)
+		return domain.Completion{}, fmt.Errorf("http request: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if err := shared.CheckHTTPError(resp); err != nil {
-		return llmiface.Completion{}, err
+		return domain.Completion{}, err
 	}
 
 	return c.parseSSE(resp.Body)
 }
 
-func (c *Client) parseSSE(body io.Reader) (llmiface.Completion, error) {
+func (c *Client) parseSSE(body io.Reader) (domain.Completion, error) {
 	var (
 		textBuf   strings.Builder
 		toolCalls []openaiToolCall
@@ -270,10 +285,10 @@ func (c *Client) parseSSE(body io.Reader) (llmiface.Completion, error) {
 	}
 
 	if err := scanner.Err(); err != nil {
-		return llmiface.Completion{}, fmt.Errorf("read SSE stream: %w", err)
+		return domain.Completion{}, fmt.Errorf("read SSE stream: %w", err)
 	}
 
-	comp := llmiface.Completion{
+	comp := domain.Completion{
 		Text:         textBuf.String(),
 		FinishReason: finalStop,
 		ToolCalls:    convertToolCalls(toolCalls),
@@ -289,7 +304,7 @@ func (c *Client) setHeaders(req *http.Request) {
 	req.Header.Set("X-Title", titleHeader)
 }
 
-func (c *Client) buildRequest(messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (openaiChatRequest, error) {
+func (c *Client) buildRequest(messages []domain.Message, stop []string, opts domain.RequestOptions) (openaiChatRequest, error) {
 	req := openaiChatRequest{
 		Model:    opts.Model,
 		Messages: make([]openaiMessage, 0, len(messages)),
@@ -349,8 +364,8 @@ func (c *Client) buildRequest(messages []llmiface.Message, stop []string, opts l
 	return req, nil
 }
 
-func (c *Client) toCompletion(resp openaiChatResponse) llmiface.Completion {
-	comp := llmiface.Completion{}
+func (c *Client) toCompletion(resp openaiChatResponse) domain.Completion {
+	comp := domain.Completion{}
 
 	if len(resp.Choices) > 0 {
 		choice := resp.Choices[0]
@@ -362,7 +377,7 @@ func (c *Client) toCompletion(resp openaiChatResponse) llmiface.Completion {
 	}
 
 	if resp.Usage != nil {
-		comp.Usage = &llmiface.Usage{
+		comp.Usage = &domain.Usage{
 			PromptTokens:     resp.Usage.PromptTokens,
 			CompletionTokens: resp.Usage.CompletionTokens,
 			TotalTokens:      resp.Usage.TotalTokens,
@@ -387,13 +402,13 @@ func extractTextContent(raw json.RawMessage) string {
 	return string(raw)
 }
 
-func convertToolCalls(tcs []openaiToolCall) []llmiface.ToolCall {
-	result := make([]llmiface.ToolCall, len(tcs))
+func convertToolCalls(tcs []openaiToolCall) []domain.ToolCall {
+	result := make([]domain.ToolCall, len(tcs))
 	for i, tc := range tcs {
-		result[i] = llmiface.ToolCall{
+		result[i] = domain.ToolCall{
 			ID:   tc.ID,
 			Type: tc.Type,
-			Function: llmiface.FunctionCall{
+			Function: domain.FunctionCall{
 				Name:      tc.Function.Name,
 				Arguments: tc.Function.Arguments,
 			},
@@ -402,13 +417,13 @@ func convertToolCalls(tcs []openaiToolCall) []llmiface.ToolCall {
 	return result
 }
 
-func convertChunkToolCalls(tcs []openaiChunkTC) []llmiface.ToolCall {
-	result := make([]llmiface.ToolCall, 0, len(tcs))
+func convertChunkToolCalls(tcs []openaiChunkTC) []domain.ToolCall {
+	result := make([]domain.ToolCall, 0, len(tcs))
 	for _, tc := range tcs {
-		result = append(result, llmiface.ToolCall{
+		result = append(result, domain.ToolCall{
 			ID:   tc.ID,
 			Type: tc.Type,
-			Function: llmiface.FunctionCall{
+			Function: domain.FunctionCall{
 				Name:      tc.Function.Name,
 				Arguments: tc.Function.Arguments,
 			},
@@ -431,7 +446,7 @@ type openaiChatRequest struct {
 
 type openaiToolDef struct {
 	Type     string          `json:"type"`
-	Function llmiface.Function `json:"function"`
+	Function domain.Function `json:"function"`
 }
 
 type openaiMessage struct {

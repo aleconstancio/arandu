@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 	"gopkg.in/yaml.v3"
 )
 
@@ -38,10 +38,10 @@ func loadTool(path string) (Tool, error) {
 	return t, nil
 }
 
-// ToolToDefinition converts a pack Tool into an llmiface.ToolDefinition.
+// ToolToDefinition converts a pack Tool into an domain.ToolDefinition.
 // This is used to present pack-declared tools to the LLM without requiring
 // a database or registry.
-func ToolToDefinition(t Tool) llmiface.ToolDefinition {
+func ToolToDefinition(t Tool) domain.ToolDefinition {
 	params := t.Params
 	if params == nil {
 		params = map[string]any{
@@ -49,9 +49,9 @@ func ToolToDefinition(t Tool) llmiface.ToolDefinition {
 			"properties": map[string]any{},
 		}
 	}
-	return llmiface.ToolDefinition{
+	return domain.ToolDefinition{
 		Type: "function",
-		Function: llmiface.Function{
+		Function: domain.Function{
 			Name:        t.Name,
 			Description: t.Description,
 			Parameters:  params,
@@ -59,9 +59,9 @@ func ToolToDefinition(t Tool) llmiface.ToolDefinition {
 	}
 }
 
-// ToolDefinitions converts all tools in a pack to llmiface.ToolDefinitions.
-func ToolDefinitions(p *Pack) []llmiface.ToolDefinition {
-	defs := make([]llmiface.ToolDefinition, 0, len(p.Tools))
+// ToolDefinitions converts all tools in a pack to domain.ToolDefinitions.
+func ToolDefinitions(p *Pack) []domain.ToolDefinition {
+	defs := make([]domain.ToolDefinition, 0, len(p.Tools))
 	for _, t := range p.Tools {
 		defs = append(defs, ToolToDefinition(t))
 	}

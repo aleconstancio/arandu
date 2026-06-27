@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/talos/behavior/persona"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/extensions/packs"
 	evalpkg "github.com/aleconstancio/talos/extensions/packs/eval"
@@ -170,7 +170,7 @@ func requireDir(args []string) (string, error) {
 }
 
 // OverlayNames extracts overlay IDs from a slice of PersonaOverlay.
-func OverlayNames(os []persona.PersonaOverlay) []string {
+func OverlayNames(os []domain.PersonaOverlay) []string {
 	out := make([]string, 0, len(os))
 	for _, o := range os {
 		out = append(out, o.ID)

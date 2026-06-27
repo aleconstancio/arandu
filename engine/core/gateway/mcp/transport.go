@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 var _ mcpTransport = (*stdioTransport)(nil)
@@ -24,7 +24,7 @@ var _ mcpTransport = (*sseTransport)(nil)
 
 type mcpTransport interface {
 	execute(ctx context.Context, toolName string, args json.RawMessage) (json.RawMessage, error)
-	listTools(ctx context.Context) ([]llmiface.ToolDefinition, error)
+	listTools(ctx context.Context) ([]domain.ToolDefinition, error)
 	close() error
 }
 
@@ -72,13 +72,13 @@ type mcpCallToolResult struct {
 }
 
 // parseToolList parses the raw JSON result from tools/list into ToolDefinitions.
-func parseToolList(data []byte) ([]llmiface.ToolDefinition, error) {
+func parseToolList(data []byte) ([]domain.ToolDefinition, error) {
 	var listResult mcpListToolsResult
 	if err := json.Unmarshal(data, &listResult); err != nil {
 		return nil, fmt.Errorf("unmarshal list result: %w", err)
 	}
 
-	tools := make([]llmiface.ToolDefinition, 0, len(listResult.Tools))
+	tools := make([]domain.ToolDefinition, 0, len(listResult.Tools))
 	for _, mt := range listResult.Tools {
 		var params any
 		if len(mt.InputSchema) > 0 {
@@ -89,9 +89,9 @@ func parseToolList(data []byte) ([]llmiface.ToolDefinition, error) {
 			params = schema
 		}
 
-		tools = append(tools, llmiface.ToolDefinition{
+		tools = append(tools, domain.ToolDefinition{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        mt.Name,
 				Description: mt.Description,
 				Parameters:  params,
@@ -103,17 +103,17 @@ func parseToolList(data []byte) ([]llmiface.ToolDefinition, error) {
 }
 
 // parseCallResult parses the raw JSON result from tools/call into a ToolResult.
-func parseCallResult(data []byte) (llmiface.ToolResult, error) {
+func parseCallResult(data []byte) (domain.ToolResult, error) {
 	var callResult mcpCallToolResult
 	if err := json.Unmarshal(data, &callResult); err != nil {
-		return llmiface.ToolResult{}, fmt.Errorf("unmarshal call result: %w", err)
+		return domain.ToolResult{}, fmt.Errorf("unmarshal call result: %w", err)
 	}
 
 	if callResult.IsError {
 		if len(callResult.Content) > 0 {
-			return llmiface.ToolResult{}, fmt.Errorf("tool error: %s", callResult.Content[0].Text)
+			return domain.ToolResult{}, fmt.Errorf("tool error: %s", callResult.Content[0].Text)
 		}
-		return llmiface.ToolResult{}, fmt.Errorf("tool returned error")
+		return domain.ToolResult{}, fmt.Errorf("tool returned error")
 	}
 
 	var content string
@@ -121,7 +121,7 @@ func parseCallResult(data []byte) (llmiface.ToolResult, error) {
 		content = callResult.Content[0].Text
 	}
 
-	return llmiface.ToolResult{Output: json.RawMessage(fmt.Sprintf("%q", content))}, nil
+	return domain.ToolResult{Output: json.RawMessage(fmt.Sprintf("%q", content))}, nil
 }
 
 type stdioTransport struct {
@@ -281,7 +281,7 @@ func (t *stdioTransport) execute(ctx context.Context, toolName string, args json
 	return toolResult.Output, nil
 }
 
-func (t *stdioTransport) listTools(ctx context.Context) ([]llmiface.ToolDefinition, error) {
+func (t *stdioTransport) listTools(ctx context.Context) ([]domain.ToolDefinition, error) {
 	result, err := t.sendRequest(ctx, "tools/list", nil)
 	if err != nil {
 		return nil, fmt.Errorf("tools/list: %w", err)
@@ -338,7 +338,7 @@ func (t *httpTransport) execute(ctx context.Context, toolName string, args json.
 	return toolResult.Output, nil
 }
 
-func (t *httpTransport) listTools(ctx context.Context) ([]llmiface.ToolDefinition, error) {
+func (t *httpTransport) listTools(ctx context.Context) ([]domain.ToolDefinition, error) {
 	result, err := t.sendRequest(ctx, "tools/list", nil)
 	if err != nil {
 		return nil, fmt.Errorf("tools/list: %w", err)
@@ -438,7 +438,7 @@ func (t *sseTransport) execute(ctx context.Context, toolName string, args json.R
 	return toolResult.Output, nil
 }
 
-func (t *sseTransport) listTools(ctx context.Context) ([]llmiface.ToolDefinition, error) {
+func (t *sseTransport) listTools(ctx context.Context) ([]domain.ToolDefinition, error) {
 	result, err := t.sendSSERequest(ctx, "tools/list", nil)
 	if err != nil {
 		return nil, fmt.Errorf("tools/list: %w", err)

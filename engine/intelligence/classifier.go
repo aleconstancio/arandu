@@ -8,11 +8,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/talos/engine/core/classification"
+	"github.com/aleconstancio/talos/domain"
 )
 
-// Classification is an alias for classification.Classification for backward compatibility.
-type Classification = classification.Classification
+// Classification is an alias for domain.Classification for backward compatibility.
+type Classification = domain.Classification
 
 // Classify performs keyword-based semantic analysis on message content, including fuzzy matching for typos.
 func Classify(content string) Category {

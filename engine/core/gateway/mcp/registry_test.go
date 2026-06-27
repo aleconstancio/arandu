@@ -7,10 +7,10 @@ import (
 	"time"
 
 	"github.com/aleconstancio/talos/engine/core/gateway"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
-func newMockAdapterWithTools(name string, tools []llmiface.ToolDefinition, results map[string]string) *MCPAdapter {
+func newMockAdapterWithTools(name string, tools []domain.ToolDefinition, results map[string]string) *MCPAdapter {
 	transp := newMockTransport()
 	for _, tool := range tools {
 		transp.tools[tool.Function.Name] = tool
@@ -28,7 +28,7 @@ func newMockAdapterWithTools(name string, tools []llmiface.ToolDefinition, resul
 
 	a := &MCPAdapter{
 		config: cfg,
-		tools:  make(map[string]llmiface.ToolDefinition),
+		tools:  make(map[string]domain.ToolDefinition),
 		transp: transp,
 		logger: slog.Default().With("component", "mcp-adapter-test"),
 	}
@@ -43,10 +43,10 @@ func newMockAdapterWithTools(name string, tools []llmiface.ToolDefinition, resul
 func TestMCPRegistry_MultiAdapter(t *testing.T) {
 	reg := NewMCPRegistry()
 
-	adapter1 := newMockAdapterWithTools("a1", []llmiface.ToolDefinition{
+	adapter1 := newMockAdapterWithTools("a1", []domain.ToolDefinition{
 		{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        "tool_a",
 				Description: "Tool A",
 				Parameters:  map[string]any{},
@@ -56,10 +56,10 @@ func TestMCPRegistry_MultiAdapter(t *testing.T) {
 		"tool_a": `"result from a"`,
 	})
 
-	adapter2 := newMockAdapterWithTools("a2", []llmiface.ToolDefinition{
+	adapter2 := newMockAdapterWithTools("a2", []domain.ToolDefinition{
 		{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        "tool_b",
 				Description: "Tool B",
 				Parameters:  map[string]any{},
@@ -81,10 +81,10 @@ func TestMCPRegistry_MultiAdapter(t *testing.T) {
 func TestMCPRegistry_ExecuteTool(t *testing.T) {
 	reg := NewMCPRegistry()
 
-	adapter := newMockAdapterWithTools("a1", []llmiface.ToolDefinition{
+	adapter := newMockAdapterWithTools("a1", []domain.ToolDefinition{
 		{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        "tool_x",
 				Description: "Tool X",
 				Parameters:  map[string]any{},
@@ -96,10 +96,10 @@ func TestMCPRegistry_ExecuteTool(t *testing.T) {
 
 	reg.AddAdapter("a1", adapter)
 
-	result, err := reg.ExecuteTool(context.Background(), llmiface.ToolCall{
+	result, err := reg.ExecuteTool(context.Background(), domain.ToolCall{
 		ID:   "call-1",
 		Type: "function",
-		Function: llmiface.FunctionCall{
+		Function: domain.FunctionCall{
 			Name:      "tool_x",
 			Arguments: `{}`,
 		},
@@ -119,10 +119,10 @@ func TestMCPRegistry_ExecuteTool(t *testing.T) {
 func TestMCPRegistry_ToolDeduplication(t *testing.T) {
 	reg := NewMCPRegistry()
 
-	adapter1 := newMockAdapterWithTools("a1", []llmiface.ToolDefinition{
+	adapter1 := newMockAdapterWithTools("a1", []domain.ToolDefinition{
 		{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        "shared_tool",
 				Description: "From adapter 1",
 				Parameters:  map[string]any{},
@@ -132,10 +132,10 @@ func TestMCPRegistry_ToolDeduplication(t *testing.T) {
 		"shared_tool": `"from a1"`,
 	})
 
-	adapter2 := newMockAdapterWithTools("a2", []llmiface.ToolDefinition{
+	adapter2 := newMockAdapterWithTools("a2", []domain.ToolDefinition{
 		{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        "shared_tool",
 				Description: "From adapter 2",
 				Parameters:  map[string]any{},
@@ -157,10 +157,10 @@ func TestMCPRegistry_ToolDeduplication(t *testing.T) {
 func TestMCPRegistry_ExecuteDeduplicated(t *testing.T) {
 	reg := NewMCPRegistry()
 
-	adapter1 := newMockAdapterWithTools("a1", []llmiface.ToolDefinition{
+	adapter1 := newMockAdapterWithTools("a1", []domain.ToolDefinition{
 		{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        "dup",
 				Description: "From a1",
 				Parameters:  map[string]any{},
@@ -170,10 +170,10 @@ func TestMCPRegistry_ExecuteDeduplicated(t *testing.T) {
 		"dup": `"a1 result"`,
 	})
 
-	adapter2 := newMockAdapterWithTools("a2", []llmiface.ToolDefinition{
+	adapter2 := newMockAdapterWithTools("a2", []domain.ToolDefinition{
 		{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        "dup",
 				Description: "From a2",
 				Parameters:  map[string]any{},
@@ -186,10 +186,10 @@ func TestMCPRegistry_ExecuteDeduplicated(t *testing.T) {
 	reg.AddAdapter("a1", adapter1)
 	reg.AddAdapter("a2", adapter2)
 
-	result, err := reg.ExecuteTool(context.Background(), llmiface.ToolCall{
+	result, err := reg.ExecuteTool(context.Background(), domain.ToolCall{
 		ID:   "call-dup",
 		Type: "function",
-		Function: llmiface.FunctionCall{
+		Function: domain.FunctionCall{
 			Name:      "dup",
 			Arguments: `{}`,
 		},
@@ -209,10 +209,10 @@ func TestMCPRegistry_ExecuteDeduplicated(t *testing.T) {
 func TestMCPRegistry_ExecuteUnknown(t *testing.T) {
 	reg := NewMCPRegistry()
 
-	result, err := reg.ExecuteTool(context.Background(), llmiface.ToolCall{
+	result, err := reg.ExecuteTool(context.Background(), domain.ToolCall{
 		ID:   "call-unknown",
 		Type: "function",
-		Function: llmiface.FunctionCall{
+		Function: domain.FunctionCall{
 			Name:      "nonexistent",
 			Arguments: `{}`,
 		},
@@ -229,10 +229,10 @@ func TestMCPRegistry_ExecuteUnknown(t *testing.T) {
 func TestMCPRegistry_RemoveAdapter(t *testing.T) {
 	reg := NewMCPRegistry()
 
-	adapter := newMockAdapterWithTools("a1", []llmiface.ToolDefinition{
+	adapter := newMockAdapterWithTools("a1", []domain.ToolDefinition{
 		{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        "tool_z",
 				Description: "Tool Z",
 				Parameters:  map[string]any{},
@@ -261,10 +261,10 @@ func TestMCPRegistry_RemoveAdapter(t *testing.T) {
 func TestMCPRegistry_RefreshAll(t *testing.T) {
 	reg := NewMCPRegistry()
 
-	adapter1 := newMockAdapterWithTools("a1", []llmiface.ToolDefinition{
+	adapter1 := newMockAdapterWithTools("a1", []domain.ToolDefinition{
 		{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        "tool_a",
 				Description: "Tool A",
 				Parameters:  map[string]any{},
@@ -289,10 +289,10 @@ func TestMCPRegistry_RefreshAll(t *testing.T) {
 func TestMCPRegistry_DisconnectAll(t *testing.T) {
 	reg := NewMCPRegistry()
 
-	adapter := newMockAdapterWithTools("a1", []llmiface.ToolDefinition{
+	adapter := newMockAdapterWithTools("a1", []domain.ToolDefinition{
 		{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        "tool_d",
 				Description: "Tool D",
 				Parameters:  map[string]any{},
@@ -317,10 +317,10 @@ func TestMCPRegistry_ImplementsToolExecutor(t *testing.T) {
 	_ = reg // compile-time check already done via var _ at top of file
 
 	ctx := context.Background()
-	result, err := reg.ExecuteTool(ctx, llmiface.ToolCall{
+	result, err := reg.ExecuteTool(ctx, domain.ToolCall{
 		ID:   "call-check",
 		Type: "function",
-		Function: llmiface.FunctionCall{
+		Function: domain.FunctionCall{
 			Name:      "nonexistent",
 			Arguments: `{}`,
 		},
@@ -336,10 +336,10 @@ func TestMCPRegistry_ImplementsToolExecutor(t *testing.T) {
 func TestMCPRegistry_MultipleAdaptersSameTool(t *testing.T) {
 	reg := NewMCPRegistry()
 
-	adapter1 := newMockAdapterWithTools("a1", []llmiface.ToolDefinition{
+	adapter1 := newMockAdapterWithTools("a1", []domain.ToolDefinition{
 		{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        "unique",
 				Description: "Unique tool from a1",
 				Parameters:  map[string]any{},
@@ -349,10 +349,10 @@ func TestMCPRegistry_MultipleAdaptersSameTool(t *testing.T) {
 		"unique": `"from a1"`,
 	})
 
-	adapter2 := newMockAdapterWithTools("a2", []llmiface.ToolDefinition{
+	adapter2 := newMockAdapterWithTools("a2", []domain.ToolDefinition{
 		{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        "other",
 				Description: "Other tool from a2",
 				Parameters:  map[string]any{},
@@ -366,10 +366,10 @@ func TestMCPRegistry_MultipleAdaptersSameTool(t *testing.T) {
 	reg.AddAdapter("a2", adapter2)
 
 	// Execute unique tool from a1
-	result, err := reg.ExecuteTool(context.Background(), llmiface.ToolCall{
+	result, err := reg.ExecuteTool(context.Background(), domain.ToolCall{
 		ID:   "call-unique",
 		Type: "function",
-		Function: llmiface.FunctionCall{
+		Function: domain.FunctionCall{
 			Name:      "unique",
 			Arguments: `{}`,
 		},
@@ -379,10 +379,10 @@ func TestMCPRegistry_MultipleAdaptersSameTool(t *testing.T) {
 	}
 
 	// Execute other tool from a2
-	result, err = reg.ExecuteTool(context.Background(), llmiface.ToolCall{
+	result, err = reg.ExecuteTool(context.Background(), domain.ToolCall{
 		ID:   "call-other",
 		Type: "function",
-		Function: llmiface.FunctionCall{
+		Function: domain.FunctionCall{
 			Name:      "other",
 			Arguments: `{}`,
 		},

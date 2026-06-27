@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/aleconstancio/talos/behavior/persona"
+	"github.com/aleconstancio/talos/domain"
 	"gopkg.in/yaml.v3"
 )
 
@@ -20,16 +21,16 @@ func NewPersonaRepository(p *Pack) *PackPersonaRepository {
 	return &PackPersonaRepository{pack: p}
 }
 
-func (r *PackPersonaRepository) GetCoreIdentityProfile(id string) (persona.CoreIdentityProfile, error) {
+func (r *PackPersonaRepository) GetCoreIdentityProfile(id string) (domain.CoreIdentityProfile, error) {
 	for _, p := range r.pack.Personas {
 		if p.CoreIdentityProfile.ID == id {
 			return p.CoreIdentityProfile, nil
 		}
 	}
-	return persona.CoreIdentityProfile{}, fmt.Errorf("persona not found: %s", id)
+	return domain.CoreIdentityProfile{}, fmt.Errorf("persona not found: %s", id)
 }
 
-func (r *PackPersonaRepository) GetPersonaOverlay(id string) (persona.PersonaOverlay, error) {
+func (r *PackPersonaRepository) GetPersonaOverlay(id string) (domain.PersonaOverlay, error) {
 	for _, p := range r.pack.Personas {
 		for _, o := range p.Overlays {
 			if o.ID == id {
@@ -37,7 +38,7 @@ func (r *PackPersonaRepository) GetPersonaOverlay(id string) (persona.PersonaOve
 			}
 		}
 	}
-	return persona.PersonaOverlay{}, fmt.Errorf("overlay not found: %s", id)
+	return domain.PersonaOverlay{}, fmt.Errorf("overlay not found: %s", id)
 }
 
 func (r *PackPersonaRepository) GetPersonaPolicy(_ string) (persona.PersonaPolicy, error) {
@@ -54,7 +55,7 @@ func (r *PackPersonaRepository) GetPersonaPolicy(_ string) (persona.PersonaPolic
 	return policy, nil
 }
 
-func (r *PackPersonaRepository) ListPersonaOverlays(identityID string) ([]persona.PersonaOverlay, error) {
+func (r *PackPersonaRepository) ListPersonaOverlays(identityID string) ([]domain.PersonaOverlay, error) {
 	for _, p := range r.pack.Personas {
 		if p.CoreIdentityProfile.ID == identityID {
 			return p.Overlays, nil
@@ -102,7 +103,7 @@ func loadPersona(path string) (Persona, error) {
 	}
 	now := time.Now().UTC()
 	p := Persona{
-		CoreIdentityProfile: persona.CoreIdentityProfile{
+		CoreIdentityProfile: domain.CoreIdentityProfile{
 			ID:             raw.ID,
 			Name:           raw.Name,
 			DisplayName:    raw.DisplayName,
@@ -117,7 +118,7 @@ func loadPersona(path string) (Persona, error) {
 		},
 	}
 	for i, o := range raw.Overlays {
-		p.Overlays = append(p.Overlays, persona.PersonaOverlay{
+		p.Overlays = append(p.Overlays, domain.PersonaOverlay{
 			ID:             o.ID,
 			IdentityID:     raw.ID,
 			Name:           o.Name,

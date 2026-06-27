@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/core/persona"
+	"github.com/aleconstancio/talos/domain"
 )
 
 // PersonaRepository defines the data access layer needed for persona resolution.
@@ -21,8 +21,8 @@ type PersonaRepository interface {
 	ListAdaptivePersonaMemories(channelID string) ([]AdaptivePersonaMemory, error)
 }
 
-// ResolvedPersona is an alias for persona.ResolvedPersona for backward compatibility.
-type ResolvedPersona = persona.ResolvedPersona
+// ResolvedPersona is an alias for domain.ResolvedPersona for backward compatibility.
+type ResolvedPersona = domain.ResolvedPersona
 
 // Resolver handles the logic of selecting the right persona components for a turn.
 type Resolver struct {
@@ -51,7 +51,7 @@ var adaptiveLabels = map[string]string{
 
 // Resolve returns the active identity, overlay, and adaptive memory for a given channel and context.
 // It implements the persona.Resolver interface.
-func (r *Resolver) Resolve(ctx context.Context, participantID string, rctx persona.ResolveContext) (*persona.ResolvedPersona, error) {
+func (r *Resolver) Resolve(ctx context.Context, participantID string, rctx domain.ResolveContext) (*domain.ResolvedPersona, error) {
 	_ = ctx
 	_ = participantID
 
@@ -60,11 +60,11 @@ func (r *Resolver) Resolve(ctx context.Context, participantID string, rctx perso
 }
 
 // toPersona converts a minotaur ResolvedPersona to a persona.ResolvedPersona.
-func (r *Resolver) toPersona(rp *ResolvedPersona) *persona.ResolvedPersona {
+func (r *Resolver) toPersona(rp *ResolvedPersona) *domain.ResolvedPersona {
 	if rp == nil {
-		return &persona.ResolvedPersona{}
+		return &domain.ResolvedPersona{}
 	}
-	return &persona.ResolvedPersona{
+	return &domain.ResolvedPersona{
 		ID:           rp.Identity.ID,
 		Name:         rp.Identity.Name,
 		SystemPrompt: rp.BuildSystemPrompt(),

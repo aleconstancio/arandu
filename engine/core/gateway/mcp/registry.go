@@ -7,7 +7,6 @@ import (
 
 	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/gateway"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 var _ gateway.ToolExecutor = (*MCPRegistry)(nil)
@@ -49,14 +48,14 @@ func (r *MCPRegistry) ExecuteTool(ctx context.Context, call domain.ToolCall) (do
 	}
 
 	return domain.ToolResult{
-		Content: json.RawMessage(fmt.Sprintf(`{"error":"unknown tool: %s"}`, call.Function.Name)),
+		Output:  json.RawMessage(fmt.Sprintf(`{"error":"unknown tool: %s"}`, call.Function.Name)),
 		IsError: true,
 	}, nil
 }
 
-func (r *MCPRegistry) ListAllTools() []llmiface.ToolDefinition {
+func (r *MCPRegistry) ListAllTools() []domain.ToolDefinition {
 	seen := make(map[string]bool)
-	tools := make([]llmiface.ToolDefinition, 0)
+	tools := make([]domain.ToolDefinition, 0)
 
 	for _, adapter := range r.adapters {
 		for _, tool := range adapter.ListTools() {

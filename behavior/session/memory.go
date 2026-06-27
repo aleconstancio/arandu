@@ -2,11 +2,11 @@ package session
 
 import (
 	"context"
-	"fmt"
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
+	"github.com/google/uuid"
 )
 
 type MemoryStore struct {
@@ -24,7 +24,7 @@ func (s *MemoryStore) Create(ctx context.Context, organizationID string) (*Sessi
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	id := fmt.Sprintf("sess_%d", time.Now().UnixNano())
+	id := "sess_" + uuid.NewString()
 
 	sesh := &Session{
 		ID:        id,
@@ -60,8 +60,8 @@ func (s *MemoryStore) Get(ctx context.Context, organizationID, sessionID string)
 	copied.Turns = make([]Turn, len(sesh.Turns))
 	copy(copied.Turns, sesh.Turns)
 	for i := range sesh.Turns {
-		copied.Turns[i].ToolCalls = append([]llmiface.ToolCall(nil), sesh.Turns[i].ToolCalls...)
-		copied.Turns[i].ToolResults = append([]llmiface.ToolResult(nil), sesh.Turns[i].ToolResults...)
+		copied.Turns[i].ToolCalls = append([]domain.ToolCall(nil), sesh.Turns[i].ToolCalls...)
+		copied.Turns[i].ToolResults = append([]domain.ToolResult(nil), sesh.Turns[i].ToolResults...)
 	}
 
 	return &copied, nil

@@ -9,9 +9,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/minos/cost"
+	"github.com/aleconstancio/talos/engine/core/cost"
+	"github.com/aleconstancio/talos/engine/core/jsonutil"
 	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 const (
@@ -26,7 +26,7 @@ type ToolExecutor interface {
 
 type ToolProvider interface {
 	ToolExecutor
-	ListTools() []llmiface.ToolDefinition
+	ListTools() []domain.ToolDefinition
 }
 
 type GatewayOption func(*Gateway)
@@ -51,14 +51,14 @@ func WithLogger(logger *slog.Logger) GatewayOption {
 }
 
 type Gateway struct {
-	llm                llmiface.LLMClient
+	llm                domain.LLMClient
 	maxHistoryMessages int
 	costTracker        cost.CostTracker
 	organizationID           string
 	logger             *slog.Logger
 }
 
-func NewGateway(llmClient llmiface.LLMClient, opts ...GatewayOption) *Gateway {
+func NewGateway(llmClient domain.LLMClient, opts ...GatewayOption) *Gateway {
 	g := &Gateway{
 		llm:                llmClient,
 		maxHistoryMessages: DefaultMaxHistoryMessages,
@@ -76,9 +76,9 @@ func (g *Gateway) ExecuteStructured(
 	systemPrompt string,
 	userPrompt interface{},
 	schema interface{},
-	opts ...llmiface.RequestOptions,
-) (llmiface.Completion, error) {
-	var requestOpts llmiface.RequestOptions
+	opts ...domain.RequestOptions,
+) (domain.Completion, error) {
+	var requestOpts domain.RequestOptions
 	if len(opts) > 0 {
 		requestOpts = opts[0]
 	}
@@ -86,14 +86,14 @@ func (g *Gateway) ExecuteStructured(
 	requestOpts.ResponseMimeType = "application/json"
 	requestOpts.ResponseSchema = schema
 
-	messages := []llmiface.Message{
+	messages := []domain.Message{
 		{Role: "system", Content: systemPrompt},
 		{Role: "user", Content: userPrompt},
 	}
 
 	completion, err := g.llm.Complete(ctx, messages, nil, requestOpts)
 	if err != nil {
-		return llmiface.Completion{}, err
+		return domain.Completion{}, err
 	}
 
 	g.recordUsage(ctx, model, completion)
@@ -105,35 +105,35 @@ func (g *Gateway) ExecuteWithTools(
 	model string,
 	systemPrompt string,
 	userPrompt interface{},
-	tools []llmiface.ToolDefinition,
+	tools []domain.ToolDefinition,
 	executor ToolExecutor,
 	maxRounds int,
-	opts ...llmiface.RequestOptions,
-) (llmiface.Completion, error) {
+	opts ...domain.RequestOptions,
+) (domain.Completion, error) {
 	if maxRounds <= 0 {
 		maxRounds = DefaultMaxToolRounds
 	}
 
-	var requestOpts llmiface.RequestOptions
+	var requestOpts domain.RequestOptions
 	if len(opts) > 0 {
 		requestOpts = opts[0]
 	}
 	requestOpts.Model = model
 	requestOpts.Tools = tools
 
-	messages := []llmiface.Message{
+	messages := []domain.Message{
 		{Role: "system", Content: systemPrompt},
 		{Role: "user", Content: userPrompt},
 	}
 
 	for round := 0; round < maxRounds; round++ {
 		if err := ctx.Err(); err != nil {
-			return llmiface.Completion{}, fmt.Errorf("context cancelled before LLM call: %w", err)
+			return domain.Completion{}, fmt.Errorf("context cancelled before LLM call: %w", err)
 		}
 
 		completion, err := g.llm.Complete(ctx, messages, nil, requestOpts)
 		if err != nil {
-			return llmiface.Completion{}, fmt.Errorf("LLM call failed (round %d): %w", round, err)
+			return domain.Completion{}, fmt.Errorf("LLM call failed (round %d): %w", round, err)
 		}
 
 		g.recordUsage(ctx, model, completion)
@@ -142,7 +142,7 @@ func (g *Gateway) ExecuteWithTools(
 			return completion, nil
 		}
 
-		messages = append(messages, llmiface.Message{
+		messages = append(messages, domain.Message{
 			Role:      "assistant",
 			Content:   completion.Text,
 			ToolCalls: completion.ToolCalls,
@@ -150,7 +150,7 @@ func (g *Gateway) ExecuteWithTools(
 
 		for _, call := range completion.ToolCalls {
 			if err := ctx.Err(); err != nil {
-				return llmiface.Completion{}, fmt.Errorf("context cancelled before tool execution: %w", err)
+				return domain.Completion{}, fmt.Errorf("context cancelled before tool execution: %w", err)
 			}
 
 			toolCtx, toolCancel := context.WithTimeout(ctx, DefaultToolTimeout)
@@ -165,15 +165,15 @@ func (g *Gateway) ExecuteWithTools(
 			toolCancel()
 
 			if execErr != nil {
-				result = domain.ToolResult{
-					Content: marshalOrError(fmt.Sprintf("tool execution error: %s", execErr.Error())),
-					IsError: true,
-				}
+			result = domain.ToolResult{
+				Output:  jsonutil.MarshalOrError(fmt.Sprintf("tool execution error: %s", execErr.Error())),
+				IsError: true,
+			}
 			}
 
-			messages = append(messages, llmiface.Message{
+			messages = append(messages, domain.Message{
 				Role:       "tool",
-				Content:    result.Content,
+				Content:    result.Output,
 				ToolCallID: call.ID,
 			})
 		}
@@ -185,27 +185,44 @@ func (g *Gateway) ExecuteWithTools(
 
 	completion, err := g.llm.Complete(ctx, messages, nil, requestOpts)
 	if err != nil {
-		return llmiface.Completion{}, fmt.Errorf("LLM call failed after max rounds: %w", err)
+		return domain.Completion{}, fmt.Errorf("LLM call failed after max rounds: %w", err)
 	}
 	g.recordUsage(ctx, model, completion)
 	return completion, nil
 }
 
-func trimMessages(messages []llmiface.Message, max int) []llmiface.Message {
+func trimMessages(messages []domain.Message, max int) []domain.Message {
 	if len(messages) <= max {
 		return messages
 	}
-	// Keep the system message (index 0) and trim from the front of the rest.
-	trimmed := make([]llmiface.Message, 0, max+1)
+	// Keep the system message (index 0) and trim from the front.
+	// Ensure we don't split a tool_call / tool result pair.
+	target := len(messages) - max
+	trimIdx := target
+	// Skip past the system message
+	if trimIdx < 1 {
+		trimIdx = 1
+	}
+	// If trimIdx lands inside a tool result (role "tool"), move back to skip
+	// the preceding assistant message with tool_calls so the pair stays intact.
+	if trimIdx < len(messages) && messages[trimIdx].Role == "tool" {
+		// Walk backwards to find the matching assistant with tool_calls
+		for i := trimIdx - 1; i >= 1; i-- {
+			if messages[i].Role == "assistant" && len(messages[i].ToolCalls) > 0 {
+				trimIdx = i
+				break
+			}
+		}
+	}
+	trimmed := make([]domain.Message, 0, max+1)
 	trimmed = append(trimmed, messages[0])
-	start := len(messages) - max
-	trimmed = append(trimmed, messages[start:]...)
+	trimmed = append(trimmed, messages[trimIdx:]...)
 	return trimmed
 }
 
 // recordUsage tracks token consumption if a cost tracker is configured.
 // Uses actual API-reported token counts when available, falls back to estimation.
-func (g *Gateway) recordUsage(ctx context.Context, model string, completion llmiface.Completion) {
+func (g *Gateway) recordUsage(ctx context.Context, model string, completion domain.Completion) {
 	if g.costTracker == nil {
 		return
 	}

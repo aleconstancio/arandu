@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 // Compressor merges multiple MemoryUnits into a single compressed unit.
@@ -70,13 +70,13 @@ var CompressionSchema = map[string]any{
 
 // LLMCompressor uses an LLM to summarize multiple memory units into one.
 type LLMCompressor struct {
-	client  llmiface.LLMClient
+	client  domain.LLMClient
 	model   string
 	enforcer *SparsifyEnforcer
 }
 
 // NewLLMCompressor creates a compressor backed by the given LLM client.
-func NewLLMCompressor(client llmiface.LLMClient, model string) *LLMCompressor {
+func NewLLMCompressor(client domain.LLMClient, model string) *LLMCompressor {
 	return &LLMCompressor{
 		client:   client,
 		model:    model,
@@ -128,10 +128,10 @@ func (c *LLMCompressor) Compress(ctx context.Context, units []MemoryUnit) (*Memo
 		b.WriteString("\n")
 	}
 
-	completion, err := c.client.Complete(ctx, []llmiface.Message{
+	completion, err := c.client.Complete(ctx, []domain.Message{
 		{Role: "system", Content: "You are a memory compression assistant. Given multiple memory units, produce a single compressed summary. Merge duplicates, preserve critical information (open loops, tensions, traits), and reduce verbosity. Output JSON matching the provided schema."},
 		{Role: "user", Content: b.String()},
-	}, nil, llmiface.RequestOptions{
+	}, nil, domain.RequestOptions{
 		Model:            c.model,
 		ResponseMimeType: "application/json",
 		ResponseSchema:   CompressionSchema,

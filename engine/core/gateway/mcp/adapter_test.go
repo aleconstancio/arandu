@@ -8,27 +8,27 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 type mockTransport struct {
-	tools   map[string]llmiface.ToolDefinition
+	tools   map[string]domain.ToolDefinition
 	results map[string]string
 	closed  bool
 }
 
 func newMockTransport() *mockTransport {
 	return &mockTransport{
-		tools:   make(map[string]llmiface.ToolDefinition),
+		tools:   make(map[string]domain.ToolDefinition),
 		results: make(map[string]string),
 		closed:  false,
 	}
 }
 
 func (m *mockTransport) addTool(name, description string) {
-	m.tools[name] = llmiface.ToolDefinition{
+	m.tools[name] = domain.ToolDefinition{
 		Type: "function",
-		Function: llmiface.Function{
+		Function: domain.Function{
 			Name:        name,
 			Description: description,
 			Parameters: map[string]any{
@@ -51,8 +51,8 @@ func (m *mockTransport) execute(ctx context.Context, toolName string, args json.
 	return json.RawMessage(result), nil
 }
 
-func (m *mockTransport) listTools(ctx context.Context) ([]llmiface.ToolDefinition, error) {
-	tools := make([]llmiface.ToolDefinition, 0, len(m.tools))
+func (m *mockTransport) listTools(ctx context.Context) ([]domain.ToolDefinition, error) {
+	tools := make([]domain.ToolDefinition, 0, len(m.tools))
 	for _, t := range m.tools {
 		tools = append(tools, t)
 	}
@@ -78,7 +78,7 @@ func newMockAdapter(cfg ServerConfig) *MCPAdapter {
 
 	a := &MCPAdapter{
 		config: cfg,
-		tools:  make(map[string]llmiface.ToolDefinition),
+		tools:  make(map[string]domain.ToolDefinition),
 		transp: transp,
 		logger: slog.Default().With("component", "mcp-adapter-test"),
 	}
@@ -196,10 +196,10 @@ func TestExecuteTool(t *testing.T) {
 		Command: "/bin/echo",
 	})
 
-	call := llmiface.ToolCall{
+	call := domain.ToolCall{
 		ID:   "call-1",
 		Type: "function",
-		Function: llmiface.FunctionCall{
+		Function: domain.FunctionCall{
 			Name:      "test_tool",
 			Arguments: `{"key":"value"}`,
 		},
@@ -224,10 +224,10 @@ func TestExecuteTool_EmptyArgs(t *testing.T) {
 		Command: "/bin/echo",
 	})
 
-	call := llmiface.ToolCall{
+	call := domain.ToolCall{
 		ID:   "call-2",
 		Type: "function",
-		Function: llmiface.FunctionCall{
+		Function: domain.FunctionCall{
 			Name: "echo_tool",
 		},
 	}
@@ -248,10 +248,10 @@ func TestExecuteTool_Unknown(t *testing.T) {
 		Command: "/bin/echo",
 	})
 
-	call := llmiface.ToolCall{
+	call := domain.ToolCall{
 		ID:   "call-3",
 		Type: "function",
-		Function: llmiface.FunctionCall{
+		Function: domain.FunctionCall{
 			Name:      "nonexistent",
 			Arguments: `{}`,
 		},
@@ -326,8 +326,8 @@ func TestRefreshTools_SetsDefaultCategory(t *testing.T) {
 
 	tools := a.ListTools()
 	for _, tool := range tools {
-		if tool.Category != llmiface.CategoryMCP {
-			t.Errorf("tool %q: Category = %q, want %q", tool.Function.Name, tool.Category, llmiface.CategoryMCP)
+		if tool.Category != domain.CategoryMCP {
+			t.Errorf("tool %q: Category = %q, want %q", tool.Function.Name, tool.Category, domain.CategoryMCP)
 		}
 	}
 }

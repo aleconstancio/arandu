@@ -1,60 +1,34 @@
 package agent
 
-import "time"
+import (
+	"github.com/aleconstancio/talos/engine/core/agent/streaming"
+)
 
 // StageEventType describes the kind of stage event.
-type StageEventType string
+type StageEventType = streaming.StageEventType
 
 const (
-	StageEventStarted   StageEventType = "stage.started"
-	StageEventCompleted StageEventType = "stage.completed"
-	StageEventFailed    StageEventType = "stage.failed"
+	StageEventStarted   = streaming.StageEventStarted
+	StageEventCompleted = streaming.StageEventCompleted
+	StageEventFailed    = streaming.StageEventFailed
 )
 
 // StageEvent is a progress event emitted during pipeline execution.
-type StageEvent struct {
-	TurnID   string         `json:"turn_id"`
-	Stage    string         `json:"stage"`
-	Type     StageEventType `json:"type"`
-	Duration time.Duration  `json:"duration,omitempty"`
-	Error    string         `json:"error,omitempty"`
-}
+type StageEvent = streaming.StageEvent
 
 // StageEmitter receives stage lifecycle events.
-type StageEmitter interface {
-	Emit(event StageEvent)
-}
+type StageEmitter = streaming.StageEmitter
 
 // StageEmitterFunc is a convenience adapter.
-type StageEmitterFunc func(StageEvent)
-
-func (f StageEmitterFunc) Emit(event StageEvent) { f(event) }
+type StageEmitterFunc = streaming.StageEmitterFunc
 
 // TeeEmitter fans out events to multiple emitters.
-type TeeEmitter []StageEmitter
-
-func (t TeeEmitter) Emit(event StageEvent) {
-	for _, e := range t {
-		e.Emit(event)
-	}
-}
+type TeeEmitter = streaming.TeeEmitter
 
 // ChannelEmitter sends events to a channel. Non-blocking — drops events if full.
-type ChannelEmitter struct {
-	ch chan StageEvent
-}
+type ChannelEmitter = streaming.ChannelEmitter
 
+// NewChannelEmitter creates a new ChannelEmitter with the given buffer size.
 func NewChannelEmitter(bufferSize int) *ChannelEmitter {
-	return &ChannelEmitter{ch: make(chan StageEvent, bufferSize)}
-}
-
-func (c *ChannelEmitter) Emit(event StageEvent) {
-	select {
-	case c.ch <- event:
-	default:
-	}
-}
-
-func (c *ChannelEmitter) Events() <-chan StageEvent {
-	return c.ch
+	return streaming.NewChannelEmitter(bufferSize)
 }

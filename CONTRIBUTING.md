@@ -1,48 +1,82 @@
 # Contributing to Talos
 
-Thank you for your interest in contributing to Talos!
+## Prerequisites
 
-## Development Setup
+- Go 1.26+
+- GCC (for CGO-dependent tests)
+- PostgreSQL (for integration tests, optional)
 
-1. Clone the repository
-2. Sync Go workspaces: `go work sync`
+## Getting Started
 
-### Using Nix
+1. Clone the repo
+2. `go work sync`
+3. `task test`
 
-If you have Nix + direnv installed, the dev shell provides all required tools automatically.
+## Development Workflow
 
-## Code Style
+1. Create a branch from `main`
+2. Make changes
+3. Run tests: `task test`
+4. Run linter: `task lint`
+5. Run vet: `task vet`
+6. Commit with conventional commits
 
-- Linter: **golangci-lint** — `task lint`
-- Formatter: **gofmt / goimports** — `task format`
-- Run `golangci-lint run ./...` from the project root
-- Follow standard Go conventions (`gofmt`, `goimports`)
+## Project Structure
+
+```
+domain/       — Core types and interfaces
+engine/       — Runtime implementations
+  core/       — Agent, gateway, prompt, classification, persona, compliance
+  providers/  — LLM provider integrations (openrouter, gemini)
+  memory/     — Memory subsystem
+  intelligence/ — Intelligence layer
+behavior/     — Behavioral modules (identity, persona, session, learning)
+extensions/   — Compliance, packs, video extensions
+apps/
+  talos-agentd/ — Agent daemon
+cmd/
+  talos/      — Main CLI
+  talos-pack/ — Pack management CLI
+talos/        — Package-level utilities
+security/     — Security policies
+```
 
 ## Testing
 
-```bash
-task test
-```
+- Unit tests: `task test`
+- Single module: `cd <module> && GOWORK=off go test ./...`
+- Race detection: `go test -race ./...` (requires CGO)
+- VCR tests: `task test:vcr` (LLM provider tests with recorded cassettes)
+- Record new cassettes: `task test:vcr:record`
 
-Tests use the standard `testing` package. Each Go module has its own `_test.go` files.
+## Code Style
 
-## Pull Requests
-
-1. Create a feature branch from `main`
-2. Make your changes
-3. Run `task lint` and `task test` to verify
-4. Update documentation (README, docs/)
-5. Submit a pull request
+- Linter: `task lint` (golangci-lint)
+- Formatter: `task format` (gofmt + goimports)
+- Follow Go conventions
+- Use `errors.New` for sentinel errors (not `fmt.Errorf` with no args)
+- Wrap errors with `fmt.Errorf("context: %w", err)`
+- Use `slog` for logging
+- Types go in `domain/`, implementations in `engine/`
 
 ## Commit Messages
 
-Use conventional commits. Examples:
+Use conventional commits:
 
 - `feat(agent): add session eviction with configurable max turns`
 - `fix(gateway): handle nil response from LLM provider`
 - `docs: update README with MCP configuration`
 - `chore: bump Go version to 1.26`
-- `refactor(maat): simplify budget allocation phase`
+- `refactor(prompt): simplify budget allocation phase`
+- `test: add tests for memory subsystem`
+
+## Pull Requests
+
+1. Keep PRs focused on one change
+2. Include tests for new functionality
+3. Update documentation if needed
+4. Ensure CI passes
+5. Submit a pull request
 
 ## License
 

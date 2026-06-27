@@ -4,20 +4,20 @@ import (
 	"context"
 	"time"
 
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/behavior/identity"
-	"github.com/aleconstancio/talos/engine/memory"
 )
 
 // extractStances derives StanceEvents from stance observations.
 // Returns the number of stance events extracted.
-func (e *DefaultLearningExecutor) extractStances(ctx context.Context, observations []memory.Observation) int {
+func (e *DefaultLearningExecutor) extractStances(ctx context.Context, observations []domain.Observation) int {
 	if e.stanceStore == nil {
 		return 0
 	}
 
 	count := 0
 	for _, obs := range observations {
-		if obs.Kind != memory.ObsStance {
+		if obs.Kind != domain.ObsStance {
 			continue
 		}
 		if obs.Content == "" {
@@ -50,7 +50,7 @@ func (e *DefaultLearningExecutor) extractStances(ctx context.Context, observatio
 }
 
 // extractTopic derives a topic key from an observation.
-func extractTopic(obs memory.Observation) string {
+func extractTopic(obs domain.Observation) string {
 	if topic, ok := obs.Metadata["topic"]; ok {
 		if s, ok := topic.(string); ok && s != "" {
 			return s

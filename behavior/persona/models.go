@@ -8,14 +8,14 @@ import (
 	"context"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/core/persona"
+	"github.com/aleconstancio/talos/domain"
 )
 
-// CoreIdentityProfile is an alias for persona.CoreIdentityProfile for backward compatibility.
-type CoreIdentityProfile = persona.CoreIdentityProfile
+// CoreIdentityProfile is an alias for domain.CoreIdentityProfile for backward compatibility.
+type CoreIdentityProfile = domain.CoreIdentityProfile
 
-// PersonaOverlay is an alias for persona.PersonaOverlay for backward compatibility.
-type PersonaOverlay = persona.PersonaOverlay
+// PersonaOverlay is an alias for domain.PersonaOverlay for backward compatibility.
+type PersonaOverlay = domain.PersonaOverlay
 
 // AdaptivePersonaMemory holds bounded, updateable style adjustments.
 type AdaptivePersonaMemory struct {

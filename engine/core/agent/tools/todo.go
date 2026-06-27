@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 )
 
 type TodoItem struct {
@@ -71,7 +72,7 @@ func NewTodoTool() BaseTool {
 			}
 
 			// Format the todo list for display
-			var result string
+			var sb strings.Builder
 			completed := 0
 			total := len(params.Todos)
 
@@ -92,10 +93,11 @@ func NewTodoTool() BaseTool {
 					priority = " [HIGH]"
 				}
 
-				result += fmt.Sprintf("[%s] %s%s\n", marker, todo.Content, priority)
+				fmt.Fprintf(&sb, "[%s] %s%s\n", marker, todo.Content, priority)
 			}
 
-			summary := fmt.Sprintf("\n--- %d/%d tasks completed ---\n%s", completed, total, result)
+			summary := fmt.Sprintf("\n--- %d/%d tasks completed ---\n%s", completed, total, sb.String())
+
 			return TextResponse(summary), nil
 		},
 	)

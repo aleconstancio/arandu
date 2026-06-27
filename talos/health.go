@@ -2,8 +2,10 @@ package talos
 
 import (
 	"context"
-	"strings"
+	"errors"
 	"time"
+
+	"github.com/aleconstancio/talos/behavior/session"
 )
 
 // HealthStatus represents the aggregated health of the Talos server.
@@ -50,8 +52,7 @@ func (s *Server) checkHealth(ctx context.Context, deep bool) *HealthStatus {
 		_, err := s.sessionStore.List(checkCtx, "health-check")
 		if err != nil {
 			// Check if it's a "not found" error (empty store is fine) or a real error
-			errStr := err.Error()
-			if strings.Contains(errStr, "not found") || strings.Contains(errStr, "not-found") || strings.Contains(errStr, "no rows") {
+			if errors.Is(err, session.ErrSessionNotFound) {
 				status.Checks["session_store"] = Check{Status: "ok"}
 			} else {
 				status.Checks["session_store"] = Check{Status: "degraded", Message: err.Error()}

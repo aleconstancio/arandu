@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/core/persona"
+	"github.com/aleconstancio/talos/domain"
 )
 
 // resolveForTest calls the internal resolution logic and returns both
 // the minotaur ResolvedPersona (for internal assertions) and the persona.ResolvedPersona.
-func resolveForTest(t *testing.T, r *Resolver, channelID, intent, mode string) (*ResolvedPersona, *persona.ResolvedPersona) {
+func resolveForTest(t *testing.T, r *Resolver, channelID, intent, mode string) (*ResolvedPersona, *domain.ResolvedPersona) {
 	t.Helper()
 	rp := r.resolveInternal(channelID, intent, mode)
 	p := r.toPersona(&rp)
@@ -262,7 +262,7 @@ func TestBuildSystemPromptSingleOverlay(t *testing.T) {
 	if !strings.Contains(prompt, "Be concise and precise") {
 		t.Error("prompt should contain overlay style prompt")
 	}
-	if !strings.Contains(prompt, "DIRETRIZ DE ESTILO") {
+	if !strings.Contains(prompt, "STYLE GUIDELINE") {
 		t.Error("prompt should contain style directive header")
 	}
 }
@@ -307,11 +307,11 @@ func TestBuildSystemPromptMultipleOverlays(t *testing.T) {
 	if !strings.Contains(prompt, "Second style") {
 		t.Error("prompt should contain second overlay")
 	}
-	if !strings.Contains(prompt, "DIRETRIZ DE ESTILO") {
-		t.Error("first overlay should use DIRETRIZ DE ESTILO header")
+	if !strings.Contains(prompt, "STYLE GUIDELINE") {
+		t.Error("first overlay should use STYLE GUIDELINE header")
 	}
-	if !strings.Contains(prompt, "MODULADOR DE ESTILO") {
-		t.Error("second overlay should use MODULADOR DE ESTILO header")
+	if !strings.Contains(prompt, "STYLE MODULATOR") {
+		t.Error("second overlay should use STYLE MODULATOR header")
 	}
 }
 
@@ -349,7 +349,7 @@ func TestBuildSystemPromptAdaptiveStyle(t *testing.T) {
 	}
 
 	prompt := rp.BuildSystemPrompt()
-	if !strings.Contains(prompt, "AJUSTE ADAPTATIVO") {
+	if !strings.Contains(prompt, "ADAPTIVE ADJUSTMENT") {
 		t.Error("prompt should contain adaptive style section")
 	}
 	if !strings.Contains(prompt, "verbosity") {

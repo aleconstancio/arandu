@@ -4,32 +4,21 @@
  */
 package gateway
 
-import "context"
+import "github.com/aleconstancio/talos/engine/core/gateway/messaging"
 
-// Import llmiface directly where LLM types are needed.
-// No aliases — consumers import llmiface for LLMClient.
+// Re-export messaging interfaces for backward compatibility.
 
 // Messenger sends messages to channels.
-type Messenger interface {
-	SendMessage(ctx context.Context, msg OutboundMessage) (string, error)
-}
+type Messenger = messaging.Messenger
 
 // SendReply sends a reply to a specific message.
-type SendReply interface {
-	SendReply(ctx context.Context, msg OutboundMessage, replyTo string) (string, error)
-}
+type SendReply = messaging.SendReply
 
 // ProfileSyncer syncs the bot's profile on the platform.
-type ProfileSyncer interface {
-	SyncProfile(ctx context.Context, channelID string, profile BotProfile) error
-}
+type ProfileSyncer = messaging.ProfileSyncer
 
 // TypingIndicator shows typing status.
-type TypingIndicator interface {
-	ShowTyping(ctx context.Context, channelID string) error
-}
+type TypingIndicator = messaging.TypingIndicator
 
 // ReactionProvider manages message reactions.
-type ReactionProvider interface {
-	SetReactions(ctx context.Context, messageID string, reactions []string) error
-}
+type ReactionProvider = messaging.ReactionProvider

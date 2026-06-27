@@ -49,7 +49,6 @@ vendor/
 # Compiled binaries (should never be committed)
 /main
 /talos-agentd
-/talos-api
 
 # Agent internal
 .opencode/

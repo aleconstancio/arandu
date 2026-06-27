@@ -7,35 +7,35 @@ import (
 	"time"
 
 	"github.com/aleconstancio/talos/behavior/session"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/prompt"
 )
 
 // mockLLMClient is a test double that returns predefined completions.
 type mockLLMClient struct {
-	completion llmiface.Completion
+	completion domain.Completion
 	err        error
 	calls      int
 }
 
-func (m *mockLLMClient) Complete(_ context.Context, _ []llmiface.Message, _ []string, _ llmiface.RequestOptions) (llmiface.Completion, error) {
+func (m *mockLLMClient) Complete(_ context.Context, _ []domain.Message, _ []string, _ domain.RequestOptions) (domain.Completion, error) {
 	m.calls++
 	return m.completion, m.err
 }
 
-func (m *mockLLMClient) CompleteStream(_ context.Context, _ []llmiface.Message, _ []string, _ llmiface.RequestOptions) (<-chan llmiface.StreamChunk, error) {
+func (m *mockLLMClient) CompleteStream(_ context.Context, _ []domain.Message, _ []string, _ domain.RequestOptions) (<-chan domain.StreamChunk, error) {
 	return nil, nil
 }
 
 func TestChatFullPipeline(t *testing.T) {
 	llm := &mockLLMClient{
-		completion: llmiface.Completion{
+		completion: domain.Completion{
 			Text:      "Hello! How can I help you today?",
 			ToolCalls: nil,
 		},
 	}
 
-	providers := map[string]llmiface.LLMClient{"test": llm}
+	providers := map[string]domain.LLMClient{"test": llm}
 	store := 	session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
@@ -59,9 +59,9 @@ func TestChatFullPipeline(t *testing.T) {
 
 func TestChatCreatesSession(t *testing.T) {
 	llm := &mockLLMClient{
-		completion: llmiface.Completion{Text: "ok"},
+		completion: domain.Completion{Text: "ok"},
 	}
-	providers := map[string]llmiface.LLMClient{"test": llm}
+	providers := map[string]domain.LLMClient{"test": llm}
 	store := 	session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
@@ -88,9 +88,9 @@ func TestChatCreatesSession(t *testing.T) {
 
 func TestChatWithExistingSession(t *testing.T) {
 	llm := &mockLLMClient{
-		completion: llmiface.Completion{Text: "follow-up"},
+		completion: domain.Completion{Text: "follow-up"},
 	}
-	providers := map[string]llmiface.LLMClient{"test": llm}
+	providers := map[string]domain.LLMClient{"test": llm}
 	store := 	session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
@@ -129,7 +129,7 @@ func TestChatEmptyOrganizationReturnsError(t *testing.T) {
 
 func TestChatUnknownProviderReturnsError(t *testing.T) {
 	store := 	session.NewMemoryStore()
-	svc := NewAgentService(store, map[string]llmiface.LLMClient{}, "", "", nil)
+	svc := NewAgentService(store, map[string]domain.LLMClient{}, "", "", nil)
 	_, err := svc.Chat(context.Background(), "organization-1", ChatRequest{
 		Prompt:   "test",
 		Provider: "nonexistent",
@@ -141,13 +141,13 @@ func TestChatUnknownProviderReturnsError(t *testing.T) {
 
 func TestChatToolCall(t *testing.T) {
 	llm := &mockLLMClient{
-		completion: llmiface.Completion{
+		completion: domain.Completion{
 			Text: "Let me check that for you.",
-			ToolCalls: []llmiface.ToolCall{
+			ToolCalls: []domain.ToolCall{
 				{
 					ID:   "call-1",
 					Type: "function",
-					Function: llmiface.FunctionCall{
+					Function: domain.FunctionCall{
 						Name:      "get_weather",
 						Arguments: `{"location":"NYC"}`,
 					},
@@ -155,7 +155,7 @@ func TestChatToolCall(t *testing.T) {
 			},
 		},
 	}
-	providers := map[string]llmiface.LLMClient{"test": llm}
+	providers := map[string]domain.LLMClient{"test": llm}
 	store := 	session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
@@ -177,14 +177,14 @@ func TestChatToolCall(t *testing.T) {
 
 func TestChatWithMaatEngine(t *testing.T) {
 	llm := &mockLLMClient{
-		completion: llmiface.Completion{Text: "prompt response"},
+		completion: domain.Completion{Text: "prompt response"},
 	}
-	providers := map[string]llmiface.LLMClient{"test": llm}
+	providers := map[string]domain.LLMClient{"test": llm}
 	store := 	session.NewMemoryStore()
-	engine := prompt.NewEngine(nil)
+	engine := prompt.NewEngine()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil).
-		WithMaatEngine(engine)
+		WithPromptEngine(engine)
 
 	resp, err := svc.Chat(context.Background(), "organization-1", ChatRequest{
 		Prompt:    "test with prompt",
@@ -201,9 +201,9 @@ func TestChatWithMaatEngine(t *testing.T) {
 
 func TestChatWithPersonaResolver(t *testing.T) {
 	llm := &mockLLMClient{
-		completion: llmiface.Completion{Text: "persona response"},
+		completion: domain.Completion{Text: "persona response"},
 	}
-	providers := map[string]llmiface.LLMClient{"test": llm}
+	providers := map[string]domain.LLMClient{"test": llm}
 	store := 	session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil).
@@ -258,8 +258,8 @@ func TestUnregisterTool(t *testing.T) {
 func TestExecuteToolNotFound(t *testing.T) {
 	svc := NewAgentService(nil, nil, "", "", nil)
 
-	_, err := svc.ExecuteTool(context.Background(), "organization-1", llmiface.ToolCall{
-		Function: llmiface.FunctionCall{Name: "nonexistent"},
+	_, err := svc.ExecuteTool(context.Background(), "organization-1", domain.ToolCall{
+		Function: domain.FunctionCall{Name: "nonexistent"},
 	})
 	if err == nil {
 		t.Fatal("expected error for nonexistent tool")
@@ -268,9 +268,9 @@ func TestExecuteToolNotFound(t *testing.T) {
 
 func TestSessionTurnsAppearInContext(t *testing.T) {
 	llm := &mockLLMClient{
-		completion: llmiface.Completion{Text: "response"},
+		completion: domain.Completion{Text: "response"},
 	}
-	providers := map[string]llmiface.LLMClient{"test": llm}
+	providers := map[string]domain.LLMClient{"test": llm}
 	store := 	session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
@@ -313,6 +313,6 @@ type mockTool struct {
 func (t *mockTool) Name() string           { return t.name }
 func (t *mockTool) Description() string    { return t.description }
 func (t *mockTool) Schema() map[string]any { return map[string]any{"type": "object"} }
-func (t *mockTool) Execute(_ context.Context, _ json.RawMessage) (llmiface.ToolResult, error) {
-	return llmiface.ToolResult{Output: json.RawMessage(`"ok"`)}, nil
+func (t *mockTool) Execute(_ context.Context, _ json.RawMessage) (domain.ToolResult, error) {
+	return domain.ToolResult{Output: json.RawMessage(`"ok"`)}, nil
 }

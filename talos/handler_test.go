@@ -8,7 +8,7 @@ import (
 )
 
 func TestHandleHealth(t *testing.T) {
-	s := NewServer(WithDefaults())
+	s := NewServer()
 
 	req := httptest.NewRequest("GET", "/health", nil)
 
@@ -24,7 +24,7 @@ func TestHandleHealth(t *testing.T) {
 }
 
 func TestHandleHealth_Deep(t *testing.T) {
-	s := NewServer(WithDefaults())
+	s := NewServer()
 
 	req := httptest.NewRequest("GET", "/health?deep=true", nil)
 
@@ -37,7 +37,7 @@ func TestHandleHealth_Deep(t *testing.T) {
 }
 
 func TestHealthEndpoint(t *testing.T) {
-	s := NewServer(WithDefaults())
+	s := NewServer()
 
 	// Create a test server with the health handler
 	mux := http.NewServeMux()

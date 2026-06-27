@@ -7,7 +7,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 func newTestRegistry() *DefaultToolRegistry {
@@ -78,10 +78,10 @@ func TestRegistryExecute(t *testing.T) {
 	})
 	r.Register(tool)
 
-	call := llmiface.ToolCall{
+	call := domain.ToolCall{
 		ID:   "call_1",
 		Type: "function",
-		Function: llmiface.FunctionCall{
+		Function: domain.FunctionCall{
 			Name:      "add",
 			Arguments: `{"a":3,"b":4}`,
 		},
@@ -155,10 +155,10 @@ func TestRegistryUnregisterThenRegister(t *testing.T) {
 func TestRegistryExecuteUnknown(t *testing.T) {
 	r := newTestRegistry()
 
-	call := llmiface.ToolCall{
+	call := domain.ToolCall{
 		ID:   "call_1",
 		Type: "function",
-		Function: llmiface.FunctionCall{
+		Function: domain.FunctionCall{
 			Name:      "nonexistent",
 			Arguments: "{}",
 		},

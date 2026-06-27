@@ -4,9 +4,7 @@ import (
 	"context"
 
 	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/core/classification"
 	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 type NoOpValidator struct{}
@@ -17,37 +15,37 @@ func (NoOpValidator) Validate(_ context.Context, _ *GatewayTurnResult, _ *prompt
 
 type PermissiveGater struct{}
 
-func (PermissiveGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *prompt.AssembledContext, _ *persona.ResolvedPersona) (*GaterResult, error) {
-	return &GaterResult{ShouldProceed: true}, nil
+func (PermissiveGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *prompt.AssembledContext, _ *domain.ResolvedPersona) (*GateResult, error) {
+	return &GateResult{ShouldProceed: true}, nil
 }
 
 type StaticPersonaSelector struct {
-	Persona *persona.ResolvedPersona
+	Persona *domain.ResolvedPersona
 }
 
-func (s StaticPersonaSelector) Select(_ context.Context, _ *PipelineInput) (*persona.ResolvedPersona, error) {
+func (s StaticPersonaSelector) Select(_ context.Context, _ *PipelineInput) (*domain.ResolvedPersona, error) {
 	return s.Persona, nil
 }
 
 type StaticClassifier struct {
-	Classification classification.Classification
+	Classification domain.Classification
 }
 
-func (s StaticClassifier) Classify(_ context.Context, _ *PipelineInput) (classification.Classification, error) {
+func (s StaticClassifier) Classify(_ context.Context, _ *PipelineInput) (domain.Classification, error) {
 	return s.Classification, nil
 }
 
 type StaticGenerator struct {
-	GenerateFunc func(ctx context.Context, input *PipelineInput, assembledCtx *prompt.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
+	GenerateFunc func(ctx context.Context, input *PipelineInput, assembledCtx *prompt.AssembledContext, p *domain.ResolvedPersona, gateResult *GateResult) (*GatewayTurnResult, error)
 }
 
-func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, assembledCtx *prompt.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error) {
+func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, assembledCtx *prompt.AssembledContext, p *domain.ResolvedPersona, gateResult *GateResult) (*GatewayTurnResult, error) {
 	if g.GenerateFunc != nil {
 		return g.GenerateFunc(ctx, input, assembledCtx, p, gateResult)
 	}
-		return &GatewayTurnResult{
-			ReplyText: "static reply",
-			Completion: domain.Completion{
+	return &GatewayTurnResult{
+		ReplyText: "static reply",
+		Completion: domain.Completion{
 			Text: "static reply",
 		},
 	}, nil

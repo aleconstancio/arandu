@@ -54,8 +54,6 @@ func runServer() error {
 		opts = append(opts, talos.WithDebug())
 	}
 
-	opts = append(opts, talos.WithDefaults())
-
 	s := talos.NewServer(opts...)
 	fmt.Println("Starting Talos agent daemon...")
 	return s.Run(ctx)

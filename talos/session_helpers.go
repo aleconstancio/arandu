@@ -15,18 +15,22 @@ func (s *Server) persistConversationTurns(ctx context.Context, organizationID, s
 	}
 
 	// Add user turn
-	_ = s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
+	if err := s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
 		Role:      "user",
 		Content:   userMessage,
 		Timestamp: time.Now(),
-	}, s.config.SessionMaxTurns)
+	}, s.config.SessionMaxTurns); err != nil {
+		s.logger.Warn("failed to persist user session turn", "error", err)
+	}
 
 	// Add assistant turn
-	_ = s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
+	if err := s.sessionStore.AddTurn(ctx, organizationID, sessionID, session.Turn{
 		Role:      "assistant",
 		Content:   assistantReply,
 		Timestamp: time.Now(),
-	}, s.config.SessionMaxTurns)
+	}, s.config.SessionMaxTurns); err != nil {
+		s.logger.Warn("failed to persist assistant session turn", "error", err)
+	}
 }
 
 // maybeCompact checks if the session should be compacted and triggers compaction.

@@ -5,10 +5,9 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/agent"
-	"github.com/aleconstancio/talos/engine/core/classification"
 	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/engine/core/persona"
 	"github.com/aleconstancio/talos/extensions/packs"
 )
 
@@ -114,9 +113,9 @@ func (r *StaticRunner) buildAgent(fix pack.Fixture) *agent.Agent {
 
 	return agent.NewAgent(
 		agent.WithIngester(&fakeIngester{}),
-		agent.WithClassifier(&fakeClassifier{result: classification.Classification{Primary: classification.Category(classify)}}),
+		agent.WithClassifier(&fakeClassifier{result: domain.Classification{Primary: domain.Category(classify)}}),
 		agent.WithContextAssembler(assembler),
-		agent.WithPersonaSelector(&fakePersonaSelector{result: &persona.ResolvedPersona{Name: selected}}),
+		agent.WithPersonaSelector(&fakePersonaSelector{result: &domain.ResolvedPersona{Name: selected}}),
 		agent.WithGater(gater),
 		agent.WithGenerator(generator),
 		agent.WithValidator(validator),
@@ -344,10 +343,10 @@ func (f *fakeIngester) Ingest(_ context.Context, raw any) (*agent.PipelineInput,
 }
 
 type fakeClassifier struct {
-	result classification.Classification
+	result domain.Classification
 }
 
-func (f *fakeClassifier) Classify(_ context.Context, _ *agent.PipelineInput) (classification.Classification, error) {
+func (f *fakeClassifier) Classify(_ context.Context, _ *agent.PipelineInput) (domain.Classification, error) {
 	return f.result, nil
 }
 
@@ -358,10 +357,10 @@ func (f *fakeAssembler) Assemble(_ context.Context, _ *agent.PipelineInput) (*pr
 }
 
 type fakePersonaSelector struct {
-	result *persona.ResolvedPersona
+	result *domain.ResolvedPersona
 }
 
-func (f *fakePersonaSelector) Select(_ context.Context, _ *agent.PipelineInput) (*persona.ResolvedPersona, error) {
+func (f *fakePersonaSelector) Select(_ context.Context, _ *agent.PipelineInput) (*domain.ResolvedPersona, error) {
 	return f.result, nil
 }
 
@@ -370,15 +369,15 @@ type fakeGater struct {
 	reason string
 }
 
-func (f *fakeGater) ShouldProceed(_ context.Context, _ *agent.PipelineInput, _ *prompt.AssembledContext, _ *persona.ResolvedPersona) (*agent.GaterResult, error) {
-	return &agent.GaterResult{ShouldProceed: f.allow, Reason: f.reason}, nil
+func (f *fakeGater) ShouldProceed(_ context.Context, _ *agent.PipelineInput, _ *prompt.AssembledContext, _ *domain.ResolvedPersona) (*agent.GateResult, error) {
+	return &agent.GateResult{ShouldProceed: f.allow, Reason: f.reason}, nil
 }
 
 type fakeGenerator struct {
 	reply string
 }
 
-func (f *fakeGenerator) Generate(_ context.Context, _ *agent.PipelineInput, _ *prompt.AssembledContext, _ *persona.ResolvedPersona, _ *agent.GaterResult) (*agent.GatewayTurnResult, error) {
+func (f *fakeGenerator) Generate(_ context.Context, _ *agent.PipelineInput, _ *prompt.AssembledContext, _ *domain.ResolvedPersona, _ *agent.GateResult) (*agent.GatewayTurnResult, error) {
 	return &agent.GatewayTurnResult{ReplyText: f.reply}, nil
 }
 

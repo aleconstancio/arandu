@@ -8,13 +8,12 @@ package agent
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 )
 
 var (
-	ErrPipelineCancelled = fmt.Errorf("agent: pipeline cancelled")
-	ErrNoGenerator       = fmt.Errorf("agent: no generator configured")
+	ErrPipelineCancelled = errors.New("agent: pipeline cancelled")
+	ErrNoGenerator       = errors.New("agent: no generator configured")
 	ErrStageTimeout      = errors.New("agent: stage timeout")
 	ErrMaxIterations     = errors.New("agent: max pipeline iterations exceeded")
 )

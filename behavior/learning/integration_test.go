@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/core/agent"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/behavior/identity"
 	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/engine/memory/compilers"
@@ -25,7 +25,7 @@ func TestIntegrationFullPipeline(t *testing.T) {
 
 	exec := NewDefaultLearningExecutor(store, segmenter, compiler, stanceStore, personaStore, nil)
 
-	result := agent.LearningResult{
+	result := domain.LearningResult{
 		ChannelID:       "ch-integration-1",
 		StanceUpdates:   []string{"Go is better than Python for backend"},
 		PersonaAdjust:   map[string]string{"formality": "increase", "tone": "professional"},
@@ -57,7 +57,7 @@ func TestIntegrationFullPipeline(t *testing.T) {
 	}
 
 	// Verify recall works
-	units, err := store.Recall(context.Background(), "Go", memory.RecallOptions{Limit: 10})
+	units, err := store.Recall(context.Background(), "Go", domain.RecallOptions{Limit: 10})
 	if err != nil {
 		t.Fatalf("recall failed: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestIntegrationStanceExtraction(t *testing.T) {
 
 	exec := NewDefaultLearningExecutor(store, segmenter, compiler, stanceStore, nil, nil)
 
-	result := agent.LearningResult{
+	result := domain.LearningResult{
 		ChannelID:     "ch-stance-1",
 		StanceUpdates: []string{"I believe in agile methodology", "Waterfall is outdated"},
 	}
@@ -110,7 +110,7 @@ func TestIntegrationPersonaAdaptation(t *testing.T) {
 
 	exec := NewDefaultLearningExecutor(store, segmenter, compiler, nil, personaStore, nil)
 
-	result := agent.LearningResult{
+	result := domain.LearningResult{
 		ChannelID:     "ch-persona-1",
 		PersonaAdjust: map[string]string{"humor": "decrease", "detail": "increase"},
 	}
@@ -140,9 +140,9 @@ func TestIntegrationRecallContext(t *testing.T) {
 	exec := NewDefaultLearningExecutor(store, segmenter, compiler, nil, nil, nil)
 
 	// Store some test memories
-	store.Store(context.Background(), memory.MemoryUnit{
+	store.Store(context.Background(), domain.MemoryUnit{
 		ID:           "mem-1",
-		Tier:         memory.TierEpisodic,
+		Tier:         domain.TierEpisodic,
 		Content:      "User discussed Go programming language",
 		MainTopic:    "programming",
 		Salience:     0.8,
@@ -150,9 +150,9 @@ func TestIntegrationRecallContext(t *testing.T) {
 		AccessedAt:   time.Now(),
 		AccessCount:  1,
 	})
-	store.Store(context.Background(), memory.MemoryUnit{
+	store.Store(context.Background(), domain.MemoryUnit{
 		ID:           "mem-2",
-		Tier:         memory.TierSemantic,
+		Tier:         domain.TierSemantic,
 		Content:      "User prefers functional programming",
 		MainTopic:    "programming",
 		Salience:     0.7,
@@ -182,9 +182,9 @@ func TestIntegrationConsolidation(t *testing.T) {
 
 	// Store multiple memories with the same topic
 	for i := 0; i < 5; i++ {
-		store.Store(context.Background(), memory.MemoryUnit{
+		store.Store(context.Background(), domain.MemoryUnit{
 			ID:          "mem-" + string(rune('a'+i)),
-			Tier:        memory.TierEpisodic,
+			Tier:        domain.TierEpisodic,
 			Content:     "Go programming discussion",
 			MainTopic:   "go-programming",
 			Salience:    0.6,
@@ -219,7 +219,7 @@ func TestIntegrationErrorTolerance(t *testing.T) {
 
 	exec := NewDefaultLearningExecutor(store, segmenter, compiler, stanceStore, personaStore, nil)
 
-	result := agent.LearningResult{
+	result := domain.LearningResult{
 		ChannelID:     "ch-error-1",
 		StanceUpdates: []string{"This will fail"},
 		PersonaAdjust: map[string]string{"tone": "formal"},
@@ -258,7 +258,7 @@ func TestIntegrationConcurrentExecution(t *testing.T) {
 		wg.Add(1)
 		go func(idx int) {
 			defer wg.Done()
-			result := agent.LearningResult{
+			result := domain.LearningResult{
 				ChannelID:       "ch-concurrent-" + string(rune('a'+idx)),
 				StanceUpdates:   []string{"concurrent stance " + string(rune('a'+idx))},
 				PersonaAdjust:   map[string]string{"key": "value"},

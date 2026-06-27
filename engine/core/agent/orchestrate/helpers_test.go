@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 // testAgent creates an agent with a generator that returns the given reply.
@@ -28,7 +28,7 @@ type stubGenerator struct {
 	err   error
 }
 
-func (g *stubGenerator) Generate(_ context.Context, _ *agent.PipelineInput, _ *prompt.AssembledContext, _ *persona.ResolvedPersona, _ *agent.GaterResult) (*agent.GatewayTurnResult, error) {
+func (g *stubGenerator) Generate(_ context.Context, _ *agent.PipelineInput, _ *prompt.AssembledContext, _ *domain.ResolvedPersona, _ *agent.GateResult) (*agent.GatewayTurnResult, error) {
 	if g.err != nil {
 		return nil, g.err
 	}

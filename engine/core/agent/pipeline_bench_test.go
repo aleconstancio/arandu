@@ -4,9 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/core/classification"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 type benchIngester struct{}
@@ -17,8 +16,8 @@ func (b *benchIngester) Ingest(_ context.Context, _ any) (*PipelineInput, error)
 
 type benchClassifier struct{}
 
-func (b *benchClassifier) Classify(_ context.Context, _ *PipelineInput) (classification.Classification, error) {
-	return classification.Classification{Primary: "bench"}, nil
+func (b *benchClassifier) Classify(_ context.Context, _ *PipelineInput) (domain.Classification, error) {
+	return domain.Classification{Primary: "bench"}, nil
 }
 
 type benchAssembler struct{}
@@ -29,19 +28,19 @@ func (b *benchAssembler) Assemble(_ context.Context, _ *PipelineInput) (*prompt.
 
 type benchPersonaSelector struct{}
 
-func (b *benchPersonaSelector) Select(_ context.Context, _ *PipelineInput) (*persona.ResolvedPersona, error) {
-	return &persona.ResolvedPersona{}, nil
+func (b *benchPersonaSelector) Select(_ context.Context, _ *PipelineInput) (*domain.ResolvedPersona, error) {
+	return &domain.ResolvedPersona{}, nil
 }
 
 type benchGater struct{}
 
-func (b *benchGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *prompt.AssembledContext, _ *persona.ResolvedPersona) (*GaterResult, error) {
-	return &GaterResult{ShouldProceed: true}, nil
+func (b *benchGater) ShouldProceed(_ context.Context, _ *PipelineInput, _ *prompt.AssembledContext, _ *domain.ResolvedPersona) (*GateResult, error) {
+	return &GateResult{ShouldProceed: true}, nil
 }
 
 type benchGenerator struct{}
 
-func (b *benchGenerator) Generate(_ context.Context, _ *PipelineInput, _ *prompt.AssembledContext, _ *persona.ResolvedPersona, _ *GaterResult) (*GatewayTurnResult, error) {
+func (b *benchGenerator) Generate(_ context.Context, _ *PipelineInput, _ *prompt.AssembledContext, _ *domain.ResolvedPersona, _ *GateResult) (*GatewayTurnResult, error) {
 	return &GatewayTurnResult{ReplyText: "bench response"}, nil
 }
 

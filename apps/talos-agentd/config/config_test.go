@@ -4,12 +4,12 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 func TestValidate_MissingJWTSecret(t *testing.T) {
 	cfg := &AgentConfig{
-		Providers: map[string]llmiface.ProviderConfig{
+		Providers: map[string]domain.ProviderConfig{
 			"openrouter": {Name: "openrouter"},
 		},
 	}
@@ -31,7 +31,7 @@ func TestValidate_DefaultProviderNotInProviders(t *testing.T) {
 	cfg := &AgentConfig{
 		JWTSecret:       []byte("secret"),
 		DefaultProvider: "openrouter",
-		Providers: map[string]llmiface.ProviderConfig{
+		Providers: map[string]domain.ProviderConfig{
 			"gemini": {Name: "gemini"},
 		},
 	}
@@ -44,7 +44,7 @@ func TestValidate_Success(t *testing.T) {
 	cfg := &AgentConfig{
 		JWTSecret:       []byte("secret"),
 		DefaultProvider: "openrouter",
-		Providers: map[string]llmiface.ProviderConfig{
+		Providers: map[string]domain.ProviderConfig{
 			"openrouter": {Name: "openrouter"},
 		},
 	}

@@ -1,16 +1,17 @@
-# mcp - Model Context Protocol Adapter
+# mcp — Model Context Protocol Adapter
 
 Package `mcp` implements the MCP adapter for Talos's gateway, supporting stdio, HTTP, and SSE transports.
 
 ## Key Types
 
-- `MCPAdapter` - Connects to MCP servers and executes tools
-- `ServerConfig` - MCP server configuration
+- `MCPAdapter` — Connects to MCP servers and executes tools
+- `MCPRegistry` — Manages multiple MCP adapters
+- `ServerConfig` — MCP server configuration
 
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/talos/core/gateway/mcp"
+import "github.com/aleconstancio/talos/engine/core/gateway/mcp"
 
 adapter, err := mcp.NewMCPAdapter(mcp.ServerConfig{
     Name:    "playwright",
@@ -18,13 +19,11 @@ adapter, err := mcp.NewMCPAdapter(mcp.ServerConfig{
     Command: "npx @anthropic-ai/mcp-playwright",
 })
 
-// Connect and list tools
 adapter.Connect(ctx)
 tools := adapter.ListTools()
 
-// Execute tool
-result, err := adapter.ExecuteTool(ctx, llmiface.ToolCall{
-    Function: llmiface.FunctionCall{
+result, err := adapter.ExecuteTool(ctx, domain.ToolCall{
+    Function: domain.FunctionCall{
         Name:      "navigate",
         Arguments: `{"url": "https://example.com"}`,
     },

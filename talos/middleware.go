@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 func applyMiddleware(h http.Handler, middlewares ...func(http.Handler) http.Handler) http.Handler {
@@ -15,7 +17,7 @@ func applyMiddleware(h http.Handler, middlewares ...func(http.Handler) http.Hand
 
 func requestIDMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Request-ID", time.Now().Format("20060102150405.000000000"))
+		w.Header().Set("X-Request-ID", uuid.NewString())
 		next.ServeHTTP(w, r)
 	})
 }

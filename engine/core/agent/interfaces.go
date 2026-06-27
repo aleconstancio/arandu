@@ -3,9 +3,8 @@ package agent
 import (
 	"context"
 
-	"github.com/aleconstancio/talos/engine/core/classification"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 type Ingester interface {
@@ -13,7 +12,7 @@ type Ingester interface {
 }
 
 type Classifier interface {
-	Classify(ctx context.Context, input *PipelineInput) (classification.Classification, error)
+	Classify(ctx context.Context, input *PipelineInput) (domain.Classification, error)
 }
 
 type ContextAssembler interface {
@@ -21,15 +20,15 @@ type ContextAssembler interface {
 }
 
 type PersonaSelector interface {
-	Select(ctx context.Context, input *PipelineInput) (*persona.ResolvedPersona, error)
+	Select(ctx context.Context, input *PipelineInput) (*domain.ResolvedPersona, error)
 }
 
 type Gater interface {
-	ShouldProceed(ctx context.Context, input *PipelineInput, assembledCtx *prompt.AssembledContext, p *persona.ResolvedPersona) (*GaterResult, error)
+	ShouldProceed(ctx context.Context, input *PipelineInput, assembledCtx *prompt.AssembledContext, p *domain.ResolvedPersona) (*GateResult, error)
 }
 
 type Generator interface {
-	Generate(ctx context.Context, input *PipelineInput, assembledCtx *prompt.AssembledContext, p *persona.ResolvedPersona, gateResult *GaterResult) (*GatewayTurnResult, error)
+	Generate(ctx context.Context, input *PipelineInput, assembledCtx *prompt.AssembledContext, p *domain.ResolvedPersona, gateResult *GateResult) (*GatewayTurnResult, error)
 }
 
 type Validator interface {

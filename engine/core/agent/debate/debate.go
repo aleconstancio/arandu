@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 // DebateConfig configures the Analyst-Critic debate loop.
@@ -181,7 +181,7 @@ Respond with JSON: {"agrees": true/false, "confidence": 0.0-1.0, "feedback": "yo
 
 // LLMCaller is the interface for making LLM calls in the debate loop.
 type LLMCaller interface {
-	Complete(ctx context.Context, messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (llmiface.Completion, error)
+	Complete(ctx context.Context, messages []domain.Message, stop []string, opts domain.RequestOptions) (domain.Completion, error)
 }
 
 // DebateGenerator orchestrates the Analyst-Critic debate loop.
@@ -322,14 +322,14 @@ func (g *DebateGenerator) RunDebate(ctx context.Context, prompt string) (*Debate
 }
 
 // callLLM makes an LLM call with the given system and user prompts.
-func (g *DebateGenerator) callLLM(ctx context.Context, systemPrompt, userPrompt string, history []llmiface.Message) (string, error) {
-	messages := []llmiface.Message{
+func (g *DebateGenerator) callLLM(ctx context.Context, systemPrompt, userPrompt string, history []domain.Message) (string, error) {
+	messages := []domain.Message{
 		{Role: "system", Content: systemPrompt},
 	}
 	messages = append(messages, history...)
-	messages = append(messages, llmiface.Message{Role: "user", Content: userPrompt})
+	messages = append(messages, domain.Message{Role: "user", Content: userPrompt})
 
-	opts := llmiface.RequestOptions{
+	opts := domain.RequestOptions{
 		Model:            g.model,
 		ResponseMimeType: "application/json",
 	}

@@ -7,7 +7,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/engine/core/jsonutil"
 )
 
 // Tool is a callable function that an LLM can invoke.
@@ -19,7 +20,7 @@ type Tool interface {
 	// Schema returns the JSON Schema for input parameters.
 	Schema() map[string]any
 	// Execute runs the tool with the given input and returns the result.
-	Execute(ctx context.Context, input json.RawMessage) (llmiface.ToolResult, error)
+	Execute(ctx context.Context, input json.RawMessage) (domain.ToolResult, error)
 }
 
 // ToolExecutorMiddleware wraps a ToolExecutor with cross-cutting behavior
@@ -60,12 +61,12 @@ func (t *FuncTool[T]) Description() string { return t.description }
 func (t *FuncTool[T]) Schema() map[string]any { return t.schema }
 
 // Execute unmarshals the input into T, calls the handler, and marshals the output.
-func (t *FuncTool[T]) Execute(ctx context.Context, input json.RawMessage) (llmiface.ToolResult, error) {
+func (t *FuncTool[T]) Execute(ctx context.Context, input json.RawMessage) (domain.ToolResult, error) {
 	var typedInput T
 	if len(input) > 0 {
 		if err := json.Unmarshal(input, &typedInput); err != nil {
-			return llmiface.ToolResult{
-				Output:  marshalOrError(fmt.Sprintf("invalid input: %s", err.Error())),
+			return domain.ToolResult{
+				Output:  jsonutil.MarshalOrError(fmt.Sprintf("invalid input: %s", err.Error())),
 				IsError: true,
 			}, nil
 		}
@@ -73,21 +74,21 @@ func (t *FuncTool[T]) Execute(ctx context.Context, input json.RawMessage) (llmif
 
 	output, err := t.handler(ctx, typedInput)
 	if err != nil {
-		return llmiface.ToolResult{
-			Output:  marshalOrError(err.Error()),
+		return domain.ToolResult{
+			Output:  jsonutil.MarshalOrError(err.Error()),
 			IsError: true,
 		}, nil
 	}
 
 	raw, err := json.Marshal(output)
 	if err != nil {
-		return llmiface.ToolResult{
-			Output:  marshalOrError(fmt.Sprintf("failed to marshal output: %s", err.Error())),
+		return domain.ToolResult{
+			Output:  jsonutil.MarshalOrError(fmt.Sprintf("failed to marshal output: %s", err.Error())),
 			IsError: true,
 		}, nil
 	}
 
-	return llmiface.ToolResult{Output: raw}, nil
+	return domain.ToolResult{Output: raw}, nil
 }
 
 // generateSchema builds a JSON Schema map from the struct tags and field types of T.
@@ -206,12 +207,4 @@ func lowerFirst(s string) string {
 	return strings.ToLower(s[:1]) + s[1:]
 }
 
-// marshalOrError marshals v to json.RawMessage, returning an error message on failure.
-func marshalOrError(v any) json.RawMessage {
-	raw, err := json.Marshal(v)
-	if err != nil {
-		errJSON, _ := json.Marshal(fmt.Sprintf("marshal error: %s", err.Error()))
-		return errJSON
-	}
-	return raw
-}
+

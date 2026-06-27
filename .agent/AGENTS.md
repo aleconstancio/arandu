@@ -4,55 +4,58 @@
 
 ## Architecture
 
-The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composing processing stages. Learning is out-of-band via `LearningDispatcher` + `LearningExecutor`. Types are concrete (`intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*prompt.AssembledContext`) — not `any`.
+Talos is a modular Go framework built around a 7-stage agent pipeline (`ingest → classify → retrieve → persona → gate → generate → validate`) with context engineering, memory systems, tool integration, and MCP support. Types flow through `domain/` as concrete structs — never `any`. Learning is out-of-band via background dispatch.
 
 ## Module Structure
 
+### Domain (`domain/`)
+Pure domain types: classification, persona, tool, completion, memory, LLM message, learning. Zero project imports.
+
 ### Engine Core (`engine/core/`)
-- `agent/` — Pipeline runner with stage composition, learning dispatch, debate, orchestration, streaming
-- `prompt/` — Budgeted context assembly engine (Maat): allocator, blueprint, grounding, retrieval, renderer
-- `gateway/` — Tool system, registry, MCP adapter, repository, stream
-- `compliance/` — Interfaces for compliance validation
-- `persona/` — Interfaces for persona resolution
-- `tool/` — Tool adapter and types
+- `agent/` — Pipeline orchestrator with stage composition, learning dispatch, streaming
+- `gateway/` — LLM interaction, tool system, MCP adapter, messaging interfaces
+- `prompt/` — Context engineering engine: retrieval, dedup, budget allocation, gating, rendering
+- `errors/` — Structured error types (`Op` + `Msg` + `Err`)
+- `cost/` — Cost tracking interfaces
+- `compliance/` — Compliance validation interface
 
 ### Engine Intelligence (`engine/intelligence/`)
-- Classification engine: categories, pillars, tone, scoring, registry
+Content classification: categories, tone, scoring, registry.
 
 ### Engine Memory (`engine/memory/`)
-- Memory compilation, providers, decay strategies, vector search, recall, compilers
+Memory compilation, providers, decay strategies, vector search, recall.
 
 ### Engine Providers (`engine/providers/`)
 - `llmiface/` — LLM provider interfaces and registry
-- `gemini/` — Gemini LLM provider implementation
-- `openrouter/` — OpenRouter LLM provider implementation
-- `socialiface/` — Social platform interfaces and registry
+- `gemini/` — Gemini LLM provider
+- `openrouter/` — OpenRouter LLM provider
 - `telegram/` — Telegram social provider
 - `bluesky/` — Bluesky social provider
 - `twitter/` — Twitter social provider
-- `shared/` — Shared HTTP, retry, SSE utilities, VCR testing
+- `internal/shared/` — Internal HTTP, retry, SSE utilities, VCR testing
 
 ### Behavior (`behavior/`)
-- `learning/` — Learning executor with observation pipeline, persona, stance, store
+- `learning/` — Learning executor with observation pipeline
 - `identity/` — Identity management
 - `session/` — Session management and storage
-- `persona/` — Persona overlay, modulation, resolution, seeds
+- `persona/` — Persona overlay, modulation, resolution
+- `compact/` — Conversation compaction
+- `share/` — Conversation sharing
 
 ### Extensions (`extensions/`)
-- `compliance/` — PII anonymization and grounding validation pipeline
-- `video/` — Video generation client and tool
+- `compliance/` — PII anonymization and grounding validation
 - `packs/` — Domain pack schema for declarative agent config, eval, CLI
+- `video/` — Video generation client and tool
 
 ### Applications (`apps/`)
 - `talos-agentd/` — Agent daemon: API, config, handlers, service, server
-- `talos-api/` — API server: handlers, repositories, seed, service, SQLC
 
 ### CLI (`cmd/`)
 - `talos/` — Main CLI entry point
 - `talos-pack/` — Pack management CLI
 
 ### HTTP Server (`talos/`)
-- HTTP server, handlers, middleware, orchestration, streaming, options
+SDK: HTTP server, handlers, middleware, orchestration, streaming, options.
 
 ### Infrastructure
 - `docs/` — Architecture, backend, OpenAPI spec
@@ -60,16 +63,20 @@ The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composi
 - `examples/` — Example configurations
 
 ## Laws
-- Single `go.mod` at root with local modules in `engine/`, `behavior/`, `extensions/`, `apps/`, etc.
+
+- Single `go.mod` at root
 - Interface-driven design — consumers implement only what they need
 - VCR testing for LLM providers — no real API calls in CI
-- Concrete types — `intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*prompt.AssembledContext`
+- Concrete types from `domain/` package
 - Version: Talos v1.0.0 (unified version, no per-module versions)
 
 ## Anti-Patterns
+
 - Don't make real LLM calls in tests
 - Don't bypass the provider registry
+- Don't import `engine/providers/` from `engine/core/` (use `domain/` types)
 
 ## Routing
+
 - Go library tasks → `docs/backend.md`
 - Architecture decisions → `docs/architecture.md`

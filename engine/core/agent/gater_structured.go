@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 // GateMetadata holds structured gate decision fields.
@@ -21,21 +21,21 @@ type GateMetadata struct {
 }
 
 // StructuredGaterFn is a function-based gater that returns rich metadata.
-type StructuredGaterFn func(ctx context.Context, input *PipelineInput, assembled *prompt.AssembledContext, p *persona.ResolvedPersona) (*GaterResult, error)
+type StructuredGaterFn func(ctx context.Context, input *PipelineInput, assembled *prompt.AssembledContext, p *domain.ResolvedPersona) (*GateResult, error)
 
-func (f StructuredGaterFn) ShouldProceed(ctx context.Context, input *PipelineInput, assembled *prompt.AssembledContext, p *persona.ResolvedPersona) (*GaterResult, error) {
+func (f StructuredGaterFn) ShouldProceed(ctx context.Context, input *PipelineInput, assembled *prompt.AssembledContext, p *domain.ResolvedPersona) (*GateResult, error) {
 	return f(ctx, input, assembled, p)
 }
 
 // NewPermissiveGater creates a gater that always approves.
 func NewPermissiveGater() Gater {
-	return StructuredGaterFn(func(_ context.Context, _ *PipelineInput, _ *prompt.AssembledContext, _ *persona.ResolvedPersona) (*GaterResult, error) {
-		return &GaterResult{ShouldProceed: true, Reason: "permissive"}, nil
+	return StructuredGaterFn(func(_ context.Context, _ *PipelineInput, _ *prompt.AssembledContext, _ *domain.ResolvedPersona) (*GateResult, error) {
+		return &GateResult{ShouldProceed: true, Reason: "permissive"}, nil
 	})
 }
 
-// ParseGateMetadata extracts GateMetadata from a GaterResult.
-func ParseGateMetadata(result *GaterResult) (*GateMetadata, error) {
+// ParseGateMetadata extracts GateMetadata from a GateResult.
+func ParseGateMetadata(result *GateResult) (*GateMetadata, error) {
 	if result == nil || result.Metadata == nil {
 		return nil, fmt.Errorf("no metadata in gate result")
 	}

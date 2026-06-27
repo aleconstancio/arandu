@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/providers/shared"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/providers/internal/shared"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/minos/retry"
 )
 
@@ -32,7 +32,7 @@ var defaultSafetySettings = []geminiSafetySetting{
 	{Category: "HARM_CATEGORY_DANGEROUS_CONTENT", Threshold: "BLOCK_MEDIUM_AND_ABOVE"},
 }
 
-var _ llmiface.LLMClient = (*Client)(nil)
+var _ domain.LLMClient = (*Client)(nil)
 
 type Client struct {
 	shared.BaseHTTPClient
@@ -45,7 +45,7 @@ func (c *Client) log() *slog.Logger {
 	return slog.Default()
 }
 
-func NewClient(cfg llmiface.ProviderConfig) (llmiface.LLMClient, error) {
+func NewClient(cfg domain.ProviderConfig) (domain.LLMClient, error) {
 	baseURL := cfg.BaseURL
 	if baseURL == "" {
 		baseURL = defaultBaseURL
@@ -62,16 +62,16 @@ func NewClient(cfg llmiface.ProviderConfig) (llmiface.LLMClient, error) {
 	}, nil
 }
 
-func (c *Client) Complete(ctx context.Context, messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (llmiface.Completion, error) {
+func (c *Client) Complete(ctx context.Context, messages []domain.Message, stop []string, opts domain.RequestOptions) (domain.Completion, error) {
 	reqBody, err := c.buildRequest(messages, stop, opts)
 	if err != nil {
-		return llmiface.Completion{}, fmt.Errorf("build request: %w", err)
+		return domain.Completion{}, fmt.Errorf("build request: %w", err)
 	}
 
 	return c.doRequest(ctx, opts.Model, reqBody)
 }
 
-func (c *Client) CompleteStream(ctx context.Context, messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (<-chan llmiface.StreamChunk, error) {
+func (c *Client) CompleteStream(ctx context.Context, messages []domain.Message, stop []string, opts domain.RequestOptions) (<-chan domain.StreamChunk, error) {
 	reqBody, err := c.buildRequest(messages, stop, opts)
 	if err != nil {
 		return nil, fmt.Errorf("build request: %w", err)
@@ -106,7 +106,7 @@ func (c *Client) CompleteStream(ctx context.Context, messages []llmiface.Message
 		return nil, err
 	}
 
-	ch := make(chan llmiface.StreamChunk, 64)
+	ch := make(chan domain.StreamChunk, 64)
 	go func() {
 		defer resp.Body.Close()
 		defer close(ch)
@@ -146,7 +146,7 @@ func (c *Client) CompleteStream(ctx context.Context, messages []llmiface.Message
 								continue
 							}
 
-							sc := llmiface.StreamChunk{}
+							sc := domain.StreamChunk{}
 							if len(geminiResp.Candidates) > 0 {
 								candidate := geminiResp.Candidates[0]
 								if candidate.FinishReason != "" {
@@ -159,10 +159,10 @@ func (c *Client) CompleteStream(ctx context.Context, messages []llmiface.Message
 										}
 										if part.FunctionCall != nil {
 											argsJSON, _ := json.Marshal(part.FunctionCall.Args)
-											sc.ToolCalls = append(sc.ToolCalls, llmiface.ToolCall{
+											sc.ToolCalls = append(sc.ToolCalls, domain.ToolCall{
 												ID:   fmt.Sprintf("%s#%d", part.FunctionCall.Name, len(sc.ToolCalls)),
 												Type: "function",
-												Function: llmiface.FunctionCall{
+												Function: domain.FunctionCall{
 													Name:      part.FunctionCall.Name,
 													Arguments: string(argsJSON),
 												},
@@ -190,19 +190,19 @@ func (c *Client) CompleteStream(ctx context.Context, messages []llmiface.Message
 	return ch, nil
 }
 
-func (c *Client) doRequest(ctx context.Context, model string, reqBody geminiRequest) (llmiface.Completion, error) {
+func (c *Client) doRequest(ctx context.Context, model string, reqBody geminiRequest) (domain.Completion, error) {
 	bodyBytes, err := json.Marshal(reqBody)
 	if err != nil {
-		return llmiface.Completion{}, fmt.Errorf("marshal request: %w", err)
+		return domain.Completion{}, fmt.Errorf("marshal request: %w", err)
 	}
 
 	if model == "" {
-		return llmiface.Completion{}, fmt.Errorf("model is required")
+		return domain.Completion{}, fmt.Errorf("model is required")
 	}
 
 	url := c.BaseURL + fmt.Sprintf(generatePathFmt, model)
 
-	var result llmiface.Completion
+	var result domain.Completion
 	err = retry.Do(ctx, retry.Config{
 		MaxAttempts: maxRetries,
 		BaseDelay:   initialBackoff,
@@ -241,7 +241,7 @@ func (c *Client) doRequest(ctx context.Context, model string, reqBody geminiRequ
 	return result, err
 }
 
-func (c *Client) buildRequest(messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (geminiRequest, error) {
+func (c *Client) buildRequest(messages []domain.Message, stop []string, opts domain.RequestOptions) (geminiRequest, error) {
 	genCfg := &geminiGenerationConfig{}
 	if opts.Temperature != nil {
 		genCfg.Temperature = opts.Temperature
@@ -310,7 +310,7 @@ func (c *Client) buildRequest(messages []llmiface.Message, stop []string, opts l
 	return req, nil
 }
 
-func (c *Client) messageToContent(msg llmiface.Message) (geminiContent, error) {
+func (c *Client) messageToContent(msg domain.Message) (geminiContent, error) {
 	gc := geminiContent{}
 
 	switch msg.Role {
@@ -397,8 +397,8 @@ func contentToParts(content interface{}) ([]geminiPart, error) {
 	}
 }
 
-func (c *Client) toCompletion(resp geminiResponse) llmiface.Completion {
-	comp := llmiface.Completion{}
+func (c *Client) toCompletion(resp geminiResponse) domain.Completion {
+	comp := domain.Completion{}
 
 	if len(resp.Candidates) == 0 {
 		return comp
@@ -421,10 +421,10 @@ func (c *Client) toCompletion(resp geminiResponse) llmiface.Completion {
 			if err != nil {
 				argsJSON = []byte("{}")
 			}
-			comp.ToolCalls = append(comp.ToolCalls, llmiface.ToolCall{
+			comp.ToolCalls = append(comp.ToolCalls, domain.ToolCall{
 				ID:   fmt.Sprintf("%s#%d", part.FunctionCall.Name, funcCallIdx),
 				Type: "function",
-				Function: llmiface.FunctionCall{
+				Function: domain.FunctionCall{
 					Name:      part.FunctionCall.Name,
 					Arguments: string(argsJSON),
 				},
@@ -434,7 +434,7 @@ func (c *Client) toCompletion(resp geminiResponse) llmiface.Completion {
 	}
 
 	if resp.UsageMetadata != nil {
-		comp.Usage = &llmiface.Usage{
+		comp.Usage = &domain.Usage{
 			PromptTokens:     resp.UsageMetadata.PromptTokenCount,
 			CompletionTokens: resp.UsageMetadata.CandidatesTokenCount,
 			TotalTokens:      resp.UsageMetadata.TotalTokenCount,

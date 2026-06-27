@@ -11,9 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/core/agent"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/behavior/identity"
-	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/behavior/persona"
 )
 
@@ -22,25 +21,25 @@ type StanceEventStore interface {
 	Append(ctx context.Context, event identity.StanceEvent) error
 }
 
-// PersonaMemoryStore updates adaptive persona memory.
+// PersonaMemoryStore updates adaptive persona domain.
 type PersonaMemoryStore interface {
 	Update(ctx context.Context, mem persona.AdaptivePersonaMemory) error
 }
 
-var _ agent.LearningExecutor = (*DefaultLearningExecutor)(nil)
+var _ domain.LearningExecutor = (*DefaultLearningExecutor)(nil)
 
-// DefaultLearningExecutor implements agent.LearningExecutor by composing
+// DefaultLearningExecutor implements domain.LearningExecutor by composing
 // the memory observation pipeline, stance extraction, persona adaptation,
 // background consolidation, and decay-driven eviction.
 type DefaultLearningExecutor struct {
-	memory       memory.MemoryProvider
-	segmenter    memory.Segmenter
-	compiler     memory.Compiler
-	consolidator memory.Consolidator
-	decay        memory.DecayStrategy
+	memory       domain.MemoryProvider
+	segmenter    domain.Segmenter
+	compiler     domain.Compiler
+	consolidator domain.Consolidator
+	decay        domain.DecayStrategy
 	stanceStore  StanceEventStore
 	personaStore PersonaMemoryStore
-	metrics      agent.LearningMetrics
+	metrics      domain.LearningMetrics
 	logger       *slog.Logger
 
 	consolidateOnce   sync.Once
@@ -51,9 +50,9 @@ type DefaultLearningExecutor struct {
 
 // NewDefaultLearningExecutor creates a learning executor.
 func NewDefaultLearningExecutor(
-	memory memory.MemoryProvider,
-	segmenter memory.Segmenter,
-	compiler memory.Compiler,
+	memory domain.MemoryProvider,
+	segmenter domain.Segmenter,
+	compiler domain.Compiler,
 	stanceStore StanceEventStore,
 	personaStore PersonaMemoryStore,
 	logger *slog.Logger,
@@ -74,20 +73,20 @@ func NewDefaultLearningExecutor(
 // WithConsolidator enables background memory consolidation.
 // The consolidator merges related memory units to reduce noise and
 // improve recall quality. Call StopConsolidation to halt the background loop.
-func (e *DefaultLearningExecutor) WithConsolidator(c memory.Consolidator) *DefaultLearningExecutor {
+func (e *DefaultLearningExecutor) WithConsolidator(c domain.Consolidator) *DefaultLearningExecutor {
 	e.consolidator = c
 	return e
 }
 
 // WithDecayStrategy enables decay-driven eviction of old memories.
 // Units that fail ShouldEvict() are removed from storage.
-func (e *DefaultLearningExecutor) WithDecayStrategy(d memory.DecayStrategy) *DefaultLearningExecutor {
+func (e *DefaultLearningExecutor) WithDecayStrategy(d domain.DecayStrategy) *DefaultLearningExecutor {
 	e.decay = d
 	return e
 }
 
 // WithMetrics enables metrics collection for learning operations.
-func (e *DefaultLearningExecutor) WithMetrics(m agent.LearningMetrics) *DefaultLearningExecutor {
+func (e *DefaultLearningExecutor) WithMetrics(m domain.LearningMetrics) *DefaultLearningExecutor {
 	e.metrics = m
 	return e
 }
@@ -151,11 +150,11 @@ func (e *DefaultLearningExecutor) runEviction(ctx context.Context) {
 
 	start := time.Now()
 	now := time.Now()
-	tiers := []memory.MemoryTier{memory.TierEpisodic, memory.TierSemantic}
+	tiers := []domain.MemoryTier{domain.TierEpisodic, domain.TierSemantic}
 
 	evicted := 0
 	for _, tier := range tiers {
-		units, err := e.memory.GetByTier(ctx, tier, memory.RecallOptions{Limit: 100})
+		units, err := e.memory.GetByTier(ctx, tier, domain.RecallOptions{Limit: 100})
 		if err != nil {
 			e.log().Warn("learning: eviction fetch failed", "tier", tier, "error", err)
 			continue
@@ -200,7 +199,7 @@ func (e *DefaultLearningExecutor) runConsolidation(ctx context.Context) {
 
 	start := time.Now()
 
-	units, err := e.memory.GetByTier(ctx, memory.TierEpisodic, memory.RecallOptions{
+	units, err := e.memory.GetByTier(ctx, domain.TierEpisodic, domain.RecallOptions{
 		Limit: 50,
 	})
 	if err != nil {
@@ -243,13 +242,13 @@ func (e *DefaultLearningExecutor) runConsolidation(ctx context.Context) {
 }
 
 // forgetUnit removes a specific memory unit by ID.
-func (e *DefaultLearningExecutor) forgetUnit(ctx context.Context, unit memory.MemoryUnit) error {
+func (e *DefaultLearningExecutor) forgetUnit(ctx context.Context, unit domain.MemoryUnit) error {
 	return e.memory.DeleteByID(ctx, unit.ID)
 }
 
 // groupByTopic groups memory units by their MainTopic field.
-func groupByTopic(units []memory.MemoryUnit) map[string][]memory.MemoryUnit {
-	groups := make(map[string][]memory.MemoryUnit)
+func groupByTopic(units []domain.MemoryUnit) map[string][]domain.MemoryUnit {
+	groups := make(map[string][]domain.MemoryUnit)
 	for _, u := range units {
 		topic := u.MainTopic
 		if topic == "" {
@@ -262,7 +261,7 @@ func groupByTopic(units []memory.MemoryUnit) map[string][]memory.MemoryUnit {
 
 // Execute processes a learning result through all learning tactics.
 // It is non-blocking and never returns errors — failures are logged.
-func (e *DefaultLearningExecutor) Execute(ctx context.Context, result agent.LearningResult) {
+func (e *DefaultLearningExecutor) Execute(ctx context.Context, result domain.LearningResult) {
 	observations := convertToObservations(result)
 	if len(observations) == 0 {
 		return
@@ -289,16 +288,16 @@ func (e *DefaultLearningExecutor) log() *slog.Logger {
 }
 
 // RecallContext returns recent memories relevant to the given query.
-func (e *DefaultLearningExecutor) RecallContext(ctx context.Context, query string, limit int) ([]memory.MemoryUnit, error) {
-	return e.memory.Recall(ctx, query, memory.RecallOptions{
+func (e *DefaultLearningExecutor) RecallContext(ctx context.Context, query string, limit int) ([]domain.MemoryUnit, error) {
+	return e.memory.Recall(ctx, query, domain.RecallOptions{
 		Limit: limit,
-		Tiers: []memory.MemoryTier{memory.TierEpisodic, memory.TierSemantic},
+		Tiers: []domain.MemoryTier{domain.TierEpisodic, domain.TierSemantic},
 	})
 }
 
 // convertToObservations transforms a LearningResult into memory Observations.
-func convertToObservations(result agent.LearningResult) []memory.Observation {
-	var observations []memory.Observation
+func convertToObservations(result domain.LearningResult) []domain.Observation {
+	var observations []domain.Observation
 	now := time.Now()
 
 	// Base metadata shared by all observations from this result
@@ -317,8 +316,8 @@ func convertToObservations(result agent.LearningResult) []memory.Observation {
 		}
 		meta := baseMeta()
 		meta["source"] = "stance_update"
-		observations = append(observations, memory.Observation{
-			Kind:      memory.ObsStance,
+		observations = append(observations, domain.Observation{
+			Kind:      domain.ObsStance,
 			Content:   update,
 			Metadata:  meta,
 			Timestamp: now,
@@ -333,8 +332,8 @@ func convertToObservations(result agent.LearningResult) []memory.Observation {
 		meta := baseMeta()
 		meta["source"] = "persona_adjust"
 		meta["key"] = key
-		observations = append(observations, memory.Observation{
-			Kind:      memory.ObsFeedback,
+		observations = append(observations, domain.Observation{
+			Kind:      domain.ObsFeedback,
 			Content:   key + ": " + value,
 			Metadata:  meta,
 			Timestamp: now,
@@ -345,8 +344,8 @@ func convertToObservations(result agent.LearningResult) []memory.Observation {
 	if result.LearningSummary != "" {
 		meta := baseMeta()
 		meta["source"] = "learning_summary"
-		observations = append(observations, memory.Observation{
-			Kind:      memory.ObsDecision,
+		observations = append(observations, domain.Observation{
+			Kind:      domain.ObsDecision,
 			Content:   result.LearningSummary,
 			Metadata:  meta,
 			Timestamp: now,

@@ -4,9 +4,7 @@ import (
 	"time"
 
 	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/core/classification"
 	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 // LGPDConsent captures consent state for a pipeline run.
@@ -36,11 +34,11 @@ type PipelineState struct {
 	CheckpointID   string
 	Input          *PipelineInput
 	Context        *prompt.AssembledContext
-	Persona        *persona.ResolvedPersona
+	Persona        *domain.ResolvedPersona
 	Generated      *GatewayTurnResult
-	GateResult     *GaterResult
+	GateResult     *GateResult
 	Validation     *prompt.GroundingResult
-	Classification classification.Classification
+	Classification domain.Classification
 	Blocked        bool
 	BlockReason    string
 	Gated          bool

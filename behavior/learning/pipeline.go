@@ -3,11 +3,11 @@ package learning
 import (
 	"context"
 
-	"github.com/aleconstancio/talos/engine/memory"
+	"github.com/aleconstancio/talos/domain"
 )
 
 // runPipeline processes observations through segment → compile → store.
-func (e *DefaultLearningExecutor) runPipeline(ctx context.Context, observations []memory.Observation) {
+func (e *DefaultLearningExecutor) runPipeline(ctx context.Context, observations []domain.Observation) {
 	if e.segmenter == nil || e.compiler == nil || e.memory == nil {
 		return
 	}

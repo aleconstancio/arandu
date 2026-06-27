@@ -31,11 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Renamed `engine/classify` to `engine/intelligence` for package name consistency
-- Renamed `engine/core/context` to `engine/core/maat` for package name consistency
+- Renamed `engine/core/context` to `engine/core/prompt` for package name consistency
 - Renamed `behavior/persona` to `behavior/persona` for package name consistency
 - Extracted compliance interface to `engine/core/compliance/` to resolve core→extension dependency
 - Extracted persona interface to `engine/core/persona/` to resolve core→behavior dependency
-- Moved `util/vcr` to `engine/providers/shared/vcr` for logical grouping
+- Moved `util/vcr` to `engine/providers/internal/shared/vcr` for logical grouping
 - Standardized API routes with `/v1/agents/{agent_id}/` prefix
 - Unified version to Talos v1.0.0 (removed per-module versions)
 

@@ -14,13 +14,15 @@ import (
 	"github.com/aleconstancio/talos/engine/core/agent/projinit"
 	"github.com/aleconstancio/talos/engine/core/agent/question"
 	"github.com/aleconstancio/talos/engine/core/agent/reference"
-	"github.com/aleconstancio/talos/engine/core/agent/share"
+	"github.com/aleconstancio/talos/behavior/share"
 	"github.com/aleconstancio/talos/engine/core/agent/skill"
 	"github.com/aleconstancio/talos/engine/core/agent/snapshot"
 	"github.com/aleconstancio/talos/engine/core/agent/tools"
-	"github.com/aleconstancio/talos/engine/core/prompt/compact"
-	"github.com/aleconstancio/minos/cost"
-	"github.com/aleconstancio/talos/engine/memory"
+	"github.com/aleconstancio/talos/behavior/compact"
+	"github.com/aleconstancio/talos/engine/core/cost"
+	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/engine/core/gateway/mcp"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/memory/vector"
 	"github.com/aleconstancio/talos/behavior/session"
 )
@@ -89,6 +91,7 @@ func WithDatabase(url string) Option {
 	return func(c *Config) { c.DatabaseURL = url }
 }
 
+// Deprecated: use WithAuth instead.
 // WithJWTSecret sets the JWT signing secret.
 func WithJWTSecret(secret string) Option {
 	return func(c *Config) { c.JWTSecret = secret }
@@ -125,7 +128,7 @@ func WithSessionStore(store session.Store) Option {
 }
 
 // WithMemoryStore sets a custom memory provider backend.
-func WithMemoryStore(store memory.MemoryProvider) Option {
+func WithMemoryStore(store domain.MemoryProvider) Option {
 	return func(c *Config) { c.memoryProvider = store }
 }
 
@@ -203,22 +206,13 @@ func WithAutoCompact(compactor *compact.Compactor) Option {
 }
 
 // WithApprovalGate enables human-in-the-loop approval.
-func WithApprovalGate(gate interface{}) Option {
+func WithApprovalGate(gate ApprovalGate) Option {
 	return func(c *Config) { c.ApprovalGate = gate }
 }
 
 // WithDebug enables debug logging.
 func WithDebug() Option {
 	return func(c *Config) { c.Debug = true }
-}
-
-// WithDefaults applies sensible defaults for quick start.
-// This enables in-memory sessions, permissive gating, and no-op validation.
-func WithDefaults() Option {
-	return func(c *Config) {
-		c.SessionMaxAge = 24 * time.Hour
-		c.SessionMaxTurns = 100
-	}
 }
 
 // WithPolicy sets the policy service for agent action control.
@@ -300,4 +294,19 @@ func WithDisabledSkills(skills ...string) Option {
 // Products implement DomainRouter to register their routes with the framework.
 func WithDomainRoutes(routers ...DomainRouter) Option {
 	return func(c *Config) { c.DomainRoutes = append(c.DomainRoutes, routers...) }
+}
+
+// WithMCPRegistry sets a pre-built MCP registry for external tool discovery.
+func WithMCPRegistry(registry *mcp.MCPRegistry) Option {
+	return func(c *Config) { c.mcpRegistry = registry }
+}
+
+// WithPromptEngine sets the prompt context engine for budgeted context assembly.
+func WithPromptEngine(engine *prompt.Engine) Option {
+	return func(c *Config) { c.promptEngine = engine }
+}
+
+// WithPersonaResolver sets the persona resolver for identity/overlay selection.
+func WithPersonaResolver(resolver domain.Resolver) Option {
+	return func(c *Config) { c.personaResolver = resolver }
 }

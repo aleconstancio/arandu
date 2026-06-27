@@ -14,6 +14,8 @@ func main() {
 	}
 }
 
+var version = "dev"
+
 var rootCmd = &cobra.Command{
 	Use:   "talos",
 	Short: "Talos — Agentic Framework CLI",
@@ -31,7 +33,7 @@ var versionCmd = &cobra.Command{
 	Use:   "version",
 	Short: "Print version",
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Println("talos v0.1.0")
+		fmt.Printf("talos %s\n", version)
 	},
 }
 

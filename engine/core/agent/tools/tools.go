@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 // ToolInfo describes a tool available to the LLM.
@@ -31,13 +31,13 @@ type BaseTool interface {
 	Run(ctx context.Context, input json.RawMessage) (ToolResponse, error)
 }
 
-// ToToolDefinition converts a BaseTool to an llmiface.ToolDefinition
+// ToToolDefinition converts a BaseTool to an domain.ToolDefinition
 // for registration with the LLM gateway.
-func ToToolDefinition(tool BaseTool) llmiface.ToolDefinition {
+func ToToolDefinition(tool BaseTool) domain.ToolDefinition {
 	info := tool.Info()
-	return llmiface.ToolDefinition{
+	return domain.ToolDefinition{
 		Type: "function",
-		Function: llmiface.Function{
+		Function: domain.Function{
 			Name:        info.Name,
 			Description: info.Description,
 			Parameters:  info.Parameters,
@@ -46,8 +46,8 @@ func ToToolDefinition(tool BaseTool) llmiface.ToolDefinition {
 }
 
 // ToToolDefinitions converts multiple BaseTools to ToolDefinitions.
-func ToToolDefinitions(tools ...BaseTool) []llmiface.ToolDefinition {
-	defs := make([]llmiface.ToolDefinition, len(tools))
+func ToToolDefinitions(tools ...BaseTool) []domain.ToolDefinition {
+	defs := make([]domain.ToolDefinition, len(tools))
 	for i, t := range tools {
 		defs[i] = ToToolDefinition(t)
 	}

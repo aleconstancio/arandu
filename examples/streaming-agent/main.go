@@ -12,7 +12,6 @@ import (
 func main() {
 	s := talos.NewServer(
 		talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-		talos.WithDefaults(),
 	)
 
 	events, err := s.Stream(context.Background(), "", "What is the capital of France?")

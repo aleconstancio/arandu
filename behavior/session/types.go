@@ -3,7 +3,7 @@ package session
 import (
 	"time"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 type Status string
@@ -31,7 +31,7 @@ type Turn struct {
 	ID          string              `json:"id"`
 	Role        string              `json:"role"`
 	Content     string              `json:"content"`
-	ToolCalls   []llmiface.ToolCall   `json:"tool_calls,omitempty"`
-	ToolResults []llmiface.ToolResult `json:"tool_results,omitempty"`
+	ToolCalls   []domain.ToolCall   `json:"tool_calls,omitempty"`
+	ToolResults []domain.ToolResult `json:"tool_results,omitempty"`
 	Timestamp   time.Time           `json:"timestamp"`
 }

@@ -3,67 +3,82 @@
 > The Go framework for building production-ready AI agents.
 
 [![Go 1.26+](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat&logo=go)](https://go.dev)
-[![Version](https://img.shields.io/badge/version-1.0.0-green.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Talos is a batteries-included Go framework for building, deploying, and scaling AI agents. It provides a 7-stage pipeline architecture, context engineering, memory systems, tool integration, and MCP support — everything you need to ship agentic applications.
-
-```go
-import "github.com/aleconstancio/talos"
-
-srv := talos.NewServer(
-    talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-    talos.WithDefaults(),
-)
-srv.Run(ctx)
-```
-
-## Features
-
-- **7-Stage Agent Pipeline** — Ingest → Classify → Retrieve → Persona → Gate → Generate → Validate
-- **Context Engineering** — Budgeted assembly with deduplication, compliance gates, and Blueprint DSL
-- **Memory System** — Episodic and semantic memory with consolidation, decay, and vector recall
-- **Multi-Provider LLM** — OpenRouter, Gemini, and extensible provider registry
-- **MCP Support** — stdio, HTTP, and SSE transports for external tool integration
-- **Learning Pipeline** — Background learning with stance events and persona adaptation
-- **Domain Packs** — YAML-based agent configuration for verticals (support, sales, marketing)
-- **Multi-Agent Orchestration** — Swarm-based orchestration with voting merge strategies
-- **Production Ready** — JWT auth, RBAC, SSE streaming, health checks, OpenTelemetry
+Talos is a batteries-included Go framework for building, deploying, and scaling AI agents. It provides a pipeline architecture, context engineering, memory systems, tool integration, and MCP support — everything you need to ship agentic applications.
 
 ## Quick Start
 
 ```bash
-# Clone
-git clone https://github.com/aleconstancio/talos.git
-cd talos
-
-# Run the example
-export OPENROUTER_API_KEY=sk-or-v1-your-key
-go run examples/simple-agent/main.go
+go get github.com/aleconstancio/talos/talos
 ```
-
-### Minimal Agent
 
 ```go
 package main
 
 import (
-    "context"
-    "log"
-    "os"
+	"context"
+	"log"
+	"os"
 
-    "github.com/aleconstancio/talos"
+	"github.com/aleconstancio/talos/talos"
 )
 
 func main() {
-    srv := talos.NewServer(
-        talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-        talos.WithModel("openai/gpt-4o"),
-        talos.WithDefaults(),
-    )
-    if err := srv.Run(context.Background()); err != nil {
-        log.Fatal(err)
-    }
+	srv := talos.NewServer(
+		talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+	)
+	if err := srv.Run(context.Background()); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## Features
+
+- **Agent Pipeline** — Multi-stage pipeline with ingest, retrieval, persona, gate, and generate phases
+- **Context Engineering** — Budgeted assembly with deduplication, compliance gates, and prompt rendering
+- **Memory System** — Episodic and semantic memory with consolidation, decay, and vector recall
+- **Multi-Provider LLM** — OpenRouter, Gemini, and extensible provider registry
+- **MCP Support** — stdio, HTTP, and SSE transports for external tool integration
+- **Built-in Tools** — Bash, file read/write/edit, glob, grep, diagnostics, and todo
+- **Learning Pipeline** — Background learning with stance events and persona adaptation
+- **Domain Packs** — YAML-based agent configuration for verticals (support, sales, marketing)
+- **Multi-Agent Orchestration** — Swarm-based orchestration with voting merge strategies
+- **Production Ready** — JWT auth, RBAC, SSE streaming, health checks, OpenTelemetry
+
+## Usage
+
+### As a Go Library
+
+```go
+srv := talos.NewServer(
+	talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+)
+
+resp, err := srv.Chat(ctx, talos.ChatRequest{
+	Message: "Analyze this contract for risks",
+})
+// resp.SessionID, resp.Reply
+```
+
+### Streaming
+
+```go
+events, err := srv.Stream(ctx, "", "What is the capital of France?")
+if err != nil {
+	log.Fatal(err)
+}
+
+for event := range events {
+	switch event.Type {
+	case "chunk":
+		fmt.Print(event.Content)
+	case "done":
+		fmt.Println("\n--- Stream complete ---")
+	case "error":
+		log.Fatalf("stream error: %s", event.Content)
+	}
 }
 ```
 
@@ -71,28 +86,92 @@ func main() {
 
 ```go
 srv := talos.NewServer(
-    talos.WithPort("8080"),
-    talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-    talos.WithAuth(os.Getenv("JWT_SECRET")),
-    talos.WithDatabase(os.Getenv("DATABASE_URL")),
-    talos.WithDefaults(),
+	talos.WithPort(8080),
+	talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+	talos.WithAuth(os.Getenv("JWT_SECRET")),
+	talos.WithDatabase(os.Getenv("DATABASE_URL")),
 )
 srv.Run(ctx)
 ```
 
-### Library Mode
+### MCP Server
 
 ```go
-srv := talos.NewServer(
-    talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-    talos.WithDefaults(),
-)
+registry := gateway.NewToolRegistry(slog.Default())
 
-// Use directly in your code
-resp, err := srv.Chat(ctx, talos.ChatRequest{
-    Message: "Analyze this contract for risks",
-})
+registry.Register(gateway.NewFuncTool[WeatherInput](
+	"get_weather",
+	"Get current weather for a city",
+	func(ctx context.Context, input WeatherInput) (any, error) {
+		return map[string]any{"city": input.City, "temperature": 22}, nil
+	},
+))
+
+server := gateway.NewMCPServer(registry)
+server.ServeStdio(ctx)
 ```
+
+## Configuration
+
+### Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `TALOS_PORT` | `8081` | HTTP listen port |
+| `TALOS_MODEL` | `openai/gpt-4o` | Default LLM model |
+| `TALOS_DEFAULT_PROVIDER` | `openrouter` | Default provider name |
+| `TALOS_DATABASE_URL` | — | PostgreSQL connection string |
+| `TALOS_JWT_SECRET` | — | JWT signing key |
+| `TALOS_DEBUG` | `false` | Enable debug logging |
+| `OPENROUTER_API_KEY` | — | OpenRouter API key |
+| `GEMINI_API_KEY` | — | Google Gemini API key |
+
+### YAML Config
+
+```yaml
+port: 8080
+default_model: openai/gpt-4o
+default_provider: openrouter
+database_url: postgres://localhost:5432/talos
+jwt_secret: your-secret
+debug: true
+
+providers:
+  openrouter:
+    type: openai-compat
+    base_url: https://openrouter.ai/api/v1
+    api_key: ${OPENROUTER_API_KEY}
+
+mcp:
+  filesystem:
+    type: stdio
+    command: node
+    args: ["/path/to/server.js"]
+```
+
+### Functional Options
+
+| Option | Description |
+|--------|-------------|
+| `WithPort(int)` | HTTP listen port |
+| `WithModel(string)` | Default LLM model |
+| `WithOpenRouter(string)` | Configure OpenRouter provider |
+| `WithGemini(string)` | Configure Gemini provider |
+| `WithProvider(string, ProviderConfig)` | Add a custom LLM provider |
+| `WithAuth(string)` | Enable JWT authentication |
+| `WithDatabase(string)` | PostgreSQL connection URL |
+| `WithPack(string)` | Domain Pack path |
+| `WithMCP(string, MCPConfig)` | Add an MCP server |
+| `WithBuiltinTools(...)` | Enable built-in agent tools |
+| `WithOrchestrator(...)` | Multi-agent orchestrator |
+| `WithCostTracker(...)` | Cost tracking system |
+| `WithBudgetLimit(float64, time.Duration)` | Spending limit |
+| `WithCompliance(string)` | PII anonymization profile |
+| `WithLearning()` | Background learning system |
+| `WithAutoCompact(...)` | Automatic session compaction |
+| `WithApprovalGate(...)` | Human-in-the-loop approval |
+| `WithPermissionMode(...)` | Tool execution permission mode |
+| `WithDebug()` | Debug logging |
 
 ## Architecture
 
@@ -113,56 +192,70 @@ resp, err := srv.Chat(ctx, talos.ChatRequest{
 │  LLM Gateway  │  Tool System  │  MCP Adapter  │  Learning  │
 ├─────────────────────────────────────────────────────────────┤
 │                    Provider Layer                            │
-│  OpenRouter  │  Gemini  │  Bluesky  │  Telegram  │  Twitter  │
+│  OpenRouter  │  Gemini  │  Bluesky  │  Telegram             │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-## Configuration
+See [docs/architecture.md](docs/architecture.md) for the full system design.
 
-### Functional Options
+## Built-in Tools
+
+| Tool | Description |
+|------|-------------|
+| `bash` | Execute shell commands |
+| `read_file` | Read file contents |
+| `write_file` | Write file contents |
+| `edit_file` | Edit file with string replacement |
+| `glob` | Find files by pattern |
+| `grep` | Search file contents |
+| `diagnostics` | LSP-based code diagnostics |
+| `todo` | Task list management |
+
+## Multi-Agent Orchestration
+
+Talos supports multi-agent orchestration via swarm-based coordination with voting merge strategies:
 
 ```go
+swarm := orchestrate.NewSwarmOrchestrator(orchestrate.VotingMerge(), slog.Default())
+swarm.AddAgent("researcher", researcherAgent)
+swarm.AddAgent("writer", writerAgent)
+
 srv := talos.NewServer(
-    // LLM Providers
-    talos.WithOpenRouter(apiKey),
-    talos.WithGemini(apiKey),
-    talos.WithModel("openai/gpt-4o"),
-
-    // Authentication
-    talos.WithAuth(jwtSecret),
-    talos.WithDatabase(postgresURL),
-
-    // Context & Memory
-    talos.WithLearning(),
-    talos.WithCompliance("lgpd"),
-
-    // Tools & MCP
-    talos.WithMCP("filesystem", talos.MCPConfig{
-        Type:    "stdio",
-        Command: "node",
-        Args:    []string{"/path/to/server.js"},
-    }),
-    talos.WithBuiltinTools(tools...),
-
-    // Multi-Agent
-    talos.WithOrchestrator(orchestrator),
-
-    // Cost Control
-    talos.WithCostTracker(tracker),
-    talos.WithBudgetLimit(100.0, "daily"),
+	talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+	talos.WithOrchestrator(swarm),
 )
 ```
 
-### Environment Variables
+## Domain Packs
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `OPENROUTER_API_KEY` | — | OpenRouter API key |
-| `GEMINI_API_KEY` | — | Google Gemini API key |
-| `TALOS_DEFAULT_MODEL` | `openai/gpt-4o` | Default LLM model |
-| `TALOS_JWT_SECRET` | — | JWT signing key |
-| `DATABASE_URL` | — | PostgreSQL connection string |
-| `TALOS_AGENT_PORT` | `8081` | HTTP listen port |
+Domain Packs are YAML-based configurations that define agent personas, tools, and behavior for specific verticals:
+
+```go
+srv := talos.NewServer(
+	talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+	talos.WithPack("./pack"),
+)
+```
+
+See [extensions/packs/](extensions/packs/) for the pack loader implementation.
+
+## Examples
+
+- [simple-agent](examples/simple-agent/) — Minimal agent with OpenRouter
+- [streaming-agent](examples/streaming-agent/) — Streaming responses with `Stream()`
+- [mcp-server](examples/mcp-server/) — Custom MCP tool server
+
+## CLI
+
+The `talos` CLI provides commands for managing agents and packs:
+
+```bash
+# Build
+go build -o talos ./cmd/talos
+
+# Pack management
+go build -o talos-pack ./cmd/talos-pack
+```
 
 ## API Endpoints
 
@@ -173,90 +266,15 @@ srv := talos.NewServer(
 | `GET` | `/api/v1/agent/chat/{id}/stream` | SSE streaming |
 | `GET` | `/api/v1/agent/sessions` | List sessions |
 | `GET` | `/api/v1/agent/sessions/{id}` | Get session |
-| `POST` | `/api/v1/agent/tools/register` | Register tool |
-| `GET` | `/api/v1/agent/tools` | List tools |
-| `DELETE` | `/api/v1/agent/tools/{name}` | Unregister tool |
 
-> **Note:** New `/v1/agents/{agent_id}/` routes are available for multi-agent deployments. See [OpenAPI spec](docs/openapi.yaml) for details.
+## Contributing
 
-## Repository Structure
-
-```
-talos/
-├── engine/
-│   ├── core/
-│   │   ├── agent/          # 7-stage pipeline orchestrator
-│   │   ├── gateway/        # LLM gateway + tool system + MCP
-│   │   ├── prompt/         # Context engineering engine
-│   │   ├── compliance/     # Compliance interfaces
-│   │   └── persona/        # Persona interfaces
-│   ├── intelligence/       # Content classifier (27 categories)
-│   ├── memory/             # Episodic/semantic memory
-│   └── providers/          # LLM + social providers
-├── behavior/
-│   ├── identity/           # Event-sourced identity
-│   ├── learning/           # Learning pipeline
-│   ├── persona/           # Persona resolver
-│   └── session/            # Session management
-├── extensions/
-│   ├── compliance/         # PII anonymization
-│   ├── packs/              # Domain Pack loader
-│   └── video/              # Video processing
-├── talos/                  # SDK package (server + library)
-├── apps/
-│   ├── talos-api/          # REST API server
-│   └── talos-agentd/       # Agentic runtime daemon
-├── cmd/
-│   ├── talos/              # Main CLI
-│   └── talos-pack/         # Pack CLI
-├── examples/               # Working examples
-└── docs/                   # Documentation
-```
-
-## Development
-
-```bash
-# Build
-go build ./...
-
-# Test
-go test ./...
-
-# Lint
-golangci-lint run
-
-# Run with Docker Compose
-docker-compose up
-```
-
-## Deployment
-
-### Docker Compose
-
-```bash
-docker-compose up --build
-```
-
-Services: `postgres` (5432), `api` (8080), `agentd` (8081)
-
-### Railway
-
-```bash
-railway up --service talos-api --dockerfile apps/talos-api/Dockerfile
-railway up --service talos-agentd --dockerfile apps/talos-agentd/Dockerfile
-```
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, code style, and pull request guidelines.
 
 ## Consumers
 
 - **[Maze](https://github.com/aleconstancio/maze)** — Discord cognitive bot
 - **[Vico](https://github.com/aleconstancio/vico)** — Legal automation platform
-
-## Documentation
-
-- [Architecture](docs/architecture.md) — System design and package structure
-- [Backend](docs/backend.md) — Go packages and patterns
-- [OpenAPI](docs/openapi.yaml) — API specification
-- [Changelog](CHANGELOG.md) — Version history and changes
 
 ## License
 

@@ -8,6 +8,8 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+
+	"github.com/aleconstancio/talos/engine/core/gateway/messaging"
 )
 
 func TestOutboundMessageSerialization(t *testing.T) {
@@ -114,7 +116,7 @@ func TestBotProfileOmitEmptyAvatar(t *testing.T) {
 
 type MockMessenger struct{}
 
-func (m *MockMessenger) SendMessage(ctx context.Context, msg OutboundMessage) (string, error) {
+func (m *MockMessenger) SendMessage(ctx context.Context, msg messaging.OutboundMessage) (string, error) {
 	return "", nil
 }
 
@@ -122,7 +124,7 @@ var _ Messenger = (*MockMessenger)(nil)
 
 type MockSendReply struct{}
 
-func (m *MockSendReply) SendReply(ctx context.Context, msg OutboundMessage, replyTo string) (string, error) {
+func (m *MockSendReply) SendReply(ctx context.Context, msg messaging.OutboundMessage, replyTo string) (string, error) {
 	return "", nil
 }
 
@@ -130,7 +132,7 @@ var _ SendReply = (*MockSendReply)(nil)
 
 type MockProfileSyncer struct{}
 
-func (m *MockProfileSyncer) SyncProfile(ctx context.Context, channelID string, profile BotProfile) error {
+func (m *MockProfileSyncer) SyncProfile(ctx context.Context, channelID string, profile messaging.BotProfile) error {
 	return nil
 }
 

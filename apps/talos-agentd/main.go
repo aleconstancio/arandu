@@ -12,21 +12,20 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/aleconstancio/talos/talos"
 	"github.com/aleconstancio/talos/apps/talos-agentd/config"
 	"github.com/aleconstancio/talos/apps/talos-agentd/server"
 	"github.com/aleconstancio/talos/apps/talos-agentd/service"
 	"github.com/aleconstancio/talos/behavior/session"
-	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/talos/engine/core/gateway/mcp"
 	"github.com/aleconstancio/minos/health"
 	"github.com/aleconstancio/talos/behavior/learning"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 	_ "github.com/aleconstancio/talos/engine/providers/gemini"
 	_ "github.com/aleconstancio/talos/engine/providers/openrouter"
 	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/engine/memory"
 	complianceext "github.com/aleconstancio/talos/extensions/compliance"
-	"github.com/aleconstancio/talos/engine/memory/compilers"
 	memoryproviders "github.com/aleconstancio/talos/engine/memory/providers"
 	"github.com/aleconstancio/talos/behavior/persona"
 	"github.com/aleconstancio/minos/middleware/ratelimit"
@@ -119,30 +118,9 @@ func runServer(cmd *cobra.Command, args []string) error {
 		}()
 	}
 
-	broker := sse.NewSSEBroker(
-		sse.WithHistoryLimit(500),
-		sse.WithHeartbeat(25*time.Second),
-	)
-
-	providers := make(map[string]llmiface.LLMClient)
-	for name, providerCfg := range cfg.Providers {
-		providerCfg.Name = name
-		client, err := llmiface.NewProvider(providerCfg)
-		if err != nil {
-			slog.Default().Warn("failed to initialize provider", "provider", name, "error", err)
-			continue
-		}
-		providers[name] = client
-		slog.Default().Info("provider initialized", "name", name, "type", providerCfg.Type)
-	}
-
-	if len(providers) == 0 {
-		return fmt.Errorf("no providers configured. Set OPENROUTER_API_KEY or GEMINI_API_KEY")
-	}
-
 	// Initialize session store — prefer Postgres when DATABASE_URL is set
 	var sessionStore session.Store
-	var memStore memory.MemoryProvider
+	var memStore domain.MemoryProvider
 	var db *sql.DB
 	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
 		var err error
@@ -179,32 +157,69 @@ func runServer(cmd *cobra.Command, args []string) error {
 		slog.Default().Info("session store: in-memory (set DATABASE_URL for persistence)")
 		slog.Default().Info("memory store: in-memory (set DATABASE_URL for persistence)")
 	}
-	segmenter := &memory.TimeSegmenter{}
-	compiler := compilers.NewRuleBasedCompiler()
-
-	// In-memory stores for learning feedback
-	stanceStore := learning.NewInMemoryStanceStore()
-	personaStore := learning.NewInMemoryPersonaStore()
-
-	// Create learning executor with consolidation and eviction
-	executor := learning.NewDefaultLearningExecutor(
-		memStore, segmenter, compiler,
-		stanceStore, personaStore,
-		slog.Default(),
-	).WithConsolidator(&memory.SalienceConsolidator{}).
-		WithDecayStrategy(&memory.ExponentialDecay{})
-
-	executor.StartConsolidation(6 * time.Hour)
-	executor.StartEviction(24 * time.Hour)
-
-	// Create learning dispatcher
-	dispatcher := agent.NewLearningDispatcher(executor, slog.Default())
 
 	// Create prompt engine for budgeted context assembly
 	promptEngine := prompt.NewEngineWithOptions(nil, prompt.WithAnonymizer(complianceext.NewAnonymizer(nil)))
 
 	// Create persona resolver (nil repo = uses fallback defaults)
 	personaResolver := persona.NewResolver(nil)
+
+	// Create MCP registry
+	mcpRegistry := mcp.NewMCPRegistry()
+
+	// Build SDK options for common wiring
+	port := 8081
+	fmt.Sscanf(cfg.Port, "%d", &port)
+
+	sdkOpts := []talos.Option{
+		talos.WithPort(port),
+		talos.WithSessionStore(sessionStore),
+		talos.WithMemoryStore(memStore),
+		talos.WithPromptEngine(promptEngine),
+		talos.WithPersonaResolver(personaResolver),
+		talos.WithMCPRegistry(mcpRegistry),
+	}
+
+	// Add providers to SDK
+	for name, providerCfg := range cfg.Providers {
+		sdkOpts = append(sdkOpts, talos.WithProvider(name, talos.ProviderConfig{
+			Type:    providerCfg.Type,
+			BaseURL: providerCfg.BaseURL,
+			APIKey:  providerCfg.APIKey,
+		}))
+	}
+
+	// Create SDK server (triggers wire on first use)
+	talosSrv := talos.NewServer(sdkOpts...)
+
+	// Extract wired components from SDK
+	broker := talosSrv.Broker()
+	if broker == nil {
+		broker = sse.NewSSEBroker(
+			sse.WithHistoryLimit(500),
+			sse.WithHeartbeat(25*time.Second),
+		)
+	}
+
+	// Create learning executor with consolidation and eviction
+	_, dispatcher := learning.SetupExecutor(memStore, slog.Default())
+
+	// Initialize providers map for AgentService
+	providers := make(map[string]domain.LLMClient)
+	for name, providerCfg := range cfg.Providers {
+		providerCfg.Name = name
+		client, err := llmiface.NewProvider(providerCfg)
+		if err != nil {
+			slog.Default().Warn("failed to initialize provider", "provider", name, "error", err)
+			continue
+		}
+		providers[name] = client
+		slog.Default().Info("provider initialized", "name", name, "type", providerCfg.Type)
+	}
+
+	if len(providers) == 0 {
+		return fmt.Errorf("no providers configured. Set OPENROUTER_API_KEY or GEMINI_API_KEY")
+	}
 
 	agentSvc := service.NewAgentService(
 		sessionStore,
@@ -217,11 +232,10 @@ func runServer(cmd *cobra.Command, args []string) error {
 		WithPersonaResolver(personaResolver).
 		WithMemoryStore(memStore).
 		WithBroker(broker).
-		WithMaxTurns(cfg.MaxTurns)
+		WithMaxTurns(cfg.MaxTurns).
+		WithMCPRegistry(mcpRegistry)
 
 	// Wire MCP servers
-	mcpRegistry := mcp.NewMCPRegistry()
-	agentSvc = agentSvc.WithMCPRegistry(mcpRegistry)
 	if len(cfg.MCP) > 0 {
 		if err := agentSvc.LoadMCP(ctx, cfg.MCP); err != nil {
 			slog.Default().Error("MCP loading failed", "error", err)

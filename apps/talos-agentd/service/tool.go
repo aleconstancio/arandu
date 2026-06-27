@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/aleconstancio/talos/engine/core/gateway"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 type DynamicTool struct {
@@ -30,39 +30,39 @@ func (t *DynamicTool) Name() string           { return t.name }
 func (t *DynamicTool) Description() string    { return t.description }
 func (t *DynamicTool) Schema() map[string]any { return t.schema }
 
-func (t *DynamicTool) Execute(ctx context.Context, input json.RawMessage) (llmiface.ToolResult, error) {
+func (t *DynamicTool) Execute(ctx context.Context, input json.RawMessage) (domain.ToolResult, error) {
 	if t.handler != nil {
 		output, err := t.handler(ctx, input)
 		if err != nil {
-			return llmiface.ToolResult{
+			return domain.ToolResult{
 				Output:  json.RawMessage(fmt.Sprintf(`"tool error: %s"`, err.Error())),
 				IsError: true,
 			}, nil
 		}
-		return llmiface.ToolResult{Output: output}, nil
+		return domain.ToolResult{Output: output}, nil
 	}
 	if t.webhookURL != "" {
 		return t.executeViaWebhook(ctx, input)
 	}
-	return llmiface.ToolResult{
+	return domain.ToolResult{
 		Output: json.RawMessage(`"dynamic tool execution not supported via HTTP registration"`),
 	}, nil
 }
 
-func (t *DynamicTool) executeViaWebhook(ctx context.Context, input json.RawMessage) (llmiface.ToolResult, error) {
+func (t *DynamicTool) executeViaWebhook(ctx context.Context, input json.RawMessage) (domain.ToolResult, error) {
 	reqBody, err := json.Marshal(map[string]json.RawMessage{
 		"tool": json.RawMessage(`"` + t.name + `"`),
 		"args": input,
 	})
 	if err != nil {
-		return llmiface.ToolResult{
+		return domain.ToolResult{
 			Output:  json.RawMessage(fmt.Sprintf(`"failed to marshal webhook request: %s"`, err.Error())),
 			IsError: true,
 		}, nil
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, t.webhookURL, bytes.NewReader(reqBody))
 	if err != nil {
-		return llmiface.ToolResult{
+		return domain.ToolResult{
 			Output:  json.RawMessage(fmt.Sprintf(`"failed to create webhook request: %s"`, err.Error())),
 			IsError: true,
 		}, nil
@@ -73,7 +73,7 @@ func (t *DynamicTool) executeViaWebhook(ctx context.Context, input json.RawMessa
 	}
 	resp, err := t.httpClient.Do(req)
 	if err != nil {
-		return llmiface.ToolResult{
+		return domain.ToolResult{
 			Output:  json.RawMessage(fmt.Sprintf(`"webhook request failed: %s"`, err.Error())),
 			IsError: true,
 		}, nil
@@ -81,9 +81,9 @@ func (t *DynamicTool) executeViaWebhook(ctx context.Context, input json.RawMessa
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
-		return llmiface.ToolResult{Output: body, IsError: true}, nil
+		return domain.ToolResult{Output: body, IsError: true}, nil
 	}
-	return llmiface.ToolResult{Output: body}, nil
+	return domain.ToolResult{Output: body}, nil
 }
 
 var _ gateway.Tool = (*DynamicTool)(nil)
@@ -182,14 +182,4 @@ func checkPrivateIP(ip net.IP) error {
 		}
 	}
 	return nil
-}
-
-// marshalOrError marshals v to json.RawMessage, returning an error message on failure.
-func marshalOrError(v any) json.RawMessage {
-	raw, err := json.Marshal(v)
-	if err != nil {
-		errJSON, _ := json.Marshal(fmt.Sprintf("marshal error: %s", err.Error()))
-		return errJSON
-	}
-	return raw
 }

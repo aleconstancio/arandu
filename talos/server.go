@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -14,27 +15,24 @@ import (
 	"time"
 
 	"github.com/aleconstancio/talos/extensions/compliance"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/agent"
-	"github.com/aleconstancio/minos/auth/permission"
-	"github.com/aleconstancio/talos/engine/core/agent/tools"
-	"github.com/aleconstancio/talos/engine/core/prompt"
+	"github.com/aleconstancio/talos/engine/core/agent/orchestrate"
 	"github.com/aleconstancio/talos/engine/core/gateway"
-	"github.com/aleconstancio/minos/db"
-	"github.com/aleconstancio/talos/behavior/learning"
-	"github.com/aleconstancio/talos/engine/memory"
-	"github.com/aleconstancio/talos/engine/memory/compilers"
-	memoryproviders "github.com/aleconstancio/talos/engine/memory/providers"
-	"github.com/aleconstancio/talos/engine/core/persona"
-	personaimpl "github.com/aleconstancio/talos/behavior/persona"
-	"github.com/aleconstancio/talos/engine/providers/shared/jsonutil"
-	"github.com/aleconstancio/talos/engine/providers/gemini"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
-	"github.com/aleconstancio/talos/engine/providers/openrouter"
+	"github.com/aleconstancio/talos/engine/core/gateway/mcp"
+	"github.com/aleconstancio/talos/engine/core/prompt"
+	"github.com/aleconstancio/minos/auth/permission"
+	"github.com/aleconstancio/talos/engine/core/cost"
 	"github.com/aleconstancio/talos/behavior/session"
 	"github.com/aleconstancio/minos/sse"
 )
 
+// memoryProvider is a type alias to keep the import clean.
+type memoryProvider = domain.MemoryProvider
+
 // Server is the main Talos framework entry point.
+// Server methods are safe for concurrent use after wire() completes.
+// wire() is called automatically on first use.
 type Server struct {
 	config               *Config
 	logger               *slog.Logger
@@ -43,13 +41,15 @@ type Server struct {
 	agent                *agent.Agent
 	sessionStore         session.Store
 	memoryProvider       memoryProvider
+	providers            map[string]domain.LLMClient
 	complianceAnonymizer *compliance.PipelineAnonymizer
-	learningDispatcher   *agent.LearningDispatcher
+	learningDispatcher   *domain.LearningDispatcher
+	learningExecutor     domain.LearningExecutor
 	gw                   *gateway.Gateway
 	toolRegistry         *gateway.DefaultToolRegistry
-	orchestrator         interface{}
-	costTracker          interface{}
-	approvalGate         interface{}
+	orchestrator         orchestrate.Orchestrator
+	costTracker          cost.CostTracker
+	approvalGate         ApprovalGate
 	permService          permission.Service
 	wired                atomic.Bool
 	db                   *sql.DB
@@ -120,296 +120,44 @@ func (s *Server) Broker() *sse.SSEBroker {
 	return s.broker
 }
 
-func (s *Server) wire() error {
-	if s.wired.Load() {
-		return nil
-	}
-	s.wired.Store(true)
-
-	s.broker = sse.NewSSEBroker(
-		sse.WithHistoryLimit(500),
-		sse.WithHeartbeat(25*time.Second),
-	)
-
-	if s.sessionStore == nil {
-		if s.config.sessionStore != nil {
-			s.sessionStore = s.config.sessionStore
-		} else {
-			s.sessionStore = session.NewMemoryStore()
-		}
-	}
-
-	var defaultClient llmiface.LLMClient
-	for name, pcfg := range s.config.Providers {
-		client, err := s.createProvider(name, pcfg)
-		if err != nil {
-			return fmt.Errorf("provider %s: %w", name, err)
-		}
-		if name == s.config.DefaultProvider {
-			defaultClient = client
-		}
-		if defaultClient == nil {
-			defaultClient = client
-		}
-	}
-	if defaultClient == nil {
-		return fmt.Errorf("talos: no LLM providers configured")
-	}
-
-	gw := gateway.NewGateway(defaultClient,
-		gateway.WithLogger(s.logger),
-	)
-	if s.config.CostTracker != nil {
-		gw = gateway.NewGateway(defaultClient,
-			gateway.WithLogger(s.logger),
-			gateway.WithCostTracker(s.config.CostTracker, "default"),
-		)
-	}
-	registry := gateway.NewToolRegistry(slog.Default())
-	contextEngine := prompt.NewEngine(nil)
-	personaResolver := personaimpl.NewResolver(nil)
-
-	s.gw = gw
-	s.toolRegistry = registry
-
-	if s.config.CostTracker != nil && s.config.BudgetLimit != nil {
-		if err := s.config.CostTracker.SetBudget(context.Background(), *s.config.BudgetLimit); err != nil {
-			s.logger.Warn("failed to set budget limit", "error", err)
-		}
-	}
-
-	// Wire permission system
-	s.wirePermissions()
-
-	// Register builtin tools with the registry
-	s.wireBuiltinTools()
-
-	s.agent = &agent.Agent{
-		Ingester:         &staticIngester{},
-		ContextAssembler: &promptAssembler{engine: contextEngine},
-		PersonaSelector:  &personaSelector{resolver: personaResolver},
-		Gater:            &agent.PermissiveGater{},
-		Generator:        &gatewayGenerator{gateway: gw, registry: registry},
-		Validator:        &agent.NoOpValidator{},
-		Logger:           s.logger,
-	}
-
-	s.orchestrator = s.config.Orchestrator
-	s.costTracker = s.config.CostTracker
-	s.approvalGate = s.config.ApprovalGate
-
-	// Open database connection if configured
-	if s.config.DatabaseURL != "" {
-		conn, err := db.Connect(s.config.DatabaseURL)
-		if err != nil {
-			return fmt.Errorf("talos: database connect: %w", err)
-		}
-		s.db = conn
-		s.logger.Info("database connected")
-	}
-
-	if err := s.wireCompliance(); err != nil {
-		return err
-	}
-	if err := s.wireLearning(); err != nil {
-		return err
-	}
-
-	mux := http.NewServeMux()
-
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		deep := r.URL.Query().Get("deep") == "true"
-		status := s.checkHealth(r.Context(), deep)
-
-		w.Header().Set("Content-Type", "application/json")
-		if status.Status != "ok" {
-			w.WriteHeader(http.StatusServiceUnavailable)
-		}
-		json.NewEncoder(w).Encode(status)
-	})
-
-	mux.HandleFunc("POST /api/v1/agent/chat", s.handleChat)
-	mux.HandleFunc("GET /api/v1/agent/chat/{id}/stream", s.handleStream)
-	mux.HandleFunc("GET /api/v1/agent/sessions", s.handleListSessions)
-	mux.HandleFunc("GET /api/v1/agent/sessions/{id}", s.handleGetSession)
-
-	if s.config.CostTracker != nil {
-		mux.HandleFunc("GET /api/v1/agent/costs", s.handleGetCosts)
-		mux.HandleFunc("GET /api/v1/agent/costs/budget", s.handleCheckBudget)
-	}
-
-	if s.config.Orchestrator != nil {
-		mux.HandleFunc("POST /api/v1/agent/orchestrate", s.handleOrchestrate)
-		mux.HandleFunc("POST /api/v1/agent/orchestrate/stream", s.handleStreamOrchestrate)
-	}
-
-	// New feature endpoints
-	if s.config.PolicyService != nil {
-		mux.HandleFunc("POST /api/v1/agent/policy/evaluate", s.handlePolicyEvaluate)
-	}
-	if s.config.ModeService != nil {
-		mux.HandleFunc("GET /api/v1/agent/mode", s.handleGetMode)
-		mux.HandleFunc("POST /api/v1/agent/mode", s.handleSetMode)
-	}
-	if s.config.SkillService != nil {
-		mux.HandleFunc("GET /api/v1/agent/skills", s.handleListSkills)
-		mux.HandleFunc("GET /api/v1/agent/skills/{name}", s.handleGetSkill)
-	}
-	if s.config.RefService != nil {
-		mux.HandleFunc("GET /api/v1/agent/references", s.handleListReferences)
-		mux.HandleFunc("POST /api/v1/agent/references", s.handleAddReference)
-	}
-	if s.config.ShareService != nil {
-		mux.HandleFunc("POST /api/v1/agent/share", s.handleShare)
-		mux.HandleFunc("GET /api/v1/shared/{id}", s.handleGetShared)
-	}
-	if s.config.QuestionSvc != nil {
-		mux.HandleFunc("GET /api/v1/agent/questions", s.handleListQuestions)
-		mux.HandleFunc("POST /api/v1/agent/questions/{id}/reply", s.handleReplyQuestion)
-	}
-	if s.config.ACPSvc != nil {
-		mux.HandleFunc("POST /api/v1/acp", s.handleACP)
-	}
-
-	// Wire domain-specific routes (products implement DomainRouter)
-	for _, dr := range s.config.DomainRoutes {
-		dr.RegisterRoutes(mux, s.db)
-	}
-
-	handler := applyMiddleware(mux,
-		requestIDMiddleware,
-		loggingMiddleware(s.logger),
-	)
-
-	s.server = &http.Server{
-		Addr:         fmt.Sprintf(":%d", s.config.Port),
-		Handler:      handler,
-		ReadTimeout:  30 * time.Second,
-		WriteTimeout: 5 * time.Minute,
-		IdleTimeout:  120 * time.Second,
-	}
-
-	return nil
+// SessionStore returns the session store.
+func (s *Server) SessionStore() session.Store {
+	return s.sessionStore
 }
 
-// wirePermissions creates the permission service from config.
-func (s *Server) wirePermissions() {
-	mode := s.config.PermMode
-	if mode == "" {
-		mode = permission.ModeDisabled
-	}
-	approver := s.config.PermApprover
-	if approver == nil {
-		approver = func(req permission.Request) bool { return true }
-	}
-	s.permService = permission.NewInMemoryService(mode, approver)
-	s.logger.Info("permission system wired", "mode", mode)
+// MemoryProvider returns the memory provider.
+func (s *Server) MemoryProvider() domain.MemoryProvider {
+	return s.memoryProvider
 }
 
-// wireBuiltinTools registers configured tools with the gateway registry.
-func (s *Server) wireBuiltinTools() {
-	if len(s.config.BuiltinTools) == 0 {
-		return
-	}
-
-	for _, bt := range s.config.BuiltinTools {
-		// Convert tools.BaseTool to gateway.Tool via adapter
-		adapter := &baseToolAdapter{inner: bt}
-		s.toolRegistry.Register(adapter)
-		s.logger.Info("registered builtin tool", "name", bt.Info().Name)
-	}
+// DB returns the database connection, or nil if not configured.
+func (s *Server) DB() *sql.DB {
+	return s.db
 }
 
-func (s *Server) createProvider(name string, cfg ProviderConfig) (llmiface.LLMClient, error) {
-	providerCfg := llmiface.ProviderConfig{
-		Name:    name,
-		Type:    cfg.Type,
-		BaseURL: cfg.BaseURL,
-		APIKey:  cfg.APIKey,
-	}
-
-	switch cfg.Type {
-	case "openai-compat", "openrouter":
-		return openrouter.NewClient(providerCfg)
-	case "gemini":
-		return gemini.NewClient(providerCfg)
-	default:
-		return nil, fmt.Errorf("unknown provider type: %s", cfg.Type)
-	}
+// ToolRegistry returns the tool registry.
+func (s *Server) ToolRegistry() *gateway.DefaultToolRegistry {
+	return s.toolRegistry
 }
 
-func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
-	var req ChatRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, NewBadRequestError("invalid request"))
-		return
-	}
-
-	organizationID := DefaultOrganizationID
-
-	if req.SessionID == "" {
-		sesh, err := s.sessionStore.Create(r.Context(), organizationID)
-		if err != nil {
-			writeError(w, NewInternalError("failed to create session"))
-			return
-		}
-		req.SessionID = sesh.ID
-	}
-
-	// Auto-compact check before running
-	if s.config.Compactor != nil {
-		shouldCompact, err := s.config.Compactor.ShouldCompact(r.Context(), req.SessionID)
-		if err != nil {
-			s.logger.Warn("compact check failed", "error", err)
-		} else if shouldCompact {
-			if err := s.config.Compactor.Compact(r.Context(), req.SessionID); err != nil {
-				s.logger.Warn("compaction failed", "error", err)
-			}
-		}
-	}
-
-	result, err := s.agent.Run(r.Context(), req.Message)
-	if err != nil {
-		writeError(w, NewInternalError("agent run failed"))
-		return
-	}
-
-	s.persistConversationTurns(r.Context(), organizationID, req.SessionID, req.Message, result.Generated.ReplyText)
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(ChatResponse{
-		SessionID: req.SessionID,
-		Reply:     result.Generated.ReplyText,
-	})
+// MCPRegistry returns the MCP registry, or nil if not configured.
+func (s *Server) MCPRegistry() *mcp.MCPRegistry {
+	return s.config.mcpRegistry
 }
 
-func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
-	organizationID := DefaultOrganizationID
-	sessions, err := s.sessionStore.List(r.Context(), organizationID)
-	if err != nil {
-		writeError(w, NewInternalError("failed to list sessions"))
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(sessions)
+// PromptEngine returns the prompt engine, or nil if not configured.
+func (s *Server) PromptEngine() *prompt.Engine {
+	return s.config.promptEngine
 }
 
-func (s *Server) handleGetSession(w http.ResponseWriter, r *http.Request) {
-	sessionID := r.PathValue("id")
-	if sessionID == "" {
-		writeError(w, NewBadRequestError("missing session id"))
-		return
-	}
+// PersonaResolver returns the persona resolver, or nil if not configured.
+func (s *Server) PersonaResolver() domain.Resolver {
+	return s.config.personaResolver
+}
 
-	organizationID := DefaultOrganizationID
-	sesh, err := s.sessionStore.Get(r.Context(), organizationID, sessionID)
-	if err != nil {
-		writeError(w, NewNotFoundError("session not found"))
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(sesh)
+// Providers returns the map of configured LLM clients.
+func (s *Server) Providers() map[string]domain.LLMClient {
+	return s.providers
 }
 
 // Chat sends a message and returns a response. Use this as a Go library.
@@ -428,7 +176,6 @@ func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 		req.SessionID = sesh.ID
 	}
 
-	// Auto-compact check
 	s.maybeCompact(ctx, req.SessionID)
 
 	result, err := s.agent.Run(ctx, req.Message)
@@ -460,7 +207,6 @@ func (s *Server) Stream(ctx context.Context, sessionID string, message string) (
 		sessionID = sesh.ID
 	}
 
-	// Auto-compact check
 	if s.config.Compactor != nil {
 		shouldCompact, err := s.config.Compactor.ShouldCompact(ctx, sessionID)
 		if err == nil && shouldCompact {
@@ -509,139 +255,79 @@ func (s *Server) Stream(ctx context.Context, sessionID string, message string) (
 	return ch, nil
 }
 
-type gatewayGenerator struct {
-	gateway  *gateway.Gateway
-	registry *gateway.DefaultToolRegistry
-}
-
-func (gg *gatewayGenerator) Generate(ctx context.Context, input *agent.PipelineInput, assembledCtx *prompt.AssembledContext, p *persona.ResolvedPersona, gateResult *agent.GaterResult) (*agent.GatewayTurnResult, error) {
-	systemPrompt := ""
-	if assembledCtx != nil {
-		systemPrompt = assembledCtx.Prompt
+func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
+	var req ChatRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, NewBadRequestError("invalid request"))
+		return
 	}
 
-	var toolDefs []llmiface.ToolDefinition
-	if gg.registry != nil {
-		toolDefs = gg.registry.ListTools()
+	organizationID := DefaultOrganizationID
+
+	if req.SessionID == "" {
+		sesh, err := s.sessionStore.Create(r.Context(), organizationID)
+		if err != nil {
+			writeError(w, NewInternalError("failed to create session"))
+			return
+		}
+		req.SessionID = sesh.ID
 	}
-	completion, err := gg.gateway.ExecuteWithTools(ctx, "", systemPrompt, input.Content, toolDefs, gg.registry, 10)
+
+	if s.config.Compactor != nil {
+		shouldCompact, err := s.config.Compactor.ShouldCompact(r.Context(), req.SessionID)
+		if err != nil {
+			s.logger.Warn("compact check failed", "error", err)
+		} else if shouldCompact {
+			if err := s.config.Compactor.Compact(r.Context(), req.SessionID); err != nil {
+				s.logger.Warn("compaction failed", "error", err)
+			}
+		}
+	}
+
+	result, err := s.agent.Run(r.Context(), req.Message)
 	if err != nil {
-		return nil, err
+		writeError(w, NewInternalError("agent run failed"))
+		return
 	}
 
-	return &agent.GatewayTurnResult{
-		ReplyText:     completion.Text,
-		LLMCompletion: completion,
-	}, nil
+	s.persistConversationTurns(r.Context(), organizationID, req.SessionID, req.Message, result.Generated.ReplyText)
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(ChatResponse{
+		SessionID: req.SessionID,
+		Reply:     result.Generated.ReplyText,
+	})
 }
 
-type staticIngester struct{}
-
-func (si *staticIngester) Ingest(ctx context.Context, raw any) (*agent.PipelineInput, error) {
-	s, ok := raw.(string)
-	if !ok {
-		s = fmt.Sprintf("%v", raw)
-	}
-	return &agent.PipelineInput{Content: s}, nil
-}
-
-type promptAssembler struct {
-	engine *prompt.Engine
-}
-
-func (ma *promptAssembler) Assemble(ctx context.Context, input *agent.PipelineInput) (*prompt.AssembledContext, error) {
-	return ma.engine.Assemble(ctx, prompt.Blueprint{}, nil, prompt.AssembleOptions{})
-}
-
-type personaSelector struct {
-	resolver persona.Resolver
-}
-
-func (ps *personaSelector) Select(ctx context.Context, input *agent.PipelineInput) (*persona.ResolvedPersona, error) {
-	rctx := persona.ResolveContext{
-		ChannelID: DefaultOrganizationID,
-	}
-	result, err := ps.resolver.Resolve(ctx, "", rctx)
+func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
+	organizationID := DefaultOrganizationID
+	sessions, err := s.sessionStore.List(r.Context(), organizationID)
 	if err != nil {
-		return nil, err
+		writeError(w, NewInternalError("failed to list sessions"))
+		return
 	}
-	return result, nil
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(sessions)
 }
 
-// memoryProvider is a type alias to keep the import clean.
-type memoryProvider = memory.MemoryProvider
+func (s *Server) handleGetSession(w http.ResponseWriter, r *http.Request) {
+	sessionID := r.PathValue("id")
+	if sessionID == "" {
+		writeError(w, NewBadRequestError("missing session id"))
+		return
+	}
 
-// baseToolAdapter adapts tools.BaseTool to gateway.Tool.
-type baseToolAdapter struct {
-	inner tools.BaseTool
-}
-
-func (a *baseToolAdapter) Name() string        { return a.inner.Info().Name }
-func (a *baseToolAdapter) Description() string  { return a.inner.Info().Description }
-func (a *baseToolAdapter) Schema() map[string]any { return a.inner.Info().Parameters }
-
-func (a *baseToolAdapter) Execute(ctx context.Context, input json.RawMessage) (llmiface.ToolResult, error) {
-	resp, err := a.inner.Run(ctx, input)
+	organizationID := DefaultOrganizationID
+	sesh, err := s.sessionStore.Get(r.Context(), organizationID, sessionID)
 	if err != nil {
-		return llmiface.ToolResult{
-			Output:  marshalOrError(err.Error()),
-			IsError: true,
-		}, nil
-	}
-	return llmiface.ToolResult{
-		Output:  marshalOrError(resp.Content),
-		IsError: resp.IsError,
-	}, nil
-}
-
-func marshalOrError(v any) json.RawMessage {
-	return jsonutil.MarshalOrError(v)
-}
-
-func (s *Server) wireCompliance() error {
-	if s.config.ComplianceProfile == "" {
-		return nil
+		if errors.Is(err, session.ErrSessionNotFound) {
+			writeError(w, NewNotFoundError("session not found"))
+		} else {
+			writeError(w, NewInternalError("failed to get session"))
+		}
+		return
 	}
 
-	var rules []compliance.AnonymizeRule
-	switch s.config.ComplianceProfile {
-	case "lgpd":
-		rules = compliance.LGPDProfile()
-	case "vico":
-		rules = compliance.VicoProfile()
-	default:
-		return fmt.Errorf("talos: unknown compliance profile: %s", s.config.ComplianceProfile)
-	}
-
-	anonymizer := compliance.NewAnonymizer(rules)
-	s.complianceAnonymizer = compliance.NewPipelineAnonymizer(anonymizer)
-	s.logger.Info("compliance enabled", "profile", s.config.ComplianceProfile)
-	return nil
-}
-
-func (s *Server) wireLearning() error {
-	if !s.config.LearningEnabled {
-		return nil
-	}
-
-	memStore := memoryproviders.NewInMemoryProvider()
-	segmenter := &memory.TimeSegmenter{}
-	compiler := compilers.NewRuleBasedCompiler()
-
-	stanceStore := learning.NewInMemoryStanceStore()
-	personaStore := learning.NewInMemoryPersonaStore()
-
-	executor := learning.NewDefaultLearningExecutor(
-		memStore, segmenter, compiler,
-		stanceStore, personaStore,
-		s.logger,
-	).WithConsolidator(&memory.SalienceConsolidator{}).
-		WithDecayStrategy(&memory.ExponentialDecay{})
-
-	executor.StartConsolidation(6 * time.Hour)
-	executor.StartEviction(24 * time.Hour)
-
-	s.learningDispatcher = agent.NewLearningDispatcher(executor, s.logger)
-	s.logger.Info("learning system enabled")
-	return nil
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(sesh)
 }

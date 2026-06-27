@@ -9,9 +9,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/providers/shared"
-	"github.com/aleconstancio/talos/engine/providers/shared/vcr"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/providers/internal/shared"
+	"github.com/aleconstancio/talos/engine/providers/internal/shared/vcr"
+	"github.com/aleconstancio/talos/domain"
 )
 
 var record = flag.Bool("record", false, "record new VCR cassettes")
@@ -41,11 +41,11 @@ func newTestClient(t *testing.T) *Client {
 func TestClient_Complete_BasicMessage(t *testing.T) {
 	client := newTestClient(t)
 
-	messages := []llmiface.Message{
+	messages := []domain.Message{
 		{Role: "user", Content: "Hello, world!"},
 	}
 
-	completion, err := client.Complete(context.Background(), messages, nil, llmiface.RequestOptions{
+	completion, err := client.Complete(context.Background(), messages, nil, domain.RequestOptions{
 		Model: "openai/gpt-4o",
 	})
 	if err != nil {
@@ -60,12 +60,12 @@ func TestClient_Complete_BasicMessage(t *testing.T) {
 func TestClient_Complete_WithSystemPrompt(t *testing.T) {
 	client := newTestClient(t)
 
-	messages := []llmiface.Message{
+	messages := []domain.Message{
 		{Role: "system", Content: "You are a helpful assistant."},
 		{Role: "user", Content: "What is the capital of France?"},
 	}
 
-	completion, err := client.Complete(context.Background(), messages, nil, llmiface.RequestOptions{
+	completion, err := client.Complete(context.Background(), messages, nil, domain.RequestOptions{
 		Model: "openai/gpt-4o",
 	})
 	if err != nil {
@@ -81,11 +81,11 @@ func TestClient_Complete_WithTemperature(t *testing.T) {
 	client := newTestClient(t)
 
 	temp := 0.7
-	messages := []llmiface.Message{
+	messages := []domain.Message{
 		{Role: "user", Content: "Tell me a short joke."},
 	}
 
-	completion, err := client.Complete(context.Background(), messages, nil, llmiface.RequestOptions{
+	completion, err := client.Complete(context.Background(), messages, nil, domain.RequestOptions{
 		Model:       "openai/gpt-4o",
 		Temperature: &temp,
 	})
@@ -101,11 +101,11 @@ func TestClient_Complete_WithTemperature(t *testing.T) {
 func TestClient_Complete_Streaming(t *testing.T) {
 	client := newTestClient(t)
 
-	messages := []llmiface.Message{
+	messages := []domain.Message{
 		{Role: "user", Content: "Say hi."},
 	}
 
-	completion, err := client.Complete(context.Background(), messages, nil, llmiface.RequestOptions{
+	completion, err := client.Complete(context.Background(), messages, nil, domain.RequestOptions{
 		Model:  "openai/gpt-4o",
 		Stream: true,
 	})
@@ -121,11 +121,11 @@ func TestClient_Complete_Streaming(t *testing.T) {
 func TestClient_Complete_ErrorResponse(t *testing.T) {
 	client := newTestClient(t)
 
-	messages := []llmiface.Message{
+	messages := []domain.Message{
 		{Role: "user", Content: ""},
 	}
 
-	_, err := client.Complete(context.Background(), messages, nil, llmiface.RequestOptions{
+	_, err := client.Complete(context.Background(), messages, nil, domain.RequestOptions{
 		Model: "invalid-model-that-does-not-exist",
 	})
 

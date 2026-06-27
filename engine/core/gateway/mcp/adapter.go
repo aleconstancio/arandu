@@ -12,7 +12,6 @@ import (
 
 	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/gateway"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 var _ gateway.ToolExecutor = (*MCPAdapter)(nil)
@@ -31,7 +30,7 @@ type ServerConfig struct {
 
 type MCPAdapter struct {
 	config  ServerConfig
-	tools   map[string]llmiface.ToolDefinition
+	tools   map[string]domain.ToolDefinition
 	transp  mcpTransport
 	logger  *slog.Logger
 }
@@ -90,7 +89,7 @@ func NewMCPAdapter(cfg ServerConfig) (*MCPAdapter, error) {
 
 	a := &MCPAdapter{
 		config: cfg,
-		tools:  make(map[string]llmiface.ToolDefinition),
+		tools:  make(map[string]domain.ToolDefinition),
 		transp: transp,
 		logger: logger,
 	}
@@ -115,21 +114,21 @@ func (a *MCPAdapter) ExecuteTool(ctx context.Context, call domain.ToolCall) (dom
 	if err != nil {
 		a.logger.Error("tool execution failed", "tool", call.Function.Name, "error", err)
 		return domain.ToolResult{
-			Content: json.RawMessage(fmt.Sprintf("%q", err.Error())),
+			Output:  json.RawMessage(fmt.Sprintf("%q", err.Error())),
 			IsError: true,
 		}, nil
 	}
 
-	return domain.ToolResult{Content: result}, nil
+	return domain.ToolResult{Output: result}, nil
 }
 
-func (a *MCPAdapter) ListTools() []llmiface.ToolDefinition {
+func (a *MCPAdapter) ListTools() []domain.ToolDefinition {
 	disabled := make(map[string]bool, len(a.config.DisabledTools))
 	for _, name := range a.config.DisabledTools {
 		disabled[name] = true
 	}
 
-	tools := make([]llmiface.ToolDefinition, 0, len(a.tools))
+	tools := make([]domain.ToolDefinition, 0, len(a.tools))
 	for name, def := range a.tools {
 		if disabled[name] {
 			continue
@@ -167,9 +166,9 @@ func (a *MCPAdapter) RefreshTools(ctx context.Context) error {
 		return fmt.Errorf("mcp adapter %q: refresh tools: %w", a.config.Name, err)
 	}
 
-	a.tools = make(map[string]llmiface.ToolDefinition, len(tools))
+	a.tools = make(map[string]domain.ToolDefinition, len(tools))
 	for _, t := range tools {
-		t.Category = llmiface.CategoryMCP
+		t.Category = domain.CategoryMCP
 		a.tools[t.Function.Name] = t
 	}
 

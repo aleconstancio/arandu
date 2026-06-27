@@ -1,6 +1,7 @@
 package talos
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"net/http"
@@ -18,22 +19,31 @@ import (
 	"github.com/aleconstancio/talos/engine/core/agent/projinit"
 	"github.com/aleconstancio/talos/engine/core/agent/question"
 	"github.com/aleconstancio/talos/engine/core/agent/reference"
-	"github.com/aleconstancio/talos/engine/core/agent/share"
+	"github.com/aleconstancio/talos/behavior/share"
 	"github.com/aleconstancio/talos/engine/core/agent/skill"
 	"github.com/aleconstancio/talos/engine/core/agent/snapshot"
 	"github.com/aleconstancio/talos/engine/core/agent/tools"
-	"github.com/aleconstancio/talos/engine/core/prompt/compact"
-	"github.com/aleconstancio/minos/cost"
-	"github.com/aleconstancio/talos/engine/memory"
+	"github.com/aleconstancio/talos/behavior/compact"
+	"github.com/aleconstancio/talos/engine/core/cost"
+	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/engine/core/gateway/mcp"
+	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/memory/vector"
 	"github.com/aleconstancio/talos/behavior/session"
 	"gopkg.in/yaml.v3"
 )
 
+// ApprovalGate controls whether an action is approved.
+type ApprovalGate interface {
+	Approve(ctx context.Context, action string) (approved bool, reason string)
+}
+
 // DefaultOrganizationID is the default organization ID for single-tenant deployments.
 const DefaultOrganizationID = "default"
 
-// Config holds the Talos server configuration.
+// Config holds server configuration. Fields set via With* options are unexported
+// (sessionStore, memoryProvider, etc.). Fields set directly are exported
+// (Port, DefaultModel, etc.).
 type Config struct {
 	Port            int                       `yaml:"port" json:"port"`
 	DefaultModel    string                    `yaml:"default_model" json:"default_model"`
@@ -53,7 +63,7 @@ type Config struct {
 
 	Orchestrator  orchestrate.Orchestrator    `yaml:"-" json:"-"`
 	CostTracker   cost.CostTracker            `yaml:"-" json:"-"`
-	ApprovalGate  interface{}                 `yaml:"-" json:"-"`
+	ApprovalGate  ApprovalGate                `yaml:"-" json:"-"`
 	BudgetLimit   *cost.BudgetLimit           `yaml:"-" json:"-"`
 	PermMode      permission.PermissionMode   `yaml:"-" json:"-"`
 	PermApprover  permission.Approver         `yaml:"-" json:"-"`
@@ -77,8 +87,11 @@ type Config struct {
 	DomainRoutes  []DomainRouter              `yaml:"-" json:"-"`
 
 	sessionStore   session.Store             `yaml:"-" json:"-"`
-	memoryProvider memory.MemoryProvider     `yaml:"-" json:"-"`
+	memoryProvider domain.MemoryProvider     `yaml:"-" json:"-"`
 	vectorStore    vector.VectorProvider     `yaml:"-" json:"-"`
+	mcpRegistry    *mcp.MCPRegistry          `yaml:"-" json:"-"`
+	promptEngine   *prompt.Engine            `yaml:"-" json:"-"`
+	personaResolver domain.Resolver          `yaml:"-" json:"-"`
 }
 
 // DomainRouter is the interface that products implement to register their routes.
@@ -88,11 +101,8 @@ type DomainRouter interface {
 }
 
 // ProviderConfig holds LLM provider configuration.
-type ProviderConfig struct {
-	Type    string            `yaml:"type" json:"type"`
-	BaseURL string            `yaml:"base_url" json:"base_url"`
-	APIKey  string            `yaml:"api_key" json:"api_key"`
-}
+// It is an alias for domain.ProviderConfig for backward compatibility.
+type ProviderConfig = domain.ProviderConfig
 
 // MCPConfig holds MCP server configuration.
 type MCPConfig struct {

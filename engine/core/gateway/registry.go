@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 // DefaultToolRegistry manages registered tools and executes tool calls.
@@ -66,14 +66,19 @@ func (r *DefaultToolRegistry) List() []Tool {
 }
 
 // ListTools returns all registered tools as ToolDefinitions for the ToolProvider interface.
-func (r *DefaultToolRegistry) ListTools() []llmiface.ToolDefinition {
+func (r *DefaultToolRegistry) ListTools() []domain.ToolDefinition {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	defs := make([]llmiface.ToolDefinition, 0, len(r.tools))
-	for _, t := range r.tools {
-		defs = append(defs, llmiface.ToolDefinition{
+	return ToolDefinitions(r.tools)
+}
+
+// ToolDefinitions converts a map of tools to LLM tool definitions.
+func ToolDefinitions(tools map[string]Tool) []domain.ToolDefinition {
+	defs := make([]domain.ToolDefinition, 0, len(tools))
+	for _, t := range tools {
+		defs = append(defs, domain.ToolDefinition{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        t.Name(),
 				Description: t.Description(),
 				Parameters:  t.Schema(),
@@ -85,11 +90,11 @@ func (r *DefaultToolRegistry) ListTools() []llmiface.ToolDefinition {
 
 // Execute looks up the tool by the call's function name and runs it.
 // Unknown tools return an error result (IsError: true).
-func (r *DefaultToolRegistry) Execute(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error) {
+func (r *DefaultToolRegistry) Execute(ctx context.Context, call domain.ToolCall) (domain.ToolResult, error) {
 	tool, ok := r.Get(call.Function.Name)
 	if !ok {
 		r.logger.Warn("unknown tool", "name", call.Function.Name)
-		return llmiface.ToolResult{
+		return domain.ToolResult{
 			Output:  json.RawMessage(fmt.Sprintf(`{"error":"unknown tool: %s"}`, call.Function.Name)),
 			IsError: true,
 		}, nil
@@ -100,6 +105,6 @@ func (r *DefaultToolRegistry) Execute(ctx context.Context, call llmiface.ToolCal
 }
 
 // ExecuteTool implements the gateway.ToolExecutor interface.
-func (r *DefaultToolRegistry) ExecuteTool(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error) {
+func (r *DefaultToolRegistry) ExecuteTool(ctx context.Context, call domain.ToolCall) (domain.ToolResult, error) {
 	return r.Execute(ctx, call)
 }

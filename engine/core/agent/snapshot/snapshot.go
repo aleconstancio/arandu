@@ -1,6 +1,7 @@
 package snapshot
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -31,7 +32,7 @@ type FileDiff struct {
 
 // Service tracks file changes and enables undo/redo.
 type Service interface {
-	Track(ctx interface{}) (string, error)
+	Track(ctx context.Context) (string, error)
 	Restore(hash string) error
 	Diff(hash string) (string, error)
 	List() []Patch
@@ -54,7 +55,7 @@ func NewGitService(workDir string) *GitService {
 	}
 }
 
-func (s *GitService) Track(_ interface{}) (string, error) {
+func (s *GitService) Track(_ context.Context) (string, error) {
 	if err := s.ensureGit(); err != nil {
 		return "", fmt.Errorf("init git: %w", err)
 	}

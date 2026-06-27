@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 func TestPlaywrightServerConfig_Defaults(t *testing.T) {
@@ -50,15 +50,15 @@ func TestPlaywrightServerConfig_CustomValues(t *testing.T) {
 }
 
 func TestPlaywrightConfig_CategoryBrowser(t *testing.T) {
-	tool := llmiface.ToolDefinition{
+	tool := domain.ToolDefinition{
 		Type:     "function",
-		Category: llmiface.CategoryBrowser,
-		Function: llmiface.Function{
+		Category: domain.CategoryBrowser,
+		Function: domain.Function{
 			Name:        "browser_navigate",
 			Description: "Navigate to a URL",
 		},
 	}
-	if tool.Category != llmiface.CategoryBrowser {
+	if tool.Category != domain.CategoryBrowser {
 		t.Errorf("expected CategoryBrowser, got %q", tool.Category)
 	}
 }

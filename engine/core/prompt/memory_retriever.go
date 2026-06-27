@@ -6,19 +6,19 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/talos/engine/memory"
-	"github.com/aleconstancio/minos/errors"
+	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/engine/core/errors"
 )
 
 // MemoryRetriever bridges the memory module into prompt's context assembly pipeline.
 // It implements the Retriever interface and recalls historical capsules from a
 // MemoryProvider, converting them to ContextItem for budgeted assembly.
 type MemoryRetriever struct {
-	Provider  memory.MemoryProvider
-	RecallOpts memory.RecallOptions
+	Provider  domain.MemoryProvider
+	RecallOpts domain.RecallOptions
 	// TierFilter restricts recall to specific memory tiers (e.g., semantic, procedural).
 	// If empty, all tiers are included.
-	TierFilter []memory.MemoryTier
+	TierFilter []domain.MemoryTier
 	// MaxItems caps the number of capsules returned (pre-budget truncation).
 	MaxItems int
 }
@@ -85,7 +85,7 @@ func (r *MemoryRetriever) Retrieve(ctx context.Context, params map[string]string
 	return items, nil
 }
 
-func formatMemoryUnit(u memory.MemoryUnit) string {
+func formatMemoryUnit(u domain.MemoryUnit) string {
 	result := fmt.Sprintf("Subject: %s\nCategory: %s", u.MainTopic, u.Category)
 
 	if len(u.TypedFacts.Events) > 0 {

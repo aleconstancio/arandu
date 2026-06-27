@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/minos/errors"
+	"github.com/aleconstancio/talos/engine/core/errors"
 )
 
 // mockTokenCounter returns a fixed token count per call.
@@ -57,9 +57,10 @@ func (g *fakeGate) Check(_ context.Context, items map[string][]ContextItem) (Gat
 
 func TestEngineAssembleHappyPath(t *testing.T) {
 	tokenizer := &mockTokenCounter{count: 50}
-	engine := NewEngine(tokenizer)
-	engine.Tokenizer = tokenizer
-	engine.Renderer = &fakeRenderer{}
+	engine := NewEngine(
+		WithTokenizer(tokenizer),
+		WithDefaultRenderer(&fakeRenderer{}),
+	)
 
 	bp := Blueprint{
 		Name: "test-blueprint",
@@ -116,7 +117,7 @@ func TestEngineAssembleHappyPath(t *testing.T) {
 }
 
 func TestEngineAssembleCancellation(t *testing.T) {
-	engine := NewEngine(&mockTokenCounter{count: 50})
+	engine := NewEngine(WithTokenizer(&mockTokenCounter{count: 50}))
 	bp := Blueprint{
 		Name: "test",
 		Preamble: Preamble{Role: "Test"},
@@ -136,7 +137,7 @@ func TestEngineAssembleCancellation(t *testing.T) {
 }
 
 func TestEngineAssembleRetrievalError(t *testing.T) {
-	engine := NewEngine(&mockTokenCounter{count: 50})
+	engine := NewEngine(WithTokenizer(&mockTokenCounter{count: 50}))
 	bp := Blueprint{
 		Name: "test",
 		Preamble: Preamble{Role: "Test"},
@@ -153,8 +154,10 @@ func TestEngineAssembleRetrievalError(t *testing.T) {
 }
 
 func TestEngineAssembleGateBlock(t *testing.T) {
-	engine := NewEngine(&mockTokenCounter{count: 50})
-	engine.Renderer = &fakeRenderer{}
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 50}),
+		WithDefaultRenderer(&fakeRenderer{}),
+	)
 
 	bp := Blueprint{
 		Name: "test",
@@ -182,8 +185,10 @@ func TestEngineAssembleGateBlock(t *testing.T) {
 }
 
 func TestEngineAssembleDefaultModelWindow(t *testing.T) {
-	engine := NewEngine(&mockTokenCounter{count: 10})
-	engine.Renderer = &fakeRenderer{}
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 10}),
+		WithDefaultRenderer(&fakeRenderer{}),
+	)
 
 	bp := Blueprint{
 		Name: "test",
@@ -204,8 +209,10 @@ func TestEngineAssembleDefaultModelWindow(t *testing.T) {
 }
 
 func TestEngineAssembleTruncation(t *testing.T) {
-	engine := NewEngine(&mockTokenCounter{count: 500})
-	engine.Renderer = &fakeRenderer{}
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 500}),
+		WithDefaultRenderer(&fakeRenderer{}),
+	)
 
 	bp := Blueprint{
 		Name: "test",
@@ -233,8 +240,10 @@ func TestEngineAssembleTruncation(t *testing.T) {
 }
 
 func TestEngineAssembleMultiLayer(t *testing.T) {
-	engine := NewEngine(&mockTokenCounter{count: 200})
-	engine.Renderer = &fakeRenderer{}
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 200}),
+		WithDefaultRenderer(&fakeRenderer{}),
+	)
 
 	bp := Blueprint{
 		Name: "multi-layer-test",
@@ -274,9 +283,11 @@ func TestEngineAssembleMultiLayer(t *testing.T) {
 }
 
 func TestEngineAssembleGroundingInstructions(t *testing.T) {
-	engine := NewEngine(&mockTokenCounter{count: 10})
 	renderer := &fakeRenderer{}
-	engine.Renderer = renderer
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 10}),
+		WithDefaultRenderer(renderer),
+	)
 
 	bp := Blueprint{
 		Name: "test",
@@ -302,8 +313,10 @@ func TestEngineAssembleGroundingInstructions(t *testing.T) {
 }
 
 func TestEngineAssembleNilRetrieverLayer(t *testing.T) {
-	engine := NewEngine(&mockTokenCounter{count: 50})
-	engine.Renderer = &fakeRenderer{}
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 50}),
+		WithDefaultRenderer(&fakeRenderer{}),
+	)
 
 	bp := Blueprint{
 		Name:     "test",
@@ -366,9 +379,10 @@ func (h *mockOutputHook) AfterGeneration(_ context.Context, output string, _ *As
 }
 
 func newTestEngineForHooks(tokenizer TokenCounter) *Engine {
-	e := NewEngine(tokenizer)
-	e.Renderer = &fakeRenderer{}
-	return e
+	return NewEngine(
+		WithTokenizer(tokenizer),
+		WithDefaultRenderer(&fakeRenderer{}),
+	)
 }
 
 func minimalBlueprint() Blueprint {
@@ -388,8 +402,11 @@ func minimalBlueprint() Blueprint {
 
 func TestPostAssemblyHookHappyPath(t *testing.T) {
 	hook := &mockPostAssemblyHook{name: "audit-logger"}
-	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
-	engine.PostAssemblyHooks = []PostAssemblyHook{hook}
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 50}),
+		WithDefaultRenderer(&fakeRenderer{}),
+		WithPostAssemblyHook(hook),
+	)
 
 	result, err := engine.Assemble(context.Background(), minimalBlueprint(), nil, AssembleOptions{})
 	if err != nil {
@@ -405,8 +422,11 @@ func TestPostAssemblyHookHappyPath(t *testing.T) {
 
 func TestPostAssemblyHookFailureNonBlocking(t *testing.T) {
 	hook := &mockPostAssemblyHook{name: "failing-hook", err: errors.E("hook", "hook failed", nil)}
-	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
-	engine.PostAssemblyHooks = []PostAssemblyHook{hook}
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 50}),
+		WithDefaultRenderer(&fakeRenderer{}),
+		WithPostAssemblyHook(hook),
+	)
 
 	result, err := engine.Assemble(context.Background(), minimalBlueprint(), nil, AssembleOptions{})
 	if err != nil {
@@ -425,8 +445,13 @@ func TestPostAssemblyHookMultipleHooks(t *testing.T) {
 	hook2 := &mockPostAssemblyHook{name: "second"}
 	hook3 := &mockPostAssemblyHook{name: "third"}
 
-	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
-	engine.PostAssemblyHooks = []PostAssemblyHook{hook1, hook2, hook3}
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 50}),
+		WithDefaultRenderer(&fakeRenderer{}),
+		WithPostAssemblyHook(hook1),
+		WithPostAssemblyHook(hook2),
+		WithPostAssemblyHook(hook3),
+	)
 
 	_, err := engine.Assemble(context.Background(), minimalBlueprint(), nil, AssembleOptions{})
 	if err != nil {
@@ -444,8 +469,13 @@ func TestPostAssemblyHookMiddleFailsAllCalled(t *testing.T) {
 	hook2 := &mockPostAssemblyHook{name: "middle", err: errors.E("hook", "boom", nil)}
 	hook3 := &mockPostAssemblyHook{name: "third"}
 
-	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
-	engine.PostAssemblyHooks = []PostAssemblyHook{hook1, hook2, hook3}
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 50}),
+		WithDefaultRenderer(&fakeRenderer{}),
+		WithPostAssemblyHook(hook1),
+		WithPostAssemblyHook(hook2),
+		WithPostAssemblyHook(hook3),
+	)
 
 	_, err := engine.Assemble(context.Background(), minimalBlueprint(), nil, AssembleOptions{})
 	if err != nil {
@@ -462,8 +492,10 @@ func TestPostAssemblyHookMiddleFailsAllCalled(t *testing.T) {
 
 func TestOutputHookHappyPath(t *testing.T) {
 	hook := &mockOutputHook{name: "redactor", returnMod: "clean output"}
-	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
-	engine.OutputHooks = []OutputHook{hook}
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 50}),
+		WithOutputHook(hook),
+	)
 
 	modified, err := engine.ApplyOutputHooks(context.Background(), "raw output", &AssembledContext{})
 	if err != nil {
@@ -479,8 +511,10 @@ func TestOutputHookHappyPath(t *testing.T) {
 
 func TestOutputHookFailureBlocking(t *testing.T) {
 	hook := &mockOutputHook{name: "pii-guard", err: errors.E("hook", "PII detected", nil)}
-	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
-	engine.OutputHooks = []OutputHook{hook}
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 50}),
+		WithOutputHook(hook),
+	)
 
 	_, err := engine.ApplyOutputHooks(context.Background(), "sensitive", &AssembledContext{})
 	if err == nil {
@@ -498,8 +532,10 @@ func TestOutputHookModification(t *testing.T) {
 			return "censored: " + s
 		},
 	}
-	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
-	engine.OutputHooks = []OutputHook{hook}
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 50}),
+		WithOutputHook(hook),
+	)
 
 	modified, err := engine.ApplyOutputHooks(context.Background(), "secret data", &AssembledContext{})
 	if err != nil {
@@ -514,8 +550,11 @@ func TestOutputHookChainModifications(t *testing.T) {
 	hook1 := &mockOutputHook{name: "wrap1", modifyFn: func(s string) string { return "[" + s + "]" }}
 	hook2 := &mockOutputHook{name: "wrap2", modifyFn: func(s string) string { return "(" + s + ")" }}
 
-	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
-	engine.OutputHooks = []OutputHook{hook1, hook2}
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 50}),
+		WithOutputHook(hook1),
+		WithOutputHook(hook2),
+	)
 
 	modified, err := engine.ApplyOutputHooks(context.Background(), "text", &AssembledContext{})
 	if err != nil {
@@ -531,8 +570,11 @@ func TestOutputHookSecondFailsReturnsPartial(t *testing.T) {
 	hook1 := &mockOutputHook{name: "first", modifyFn: func(s string) string { return s + "!" }}
 	hook2 := &mockOutputHook{name: "second", err: errors.E("hook", "fail", nil)}
 
-	engine := newTestEngineForHooks(&mockTokenCounter{count: 50})
-	engine.OutputHooks = []OutputHook{hook1, hook2}
+	engine := NewEngine(
+		WithTokenizer(&mockTokenCounter{count: 50}),
+		WithOutputHook(hook1),
+		WithOutputHook(hook2),
+	)
 
 	result, err := engine.ApplyOutputHooks(context.Background(), "text", &AssembledContext{})
 	if err == nil {
@@ -552,11 +594,11 @@ func TestWithPostAssemblyHookOption(t *testing.T) {
 	engine := NewEngineWithOptions(&mockTokenCounter{count: 50},
 		WithPostAssemblyHook(hook),
 	)
-	if len(engine.PostAssemblyHooks) != 1 {
-		t.Fatalf("expected 1 post-assembly hook, got %d", len(engine.PostAssemblyHooks))
+	if len(engine.postAssemblyHooks) != 1 {
+		t.Fatalf("expected 1 post-assembly hook, got %d", len(engine.postAssemblyHooks))
 	}
-	if engine.PostAssemblyHooks[0].Name() != "opt-hook" {
-		t.Errorf("expected hook name %q, got %q", "opt-hook", engine.PostAssemblyHooks[0].Name())
+	if engine.postAssemblyHooks[0].Name() != "opt-hook" {
+		t.Errorf("expected hook name %q, got %q", "opt-hook", engine.postAssemblyHooks[0].Name())
 	}
 }
 
@@ -565,11 +607,11 @@ func TestWithOutputHookOption(t *testing.T) {
 	engine := NewEngineWithOptions(&mockTokenCounter{count: 50},
 		WithOutputHook(hook),
 	)
-	if len(engine.OutputHooks) != 1 {
-		t.Fatalf("expected 1 output hook, got %d", len(engine.OutputHooks))
+	if len(engine.outputHooks) != 1 {
+		t.Fatalf("expected 1 output hook, got %d", len(engine.outputHooks))
 	}
-	if engine.OutputHooks[0].Name() != "opt-out-hook" {
-		t.Errorf("expected hook name %q, got %q", "opt-out-hook", engine.OutputHooks[0].Name())
+	if engine.outputHooks[0].Name() != "opt-out-hook" {
+		t.Errorf("expected hook name %q, got %q", "opt-out-hook", engine.outputHooks[0].Name())
 	}
 }
 
@@ -585,10 +627,10 @@ func TestWithMultipleHooksOptions(t *testing.T) {
 		WithOutputHook(o1),
 		WithOutputHook(o2),
 	)
-	if len(engine.PostAssemblyHooks) != 2 {
-		t.Errorf("expected 2 post-assembly hooks, got %d", len(engine.PostAssemblyHooks))
+	if len(engine.postAssemblyHooks) != 2 {
+		t.Errorf("expected 2 post-assembly hooks, got %d", len(engine.postAssemblyHooks))
 	}
-	if len(engine.OutputHooks) != 2 {
-		t.Errorf("expected 2 output hooks, got %d", len(engine.OutputHooks))
+	if len(engine.outputHooks) != 2 {
+		t.Errorf("expected 2 output hooks, got %d", len(engine.outputHooks))
 	}
 }

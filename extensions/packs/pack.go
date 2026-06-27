@@ -16,9 +16,9 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/engine/core/errors"
 	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/behavior/persona"
-	"github.com/aleconstancio/minos/errors"
 	"gopkg.in/yaml.v3"
 )
 
@@ -46,8 +46,8 @@ type FileRef struct {
 
 // Persona groups a core identity with one or more overlays.
 type Persona struct {
-	CoreIdentityProfile persona.CoreIdentityProfile
-	Overlays            []persona.PersonaOverlay
+	CoreIdentityProfile domain.CoreIdentityProfile
+	Overlays            []domain.PersonaOverlay
 }
 
 // Tool is the declarative spec for a tool the agent can call.

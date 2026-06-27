@@ -8,11 +8,11 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/aleconstancio/talos/engine/core/classification"
+	"github.com/aleconstancio/talos/domain"
 )
 
-// ToneProfile is an alias for classification.ToneProfile for backward compatibility.
-type ToneProfile = classification.ToneProfile
+// ToneProfile is an alias for domain.ToneProfile for backward compatibility.
+type ToneProfile = domain.ToneProfile
 
 // AnalyzeTone evaluates intensity, euphoria (hype/laughs), and conflict potential.
 func AnalyzeTone(lower, original string) ToneProfile {

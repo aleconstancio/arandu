@@ -16,32 +16,31 @@ import (
 	"github.com/aleconstancio/talos/behavior/session"
 	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/agent"
+	"github.com/aleconstancio/talos/engine/core/agent/adapters"
 	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/talos/engine/core/gateway/mcp"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/engine/core/jsonutil"
 	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/engine/core/persona"
-	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/extensions/packs"
 	"github.com/aleconstancio/minos/sse"
 )
 
 type AgentService struct {
 	sessionStore    session.Store
-	providers       map[string]llmiface.LLMClient
+	providers       map[string]domain.LLMClient
 	defaultModel    string
 	defaultProvider string
 	logger          *slog.Logger
 	mu              sync.RWMutex
 	tools           map[string]map[string]gateway.Tool // organizationID → toolName → tool
-	dispatcher      *agent.LearningDispatcher
+	dispatcher      *domain.LearningDispatcher
 
 	// Optional dependencies for full pipeline wiring
 	promptEngine      *prompt.Engine
-	personaResolver persona.Resolver
-	memStore        memory.MemoryProvider
+	personaResolver domain.Resolver
+	memStore        domain.MemoryProvider
 	blueprint       *prompt.Blueprint
-	packPersona     *persona.ResolvedPersona
+	packPersona     *domain.ResolvedPersona
 	broker          *sse.SSEBroker
 	maxTurns        int
 	mcpRegistry     *mcp.MCPRegistry
@@ -49,7 +48,7 @@ type AgentService struct {
 
 func NewAgentService(
 	sessionStore session.Store,
-	providers map[string]llmiface.LLMClient,
+	providers map[string]domain.LLMClient,
 	defaultModel string,
 	defaultProvider string,
 	logger *slog.Logger,
@@ -68,7 +67,7 @@ func NewAgentService(
 }
 
 // WithLearningDispatcher sets the learning dispatcher for post-chat learning.
-func (s *AgentService) WithLearningDispatcher(d *agent.LearningDispatcher) *AgentService {
+func (s *AgentService) WithLearningDispatcher(d *domain.LearningDispatcher) *AgentService {
 	s.dispatcher = d
 	return s
 }
@@ -80,13 +79,13 @@ func (s *AgentService) WithPromptEngine(e *prompt.Engine) *AgentService {
 }
 
 // WithPersonaResolver sets the persona resolver for identity/overlay selection.
-func (s *AgentService) WithPersonaResolver(r persona.Resolver) *AgentService {
+func (s *AgentService) WithPersonaResolver(r domain.Resolver) *AgentService {
 	s.personaResolver = r
 	return s
 }
 
 // WithMemoryStore sets the memory provider for recall and learning.
-func (s *AgentService) WithMemoryStore(m memory.MemoryProvider) *AgentService {
+func (s *AgentService) WithMemoryStore(m domain.MemoryProvider) *AgentService {
 	s.memStore = m
 	return s
 }
@@ -98,7 +97,7 @@ func (s *AgentService) WithBlueprint(bp *prompt.Blueprint) *AgentService {
 }
 
 // WithPackPersona sets a persona loaded from a Domain Pack.
-func (s *AgentService) WithPackPersona(p *persona.ResolvedPersona) *AgentService {
+func (s *AgentService) WithPackPersona(p *domain.ResolvedPersona) *AgentService {
 	s.packPersona = p
 	return s
 }
@@ -245,37 +244,37 @@ func (s *AgentService) Chat(ctx context.Context, organizationID string, req Chat
 		bp := s.resolveBlueprint(turns)
 		// Estimate tool definition tokens (~4 chars per token per def)
 		externalTokens := estimateToolDefTokens(toolDefs)
-		assembler = &promptAssembler{
-			engine:             s.promptEngine,
-			blueprint:          *bp,
-			memStore:           s.memStore,
-			logger:             s.logger,
-			modelContextWindow: 128000,
-			responseReserve:    8000,
-			externalTokens:     externalTokens,
+		assembler = &adapters.PromptAssembler{
+			Engine:             s.promptEngine,
+			Blueprint:          *bp,
+			MemStore:           s.memStore,
+			Logger:             s.logger,
+			ModelContextWindow: 128000,
+			ResponseReserve:    8000,
+			ExternalTokens:     externalTokens,
 		}
 	} else {
-		assembler = &simpleAssembler{systemPrompt: buildSystemPrompt()}
+		assembler = &adapters.SimplePromptAssembler{SystemPrompt: buildSystemPrompt()}
 	}
 
 	// Persona selector: use resolver if available, else pack persona, else static
 	var ps agent.PersonaSelector
 	if s.personaResolver != nil {
-		ps = &personaResolverAdapter{resolver: s.personaResolver}
+		ps = &adapters.PersonaAdapter{Resolver: s.personaResolver}
 	} else if s.packPersona != nil {
 		ps = &agent.StaticPersonaSelector{Persona: s.packPersona}
 	} else {
-		ps = &agent.StaticPersonaSelector{Persona: &persona.ResolvedPersona{}}
+		ps = &agent.StaticPersonaSelector{Persona: &domain.ResolvedPersona{}}
 	}
 
 	gater := agent.PermissiveGater{}
-	generator := &gatewayGenerator{
-		gw:        gw,
-		model:     modelID,
-		toolExec:  toolExec,
-		toolDefs:  toolDefs,
-		maxRounds: 10,
-		logger:    s.logger,
+	generator := &adapters.GatewayGenerator{
+		Gateway:   gw,
+		Model:     modelID,
+		ToolExec:  toolExec,
+		ToolDefs:  toolDefs,
+		MaxRounds: 10,
+		Logger:    s.logger,
 	}
 	validator := agent.NoOpValidator{}
 
@@ -369,7 +368,7 @@ func (s *AgentService) getOrCreateSession(ctx context.Context, organizationID, s
 }
 
 // resolveProvider selects the LLM client and model ID for a request.
-func (s *AgentService) resolveProvider(req ChatRequest) (llmiface.LLMClient, string, error) {
+func (s *AgentService) resolveProvider(req ChatRequest) (domain.LLMClient, string, error) {
 	providerKey := req.Provider
 	if providerKey == "" {
 		providerKey = s.defaultProvider
@@ -412,7 +411,7 @@ func (s *AgentService) persistTurns(ctx context.Context, sesh *session.Session, 
 		Content:   reply,
 		Timestamp: time.Now(),
 	}
-	// Note: Tool calls are not persisted here because session.Turn uses llmiface.ToolCall
+	// Note: Tool calls are not persisted here because session.Turn uses domain.ToolCall
 	// while the agent pipeline uses domain.ToolCall. This is a known limitation that will
 	// be addressed when the session package is updated to use domain types.
 	if err := s.sessionStore.AddTurn(ctx, organizationID, sesh.ID, assistantTurn, s.maxTurns); err != nil {
@@ -476,22 +475,10 @@ func (s *AgentService) UnregisterTool(organizationID, name string) bool {
 	return false
 }
 
-func (s *AgentService) ListTools(organizationID string) []llmiface.ToolDefinition {
+func (s *AgentService) ListTools(organizationID string) []domain.ToolDefinition {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	organizationTools := s.tools[organizationID]
-	defs := make([]llmiface.ToolDefinition, 0, len(organizationTools))
-	for _, tool := range organizationTools {
-		defs = append(defs, llmiface.ToolDefinition{
-			Type: "function",
-			Function: llmiface.Function{
-				Name:        tool.Name(),
-				Description: tool.Description(),
-				Parameters:  tool.Schema(),
-			},
-		})
-	}
-	return defs
+	return gateway.ToolDefinitions(s.tools[organizationID])
 }
 
 func (s *AgentService) ExecuteTool(ctx context.Context, organizationID string, call domain.ToolCall) (domain.ToolResult, error) {
@@ -510,29 +497,16 @@ func (s *AgentService) ExecuteTool(ctx context.Context, organizationID string, c
 	s.mu.RUnlock()
 	if !ok {
 		return domain.ToolResult{
-			Content: marshalOrError(fmt.Sprintf("tool %q not found", call.Function.Name)),
+			Output:  jsonutil.MarshalOrError(fmt.Sprintf("tool %q not found", call.Function.Name)),
 			IsError: true,
 		}, gateway.ErrToolNotFound
 	}
 	result, err := tool.Execute(ctx, json.RawMessage(call.Function.Arguments))
 	if err != nil {
 		return domain.ToolResult{
-			Content: marshalOrError(fmt.Sprintf("tool execution error: %s", err.Error())),
+			Output:  jsonutil.MarshalOrError(fmt.Sprintf("tool execution error: %s", err.Error())),
 			IsError: true,
 		}, fmt.Errorf("%w: %s", gateway.ErrToolExecutionFailed, err.Error())
 	}
-	return domain.ToolResult{Content: result.Output}, nil
-}
-
-// simpleAssembler is a fallback that returns the raw input as context.
-type simpleAssembler struct {
-	systemPrompt string
-}
-
-func (s *simpleAssembler) Assemble(_ context.Context, input *agent.PipelineInput) (*prompt.AssembledContext, error) {
-	return &prompt.AssembledContext{
-		Preamble: s.systemPrompt,
-		Prompt:   input.Content,
-		Blocked:  false,
-	}, nil
+	return domain.ToolResult{Output: result.Output}, nil
 }

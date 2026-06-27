@@ -5,9 +5,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/core/agent"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/behavior/identity"
-	"github.com/aleconstancio/talos/engine/memory"
 	"github.com/aleconstancio/talos/behavior/persona"
 )
 
@@ -19,7 +18,7 @@ func TestExecuteProcessesStanceUpdates(t *testing.T) {
 
 	exec := NewDefaultLearningExecutor(store, segmenter, compiler, stanceStore, nil, nil)
 
-	result := agent.LearningResult{
+	result := domain.LearningResult{
 		ChannelID:     "ch-42",
 		StanceUpdates: []string{"I believe Go is superior to Rust"},
 	}
@@ -55,7 +54,7 @@ func TestExecuteProcessesPersonaAdjust(t *testing.T) {
 
 	exec := NewDefaultLearningExecutor(store, segmenter, compiler, nil, personaStore, nil)
 
-	result := agent.LearningResult{
+	result := domain.LearningResult{
 		ChannelID:     "ch-99",
 		PersonaAdjust: map[string]string{"formality": "increase"},
 	}
@@ -83,7 +82,7 @@ func TestExecuteSkipsEmptyResult(t *testing.T) {
 
 	exec := NewDefaultLearningExecutor(store, segmenter, nil, nil, nil, nil)
 
-	exec.Execute(context.Background(), agent.LearningResult{})
+	exec.Execute(context.Background(), domain.LearningResult{})
 
 	if store.count != 0 {
 		t.Error("expected no storage for empty result")
@@ -95,7 +94,7 @@ func TestExecuteNilStores(t *testing.T) {
 
 	exec := NewDefaultLearningExecutor(nil, segmenter, nil, nil, nil, nil)
 
-	result := agent.LearningResult{
+	result := domain.LearningResult{
 		StanceUpdates:  []string{"test"},
 		PersonaAdjust:  map[string]string{"a": "b"},
 		LearningSummary: "summary",
@@ -113,7 +112,7 @@ func TestExecuteErrorTolerance(t *testing.T) {
 
 	exec := NewDefaultLearningExecutor(store, segmenter, compiler, stanceStore, personaStore, nil)
 
-	result := agent.LearningResult{
+	result := domain.LearningResult{
 		StanceUpdates:  []string{"test"},
 		PersonaAdjust:  map[string]string{"a": "b"},
 		LearningSummary: "summary",
@@ -123,7 +122,7 @@ func TestExecuteErrorTolerance(t *testing.T) {
 }
 
 func TestConvertToObservations(t *testing.T) {
-	result := agent.LearningResult{
+	result := domain.LearningResult{
 		ChannelID:       "ch-1",
 		StanceUpdates:   []string{"stance1", "stance2"},
 		PersonaAdjust:   map[string]string{"key": "value"},
@@ -138,7 +137,7 @@ func TestConvertToObservations(t *testing.T) {
 
 	stanceCount := 0
 	for _, o := range obs {
-		if o.Kind == memory.ObsStance {
+		if o.Kind == domain.ObsStance {
 			stanceCount++
 			if o.Metadata["channel_id"] != "ch-1" {
 				t.Errorf("stance observation missing channel_id, got metadata: %v", o.Metadata)
@@ -151,7 +150,7 @@ func TestConvertToObservations(t *testing.T) {
 }
 
 func TestConvertToObservationsSkipsEmpty(t *testing.T) {
-	result := agent.LearningResult{
+	result := domain.LearningResult{
 		StanceUpdates: []string{"", "valid"},
 		PersonaAdjust: map[string]string{"": "val", "key": ""},
 	}
@@ -164,7 +163,7 @@ func TestConvertToObservationsSkipsEmpty(t *testing.T) {
 }
 
 func TestExtractTopicFromMetadata(t *testing.T) {
-	obs := memory.Observation{
+	obs := domain.Observation{
 		Content:  "some content",
 		Metadata: map[string]any{"topic": "my_topic"},
 	}
@@ -175,7 +174,7 @@ func TestExtractTopicFromMetadata(t *testing.T) {
 }
 
 func TestExtractTopicFallbackShort(t *testing.T) {
-	obs := memory.Observation{
+	obs := domain.Observation{
 		Content:  "short",
 		Metadata: map[string]any{},
 	}
@@ -187,7 +186,7 @@ func TestExtractTopicFallbackShort(t *testing.T) {
 
 func TestExtractTopicFallbackLong(t *testing.T) {
 	long := "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-	obs := memory.Observation{
+	obs := domain.Observation{
 		Content:  long,
 		Metadata: map[string]any{},
 	}
@@ -202,9 +201,9 @@ func TestExtractTopicFallbackLong(t *testing.T) {
 
 func TestRecallContext(t *testing.T) {
 	store := &mockMemoryProvider{
-		units: []memory.MemoryUnit{
-			{Content: "memory1", Tier: memory.TierEpisodic},
-			{Content: "memory2", Tier: memory.TierSemantic},
+		units: []domain.MemoryUnit{
+			{Content: "memory1", Tier: domain.TierEpisodic},
+			{Content: "memory2", Tier: domain.TierSemantic},
 		},
 	}
 
@@ -220,7 +219,7 @@ func TestRecallContext(t *testing.T) {
 }
 
 func TestConvertToObservationsNoChannelID(t *testing.T) {
-	result := agent.LearningResult{
+	result := domain.LearningResult{
 		StanceUpdates: []string{"test"},
 	}
 
@@ -238,11 +237,11 @@ func TestConvertToObservationsNoChannelID(t *testing.T) {
 
 type mockMemoryProvider struct {
 	mu    sync.Mutex
-	units []memory.MemoryUnit
+	units []domain.MemoryUnit
 	count int
 }
 
-func (m *mockMemoryProvider) Store(_ context.Context, unit memory.MemoryUnit) error {
+func (m *mockMemoryProvider) Store(_ context.Context, unit domain.MemoryUnit) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.units = append(m.units, unit)
@@ -250,13 +249,13 @@ func (m *mockMemoryProvider) Store(_ context.Context, unit memory.MemoryUnit) er
 	return nil
 }
 
-func (m *mockMemoryProvider) Recall(_ context.Context, _ string, _ memory.RecallOptions) ([]memory.MemoryUnit, error) {
+func (m *mockMemoryProvider) Recall(_ context.Context, _ string, _ domain.RecallOptions) ([]domain.MemoryUnit, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.units, nil
 }
 
-func (m *mockMemoryProvider) GetByTier(_ context.Context, _ memory.MemoryTier, _ memory.RecallOptions) ([]memory.MemoryUnit, error) {
+func (m *mockMemoryProvider) GetByTier(_ context.Context, _ domain.MemoryTier, _ domain.RecallOptions) ([]domain.MemoryUnit, error) {
 	return nil, nil
 }
 
@@ -266,11 +265,11 @@ func (m *mockMemoryProvider) Count(_ context.Context) (int64, error)          { 
 
 type mockSegmenter struct{}
 
-func (m *mockSegmenter) Segment(_ context.Context, observations []memory.Observation) ([]memory.Segment, error) {
+func (m *mockSegmenter) Segment(_ context.Context, observations []domain.Observation) ([]domain.Segment, error) {
 	if len(observations) == 0 {
 		return nil, nil
 	}
-	return []memory.Segment{
+	return []domain.Segment{
 		{
 			ID:           "seg-1",
 			Observations: observations,
@@ -281,11 +280,11 @@ func (m *mockSegmenter) Segment(_ context.Context, observations []memory.Observa
 
 type mockCompiler struct{}
 
-func (m *mockCompiler) Compile(_ context.Context, segment memory.Segment) (*memory.MemoryUnit, error) {
-	return &memory.MemoryUnit{
+func (m *mockCompiler) Compile(_ context.Context, segment domain.Segment) (*domain.MemoryUnit, error) {
+	return &domain.MemoryUnit{
 		ID:       segment.ID,
-		Tier:     memory.TierEpisodic,
-		Kind:     memory.KindEpisodeSnapshot,
+		Tier:     domain.TierEpisodic,
+		Kind:     domain.KindEpisodeSnapshot,
 		Content:  "compiled",
 		Salience: 0.7,
 	}, nil
@@ -321,13 +320,13 @@ func (m *mockPersonaStore) Update(_ context.Context, mem persona.AdaptivePersona
 
 type failingMemoryProvider struct{ err error }
 
-func (f *failingMemoryProvider) Store(_ context.Context, _ memory.MemoryUnit) error {
+func (f *failingMemoryProvider) Store(_ context.Context, _ domain.MemoryUnit) error {
 	return f.err
 }
-func (f *failingMemoryProvider) Recall(_ context.Context, _ string, _ memory.RecallOptions) ([]memory.MemoryUnit, error) {
+func (f *failingMemoryProvider) Recall(_ context.Context, _ string, _ domain.RecallOptions) ([]domain.MemoryUnit, error) {
 	return nil, f.err
 }
-func (f *failingMemoryProvider) GetByTier(_ context.Context, _ memory.MemoryTier, _ memory.RecallOptions) ([]memory.MemoryUnit, error) {
+func (f *failingMemoryProvider) GetByTier(_ context.Context, _ domain.MemoryTier, _ domain.RecallOptions) ([]domain.MemoryUnit, error) {
 	return nil, f.err
 }
 func (f *failingMemoryProvider) DeleteByID(_ context.Context, _ string) error { return f.err }

@@ -5,35 +5,33 @@ package repository
 import (
 	"time"
 
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/gateway"
-	"github.com/aleconstancio/talos/engine/memory"
 )
 
-// MemoryTier is an alias for memory.MemoryTier.
-type MemoryTier = memory.MemoryTier
+type MemoryTier = domain.MemoryTier
 
 const (
-	TierWorking   = memory.TierWorking
-	TierEpisodic  = memory.TierEpisodic
-	TierSemantic  = memory.TierSemantic
-	TierProcedural = memory.TierProcedural
+	TierWorking    = domain.TierWorking
+	TierEpisodic   = domain.TierEpisodic
+	TierSemantic   = domain.TierSemantic
+	TierProcedural = domain.TierProcedural
 )
 
-// MemoryCapsuleKind is an alias for memory.MemoryCapsuleKind.
-type MemoryCapsuleKind = memory.MemoryCapsuleKind
+type MemoryCapsuleKind = domain.MemoryCapsuleKind
 
 const (
-	KindEpisodeSnapshot = memory.KindEpisodeSnapshot
-	KindCaptureSlice    = memory.KindCaptureSlice
-	KindDailySummary    = memory.KindDailySummary
-	KindTopicSummary    = memory.KindTopicSummary
-	KindCategorySummary = memory.KindCategorySummary
+	KindEpisodeSnapshot = domain.KindEpisodeSnapshot
+	KindCaptureSlice    = domain.KindCaptureSlice
+	KindDailySummary    = domain.KindDailySummary
+	KindTopicSummary    = domain.KindTopicSummary
+	KindCategorySummary = domain.KindCategorySummary
 )
 
 // MemoryRepository defines data access for memory units.
 type MemoryRepository interface {
-	GetActiveMemoryCapsulesByDate(dayDate string) ([]memory.MemoryUnit, error)
-	SearchPastCapsules(keywords []string, beforeDay string, limit int) ([]memory.MemoryUnit, error)
+	GetActiveMemoryCapsulesByDate(dayDate string) ([]domain.MemoryUnit, error)
+	SearchPastCapsules(keywords []string, beforeDay string, limit int) ([]domain.MemoryUnit, error)
 }
 
 // SaveWorkingMessageParams encapsulates the parameters for SaveWorkingMessage.

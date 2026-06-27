@@ -7,35 +7,35 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 type mockLLMClient struct {
 	mu        sync.Mutex
-	responses []llmiface.Completion
+	responses []domain.Completion
 	calls     int
 }
 
-func (m *mockLLMClient) Complete(ctx context.Context, messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (llmiface.Completion, error) {
+func (m *mockLLMClient) Complete(ctx context.Context, messages []domain.Message, stop []string, opts domain.RequestOptions) (domain.Completion, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.calls >= len(m.responses) {
-		return llmiface.Completion{}, errors.New("no more mock responses")
+		return domain.Completion{}, errors.New("no more mock responses")
 	}
 	resp := m.responses[m.calls]
 	m.calls++
 	return resp, nil
 }
 
-func (m *mockLLMClient) CompleteStream(ctx context.Context, messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (<-chan llmiface.StreamChunk, error) {
-	ch := make(chan llmiface.StreamChunk, 1)
+func (m *mockLLMClient) CompleteStream(ctx context.Context, messages []domain.Message, stop []string, opts domain.RequestOptions) (<-chan domain.StreamChunk, error) {
+	ch := make(chan domain.StreamChunk, 1)
 	defer close(ch)
 	resp, err := m.Complete(ctx, messages, stop, opts)
 	if err != nil {
-		ch <- llmiface.StreamChunk{Err: err}
+		ch <- domain.StreamChunk{Err: err}
 		return ch, nil
 	}
-	ch <- llmiface.StreamChunk{Delta: resp.Text, FinishReason: resp.FinishReason}
+	ch <- domain.StreamChunk{Delta: resp.Text, FinishReason: resp.FinishReason}
 	return ch, nil
 }
 
@@ -47,19 +47,19 @@ func (m *mockLLMClient) callCount() int {
 
 type mockExecutor struct {
 	mu    sync.Mutex
-	calls []llmiface.ToolCall
+	calls []domain.ToolCall
 	err   error
 }
 
-func (m *mockExecutor) ExecuteTool(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error) {
+func (m *mockExecutor) ExecuteTool(ctx context.Context, call domain.ToolCall) (domain.ToolResult, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.calls = append(m.calls, call)
 	if m.err != nil {
-		return llmiface.ToolResult{}, m.err
+		return domain.ToolResult{}, m.err
 	}
 	output, _ := json.Marshal(map[string]any{"result": "ok"})
-	return llmiface.ToolResult{Output: output}, nil
+	return domain.ToolResult{Output: output}, nil
 }
 
 func (m *mockExecutor) callCount() int {
@@ -70,13 +70,13 @@ func (m *mockExecutor) callCount() int {
 
 func TestExecuteWithTools(t *testing.T) {
 	llm := &mockLLMClient{
-		responses: []llmiface.Completion{
+		responses: []domain.Completion{
 			{
-				ToolCalls: []llmiface.ToolCall{
+				ToolCalls: []domain.ToolCall{
 					{
 						ID:   "call_1",
 						Type: "function",
-						Function: llmiface.FunctionCall{
+						Function: domain.FunctionCall{
 							Name:      "search",
 							Arguments: `{"query":"hello"}`,
 						},
@@ -92,10 +92,10 @@ func TestExecuteWithTools(t *testing.T) {
 	executor := &mockExecutor{}
 	gw := NewGateway(llm)
 
-	tools := []llmiface.ToolDefinition{
+	tools := []domain.ToolDefinition{
 		{
 			Type: "function",
-			Function: llmiface.Function{
+			Function: domain.Function{
 				Name:        "search",
 				Description: "Search for things",
 			},
@@ -128,7 +128,7 @@ func TestExecuteWithTools(t *testing.T) {
 
 func TestExecuteWithToolsNoToolCalls(t *testing.T) {
 	llm := &mockLLMClient{
-		responses: []llmiface.Completion{
+		responses: []domain.Completion{
 			{
 				Text:         "Direct answer.",
 				FinishReason: "stop",
@@ -160,9 +160,9 @@ func TestExecuteWithToolsNoToolCalls(t *testing.T) {
 
 func TestExecuteWithToolsMaxRounds(t *testing.T) {
 	llm := &mockLLMClient{
-		responses: []llmiface.Completion{
-			{ToolCalls: []llmiface.ToolCall{{ID: "c1", Type: "function", Function: llmiface.FunctionCall{Name: "tool1", Arguments: "{}"}}}},
-			{ToolCalls: []llmiface.ToolCall{{ID: "c2", Type: "function", Function: llmiface.FunctionCall{Name: "tool1", Arguments: "{}"}}}},
+		responses: []domain.Completion{
+			{ToolCalls: []domain.ToolCall{{ID: "c1", Type: "function", Function: domain.FunctionCall{Name: "tool1", Arguments: "{}"}}}},
+			{ToolCalls: []domain.ToolCall{{ID: "c2", Type: "function", Function: domain.FunctionCall{Name: "tool1", Arguments: "{}"}}}},
 			{Text: "Final answer.", FinishReason: "stop"},
 		},
 	}
@@ -192,8 +192,8 @@ func TestExecuteWithToolsMaxRounds(t *testing.T) {
 
 func TestExecuteWithToolsErrorRecovery(t *testing.T) {
 	llm := &mockLLMClient{
-		responses: []llmiface.Completion{
-			{ToolCalls: []llmiface.ToolCall{{ID: "c1", Type: "function", Function: llmiface.FunctionCall{Name: "tool1", Arguments: "{}"}}}},
+		responses: []domain.Completion{
+			{ToolCalls: []domain.ToolCall{{ID: "c1", Type: "function", Function: domain.FunctionCall{Name: "tool1", Arguments: "{}"}}}},
 			{Text: "Recovered.", FinishReason: "stop"},
 		},
 	}
@@ -219,8 +219,8 @@ func TestExecuteWithToolsErrorRecovery(t *testing.T) {
 
 func TestExecuteWithToolsContextCancellation(t *testing.T) {
 	llm := &mockLLMClient{
-		responses: []llmiface.Completion{
-			{ToolCalls: []llmiface.ToolCall{{ID: "c1", Type: "function", Function: llmiface.FunctionCall{Name: "tool1", Arguments: "{}"}}}},
+		responses: []domain.Completion{
+			{ToolCalls: []domain.ToolCall{{ID: "c1", Type: "function", Function: domain.FunctionCall{Name: "tool1", Arguments: "{}"}}}},
 		},
 	}
 	executor := &mockExecutor{}
@@ -245,7 +245,7 @@ func TestExecuteWithToolsContextCancellation(t *testing.T) {
 
 func TestExecuteWithToolsDefaultMaxRounds(t *testing.T) {
 	llm := &mockLLMClient{
-		responses: []llmiface.Completion{
+		responses: []domain.Completion{
 			{Text: "Done.", FinishReason: "stop"},
 		},
 	}
@@ -268,7 +268,7 @@ func TestExecuteWithToolsDefaultMaxRounds(t *testing.T) {
 
 func TestExecuteWithToolsLLMFailure(t *testing.T) {
 	llm := &mockLLMClient{
-		responses: []llmiface.Completion{},
+		responses: []domain.Completion{},
 	}
 	executor := &mockExecutor{}
 	gw := NewGateway(llm)

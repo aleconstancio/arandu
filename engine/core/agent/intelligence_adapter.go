@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 
-	"github.com/aleconstancio/talos/engine/core/classification"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/intelligence"
 )
 
@@ -19,16 +19,16 @@ func NewIntelligenceClassifier(c intelligence.Classifier) *IntelligenceClassifie
 }
 
 // Classify implements the agent.Classifier interface by matching incoming text content.
-func (ic *IntelligenceClassifier) Classify(_ context.Context, input *PipelineInput) (classification.Classification, error) {
+func (ic *IntelligenceClassifier) Classify(_ context.Context, input *PipelineInput) (domain.Classification, error) {
 	if input == nil {
-		return classification.Classification{}, nil
+		return domain.Classification{}, nil
 	}
 	result := ic.classifier.ClassifyDetailed(input.Content)
-	return classification.Classification{
-		Primary:    classification.Category(result.Primary),
+	return domain.Classification{
+		Primary:    domain.Category(result.Primary),
 		Categories: toCategories(result.Categories),
 		Scores:     toScores(result.Scores),
-		Tone: classification.ToneProfile{
+		Tone: domain.ToneProfile{
 			Intensity: result.Tone.Intensity,
 			Euphoria:  result.Tone.Euphoria,
 			Conflict:  result.Tone.Conflict,
@@ -46,16 +46,16 @@ func NewDefaultIntelligenceClassifier() Classifier {
 }
 
 // Classify implements the agent.Classifier interface using global pillars.
-func (DefaultIntelligenceClassifier) Classify(_ context.Context, input *PipelineInput) (classification.Classification, error) {
+func (DefaultIntelligenceClassifier) Classify(_ context.Context, input *PipelineInput) (domain.Classification, error) {
 	if input == nil {
-		return classification.Classification{}, nil
+		return domain.Classification{}, nil
 	}
 	result := intelligence.ClassifyDetailed(input.Content)
-	return classification.Classification{
-		Primary:    classification.Category(result.Primary),
+	return domain.Classification{
+		Primary:    domain.Category(result.Primary),
 		Categories: toCategories(result.Categories),
 		Scores:     toScores(result.Scores),
-		Tone: classification.ToneProfile{
+		Tone: domain.ToneProfile{
 			Intensity: result.Tone.Intensity,
 			Euphoria:  result.Tone.Euphoria,
 			Conflict:  result.Tone.Conflict,
@@ -64,19 +64,19 @@ func (DefaultIntelligenceClassifier) Classify(_ context.Context, input *Pipeline
 }
 
 // toCategories converts intelligence.Category slice to classification.Category slice.
-func toCategories(cats []intelligence.Category) []classification.Category {
-	result := make([]classification.Category, len(cats))
+func toCategories(cats []intelligence.Category) []domain.Category {
+	result := make([]domain.Category, len(cats))
 	for i, c := range cats {
-		result[i] = classification.Category(c)
+		result[i] = domain.Category(c)
 	}
 	return result
 }
 
-// toScores converts intelligence.Category-keyed map to classification.Category-keyed map.
-func toScores(scores map[intelligence.Category]int) map[classification.Category]int {
-	result := make(map[classification.Category]int, len(scores))
+// toScores converts intelligence.Category-keyed map to domain.Category-keyed map.
+func toScores(scores map[intelligence.Category]int) map[domain.Category]int {
+	result := make(map[domain.Category]int, len(scores))
 	for k, v := range scores {
-		result[classification.Category(k)] = v
+		result[domain.Category(k)] = v
 	}
 	return result
 }

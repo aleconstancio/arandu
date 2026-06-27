@@ -156,17 +156,6 @@ func TestWithDebug_SetsDebug(t *testing.T) {
 	}
 }
 
-func TestWithDefaults_SetsSessionValues(t *testing.T) {
-	cfg := &Config{}
-	WithDefaults()(cfg)
-	if cfg.SessionMaxAge != 24*time.Hour {
-		t.Errorf("SessionMaxAge: got %v", cfg.SessionMaxAge)
-	}
-	if cfg.SessionMaxTurns != 100 {
-		t.Errorf("SessionMaxTurns: got %d", cfg.SessionMaxTurns)
-	}
-}
-
 func TestOptions_AreComposable(t *testing.T) {
 	cfg := &Config{}
 	opts := []Option{

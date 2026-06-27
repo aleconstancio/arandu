@@ -4,20 +4,20 @@ import (
 	"context"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/memory"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/behavior/persona"
 )
 
 // adaptPersona updates persona memory from persona adjustment observations.
 // Returns the number of persona updates performed.
-func (e *DefaultLearningExecutor) adaptPersona(ctx context.Context, observations []memory.Observation) int {
+func (e *DefaultLearningExecutor) adaptPersona(ctx context.Context, observations []domain.Observation) int {
 	if e.personaStore == nil {
 		return 0
 	}
 
 	count := 0
 	for _, obs := range observations {
-		if obs.Kind != memory.ObsFeedback {
+		if obs.Kind != domain.ObsFeedback {
 			continue
 		}
 		if obs.Content == "" {

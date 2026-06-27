@@ -2,29 +2,20 @@ package agent
 
 import (
 	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/core/classification"
 	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/engine/core/persona"
 )
 
 // PipelineInput is the normalized input after ingestion.
 type PipelineInput = domain.PipelineInput
 
-// ReasoningStep captures one step of the agent's internal reasoning.
-type ReasoningStep = domain.ReasoningStep
-
-// ResponsePlan is the structured output of the Generator stage.
-type ResponsePlan = domain.ResponsePlan
-
-// MemoryOp describes a memory operation the agent wants to perform.
-type MemoryOp = domain.MemoryOp
-
 // TurnResult captures the full output of a pipeline run.
+// This extends domain.TurnResult with prompt-specific fields (Assembled, Validation)
+// that are only available when the pipeline uses the prompt context engine.
 type TurnResult struct {
 	Input          *PipelineInput                `json:"input"`
-	Classification classification.Classification `json:"classification,omitempty"`
-	Persona        *persona.ResolvedPersona      `json:"persona,omitempty"`
-	Gate           *GaterResult                  `json:"gate,omitempty"`
+	Classification domain.Classification `json:"classification,omitempty"`
+	Persona        *domain.ResolvedPersona      `json:"persona,omitempty"`
+	Gate           *GateResult                   `json:"gate,omitempty"`
 	Generated      *GatewayTurnResult            `json:"generated,omitempty"`
 	Assembled      *prompt.AssembledContext       `json:"assembled,omitempty"`
 	Validation     *prompt.GroundingResult       `json:"validation,omitempty"`
@@ -41,5 +32,8 @@ type GatewayTurnResult = domain.GatewayTurnResult
 // LearningResult captures the learning outcome from a pipeline run.
 type LearningResult = domain.LearningResult
 
-// GaterResult captures the outcome of the gate step.
-type GaterResult = domain.GaterResult
+// GateResult captures the outcome of the gate step.
+type GateResult = domain.GateResult
+
+// GaterResult is a backward-compat alias for GateResult.
+type GaterResult = GateResult

@@ -8,30 +8,30 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
+	"github.com/aleconstancio/talos/domain"
 )
 
 type streamingMockLLM struct {
 	mu      sync.Mutex
-	chunks  [][]llmiface.StreamChunk
+	chunks  [][]domain.StreamChunk
 	callIdx int
 }
 
-func (m *streamingMockLLM) Complete(ctx context.Context, messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (llmiface.Completion, error) {
+func (m *streamingMockLLM) Complete(ctx context.Context, messages []domain.Message, stop []string, opts domain.RequestOptions) (domain.Completion, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.callIdx >= len(m.chunks) {
-		return llmiface.Completion{}, nil
+		return domain.Completion{}, nil
 	}
 	m.callIdx++
-	return llmiface.Completion{}, nil
+	return domain.Completion{}, nil
 }
 
-func (m *streamingMockLLM) CompleteStream(ctx context.Context, messages []llmiface.Message, stop []string, opts llmiface.RequestOptions) (<-chan llmiface.StreamChunk, error) {
+func (m *streamingMockLLM) CompleteStream(ctx context.Context, messages []domain.Message, stop []string, opts domain.RequestOptions) (<-chan domain.StreamChunk, error) {
 	m.mu.Lock()
 	if m.callIdx >= len(m.chunks) {
 		m.mu.Unlock()
-		ch := make(chan llmiface.StreamChunk)
+		ch := make(chan domain.StreamChunk)
 		close(ch)
 		return ch, nil
 	}
@@ -39,7 +39,7 @@ func (m *streamingMockLLM) CompleteStream(ctx context.Context, messages []llmifa
 	m.callIdx++
 	m.mu.Unlock()
 
-	ch := make(chan llmiface.StreamChunk, 32)
+	ch := make(chan domain.StreamChunk, 32)
 	go func() {
 		defer close(ch)
 		for _, c := range chunkList {
@@ -69,7 +69,7 @@ func collectStreamEvents(ch <-chan StreamEvent) []StreamEvent {
 
 func TestExecuteWithToolsStream_DirectAnswer(t *testing.T) {
 	llm := &streamingMockLLM{
-		chunks: [][]llmiface.StreamChunk{
+		chunks: [][]domain.StreamChunk{
 			{
 				{Delta: "Hello"},
 				{Delta: " world"},
@@ -114,12 +114,12 @@ func TestExecuteWithToolsStream_DirectAnswer(t *testing.T) {
 
 func TestExecuteWithToolsStream_WithToolCalls(t *testing.T) {
 	llm := &streamingMockLLM{
-		chunks: [][]llmiface.StreamChunk{
+		chunks: [][]domain.StreamChunk{
 			{
 				{Delta: "Let me search"},
-				{ToolCalls: []llmiface.ToolCall{{ID: "call_1", Function: llmiface.FunctionCall{Name: "search"}}}},
-				{ToolCalls: []llmiface.ToolCall{{ID: "call_1", Function: llmiface.FunctionCall{Arguments: `{"q"`}}}},
-				{ToolCalls: []llmiface.ToolCall{{ID: "call_1", Function: llmiface.FunctionCall{Arguments: `:"hi"}`}}}},
+				{ToolCalls: []domain.ToolCall{{ID: "call_1", Function: domain.FunctionCall{Name: "search"}}}},
+				{ToolCalls: []domain.ToolCall{{ID: "call_1", Function: domain.FunctionCall{Arguments: `{"q"`}}}},
+				{ToolCalls: []domain.ToolCall{{ID: "call_1", Function: domain.FunctionCall{Arguments: `:"hi"}`}}}},
 				{FinishReason: "tool_calls"},
 			},
 			{
@@ -132,8 +132,8 @@ func TestExecuteWithToolsStream_WithToolCalls(t *testing.T) {
 	gw := NewGateway(llm)
 	cfg := StreamConfig{
 		Model: "test-model",
-		Tools: []llmiface.ToolDefinition{
-			{Type: "function", Function: llmiface.Function{Name: "search", Description: "Search"}},
+		Tools: []domain.ToolDefinition{
+			{Type: "function", Function: domain.Function{Name: "search", Description: "Search"}},
 		},
 		MaxRounds: 3,
 	}
@@ -184,7 +184,7 @@ func TestExecuteWithToolsStream_WithToolCalls(t *testing.T) {
 
 func TestExecuteWithToolsStream_ContextCancellation(t *testing.T) {
 	llm := &streamingMockLLM{
-		chunks: [][]llmiface.StreamChunk{
+		chunks: [][]domain.StreamChunk{
 			{{Delta: "working"}},
 		},
 	}
@@ -204,9 +204,9 @@ func TestExecuteWithToolsStream_ContextCancellation(t *testing.T) {
 
 func TestExecuteWithToolsStream_ToolError(t *testing.T) {
 	llm := &streamingMockLLM{
-		chunks: [][]llmiface.StreamChunk{
+		chunks: [][]domain.StreamChunk{
 			{
-				{ToolCalls: []llmiface.ToolCall{{ID: "c1", Function: llmiface.FunctionCall{Name: "fail_tool", Arguments: "{}"}}}},
+				{ToolCalls: []domain.ToolCall{{ID: "c1", Function: domain.FunctionCall{Name: "fail_tool", Arguments: "{}"}}}},
 				{FinishReason: "tool_calls"},
 			},
 			{
@@ -237,13 +237,13 @@ func TestExecuteWithToolsStream_ToolError(t *testing.T) {
 
 func TestExecuteWithToolsStream_MultiRound(t *testing.T) {
 	llm := &streamingMockLLM{
-		chunks: [][]llmiface.StreamChunk{
+		chunks: [][]domain.StreamChunk{
 			{
-				{ToolCalls: []llmiface.ToolCall{{ID: "c1", Function: llmiface.FunctionCall{Name: "tool1", Arguments: "{}"}}}},
+				{ToolCalls: []domain.ToolCall{{ID: "c1", Function: domain.FunctionCall{Name: "tool1", Arguments: "{}"}}}},
 				{FinishReason: "tool_calls"},
 			},
 			{
-				{ToolCalls: []llmiface.ToolCall{{ID: "c2", Function: llmiface.FunctionCall{Name: "tool2", Arguments: "{}"}}}},
+				{ToolCalls: []domain.ToolCall{{ID: "c2", Function: domain.FunctionCall{Name: "tool2", Arguments: "{}"}}}},
 				{FinishReason: "tool_calls"},
 			},
 			{
@@ -274,7 +274,7 @@ func TestExecuteWithToolsStream_MultiRound(t *testing.T) {
 
 func TestExecuteWithToolsStream_DoneHasFullText(t *testing.T) {
 	llm := &streamingMockLLM{
-		chunks: [][]llmiface.StreamChunk{
+		chunks: [][]domain.StreamChunk{
 			{
 				{Delta: "Part1"},
 				{Delta: "Part2"},
@@ -301,7 +301,7 @@ func TestExecuteWithToolsStream_DoneHasFullText(t *testing.T) {
 
 func TestExecuteWithToolsStream_NilTools(t *testing.T) {
 	llm := &streamingMockLLM{
-		chunks: [][]llmiface.StreamChunk{
+		chunks: [][]domain.StreamChunk{
 			{{Delta: "Simple answer", FinishReason: "stop"}},
 		},
 	}
@@ -318,9 +318,9 @@ func TestExecuteWithToolsStream_NilTools(t *testing.T) {
 
 func TestExecuteWithToolsStream_ToolExecutionTimeout(t *testing.T) {
 	llm := &streamingMockLLM{
-		chunks: [][]llmiface.StreamChunk{
+		chunks: [][]domain.StreamChunk{
 			{
-				{ToolCalls: []llmiface.ToolCall{{ID: "c1", Function: llmiface.FunctionCall{Name: "slow", Arguments: "{}"}}}},
+				{ToolCalls: []domain.ToolCall{{ID: "c1", Function: domain.FunctionCall{Name: "slow", Arguments: "{}"}}}},
 				{FinishReason: "tool_calls"},
 			},
 			{
@@ -349,13 +349,13 @@ type slowExecutor struct {
 	delay time.Duration
 }
 
-func (s *slowExecutor) ExecuteTool(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error) {
+func (s *slowExecutor) ExecuteTool(ctx context.Context, call domain.ToolCall) (domain.ToolResult, error) {
 	select {
 	case <-time.After(s.delay):
 		output, _ := json.Marshal("done")
-		return llmiface.ToolResult{Output: output}, nil
+		return domain.ToolResult{Output: output}, nil
 	case <-ctx.Done():
-		return llmiface.ToolResult{}, ctx.Err()
+		return domain.ToolResult{}, ctx.Err()
 	}
 }
 
