@@ -47,12 +47,9 @@ vendor/
 *.exe
 
 # Compiled binaries (should never be committed)
-/thoth-agentd
-/thoth-api
-/thoth-pack
 /main
 /talos-agentd
+/talos-api
 
 # Agent internal
 .opencode/
-cmd/thoth/thoth
