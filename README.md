@@ -187,10 +187,9 @@ talos/
 │   ├── core/
 │   │   ├── agent/          # 7-stage pipeline orchestrator
 │   │   ├── gateway/        # LLM gateway + tool system + MCP
-│   │   ├── maat/           # Context engineering engine
+│   │   ├── prompt/         # Context engineering engine
 │   │   ├── compliance/     # Compliance interfaces
-│   │   ├── persona/        # Persona interfaces
-│   │   └── tool/           # Tool adapter and registry
+│   │   └── persona/        # Persona interfaces
 │   ├── intelligence/       # Content classifier (27 categories)
 │   ├── memory/             # Episodic/semantic memory
 │   └── providers/          # LLM + social providers

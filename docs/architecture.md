@@ -121,7 +121,7 @@ The learning pipeline processes conversation outcomes into stored memories, stan
 ```
 talos (SDK — wires everything together)
   │
-  ├── engine/core/tool (canonical Tool interface)
+  ├── engine/core/prompt (context engineering)
   │     ↑
   ├── engine/core/agent/tools (tool implementations)
   │     ↑

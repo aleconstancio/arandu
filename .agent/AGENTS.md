@@ -4,13 +4,13 @@
 
 ## Architecture
 
-The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composing processing stages. Learning is out-of-band via `LearningDispatcher` + `LearningExecutor`. Types are concrete (`intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*maat.AssembledContext`) — not `any`.
+The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composing processing stages. Learning is out-of-band via `LearningDispatcher` + `LearningExecutor`. Types are concrete (`intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*prompt.AssembledContext`) — not `any`.
 
 ## Module Structure
 
 ### Engine Core (`engine/core/`)
 - `agent/` — Pipeline runner with stage composition, learning dispatch, debate, orchestration, streaming
-- `maat/` — Budgeted context assembly engine (Maat): allocator, blueprint, grounding, retrieval, renderer
+- `prompt/` — Budgeted context assembly engine (Maat): allocator, blueprint, grounding, retrieval, renderer
 - `gateway/` — Tool system, registry, MCP adapter, repository, stream
 - `compliance/` — Interfaces for compliance validation
 - `persona/` — Interfaces for persona resolution
@@ -63,7 +63,7 @@ The agent pipeline uses a `Stage` interface with a `Pipeline` struct for composi
 - Single `go.mod` at root with local modules in `engine/`, `behavior/`, `extensions/`, `apps/`, etc.
 - Interface-driven design — consumers implement only what they need
 - VCR testing for LLM providers — no real API calls in CI
-- Concrete types — `intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*maat.AssembledContext`
+- Concrete types — `intelligence.DetailedClassification`, `*persona.ResolvedPersona`, `*prompt.AssembledContext`
 - Version: Talos v1.0.0 (unified version, no per-module versions)
 
 ## Anti-Patterns
