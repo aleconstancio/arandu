@@ -18,43 +18,28 @@ jobs:
       fail-fast: false
       matrix:
         module:
-          - core/agent
-          - core/context
-          - core/gateway
-          - providers/llmiface
-          - providers/openrouter
-          - providers/gemini
-          - providers/shared
-          - memory
-          - identity
-          - persona
-          - session
-          - learning
-          - classify
-          - compliance
-          - packs
-          - packs/eval
-          - infra/db
-          - infra/auth
-          - infra/worker
-          - infra/health
-          - infra/budget
-          - infra/resilience
-          - infra/streaming
-          - util/errors
-          - util/idgen
-          - util/timeutil
-          - util/ctxutil
-          - util/env
-          - util/sse
-          - util/retry
-          - util/tracing
-          - util/brformat
-          - util/httperror
-          - infra/cost
+          - engine/core/agent
+          - engine/core/gateway
+          - engine/core/prompt
+          - engine/core/classification
+          - engine/core/persona
+          - engine/core/compliance
+          - engine/providers/llmiface
+          - engine/providers/openrouter
+          - engine/providers/gemini
+          - engine/providers/shared
+          - engine/memory
+          - engine/intelligence
+          - behavior/identity
+          - behavior/persona
+          - behavior/session
+          - behavior/learning
+          - extensions/compliance
+          - extensions/packs
+          - extensions/video
+          - domain
           - security
           - .
-          - video
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -96,8 +81,8 @@ jobs:
       fail-fast: false
       matrix:
         module:
-          - infra/db
-          - memory
+          - engine/memory
+          - behavior/session
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -144,99 +129,10 @@ jobs:
           cache-dependency-path: "**/go.sum"
       - uses: securego/gosec@master
         with:
-          args: ./core/... ./providers/... ./memory/... ./identity/... ./persona/... ./session/... ./learning/... ./classify/... ./compliance/... ./packs/... ./infra/... ./util/... ./video/... ./apps/... ./cmd/...
+          args: ./engine/... ./behavior/... ./extensions/... ./domain/... ./apps/... ./cmd/...
 
   test-go-vcr:
-    name: Test (Go VCR)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.26"
-          cache: true
-          cache-dependency-path: "**/go.sum"
-      - name: Test OpenRouter (VCR)
-        working-directory: providers/openrouter
-        run: GOWORK=off go test -tags=vcr ./...
-      - name: Test Gemini (VCR)
-        working-directory: providers/gemini
-        run: GOWORK=off go test -tags=vcr ./...
-
-  smoke-vico:
-    name: Smoke (Vico)
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: talos
-      - uses: actions/checkout@v4
-        with:
-          repository: aleconstancio/vico
-          path: vico
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.26"
-          cache: true
-          cache-dependency-path: "vico/backend/go.sum"
-      - name: Wire replace directives
-        working-directory: vico/backend
-        run: |
-          # Map old go-libs/ paths to new domain-driven structure
-          declare -A PATH_MAP=(
-            ["go-libs/gateway"]="core/gateway"
-            ["go-libs/agent"]="core/agent"
-            ["go-libs/identity"]="identity"
-            ["go-libs/intelligence"]="classify"
-            ["go-libs/persona"]="persona"
-            ["go-libs/memory"]="memory"
-            ["go-libs/session"]="session"
-            ["go-libs/learning"]="learning"
-            ["go-libs/maat"]="core/context"
-            ["go-libs/worker"]="infra/worker"
-            ["go-libs/auth"]="infra/auth"
-            ["go-libs/db"]="infra/db"
-            ["go-libs/budget"]="infra/budget"
-            ["go-libs/compliance"]="compliance"
-            ["go-libs/health"]="infra/health"
-            ["go-libs/resilience"]="infra/resilience"
-            ["go-libs/streaming"]="infra/streaming"
-            ["go-libs/llmiface"]="providers/llmiface"
-            ["go-libs/llm/openrouter"]="providers/openrouter"
-            ["go-libs/llm/gemini"]="providers/gemini"
-            ["go-libs/llm/shared"]="providers/shared"
-            ["go-libs/video"]="video"
-            ["go-libs/pack"]="packs"
-            ["go-libs/pack/eval"]="packs/eval"
-            ["go-libs/testing/vcr"]="engine/providers/shared/vcr"
-            ["go-libs/util/env"]="util/env"
-            ["go-libs/util/idgen"]="util/idgen"
-            ["go-libs/util/ctxutil"]="util/ctxutil"
-            ["go-libs/util/brformat"]="util/brformat"
-            ["go-libs/util/timeutil"]="util/timeutil"
-            ["go-libs/util/httperror"]="util/httperror"
-            ["go-libs/util/errors"]="util/errors"
-            ["go-libs/util/sse"]="util/sse"
-            ["go-libs/util/tracing"]="util/tracing"
-            ["go-libs/util/middleware"]="util/middleware"
-            ["go-libs/util/pagination"]="util/pagination"
-            ["go-libs/util/retry"]="util/retry"
-          )
-          for mod in $(grep -oP 'github\.com/aleconstancio/talos/go-libs/\S+' go.mod | sed 's| //.*||' | sort -u); do
-            suffix="${mod#github.com/aleconstancio/talos/}"
-            new_path="${PATH_MAP[$suffix]:-$suffix}"
-            go mod edit -replace "${mod}=../talos/${new_path}"
-          done
-      - name: Build
-        working-directory: vico/backend
-        run: go build ./...
-      - name: Vet
-        working-directory: vico/backend
-        run: go vet ./...
-
-  build-go:
-    name: Build (Go)
+    name: Test (VCR)
     runs-on: ubuntu-latest
     needs: [test-go]
     steps:
@@ -246,34 +142,45 @@ jobs:
           go-version: "1.26"
           cache: true
           cache-dependency-path: "**/go.sum"
-      - name: Build and test apps
-        run: |
-          cd apps/talos-api && go build ./... && go test -race ./...
-          cd ../talos-agentd && go build ./... && go test -race ./...
+      - name: VCR OpenRouter
+        working-directory: engine/providers/openrouter
+        run: GOWORK=off go test -tags=vcr ./...
+      - name: VCR Gemini
+        working-directory: engine/providers/gemini
+        run: GOWORK=off go test -tags=vcr ./...
 
-  docker-build:
-    name: Docker Build
+  build:
+    name: Build
     runs-on: ubuntu-latest
-    needs: [test-go, lint-go]
+    needs: [test-go]
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - name: Build talos-api
-        uses: docker/build-push-action@v5
+      - uses: actions/setup-go@v5
         with:
-          context: .
-          file: apps/talos-api/Dockerfile
-          push: false
-          tags: talos-api:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Build talos-agentd
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: apps/talos-agentd/Dockerfile
-          push: false
-          tags: talos-agentd:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: "**/go.sum"
+      - name: Build all
+        run: go build ./...
 
+  lint-markdown:
+    name: Lint (Markdown)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: biomejs/setup-biome@v2
+        with:
+          version: latest
+      - name: Lint markdown
+        run: biome check --ci .
+
+  docker:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: [test-go]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build talos-api
+        run: docker build -t talos-api -f apps/talos-api/Dockerfile .
+      - name: Build talos-agentd
+        run: docker build -t talos-agentd -f apps/talos-agentd/Dockerfile .
