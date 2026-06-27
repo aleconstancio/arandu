@@ -53,6 +53,12 @@ type FunctionCall struct {
 	Arguments string `json:"arguments"`
 }
 
+// ToolResult represents the result of executing a tool.
+type ToolResult struct {
+	Content any    `json:"content"`
+	IsError bool   `json:"is_error,omitempty"`
+}
+
 // Completion represents the result of an LLM completion.
 type Completion struct {
 	Text         string     `json:"text"`

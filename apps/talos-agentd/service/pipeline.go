@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
@@ -203,8 +204,17 @@ func (g *gatewayGenerator) Generate(
 	}
 
 	return &agent.GatewayTurnResult{
-		ReplyText:     completion.Text,
-		LLMCompletion: completion,
+		ReplyText: completion.Text,
+		Completion: domain.Completion{
+			Text:         completion.Text,
+			ToolCalls:    convertToolCalls(completion.ToolCalls),
+			FinishReason: completion.FinishReason,
+			Usage: &domain.Usage{
+				PromptTokens:     completion.Usage.PromptTokens,
+				CompletionTokens: completion.Usage.CompletionTokens,
+				TotalTokens:      completion.Usage.TotalTokens,
+			},
+		},
 	}, nil
 }
 
@@ -214,8 +224,24 @@ type toolExecutorAdapter struct {
 	organizationID string
 }
 
-func (a *toolExecutorAdapter) ExecuteTool(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error) {
+func (a *toolExecutorAdapter) ExecuteTool(ctx context.Context, call domain.ToolCall) (domain.ToolResult, error) {
 	return a.agentSvc.ExecuteTool(ctx, a.organizationID, call)
+}
+
+// convertToolCalls converts llmiface.ToolCall slice to domain.ToolCall slice.
+func convertToolCalls(calls []llmiface.ToolCall) []domain.ToolCall {
+	result := make([]domain.ToolCall, len(calls))
+	for i, c := range calls {
+		result[i] = domain.ToolCall{
+			ID:   c.ID,
+			Type: c.Type,
+			Function: domain.FunctionCall{
+				Name:      c.Function.Name,
+				Arguments: c.Function.Arguments,
+			},
+		}
+	}
+	return result
 }
 
 // defaultBlueprint creates a general-purpose Blueprint for talos-agentd.

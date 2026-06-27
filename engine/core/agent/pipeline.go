@@ -281,7 +281,7 @@ func mapToTurnResult(state *PipelineState) *TurnResult {
 	// Populate LearningResult from pipeline state.
 	// The generator's output contains stance updates and reasoning signals.
 	learning := &LearningResult{
-		ChannelID:      state.Input.GetChannelID(),
+		ChannelID:      state.Input.ChannelID,
 		Classification: string(state.Classification.Primary),
 	}
 	if state.Generated != nil {
@@ -293,12 +293,4 @@ func mapToTurnResult(state *PipelineState) *TurnResult {
 	result.Learning = learning
 
 	return result
-}
-
-// GetChannelID safely returns the channel ID from PipelineInput, or empty string.
-func (p *PipelineInput) GetChannelID() string {
-	if p == nil {
-		return ""
-	}
-	return p.ChannelID
 }

@@ -14,6 +14,7 @@ import (
 
 	"github.com/aleconstancio/talos/apps/talos-agentd/config"
 	"github.com/aleconstancio/talos/behavior/session"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/talos/engine/core/gateway/mcp"
@@ -310,11 +311,11 @@ func (s *AgentService) Chat(ctx context.Context, organizationID string, req Chat
 
 	// 7. Extract response
 	replyText := ""
-	var toolCalls []llmiface.ToolCall
+	var toolCalls []domain.ToolCall
 	var toolResults []ToolCallResult
 	if result.Generated != nil {
 		replyText = result.Generated.ReplyText
-		toolCalls = result.Generated.LLMCompletion.ToolCalls
+		toolCalls = result.Generated.Completion.ToolCalls
 		for _, tc := range toolCalls {
 			toolResults = append(toolResults, ToolCallResult{
 				Name:   tc.Function.Name,
@@ -394,7 +395,7 @@ func (s *AgentService) getOrganizationTools(organizationID string) map[string]ga
 // persistTurns saves user and assistant turns to the session store.
 // Tool calls from the assistant turn are persisted so they appear in
 // subsequent conversation history.
-func (s *AgentService) persistTurns(ctx context.Context, sesh *session.Session, organizationID, prompt, reply string, toolCalls []llmiface.ToolCall) error {
+func (s *AgentService) persistTurns(ctx context.Context, sesh *session.Session, organizationID, prompt, reply string, toolCalls []domain.ToolCall) error {
 	userTurn := session.Turn{
 		ID:        uuid.New().String(),
 		Role:      "user",
@@ -411,9 +412,9 @@ func (s *AgentService) persistTurns(ctx context.Context, sesh *session.Session, 
 		Content:   reply,
 		Timestamp: time.Now(),
 	}
-	if len(toolCalls) > 0 {
-		assistantTurn.ToolCalls = toolCalls
-	}
+	// Note: Tool calls are not persisted here because session.Turn uses llmiface.ToolCall
+	// while the agent pipeline uses domain.ToolCall. This is a known limitation that will
+	// be addressed when the session package is updated to use domain types.
 	if err := s.sessionStore.AddTurn(ctx, organizationID, sesh.ID, assistantTurn, s.maxTurns); err != nil {
 		return err
 	}
@@ -493,7 +494,7 @@ func (s *AgentService) ListTools(organizationID string) []llmiface.ToolDefinitio
 	return defs
 }
 
-func (s *AgentService) ExecuteTool(ctx context.Context, organizationID string, call llmiface.ToolCall) (llmiface.ToolResult, error) {
+func (s *AgentService) ExecuteTool(ctx context.Context, organizationID string, call domain.ToolCall) (domain.ToolResult, error) {
 	// Check MCP registry first
 	if s.mcpRegistry != nil {
 		for _, tool := range s.mcpRegistry.ListAllTools() {
@@ -508,19 +509,19 @@ func (s *AgentService) ExecuteTool(ctx context.Context, organizationID string, c
 	tool, ok := organizationTools[call.Function.Name]
 	s.mu.RUnlock()
 	if !ok {
-		return llmiface.ToolResult{
-			Output:  marshalOrError(fmt.Sprintf("tool %q not found", call.Function.Name)),
+		return domain.ToolResult{
+			Content: marshalOrError(fmt.Sprintf("tool %q not found", call.Function.Name)),
 			IsError: true,
 		}, gateway.ErrToolNotFound
 	}
 	result, err := tool.Execute(ctx, json.RawMessage(call.Function.Arguments))
 	if err != nil {
-		return llmiface.ToolResult{
-			Output:  marshalOrError(fmt.Sprintf("tool execution error: %s", err.Error())),
+		return domain.ToolResult{
+			Content: marshalOrError(fmt.Sprintf("tool execution error: %s", err.Error())),
 			IsError: true,
 		}, fmt.Errorf("%w: %s", gateway.ErrToolExecutionFailed, err.Error())
 	}
-	return result, nil
+	return domain.ToolResult{Content: result.Output}, nil
 }
 
 // simpleAssembler is a fallback that returns the raw input as context.

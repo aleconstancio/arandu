@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
@@ -97,9 +98,9 @@ func NewMCPAdapter(cfg ServerConfig) (*MCPAdapter, error) {
 	return a, nil
 }
 
-func (a *MCPAdapter) ExecuteTool(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error) {
+func (a *MCPAdapter) ExecuteTool(ctx context.Context, call domain.ToolCall) (domain.ToolResult, error) {
 	if a.transp == nil {
-		return llmiface.ToolResult{}, fmt.Errorf("mcp adapter %q: not connected", a.config.Name)
+		return domain.ToolResult{}, fmt.Errorf("mcp adapter %q: not connected", a.config.Name)
 	}
 
 	var args json.RawMessage
@@ -113,13 +114,13 @@ func (a *MCPAdapter) ExecuteTool(ctx context.Context, call llmiface.ToolCall) (l
 	result, err := a.transp.execute(ctx, call.Function.Name, args)
 	if err != nil {
 		a.logger.Error("tool execution failed", "tool", call.Function.Name, "error", err)
-		return llmiface.ToolResult{
-			Output:  json.RawMessage(fmt.Sprintf("%q", err.Error())),
+		return domain.ToolResult{
+			Content: json.RawMessage(fmt.Sprintf("%q", err.Error())),
 			IsError: true,
 		}, nil
 	}
 
-	return llmiface.ToolResult{Output: result}, nil
+	return domain.ToolResult{Content: result}, nil
 }
 
 func (a *MCPAdapter) ListTools() []llmiface.ToolDefinition {

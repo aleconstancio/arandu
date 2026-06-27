@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
@@ -42,13 +43,13 @@ func (r *MCPRegistry) RemoveAdapter(name string) {
 	}
 }
 
-func (r *MCPRegistry) ExecuteTool(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error) {
+func (r *MCPRegistry) ExecuteTool(ctx context.Context, call domain.ToolCall) (domain.ToolResult, error) {
 	if adapter, ok := r.nameToAdapter[call.Function.Name]; ok {
 		return adapter.ExecuteTool(ctx, call)
 	}
 
-	return llmiface.ToolResult{
-		Output:  json.RawMessage(fmt.Sprintf(`{"error":"unknown tool: %s"}`, call.Function.Name)),
+	return domain.ToolResult{
+		Content: json.RawMessage(fmt.Sprintf(`{"error":"unknown tool: %s"}`, call.Function.Name)),
 		IsError: true,
 	}, nil
 }

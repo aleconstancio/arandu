@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/aleconstancio/minos/cost"
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
@@ -20,7 +21,7 @@ const (
 )
 
 type ToolExecutor interface {
-	ExecuteTool(ctx context.Context, call llmiface.ToolCall) (llmiface.ToolResult, error)
+	ExecuteTool(ctx context.Context, call domain.ToolCall) (domain.ToolResult, error)
 }
 
 type ToolProvider interface {
@@ -153,19 +154,26 @@ func (g *Gateway) ExecuteWithTools(
 			}
 
 			toolCtx, toolCancel := context.WithTimeout(ctx, DefaultToolTimeout)
-			result, execErr := executor.ExecuteTool(toolCtx, call)
+			result, execErr := executor.ExecuteTool(toolCtx, domain.ToolCall{
+				ID:   call.ID,
+				Type: call.Type,
+				Function: domain.FunctionCall{
+					Name:      call.Function.Name,
+					Arguments: call.Function.Arguments,
+				},
+			})
 			toolCancel()
 
 			if execErr != nil {
-				result = llmiface.ToolResult{
-					Output:  marshalOrError(fmt.Sprintf("tool execution error: %s", execErr.Error())),
+				result = domain.ToolResult{
+					Content: marshalOrError(fmt.Sprintf("tool execution error: %s", execErr.Error())),
 					IsError: true,
 				}
 			}
 
 			messages = append(messages, llmiface.Message{
 				Role:       "tool",
-				Content:    result.Output,
+				Content:    result.Content,
 				ToolCallID: call.ID,
 			})
 		}

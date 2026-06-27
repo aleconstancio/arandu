@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
@@ -159,21 +160,31 @@ func (g *Gateway) streamAgentLoop(
 			sendToolCallEnd(events, call)
 
 			toolCtx, toolCancel := context.WithTimeout(ctx, DefaultToolTimeout)
-			result, execErr := executor.ExecuteTool(toolCtx, call)
+			result, execErr := executor.ExecuteTool(toolCtx, domain.ToolCall{
+				ID:   call.ID,
+				Type: call.Type,
+				Function: domain.FunctionCall{
+					Name:      call.Function.Name,
+					Arguments: call.Function.Arguments,
+				},
+			})
 			toolCancel()
 
 			if execErr != nil {
-				result = llmiface.ToolResult{
-					Output:  marshalOrError(fmt.Sprintf("tool execution error: %s", execErr.Error())),
+				result = domain.ToolResult{
+					Content: marshalOrError(fmt.Sprintf("tool execution error: %s", execErr.Error())),
 					IsError: true,
 				}
 			}
 
-			sendToolResult(events, call, result)
+			sendToolResult(events, call, llmiface.ToolResult{
+				Output:  result.Content.(json.RawMessage),
+				IsError: result.IsError,
+			})
 
 			messages = append(messages, llmiface.Message{
 				Role:       "tool",
-				Content:    result.Output,
+				Content:    result.Content,
 				ToolCallID: call.ID,
 			})
 		}

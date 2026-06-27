@@ -3,10 +3,10 @@ package agent
 import (
 	"context"
 
+	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/classification"
 	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/talos/engine/core/persona"
-	"github.com/aleconstancio/talos/engine/providers/llmiface"
 )
 
 type NoOpValidator struct{}
@@ -47,7 +47,7 @@ func (g StaticGenerator) Generate(ctx context.Context, input *PipelineInput, ass
 	}
 		return &GatewayTurnResult{
 			ReplyText: "static reply",
-			LLMCompletion: llmiface.Completion{
+			Completion: domain.Completion{
 			Text: "static reply",
 		},
 	}, nil
