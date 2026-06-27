@@ -45,7 +45,7 @@ tasks:
   test:go:
     desc: Run Go tests per module (GOWORK=off)
     cmds:
-      - for dir in engine/core/agent engine/core/maat engine/core/gateway engine/providers/llmiface engine/providers/openrouter engine/providers/gemini engine/providers/shared engine/memory behavior/identity behavior/minotaur behavior/session behavior/learning engine/intelligence extensions/compliance extensions/packs extensions/packs/eval extensions/video apps/talos-api apps/talos-agentd cmd/talos-pack; do echo "=== Testing $$dir ==="; (cd $$dir && GOWORK=off go test -coverprofile=coverage.out -covermode=atomic ./...) || exit 1; done
+      - for dir in engine/core/agent engine/core/gateway engine/core/prompt engine/core/classification engine/core/persona engine/core/compliance engine/providers/llmiface engine/providers/openrouter engine/providers/gemini engine/providers/shared engine/memory engine/intelligence behavior/identity behavior/persona behavior/session behavior/learning extensions/compliance extensions/packs extensions/video domain security; do echo "=== Testing $$dir ==="; (cd $$dir && GOWORK=off go test -coverprofile=coverage.out -covermode=atomic ./...) || exit 1; done
 
   vet:
     desc: Run go vet on all Go modules
