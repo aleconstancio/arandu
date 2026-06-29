@@ -108,3 +108,66 @@ func TestLegacyRoutes_DeprecationHeaders(t *testing.T) {
 		})
 	}
 }
+
+func TestRoutes_UnsupportedMethod(t *testing.T) {
+	r := chi.NewRouter()
+	noop := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
+	r.Get("/health", noop)
+
+	req := httptest.NewRequest("POST", "/health", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusMethodNotAllowed {
+		t.Errorf("expected 405 for unsupported method, got %d", w.Code)
+	}
+}
+
+func TestRoutes_UnknownPath(t *testing.T) {
+	r := chi.NewRouter()
+	noop := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
+	r.Get("/health", noop)
+
+	req := httptest.NewRequest("GET", "/nonexistent", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusNotFound {
+		t.Errorf("expected 404 for unknown path, got %d", w.Code)
+	}
+}
+
+func TestDeprecationMiddleware_SetsHeaders(t *testing.T) {
+	inner := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+
+	handler := deprecationMiddleware(inner)
+	req := httptest.NewRequest("GET", "/test", nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	if got := w.Header().Get("Deprecation"); got != "true" {
+		t.Errorf("expected Deprecation=true, got %q", got)
+	}
+	if got := w.Header().Get("Sunset"); got != "Sat, 01 Jan 2027 00:00:00 GMT" {
+		t.Errorf("expected Sunset header, got %q", got)
+	}
+	if w.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d", w.Code)
+	}
+}
+
+func TestCorsOptions_Default(t *testing.T) {
+	opts := corsOptions(nil)
+	if len(opts.AllowedOrigins) != 0 {
+		t.Errorf("expected empty origins for nil input, got %v", opts.AllowedOrigins)
+	}
+}
+
+func TestCorsOptions_Custom(t *testing.T) {
+	opts := corsOptions([]string{"https://example.com", "https://test.com"})
+	if len(opts.AllowedOrigins) != 2 {
+		t.Errorf("expected 2 origins, got %d", len(opts.AllowedOrigins))
+	}
+}
