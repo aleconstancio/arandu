@@ -121,3 +121,20 @@ func TestParseLLMJSON(t *testing.T) {
 		})
 	}
 }
+
+func FuzzCleanLLMJSON(f *testing.F) {
+	f.Add(`{"key": "value",}`)
+	f.Add("```json\n{\"key\": \"value\"}\n```")
+	f.Add(`[1, 2, 3,]`)
+	f.Add("")
+	f.Add(`{}`)
+
+	f.Fuzz(func(t *testing.T, input string) {
+		result := CleanLLMJSON(input)
+
+		result2 := CleanLLMJSON(result)
+		if result != result2 {
+			t.Errorf("CleanLLMJSON should be idempotent: first=%q second=%q", result, result2)
+		}
+	})
+}

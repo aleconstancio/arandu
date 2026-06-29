@@ -1,6 +1,7 @@
 package llmutil
 
 import (
+	"encoding/json"
 	"testing"
 )
 
@@ -119,4 +120,72 @@ func TestParseJSON(t *testing.T) {
 			}
 		})
 	}
+}
+
+func FuzzCleanLLMJSON(f *testing.F) {
+	f.Add(`{"key": "value",}`)
+	f.Add("```json\n{\"key\": \"value\"}\n```")
+	f.Add(`{"a": {"b": 1,},}`)
+	f.Add("Here is the JSON: {\"key\": \"value\"} hope that helps")
+	f.Add(`[1, 2, 3,]`)
+	f.Add("")
+	f.Add(`{}`)
+	f.Add(`[]`)
+
+	f.Fuzz(func(t *testing.T, input string) {
+		result := CleanLLMJSON(input)
+
+		if len(result) > 0 {
+			if result[0] != '{' && result[0] != '[' {
+				t.Errorf("CleanLLMJSON output should start with '{' or '[' for non-empty result, got %q", result[:min(len(result), 20)])
+			}
+		}
+
+		result2 := CleanLLMJSON(result)
+		if result != result2 {
+			t.Errorf("CleanLLMJSON should be idempotent: first=%q second=%q", result, result2)
+		}
+	})
+}
+
+func FuzzParseJSON(f *testing.F) {
+	f.Add(`{"key": "value", "count": 42}`)
+	f.Add("```json\n{\"key\": \"value\"}\n```")
+	f.Add(`not json at all`)
+	f.Add(`{"key": "test", "value": 42,}`)
+
+	type Target struct {
+		Key   string `json:"key"`
+		Value int    `json:"value"`
+	}
+
+	f.Fuzz(func(t *testing.T, input string) {
+		var got Target
+		err := ParseJSON(input, &got)
+
+		if err != nil {
+			return
+		}
+
+		roundTrip, err := json.Marshal(got)
+		if err != nil {
+			t.Fatalf("ParseJSON succeeded but result can't be marshaled: %v", err)
+		}
+
+		var got2 Target
+		if err := json.Unmarshal(roundTrip, &got2); err != nil {
+			t.Fatalf("round-trip unmarshal failed: %v", err)
+		}
+
+		if got.Key != got2.Key || got.Value != got2.Value {
+			t.Errorf("round-trip mismatch: %v != %v", got, got2)
+		}
+	})
+}
+
+func min(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
 }
