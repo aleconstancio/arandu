@@ -149,6 +149,20 @@ jobs:
         working-directory: engine/providers/gemini
         run: GOWORK=off go test -tags=vcr ./...
 
+  pack-eval:
+    name: Pack Eval
+    runs-on: ubuntu-latest
+    needs: [test-go]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: "**/go.sum"
+      - name: Eval all reference packs
+        run: go run ./cmd/talos-pack eval extensions/packs/reference/discord-cognitive && go run ./cmd/talos-pack eval extensions/packs/reference/customer-support && go run ./cmd/talos-pack eval extensions/packs/reference/sales-assist && go run ./cmd/talos-pack eval extensions/packs/reference/marketing-research
+
   build:
     name: Build
     runs-on: ubuntu-latest
