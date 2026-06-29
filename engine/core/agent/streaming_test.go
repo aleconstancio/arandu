@@ -138,8 +138,8 @@ func TestPipelineEmitsFailedOnStageError(t *testing.T) {
 	for _, e := range events {
 		if e.Type == StageEventFailed && e.Stage == "generate" {
 			found = true
-	if e.Error != "generate: llm timeout" {
-			t.Errorf("event.Error = %q, want %q", e.Error, "generate: llm timeout")
+			if e.Error != "generate: llm timeout" {
+				t.Errorf("event.Error = %q, want %q", e.Error, "generate: llm timeout")
 			}
 		}
 	}
