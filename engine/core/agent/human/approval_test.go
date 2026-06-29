@@ -22,10 +22,14 @@ func TestApprovalGate_MemoryLeak(t *testing.T) {
 		}()
 	}
 
-	time.Sleep(200 * time.Millisecond)
-
-	pending := gate.GetPending()
-	if len(pending) > 0 {
-		t.Errorf("expected 0 pending requests, got: %d", len(pending))
+	// Poll until all requests expire and get cleaned up
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		pending := gate.GetPending()
+		if len(pending) == 0 {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
+	t.Errorf("expected 0 pending requests, got: %d", len(gate.GetPending()))
 }

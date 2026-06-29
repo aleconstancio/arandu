@@ -35,17 +35,22 @@ func TestQuestionService(t *testing.T) {
 
 	t.Run("list tracks pending", func(t *testing.T) {
 		go func() {
-			time.Sleep(100 * time.Millisecond)
+			time.Sleep(200 * time.Millisecond)
 			svc.Reply("q2", []string{"yes"})
 		}()
 
 		go svc.Ask(Info{ID: "q2", Question: "Continue?"})
-		time.Sleep(20 * time.Millisecond)
 
-		pending := svc.List()
-		if len(pending) != 1 {
-			t.Fatalf("expected 1 pending, got %d", len(pending))
+		// Poll until a pending question appears
+		deadline := time.Now().Add(500 * time.Millisecond)
+		for time.Now().Before(deadline) {
+			pending := svc.List()
+			if len(pending) == 1 {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
 		}
+		t.Fatalf("expected 1 pending, got %d", len(svc.List()))
 	})
 
 	t.Run("reply to missing question", func(t *testing.T) {

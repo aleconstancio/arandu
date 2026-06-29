@@ -60,7 +60,7 @@ func TestACPService(t *testing.T) {
 		sess, _ := svc.NewSession(ctx, "/tmp")
 		// Start a slow prompt in background
 		go svc.Prompt(ctx, sess.ID, "slow")
-		// Give time for the goroutine to register the cancel function
+		// Wait briefly for the goroutine to register the cancel function
 		time.Sleep(50 * time.Millisecond)
 		err := svc.Cancel(ctx, sess.ID)
 		if err != nil {
