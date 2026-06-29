@@ -14,6 +14,7 @@
       default = (pkgsFor system).mkShell {
         buildInputs = with pkgsFor system; [
           go
+          gcc
         ];
       };
     });

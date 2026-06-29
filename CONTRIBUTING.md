@@ -3,8 +3,9 @@
 ## Prerequisites
 
 - Go 1.26+
-- GCC (for CGO-dependent tests)
+- GCC (for CGO-dependent tests and race detection)
 - PostgreSQL (for integration tests, optional)
+- Nix (recommended: `nix develop` for a reproducible dev shell with Go + GCC)
 
 ## Getting Started
 
@@ -45,9 +46,10 @@ security/     — Security policies
 
 - Unit tests: `task test`
 - Single module: `cd <module> && GOWORK=off go test ./...`
-- Race detection: `go test -race ./...` (requires CGO)
+- Race detection: `go test -race ./...` (requires CGO/GCC — use `nix develop` or ensure `gcc` is installed)
 - VCR tests: `task test:vcr` (LLM provider tests with recorded cassettes)
 - Record new cassettes: `task test:vcr:record`
+- Pack evals: `task pack:eval:all`
 
 ## Code Style
 
