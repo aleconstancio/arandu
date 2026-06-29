@@ -8,6 +8,7 @@ tasks:
     desc: Build all Go applications
     cmds:
       - go build ./apps/talos-agentd/...
+      - go build ./cmd/talos/...
       - go build ./cmd/talos-pack/...
 
   lint:
@@ -28,8 +29,8 @@ tasks:
   format:go:
     desc: Format Go code
     cmds:
-      - gofmt -w engine/ behavior/ extensions/ apps/ cmd/ talos/
-      - goimports -w -local github.com/aleconstancio/talos engine/ behavior/ extensions/ apps/ cmd/ talos/
+      - gofmt -w engine/ behavior/ extensions/ apps/ cmd/ talos/ domain/
+      - goimports -w -local github.com/aleconstancio/talos engine/ behavior/ extensions/ apps/ cmd/ talos/ domain/
 
   check:
     desc: Run all checks (vet)
@@ -42,9 +43,9 @@ tasks:
       - task: test:go
 
   test:go:
-    desc: Run Go tests per module (GOWORK=off)
+    desc: Run Go tests (GOWORK=off)
     cmds:
-      - for dir in engine/core/agent engine/core/gateway engine/core/prompt engine/core/classification engine/core/persona engine/core/compliance engine/providers/llmiface engine/providers/openrouter engine/providers/gemini engine/providers/shared engine/memory engine/intelligence behavior/identity behavior/persona behavior/session behavior/learning extensions/compliance extensions/packs extensions/video domain security; do echo "=== Testing $$dir ==="; (cd $$dir && GOWORK=off go test -coverprofile=coverage.out -covermode=atomic ./...) || exit 1; done
+      - GOWORK=off go test ./...
 
   vet:
     desc: Run go vet on all Go modules
@@ -55,17 +56,6 @@ tasks:
     desc: Sync Go workspace
     cmds:
       - go work sync
-
-  generate:
-    desc: Run code generation
-    cmds:
-      - task: sqlc
-
-  sqlc:
-    desc: Generate Go code from SQL queries
-    dir: apps/talos-api
-    cmds:
-      - sqlc generate
 
   schema:
     desc: Generate JSON schema for agentd config

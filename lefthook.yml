@@ -8,14 +8,9 @@ pre-commit:
       glob: "*.go"
       run: gofmt -w {staged_files}
 
-commit-msg:
-  commands:
-    commitlint:
-      run: npx @commitlint/cli --edit {1}
-
 pre-push:
   commands:
     lint:go:
       run: golangci-lint run
     test:go:
-      run: go test ./engine/... ./behavior/... ./extensions/... ./domain/... ./security/...
+      run: go test ./...

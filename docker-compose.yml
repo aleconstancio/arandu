@@ -22,7 +22,7 @@ services:
     ports:
       - "8081:8081"
     environment:
-      - TALOS_AGENT_PORT=8081
+      - TALOS_PORT=8081
       - TALOS_JWT_SECRET=change-me-in-production
       - TALOS_DEFAULT_MODEL=openai/gpt-4o
       - TALOS_DEFAULT_PROVIDER=openrouter
