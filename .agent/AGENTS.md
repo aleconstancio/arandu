@@ -57,24 +57,64 @@ Memory compilation, providers, decay strategies, vector search, recall.
 ### HTTP Server (`talos/`)
 SDK: HTTP server, handlers, middleware, orchestration, streaming, options.
 
-### Infrastructure
-- `docs/` — Architecture, backend, OpenAPI spec
-- `templates/` — Code templates
-- `examples/` — Example configurations
-
 ## Laws
 
 - Single `go.mod` at root
 - Interface-driven design — consumers implement only what they need
 - VCR testing for LLM providers — no real API calls in CI
 - Concrete types from `domain/` package
-- Version: Talos v1.0.0 (unified version, no per-module versions)
+- Version: Talos v1.1.0
 
 ## Anti-Patterns
 
 - Don't make real LLM calls in tests
 - Don't bypass the provider registry
 - Don't import `engine/providers/` from `engine/core/` (use `domain/` types)
+
+## Go Best Practices
+
+### Error Handling
+
+- Return errors, don't panic
+- Wrap with context: `fmt.Errorf("get user %s: %w", id, ErrNotFound)`
+- Define sentinel errors as package-level vars with `errors.New`
+- Use `errors.Is()` and `errors.As()` for checking
+- Error strings: lowercase, no trailing punctuation, no leading capitalization
+
+### Interfaces
+
+- Define interfaces at the consumer, not the producer
+- Small interfaces (1-3 methods)
+- Accept interfaces, return structs
+- Interface satisfaction is implicit — no `implements` keyword
+
+### Concurrency
+
+- Use channels for communication, mutexes for protection
+- `context.Context` for cancellation and timeouts
+- `sync.WaitGroup` for coordinating goroutines
+- Never start goroutines without a way to stop them
+- Use `atomic.CompareAndSwap` not `Load`+`Store` for flags
+
+### Testing
+
+- Table-driven tests
+- `testing.Short()` to skip long tests
+- Test interfaces, not implementations
+- VCR for LLM providers — no real API calls in CI
+
+### Code Organization
+
+- One file per concern
+- Package names are lowercase, single-word
+- Unexported functions/methods by default
+- Export only what's needed by consumers
+- `internal/` for private packages
+
+### Functional Options
+
+- Configure structs with option functions: `WithX(val) Option`
+- Constructor: `NewThing(opts ...Option) *Thing`
 
 ## Routing
 

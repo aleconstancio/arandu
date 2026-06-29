@@ -164,17 +164,6 @@ jobs:
       - name: Build all
         run: go build ./...
 
-  lint-markdown:
-    name: Lint (Markdown)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: biomejs/setup-biome@v2
-        with:
-          version: latest
-      - name: Lint markdown
-        run: biome check --ci .
-
   docker:
     name: Docker Build
     runs-on: ubuntu-latest

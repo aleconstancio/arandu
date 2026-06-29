@@ -5,12 +5,55 @@ All notable changes to Talos will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-06-27
+
+### Changed
+
+- **Architecture refactor** — Moved all shared types to `domain/` (zero project imports)
+- **Decomposed god packages** — Split `engine/core/agent/`, `engine/core/gateway/`, `engine/core/prompt/` into focused sub-packages
+- **Unified type system** — `domain.*`, `llmiface.*`, `memory.*` consolidated into single canonical types
+- **Unified SDK/agentd wiring** — Agentd now uses SDK as base wiring path
+- **Removed siren/talos-domain dependency** — Talos is now independent of its consumers
+- **Removed backward-compatibility shims** — Deleted `engine/core/classification/`, `engine/core/persona/` alias packages
+- **Added internal packages** — `engine/providers/internal/shared/`, `engine/memory/internal/recall/`
+
+### Fixed
+
+- TOCTOU race condition in `wire()` using `CompareAndSwap`
+- `handleGetSession` masking DB errors as 404
+- `GaterResult` renamed to `GateResult` (with backward-compat alias)
+- `ApprovalGate` typed (was `interface{}`)
+- `snapshot.Service.Track` takes `context.Context` (was `interface{}`)
+- Session ID collision risk (now uses UUID)
+- `trimMessages` respects tool call boundaries
+- Request ID collision (now uses UUID)
+- Discarded errors in session persistence now logged
+- Error string matching in health check now uses `errors.Is`
+
+### Added
+
+- OpenRouter retry with exponential backoff
+- SDK options: `WithMCPRegistry`, `WithPromptEngine`, `WithPersonaResolver`
+- `Server` accessor methods: `SessionStore()`, `MemoryProvider()`, `DB()`, `ToolRegistry()`
+- Go best practices documentation in AGENTS.md
+- `doc.go` files for all new sub-packages
+
+### Removed
+
+- `apps/talos-api/` — Moved to siren repository (boundary violation)
+- `siren/talos-domain` dependency
+- `minos/errors` dependency from engine core (local replacement)
+- `minos/cost` dependency from gateway (local interface)
+- Front-end config files (package.json, biome.json, tsconfig.base.json)
+- `.skills/` folder
+- Stale spec/plan files
+
 ## [1.0.0] - 2026-06-25
 
 ### Added
 
 - **7-Stage Agent Pipeline** — Ingest → Classify → Retrieve → Persona → Gate → Generate → Validate
-- **Context Engineering Engine (Maat)** — Budgeted assembly with deduplication, compliance gates, and Blueprint DSL
+- **Context Engineering Engine** — Budgeted assembly with deduplication, compliance gates, and Blueprint DSL
 - **Memory System** — Episodic and semantic memory with consolidation, decay, and vector recall
 - **LLM Provider Registry** — OpenRouter, Gemini, and extensible provider interface
 - **MCP Support** — stdio, HTTP, and SSE transports for external tool integration
