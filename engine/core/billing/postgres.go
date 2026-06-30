@@ -19,14 +19,15 @@ func NewPostgresTracker(db *sql.DB) *PostgresTracker {
 
 const createEventsTable = `
 CREATE TABLE IF NOT EXISTS billing_events (
-	id            TEXT PRIMARY KEY,
-	turn_id       TEXT NOT NULL,
+	id              TEXT PRIMARY KEY,
+	turn_id         TEXT NOT NULL,
+	session_id      TEXT NOT NULL DEFAULT '',
 	organization_id TEXT NOT NULL,
-	model         TEXT NOT NULL,
-	input_tokens  INT  NOT NULL,
-	output_tokens INT  NOT NULL,
-	cost_usd      DOUBLE PRECISION NOT NULL,
-	created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	model           TEXT NOT NULL,
+	input_tokens    INT  NOT NULL,
+	output_tokens   INT  NOT NULL,
+	cost_usd        DOUBLE PRECISION NOT NULL,
+	created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_billing_events_organization_time
@@ -34,6 +35,9 @@ CREATE INDEX IF NOT EXISTS idx_billing_events_organization_time
 
 CREATE INDEX IF NOT EXISTS idx_billing_events_turn
 	ON billing_events (turn_id);
+
+CREATE INDEX IF NOT EXISTS idx_billing_events_session
+	ON billing_events (session_id);
 `
 
 const createLimitsTable = `
@@ -61,25 +65,32 @@ func (p *PostgresTracker) RecordUsage(ctx context.Context, usage Usage) error {
 		usage.Timestamp = time.Now()
 	}
 	const q = `
-		INSERT INTO billing_events (id, turn_id, organization_id, model, input_tokens, output_tokens, cost_usd, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`
-	_, err := p.db.ExecContext(ctx, q, newID(), "", usage.OrganizationID, usage.Model,
+		INSERT INTO billing_events (id, turn_id, session_id, organization_id, model, input_tokens, output_tokens, cost_usd, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`
+	_, err := p.db.ExecContext(ctx, q, newID(), "", usage.SessionID, usage.OrganizationID, usage.Model,
 		usage.InputTokens, usage.OutputTokens, usage.CostUSD, usage.Timestamp)
 	return err
 }
 
 func (p *PostgresTracker) RecordTurn(ctx context.Context, turnID, organizationID, model string, inputTokens, outputTokens int, costUSD float64) error {
 	const q = `
-		INSERT INTO billing_events (id, turn_id, organization_id, model, input_tokens, output_tokens, cost_usd, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`
+		INSERT INTO billing_events (id, turn_id, session_id, organization_id, model, input_tokens, output_tokens, cost_usd, created_at)
+		VALUES ($1, $2, '', $3, $4, $5, $6, $7, $8)`
 	_, err := p.db.ExecContext(ctx, q, newID(), turnID, organizationID, model,
 		inputTokens, outputTokens, costUSD, time.Now().UTC())
 	return err
 }
 
 func (p *PostgresTracker) RecordSessionUsage(ctx context.Context, sessionID string, usage Usage) error {
-	usage.SessionID = sessionID
-	return p.RecordUsage(ctx, usage)
+	if usage.Timestamp.IsZero() {
+		usage.Timestamp = time.Now()
+	}
+	const q = `
+		INSERT INTO billing_events (id, turn_id, session_id, organization_id, model, input_tokens, output_tokens, cost_usd, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`
+	_, err := p.db.ExecContext(ctx, q, newID(), "", sessionID, usage.OrganizationID, usage.Model,
+		usage.InputTokens, usage.OutputTokens, usage.CostUSD, usage.Timestamp)
+	return err
 }
 
 func (p *PostgresTracker) GetOrganizationCost(ctx context.Context, organizationID string, period time.Duration) (float64, error) {
