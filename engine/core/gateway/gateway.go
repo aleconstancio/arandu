@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/core/cost"
+	"github.com/aleconstancio/talos/engine/core/billing"
 	"github.com/aleconstancio/talos/engine/core/jsonutil"
 	"github.com/aleconstancio/talos/domain"
 )
@@ -37,7 +37,7 @@ func WithMaxHistory(n int) GatewayOption {
 	}
 }
 
-func WithCostTracker(tracker cost.CostTracker, organizationID string) GatewayOption {
+func WithCostTracker(tracker billing.Tracker, organizationID string) GatewayOption {
 	return func(g *Gateway) {
 		g.costTracker = tracker
 		g.organizationID = organizationID
@@ -53,7 +53,7 @@ func WithLogger(logger *slog.Logger) GatewayOption {
 type Gateway struct {
 	llm                domain.LLMClient
 	maxHistoryMessages int
-	costTracker        cost.CostTracker
+	costTracker        billing.Tracker
 	organizationID           string
 	logger             *slog.Logger
 }
@@ -240,12 +240,12 @@ func (g *Gateway) recordUsage(ctx context.Context, model string, completion doma
 		}
 	}
 
-	usage := cost.TokenUsage{
-		TenantID:     g.organizationID,
-		Model:        model,
-		InputTokens:  inputTokens,
-		OutputTokens: outputTokens,
-		Timestamp:    time.Now(),
+	usage := billing.Usage{
+		OrganizationID: g.organizationID,
+		Model:          model,
+		InputTokens:    inputTokens,
+		OutputTokens:   outputTokens,
+		Timestamp:      time.Now(),
 	}
 
 	if err := g.costTracker.RecordUsage(ctx, usage); err != nil {

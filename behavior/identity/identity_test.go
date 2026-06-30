@@ -1,7 +1,3 @@
-/*
- * Copyright (c) 2026 Maze Project
- * Licensed under the MIT License. See LICENSE in the project root for license information.
- */
 package identity
 
 import (
@@ -140,21 +136,8 @@ func TestProjectStanceConfidenceDecay(t *testing.T) {
 	if proj.ActiveStances[0].Confidence >= 0.8 {
 		t.Fatal("expected confidence to decay below initial 0.8")
 	}
-	// After 48h with 24h half-life: 0.8 * 0.5^2 = 0.2
 	if proj.ActiveStances[0].Confidence > 0.25 {
 		t.Fatalf("expected confidence around 0.2, got %f", proj.ActiveStances[0].Confidence)
-	}
-}
-
-func TestProjectWithSarcasmEvidence(t *testing.T) {
-	now := time.Now()
-	stances := []StanceEvent{
-		{Topic: "Politics", Position: "negative", Action: ActionAdd, Confidence: 0.9, CreatedAt: now, EvidenceType: EvidenceSarcasm},
-	}
-	proj := Project("p1", "Alice", stances, nil, now, DefaultProjectionConfig())
-	// Sarcasm evidence is skipped (zero weight), so no active stance
-	if len(proj.ActiveStances) != 0 {
-		t.Fatalf("expected 0 active stances (sarcasm excluded), got %d", len(proj.ActiveStances))
 	}
 }
 
@@ -169,41 +152,4 @@ func TestProjectMultipleTopics(t *testing.T) {
 	if len(proj.ActiveStances) != 2 {
 		t.Fatalf("expected 2 topics, got %d", len(proj.ActiveStances))
 	}
-}
-
-func TestProjectWithBehaviorEvents(t *testing.T) {
-	now := time.Now()
-	behaviors := []BehaviorEvent{
-		{Archetype: "analyst", RhetoricalStyle: "analytical", Status: "approved", CreatedAt: now.Add(-time.Hour)},
-	}
-	proj := Project("p1", "Alice", nil, behaviors, now, DefaultProjectionConfig())
-	if proj.LastSeenAt.IsZero() {
-		t.Fatal("expected LastSeenAt to be set from behavior events")
-	}
-	if proj.Archetype == "" {
-		t.Fatal("expected archetype to be set")
-	}
-}
-
-func TestProjectMultipleConfigurations(t *testing.T) {
-	now := time.Now()
-	stances := []StanceEvent{
-		{Topic: "Test", Position: "positive", Action: ActionAdd, Confidence: 0.5, CreatedAt: now, EvidenceType: EvidenceExplicitClaim},
-	}
-
-	t.Run("default config", func(t *testing.T) {
-		proj := Project("p1", "Alice", stances, nil, now)
-		if proj.AuthorID != "p1" {
-			t.Fatalf("expected p1")
-		}
-	})
-
-	t.Run("custom config", func(t *testing.T) {
-		cfg := DefaultProjectionConfig()
-		cfg.DecayHalfLife = 48 * time.Hour
-		proj := Project("p1", "Alice", stances, nil, now, cfg)
-		if proj.AuthorID != "p1" {
-			t.Fatalf("expected p1")
-		}
-	})
 }

@@ -19,7 +19,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/agent/snapshot"
 	"github.com/aleconstancio/talos/engine/core/agent/tools"
 	"github.com/aleconstancio/talos/behavior/compact"
-	"github.com/aleconstancio/talos/engine/core/cost"
+	"github.com/aleconstancio/talos/engine/core/billing"
 	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/gateway/mcp"
 	"github.com/aleconstancio/talos/engine/core/prompt"
@@ -149,17 +149,17 @@ func WithOrchestrator(orch orchestrate.Orchestrator) Option {
 }
 
 // WithCostTracker sets the cost tracking system.
-func WithCostTracker(tracker cost.CostTracker) Option {
+func WithCostTracker(tracker billing.Tracker) Option {
 	return func(c *Config) { c.CostTracker = tracker }
 }
 
 // WithBudgetLimit sets a spending limit for the default organization.
 func WithBudgetLimit(maxCost float64, period time.Duration) Option {
 	return func(c *Config) {
-		c.BudgetLimit = &cost.BudgetLimit{
-			OrganizationID: DefaultOrganizationID,
-			MaxCost:        maxCost,
-			Period:         period,
+		c.BudgetLimit = &billing.BudgetLimit{
+			Key:        DefaultOrganizationID,
+			MaxCostUSD: maxCost,
+			Period:     period,
 		}
 	}
 }
@@ -167,10 +167,10 @@ func WithBudgetLimit(maxCost float64, period time.Duration) Option {
 // WithBudgetLimitForOrganization sets a spending limit for a specific organization.
 func WithBudgetLimitForOrganization(orgID string, maxCost float64, period time.Duration) Option {
 	return func(c *Config) {
-		c.BudgetLimit = &cost.BudgetLimit{
-			OrganizationID: orgID,
-			MaxCost:        maxCost,
-			Period:         period,
+		c.BudgetLimit = &billing.BudgetLimit{
+			Key:        orgID,
+			MaxCostUSD: maxCost,
+			Period:     period,
 		}
 	}
 }

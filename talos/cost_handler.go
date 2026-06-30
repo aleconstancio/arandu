@@ -8,19 +8,19 @@ import (
 
 // CostResponse is the response for cost-related endpoints.
 type CostResponse struct {
-	OrganizationID  string  `json:"organization_id"`
-	TotalCost float64 `json:"total_cost"`
-	Period    string  `json:"period"`
+	OrganizationID string  `json:"organization_id"`
+	TotalCost      float64 `json:"total_cost"`
+	Period         string  `json:"period"`
 }
 
 // BudgetResponse is the response for the budget check endpoint.
 type BudgetResponse struct {
-	OrganizationID    string  `json:"organization_id"`
-	TotalCost   float64 `json:"total_cost"`
-	Limit       float64 `json:"limit"`
-	Exceeded    bool    `json:"exceeded"`
-	PeriodStart string  `json:"period_start"`
-	PeriodEnd   string  `json:"period_end"`
+	OrganizationID string  `json:"organization_id"`
+	Current        float64 `json:"current"`
+	Remaining      float64 `json:"remaining"`
+	Limit          float64 `json:"limit"`
+	Exceeded       bool    `json:"exceeded"`
+	AlertFired     bool    `json:"alert_fired"`
 }
 
 // handleGetCosts returns the total cost for the default organization over a period.
@@ -38,7 +38,7 @@ func (s *Server) handleGetCosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	total, err := s.config.CostTracker.GetTenantCost(r.Context(), organizationID, period)
+	total, err := s.config.CostTracker.GetOrganizationCost(r.Context(), organizationID, period)
 	if err != nil {
 		writeError(w, NewInternalError("failed to get cost"))
 		return
@@ -46,9 +46,9 @@ func (s *Server) handleGetCosts(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(CostResponse{
-		OrganizationID:  organizationID,
-		TotalCost: total,
-		Period:    periodStr,
+		OrganizationID: organizationID,
+		TotalCost:      total,
+		Period:         periodStr,
 	})
 }
 
@@ -64,11 +64,11 @@ func (s *Server) handleCheckBudget(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(BudgetResponse{
-		OrganizationID:    status.OrganizationID,
-		TotalCost:   status.TotalCost,
-		Limit:       status.Limit,
-		Exceeded:    status.Exceeded,
-		PeriodStart: status.PeriodStart.Format(time.RFC3339),
-		PeriodEnd:   status.PeriodEnd.Format(time.RFC3339),
+		OrganizationID: organizationID,
+		Current:        status.Current,
+		Remaining:      status.Remaining,
+		Limit:          status.Limit.MaxCostUSD,
+		Exceeded:       status.Exceeded,
+		AlertFired:     status.AlertFired,
 	})
 }

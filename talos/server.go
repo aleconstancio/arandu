@@ -18,11 +18,11 @@ import (
 	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/talos/engine/core/agent/orchestrate"
+	"github.com/aleconstancio/talos/engine/core/billing"
 	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/talos/engine/core/gateway/mcp"
 	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/minos/auth/permission"
-	"github.com/aleconstancio/talos/engine/core/cost"
 	"github.com/aleconstancio/talos/behavior/session"
 	"github.com/aleconstancio/minos/sse"
 )
@@ -48,7 +48,7 @@ type Server struct {
 	gw                   *gateway.Gateway
 	toolRegistry         *gateway.DefaultToolRegistry
 	orchestrator         orchestrate.Orchestrator
-	costTracker          cost.CostTracker
+	costTracker          billing.Tracker
 	approvalGate         ApprovalGate
 	permService          permission.Service
 	wired                atomic.Bool

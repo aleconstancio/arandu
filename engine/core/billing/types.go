@@ -1,6 +1,6 @@
 // Package billing provides concrete CostTracker implementations (InMemory, Postgres).
-// It merges the interface from engine/core/cost with richer budget features
-// (alert thresholds, remaining balance, turn-level tracking).
+// It merges token usage tracking with richer budget features (alert thresholds,
+// remaining balance, turn-level tracking).
 package billing
 
 import (

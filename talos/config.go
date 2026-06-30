@@ -24,7 +24,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/agent/snapshot"
 	"github.com/aleconstancio/talos/engine/core/agent/tools"
 	"github.com/aleconstancio/talos/behavior/compact"
-	"github.com/aleconstancio/talos/engine/core/cost"
+	"github.com/aleconstancio/talos/engine/core/billing"
 	"github.com/aleconstancio/talos/domain"
 	"github.com/aleconstancio/talos/engine/core/gateway/mcp"
 	"github.com/aleconstancio/talos/engine/core/prompt"
@@ -62,9 +62,9 @@ type Config struct {
 	LearningEnabled  bool                      `yaml:"learning_enabled" json:"learning_enabled"`
 
 	Orchestrator  orchestrate.Orchestrator    `yaml:"-" json:"-"`
-	CostTracker   cost.CostTracker            `yaml:"-" json:"-"`
+	CostTracker   billing.Tracker            `yaml:"-" json:"-"`
 	ApprovalGate  ApprovalGate                `yaml:"-" json:"-"`
-	BudgetLimit   *cost.BudgetLimit           `yaml:"-" json:"-"`
+	BudgetLimit   *billing.BudgetLimit        `yaml:"-" json:"-"`
 	PermMode      permission.PermissionMode   `yaml:"-" json:"-"`
 	PermApprover  permission.Approver         `yaml:"-" json:"-"`
 	BuiltinTools  []tools.BaseTool            `yaml:"-" json:"-"`
