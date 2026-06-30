@@ -7,7 +7,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/aleconstancio/minos/idgen"
+	"github.com/google/uuid"
 )
 
 // TokenCost records a single LLM completion's token usage and cost.
@@ -62,7 +62,7 @@ type Usage struct {
 	Metadata       map[string]any
 }
 
-// newID generates a prefixed unique ID.
+// newID generates a unique ID.
 func newID() string {
-	return idgen.NewID()
+	return uuid.New().String()
 }
