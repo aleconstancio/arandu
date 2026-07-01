@@ -364,7 +364,7 @@ Key types in `domain/` (zero project imports):
 | `DecayStrategy` | `domain` | `Score(unit, now) float64` | Memory decay scoring |
 | `Promoter` | `domain` | `Promote(ctx, MemoryUnit) (MemoryTier, bool)` | Tier transitions |
 | `LearningExecutor` | `domain` | `Execute(ctx, LearningResult)` | Background learning |
-| `CostTracker` | `engine/core/cost` | `RecordUsage(ctx, TokenUsage) error` | Token usage tracking |
+| `CostTracker` | `engine/core/billing` | `RecordUsage(ctx, TokenUsage) error` | Token usage tracking |
 | `Anonymizer` | `engine/core/compliance` | `Anonymize(ctx, text) (string, error)` | PII redaction |
 | `Ingester` | `engine/core/agent` | `Ingest(ctx, raw) (*PipelineInput, error)` | Input normalization |
 | `Gater` | `engine/core/agent` | `ShouldProceed(ctx, input, ctx, persona) (*GateResult, error)` | Pipeline gating |

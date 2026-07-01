@@ -16,7 +16,7 @@ Uses `GOWORK=off` for tests to isolate each package's dependencies. The workspac
 | `engine/core/gateway/` | LLM interaction, tool system, MCP adapter, messaging interfaces |
 | `engine/core/prompt/` | Context engineering engine: retrieval, dedup, budget, grounding, rendering |
 | `engine/core/errors/` | Structured error types with `Op` + `Msg` + `Err` pattern |
-| `engine/core/cost/` | Cost tracking interfaces |
+| `engine/core/billing/` | Cost tracking interfaces |
 | `engine/core/compliance/` | Compliance validation interface |
 | `engine/intelligence/` | Content classification: categories, tone, scoring, registry |
 | `engine/memory/` | Memory compilation, providers, decay, vector search, recall |
