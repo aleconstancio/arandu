@@ -10,7 +10,6 @@ linters:
     - govet
     - staticcheck
     - unused
-    - gosimple
     - ineffassign
     - gocritic
     - misspell
@@ -35,6 +34,19 @@ linters:
         - diagnostic
         - style
         - performance
+    misspell:
+      locale: US
+      ignore-words:
+        - existencial
+        - constitucional
+        - participante
+        - solucionar
+        - utilizar
+        - necessario
+        - configuracao
+        - informacao
+        - operacao
+        - sessao
 
 formatters:
   enable:
