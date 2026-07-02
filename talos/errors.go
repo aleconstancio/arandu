@@ -1,8 +1,9 @@
 package talos
 
 import (
-	"encoding/json"
 	"net/http"
+
+	"github.com/aleconstancio/minos/httperror"
 )
 
 // APIError is a structured error response returned by HTTP handlers.
@@ -30,18 +31,19 @@ func NewInternalError(msg string) *APIError {
 }
 
 // writeError writes an APIError (or generic error) as JSON to the response.
-func writeError(w http.ResponseWriter, err error) {
+// Uses minos httperror for standardized error responses with logging.
+func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	if apiErr, ok := err.(*APIError); ok {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(apiErr.Code)
-		json.NewEncoder(w).Encode(apiErr)
+		switch apiErr.Code {
+		case http.StatusBadRequest:
+			httperror.SendError(w, "BAD_REQUEST", apiErr.Message, http.StatusBadRequest)
+		case http.StatusNotFound:
+			httperror.SendError(w, "NOT_FOUND", apiErr.Message, http.StatusNotFound)
+		default:
+			httperror.SendInternalError(w, r, "INTERNAL_ERROR", err, http.StatusInternalServerError)
+		}
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusInternalServerError)
-	json.NewEncoder(w).Encode(&APIError{
-		Code:    http.StatusInternalServerError,
-		Message: err.Error(),
-	})
+	httperror.SendInternalError(w, r, "INTERNAL_ERROR", err, http.StatusInternalServerError)
 }

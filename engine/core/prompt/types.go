@@ -30,8 +30,6 @@ const (
 	GateModify = promptcore.GateModify
 )
 
-func containsStr(s []string, val string) bool { return promptcore.ContainsStr(s, val) }
-
 // Compile-time interface compliance checks.
 var (
 	_ Retriever    = (*StaticRetriever)(nil)

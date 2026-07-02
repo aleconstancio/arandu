@@ -17,7 +17,7 @@ func (s *Server) handlePolicyEvaluate(w http.ResponseWriter, r *http.Request) {
 		Resource string `json:"resource"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, NewBadRequestError("invalid request"))
+		writeError(w, r, NewBadRequestError("invalid request"))
 		return
 	}
 
@@ -44,12 +44,12 @@ func (s *Server) handleSetMode(w http.ResponseWriter, r *http.Request) {
 		Mode string `json:"mode"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, NewBadRequestError("invalid request"))
+		writeError(w, r, NewBadRequestError("invalid request"))
 		return
 	}
 
 	if err := s.config.ModeService.Switch(mode.Mode(req.Mode)); err != nil {
-		writeError(w, NewBadRequestError(err.Error()))
+		writeError(w, r, NewBadRequestError(err.Error()))
 		return
 	}
 
@@ -69,7 +69,7 @@ func (s *Server) handleGetSkill(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	content, err := s.config.SkillService.Load(name)
 	if err != nil {
-		writeError(w, NewNotFoundError(err.Error()))
+		writeError(w, r, NewNotFoundError(err.Error()))
 		return
 	}
 	w.Header().Set("Content-Type", "text/plain")
@@ -92,7 +92,7 @@ func (s *Server) handleAddReference(w http.ResponseWriter, r *http.Request) {
 		Desc   string `json:"description"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, NewBadRequestError("invalid request"))
+		writeError(w, r, NewBadRequestError("invalid request"))
 		return
 	}
 
@@ -104,7 +104,7 @@ func (s *Server) handleAddReference(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := s.config.RefService.Add(req.Name, source); err != nil {
-		writeError(w, NewInternalError(err.Error()))
+		writeError(w, r, NewInternalError(err.Error()))
 		return
 	}
 
@@ -118,13 +118,13 @@ func (s *Server) handleShare(w http.ResponseWriter, r *http.Request) {
 		SessionID string `json:"session_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, NewBadRequestError("invalid request"))
+		writeError(w, r, NewBadRequestError("invalid request"))
 		return
 	}
 
 	link, err := s.config.ShareService.Create(r.Context(), req.SessionID)
 	if err != nil {
-		writeError(w, NewInternalError(err.Error()))
+		writeError(w, r, NewInternalError(err.Error()))
 		return
 	}
 
@@ -139,7 +139,7 @@ func (s *Server) handleGetShared(w http.ResponseWriter, r *http.Request) {
 	// Get the share link
 	link, err := s.config.ShareService.Get(id)
 	if err != nil {
-		writeError(w, NewNotFoundError(err.Error()))
+		writeError(w, r, NewNotFoundError(err.Error()))
 		return
 	}
 
@@ -170,12 +170,12 @@ func (s *Server) handleReplyQuestion(w http.ResponseWriter, r *http.Request) {
 		Values []string `json:"values"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, NewBadRequestError("invalid request"))
+		writeError(w, r, NewBadRequestError("invalid request"))
 		return
 	}
 
 	if err := s.config.QuestionSvc.Reply(id, req.Values); err != nil {
-		writeError(w, NewInternalError(err.Error()))
+		writeError(w, r, NewInternalError(err.Error()))
 		return
 	}
 
@@ -187,7 +187,7 @@ func (s *Server) handleReplyQuestion(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleACP(w http.ResponseWriter, r *http.Request) {
 	var raw json.RawMessage
 	if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
-		writeError(w, NewBadRequestError("invalid JSON"))
+		writeError(w, r, NewBadRequestError("invalid JSON"))
 		return
 	}
 

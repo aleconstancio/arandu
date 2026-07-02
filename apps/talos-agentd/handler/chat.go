@@ -17,7 +17,7 @@ func (h *Handler) Chat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req api.ChatRequest
-	if err := httperror.DecodeBody(r, 1<<20, &req); err != nil {
+	if err := httperror.DecodeBody(w, r, 1<<20, &req); err != nil {
 		httperror.SendError(w, api.ErrCodeInvalidJSON, "Invalid request body", http.StatusBadRequest)
 		return
 	}

@@ -16,7 +16,7 @@ import (
 func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 	sessionID := r.PathValue("id")
 	if sessionID == "" {
-		writeError(w, NewBadRequestError("missing session id"))
+		writeError(w, r, NewBadRequestError("missing session id"))
 		return
 	}
 
@@ -24,7 +24,7 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {
-		writeError(w, NewInternalError("streaming not supported"))
+		writeError(w, r, NewInternalError("streaming not supported"))
 		return
 	}
 

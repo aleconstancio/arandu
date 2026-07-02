@@ -24,25 +24,25 @@ type OrchestrateResponse struct {
 // handleOrchestrate runs a message through the configured orchestrator.
 func (s *Server) handleOrchestrate(w http.ResponseWriter, r *http.Request) {
 	if s.config.Orchestrator == nil {
-		writeError(w, NewBadRequestError("no orchestrator configured"))
+		writeError(w, r, NewBadRequestError("no orchestrator configured"))
 		return
 	}
 
 	var req OrchestrateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, NewBadRequestError("invalid request"))
+		writeError(w, r, NewBadRequestError("invalid request"))
 		return
 	}
 
 	if req.Message == "" {
-		writeError(w, NewBadRequestError("message is required"))
+		writeError(w, r, NewBadRequestError("message is required"))
 		return
 	}
 
 	state := orchestrate.NewSharedState(req.Message)
 	result, err := s.config.Orchestrator.Run(r.Context(), state)
 	if err != nil {
-		writeError(w, NewInternalError("orchestration failed"))
+		writeError(w, r, NewInternalError("orchestration failed"))
 		return
 	}
 
@@ -76,13 +76,13 @@ type StreamOrchestrateRequest struct {
 // handleStreamOrchestrate streams orchestration results via SSE.
 func (s *Server) handleStreamOrchestrate(w http.ResponseWriter, r *http.Request) {
 	if s.config.Orchestrator == nil {
-		writeError(w, NewBadRequestError("no orchestrator configured"))
+		writeError(w, r, NewBadRequestError("no orchestrator configured"))
 		return
 	}
 
 	var req StreamOrchestrateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, NewBadRequestError("invalid request"))
+		writeError(w, r, NewBadRequestError("invalid request"))
 		return
 	}
 
@@ -90,7 +90,7 @@ func (s *Server) handleStreamOrchestrate(w http.ResponseWriter, r *http.Request)
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {
-		writeError(w, NewInternalError("streaming not supported"))
+		writeError(w, r, NewInternalError("streaming not supported"))
 		return
 	}
 

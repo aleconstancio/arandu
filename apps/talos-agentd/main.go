@@ -18,6 +18,7 @@ import (
 	"github.com/aleconstancio/talos/apps/talos-agentd/service"
 	"github.com/aleconstancio/talos/behavior/session"
 	"github.com/aleconstancio/talos/engine/core/gateway/mcp"
+	"github.com/aleconstancio/minos/db"
 	"github.com/aleconstancio/minos/health"
 	"github.com/aleconstancio/talos/behavior/learning"
 	"github.com/aleconstancio/talos/domain"
@@ -33,7 +34,7 @@ import (
 	"github.com/aleconstancio/minos/sse"
 	"github.com/aleconstancio/minos/tracing"
 	"github.com/aleconstancio/minos/worker"
-	_ "github.com/lib/pq"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/spf13/cobra"
 )
 
@@ -121,31 +122,25 @@ func runServer(cmd *cobra.Command, args []string) error {
 	// Initialize session store — prefer Postgres when DATABASE_URL is set
 	var sessionStore session.Store
 	var memStore domain.MemoryProvider
-	var db *sql.DB
+	var dbConn *sql.DB
 	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
 		var err error
-		db, err = sql.Open("postgres", dsn)
+		dbConn, err = db.Connect(dsn,
+			db.WithPool(25, 5),
+		)
 		if err != nil {
-			return fmt.Errorf("failed to open database: %w", err)
+			return fmt.Errorf("failed to connect database: %w", err)
 		}
-		defer db.Close()
-		if err := db.PingContext(ctx); err != nil {
-			return fmt.Errorf("failed to ping database: %w", err)
-		}
+		defer db.Close(dbConn)
 
-		db.SetMaxOpenConns(25)
-		db.SetMaxIdleConns(5)
-		db.SetConnMaxLifetime(5 * time.Minute)
-		db.SetConnMaxIdleTime(3 * time.Minute)
-
-		pgSessionStore := &session.PostgresStore{DB: db}
+		pgSessionStore := &session.PostgresStore{DB: dbConn}
 		if err := pgSessionStore.EnsureSchema(ctx); err != nil {
 			return fmt.Errorf("failed to ensure session schema: %w", err)
 		}
 		sessionStore = pgSessionStore
 		slog.Default().Info("session store: postgres")
 
-		pg := &memoryproviders.PostgresProvider{DB: db}
+		pg := &memoryproviders.PostgresProvider{DB: dbConn}
 		if err := pg.EnsureSchema(ctx); err != nil {
 			return fmt.Errorf("failed to ensure memory schema: %w", err)
 		}
@@ -274,8 +269,8 @@ func runServer(cmd *cobra.Command, args []string) error {
 
 	// Create health checker
 	var healthChecker health.Checker
-	if db != nil {
-		healthChecker = &health.DBChecker{DB: db}
+	if dbConn != nil {
+		healthChecker = &health.DBChecker{DB: dbConn}
 	}
 
 	srv := server.New(server.Config{

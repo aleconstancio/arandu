@@ -2,7 +2,6 @@ package talos
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -11,6 +10,10 @@ import (
 	"github.com/aleconstancio/talos/extensions/compliance"
 	"github.com/aleconstancio/talos/engine/core/agent"
 	"github.com/aleconstancio/talos/engine/core/agent/adapters"
+	authmw "github.com/aleconstancio/minos/middleware/auth"
+	"github.com/aleconstancio/minos/middleware/cors"
+	"github.com/aleconstancio/minos/middleware/logging"
+	"github.com/aleconstancio/minos/middleware/security"
 	"github.com/aleconstancio/minos/auth/permission"
 	"github.com/aleconstancio/talos/engine/core/gateway"
 	"github.com/aleconstancio/minos/db"
@@ -22,6 +25,13 @@ import (
 	"github.com/aleconstancio/talos/behavior/session"
 	"github.com/aleconstancio/minos/sse"
 )
+
+func applyMiddleware(h http.Handler, middlewares ...func(http.Handler) http.Handler) http.Handler {
+	for i := len(middlewares) - 1; i >= 0; i-- {
+		h = middlewares[i](h)
+	}
+	return h
+}
 
 func (s *Server) wire() error {
 	if !s.wired.CompareAndSwap(false, true) {
@@ -112,16 +122,7 @@ func (s *Server) wire() error {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		deep := r.URL.Query().Get("deep") == "true"
-		status := s.checkHealth(r.Context(), deep)
-
-		w.Header().Set("Content-Type", "application/json")
-		if status.Status != "ok" {
-			w.WriteHeader(http.StatusServiceUnavailable)
-		}
-		json.NewEncoder(w).Encode(status)
-	})
+	mux.HandleFunc("GET /health", s.handleHealth)
 
 	mux.HandleFunc("POST /api/v1/agent/chat", s.handleChat)
 	mux.HandleFunc("GET /api/v1/agent/chat/{id}/stream", s.handleStream)
@@ -170,9 +171,15 @@ func (s *Server) wire() error {
 	}
 
 	handler := applyMiddleware(mux,
-		requestIDMiddleware,
-		loggingMiddleware(s.logger),
+		security.Headers,
+		security.RequestID(nil),
+		cors.Middleware(cors.DefaultOptions()),
+		logging.Middleware(s.logger),
 	)
+
+	if s.config.JWTSecret != "" {
+		handler = applyMiddleware(handler, authmw.Auth([]byte(s.config.JWTSecret)))
+	}
 
 	s.server = &http.Server{
 		Addr:         fmt.Sprintf(":%d", s.config.Port),

@@ -4,66 +4,26 @@ package providers
 
 import (
 	"context"
-	"database/sql"
 	"testing"
 	"time"
 
-	_ "github.com/lib/pq"
+	"github.com/aleconstancio/minos/db/dbtest"
 	"github.com/aleconstancio/talos/engine/memory"
-	"github.com/ory/dockertest/v3"
 )
-
-func startPostgres(t *testing.T) (*sql.DB, func()) {
-	t.Helper()
-
-	pool, err := dockertest.NewPool("")
-	if err != nil {
-		t.Fatalf("dockertest pool: %v", err)
-	}
-
-	resource, err := pool.Run("postgres", "15-alpine", []string{
-		"POSTGRES_USER=test",
-		"POSTGRES_PASSWORD=test",
-		"POSTGRES_DB=talos_test",
-	})
-	if err != nil {
-		t.Fatalf("postgres container: %v", err)
-	}
-
-	var db *sql.DB
-	if err := pool.Retry(func() error {
-		db, err = sql.Open("postgres", "postgres://test:test@localhost:"+resource.GetPort("5432/tcp")+"/talos_test?sslmode=disable")
-		if err != nil {
-			return err
-		}
-		return db.Ping()
-	}); err != nil {
-		t.Fatalf("connect postgres: %v", err)
-	}
-
-	cleanup := func() {
-		db.Close()
-		pool.Purge(resource)
-	}
-	return db, cleanup
-}
 
 func withPostgresProvider(t *testing.T) (*PostgresProvider, func()) {
 	t.Helper()
-	conn, cleanup := startPostgres(t)
+	conn := dbtest.StartPostgres(t)
 	ctx := context.Background()
 	provider := &PostgresProvider{DB: conn}
 	if err := provider.EnsureSchema(ctx); err != nil {
-		cleanup()
 		t.Fatalf("EnsureSchema: %v", err)
 	}
-	return provider, cleanup
+	return provider, func() {}
 }
 
 func TestPostgresProvider_EnsureSchema(t *testing.T) {
-	conn, cleanup := startPostgres(t)
-	defer cleanup()
-
+	conn := dbtest.StartPostgres(t)
 	ctx := context.Background()
 	p := &PostgresProvider{DB: conn}
 	if err := p.EnsureSchema(ctx); err != nil {

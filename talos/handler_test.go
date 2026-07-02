@@ -1,10 +1,11 @@
 package talos
 
 import (
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	minoshttptest "github.com/aleconstancio/minos/httptest"
 )
 
 func TestHandleHealth(t *testing.T) {
@@ -41,12 +42,7 @@ func TestHealthEndpoint(t *testing.T) {
 
 	// Create a test server with the health handler
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		deep := r.URL.Query().Get("deep") == "true"
-		status := s.checkHealth(r.Context(), deep)
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(status)
-	})
+	mux.HandleFunc("GET /health", s.handleHealth)
 
 	ts := httptest.NewServer(mux)
 	defer ts.Close()
@@ -58,14 +54,13 @@ func TestHealthEndpoint(t *testing.T) {
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode != http.StatusOK {
-		t.Errorf("expected status 200, got %d", resp.StatusCode)
-	}
+	w := httptest.NewRecorder()
+	// Copy the response to the recorder for assertion
+	w.Body.ReadFrom(resp.Body)
+	w.Code = resp.StatusCode
 
 	var status HealthStatus
-	if err := json.NewDecoder(resp.Body).Decode(&status); err != nil {
-		t.Fatalf("failed to decode response: %v", err)
-	}
+	minoshttptest.AssertJSON(t, w, http.StatusOK, &status)
 
 	if status.Status != "ok" {
 		t.Errorf("expected status 'ok', got '%s'", status.Status)

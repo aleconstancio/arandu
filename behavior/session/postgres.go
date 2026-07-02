@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/aleconstancio/minos/db"
 	"github.com/google/uuid"
 )
 
@@ -177,65 +178,61 @@ func (s *PostgresStore) List(ctx context.Context, organizationID string) ([]Sess
 }
 
 func (s *PostgresStore) AddTurn(ctx context.Context, organizationID, sessionID string, turn Turn, maxTurns int) error {
-	tx, err := s.DB.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin transaction: %w", err)
-	}
-	defer tx.Rollback()
+	return db.RunInTx(s.DB, ctx, func(tx *sql.Tx) error {
+		// Check existence
+		var exists bool
+		err := tx.QueryRowContext(ctx,
+			fmt.Sprintf(`SELECT EXISTS(SELECT 1 FROM %s WHERE id = $1 AND organization_id = $2)`, s.table()),
+			sessionID, organizationID,
+		).Scan(&exists)
+		if err != nil {
+			return fmt.Errorf("check session: %w", err)
+		}
+		if !exists {
+			return ErrSessionNotFound
+		}
 
-	// Check existence
-	var exists bool
-	err = tx.QueryRowContext(ctx,
-		fmt.Sprintf(`SELECT EXISTS(SELECT 1 FROM %s WHERE id = $1 AND organization_id = $2)`, s.table()),
-		sessionID, organizationID,
-	).Scan(&exists)
-	if err != nil {
-		return fmt.Errorf("check session: %w", err)
-	}
-	if !exists {
-		return ErrSessionNotFound
-	}
+		toolCallsJSON, err := json.Marshal(turn.ToolCalls)
+		if err != nil {
+			return fmt.Errorf("marshal tool_calls: %w", err)
+		}
+		toolResultsJSON, err := json.Marshal(turn.ToolResults)
+		if err != nil {
+			return fmt.Errorf("marshal tool_results: %w", err)
+		}
 
-	toolCallsJSON, err := json.Marshal(turn.ToolCalls)
-	if err != nil {
-		return fmt.Errorf("marshal tool_calls: %w", err)
-	}
-	toolResultsJSON, err := json.Marshal(turn.ToolResults)
-	if err != nil {
-		return fmt.Errorf("marshal tool_results: %w", err)
-	}
-
-	// Insert turn
-	_, err = tx.ExecContext(ctx,
-		fmt.Sprintf(`INSERT INTO %s (id, session_id, role, content, tool_calls, tool_results, timestamp) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7)`, s.turnsTable()),
-		turn.ID, sessionID, turn.Role, turn.Content,
-		toolCallsJSON, toolResultsJSON, turn.Timestamp,
-	)
-	if err != nil {
-		return fmt.Errorf("insert turn: %w", err)
-	}
-
-	// Evict old turns if maxTurns limit
-	if maxTurns > 0 {
+		// Insert turn
 		_, err = tx.ExecContext(ctx,
-			fmt.Sprintf(`DELETE FROM %s WHERE session_id = $1 AND id NOT IN (SELECT id FROM %s WHERE session_id = $1 ORDER BY timestamp DESC LIMIT $2)`, s.turnsTable(), s.turnsTable()),
-			sessionID, maxTurns,
+			fmt.Sprintf(`INSERT INTO %s (id, session_id, role, content, tool_calls, tool_results, timestamp) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7)`, s.turnsTable()),
+			turn.ID, sessionID, turn.Role, turn.Content,
+			toolCallsJSON, toolResultsJSON, turn.Timestamp,
 		)
 		if err != nil {
-			return fmt.Errorf("evict turns: %w", err)
+			return fmt.Errorf("insert turn: %w", err)
 		}
-	}
 
-	// Update timestamp
-	_, err = tx.ExecContext(ctx,
-		fmt.Sprintf(`UPDATE %s SET updated_at = $1 WHERE id = $2`, s.table()),
-		time.Now(), sessionID,
-	)
-	if err != nil {
-		return fmt.Errorf("update timestamp: %w", err)
-	}
+		// Evict old turns if maxTurns limit
+		if maxTurns > 0 {
+			_, err = tx.ExecContext(ctx,
+				fmt.Sprintf(`DELETE FROM %s WHERE session_id = $1 AND id NOT IN (SELECT id FROM %s WHERE session_id = $1 ORDER BY timestamp DESC LIMIT $2)`, s.turnsTable(), s.turnsTable()),
+				sessionID, maxTurns,
+			)
+			if err != nil {
+				return fmt.Errorf("evict turns: %w", err)
+			}
+		}
 
-	return tx.Commit()
+		// Update timestamp
+		_, err = tx.ExecContext(ctx,
+			fmt.Sprintf(`UPDATE %s SET updated_at = $1 WHERE id = $2`, s.table()),
+			time.Now(), sessionID,
+		)
+		if err != nil {
+			return fmt.Errorf("update timestamp: %w", err)
+		}
+
+		return nil
+	})
 }
 
 func (s *PostgresStore) Delete(ctx context.Context, organizationID, sessionID string) error {

@@ -23,9 +23,4 @@ func setAgentID(ctx context.Context, agentID string) context.Context {
 	return context.WithValue(ctx, agentIDKey, agentID)
 }
 
-func getAgentID(ctx context.Context) string {
-	if v, ok := ctx.Value(agentIDKey).(string); ok {
-		return v
-	}
-	return ""
-}
+

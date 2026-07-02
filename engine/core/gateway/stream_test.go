@@ -53,12 +53,6 @@ func (m *streamingMockLLM) CompleteStream(ctx context.Context, messages []domain
 	return ch, nil
 }
 
-func (m *streamingMockLLM) callCount() int {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.callIdx
-}
-
 func collectStreamEvents(ch <-chan StreamEvent) []StreamEvent {
 	var events []StreamEvent
 	for e := range ch {

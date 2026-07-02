@@ -163,28 +163,7 @@ func compileToolDefinitions(tools map[string]gateway.Tool) []domain.ToolDefiniti
 	return gateway.ToolDefinitions(tools)
 }
 
-// toolDefsFromPack converts pack tool definitions to LLM tool definitions.
-func toolDefsFromPack(packTools []packToolDef) []domain.ToolDefinition {
-	defs := make([]domain.ToolDefinition, 0, len(packTools))
-	for _, t := range packTools {
-		defs = append(defs, domain.ToolDefinition{
-			Type: "function",
-			Function: domain.Function{
-				Name:        t.Name,
-				Description: t.Description,
-				Parameters:  t.Parameters,
-			},
-		})
-	}
-	return defs
-}
 
-// packToolDef is a minimal tool definition from a Domain Pack.
-type packToolDef struct {
-	Name        string
-	Description string
-	Parameters  map[string]any
-}
 
 // personaFromPack extracts a ResolvedPersona from pack persona data.
 // It builds the system prompt from the identity and overlays.

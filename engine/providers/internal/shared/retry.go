@@ -26,6 +26,7 @@ func DoWithRetry(ctx context.Context, maxAttempts int, fn func() error) error {
 			return nil
 		}
 
+		// Don't retry auth failures
 		if errors.Is(lastErr, ErrAuthFailed) {
 			return lastErr
 		}

@@ -33,21 +33,6 @@ func NewResolver(repo PersonaRepository) *Resolver {
 	return &Resolver{repo: repo}
 }
 
-// Locale-specific label maps for prompt construction.
-var styleLabels = map[string]string{
-	"pt-BR": "DIRETRIZ DE ESTILO:",
-	"en":    "STYLE GUIDELINE:",
-}
-
-var modulationLabels = map[string]string{
-	"pt-BR": "MODULADOR DE ESTILO:",
-	"en":    "STYLE MODULATOR:",
-}
-
-var adaptiveLabels = map[string]string{
-	"pt-BR": "AJUSTE ADAPTATIVO:",
-	"en":    "ADAPTIVE ADJUSTMENT:",
-}
 
 // Resolve returns the active identity, overlay, and adaptive memory for a given channel and context.
 // It implements the persona.Resolver interface.
@@ -214,30 +199,6 @@ func (r *Resolver) getDefaultOverlayForIdentity(identityID string) PersonaOverla
 		IsEnabled:   true,
 		IsDefault:   true,
 	}
-}
-
-// styleLabel returns the locale-appropriate label for the first overlay's style directive.
-func styleLabel(locale string) string {
-	if label, ok := styleLabels[locale]; ok {
-		return label
-	}
-	return styleLabels["pt-BR"]
-}
-
-// modulationLabel returns the locale-appropriate label for subsequent overlay modulators.
-func modulationLabel(locale string) string {
-	if label, ok := modulationLabels[locale]; ok {
-		return label
-	}
-	return modulationLabels["pt-BR"]
-}
-
-// adaptiveLabel returns the locale-appropriate label for adaptive style adjustments.
-func adaptiveLabel(locale string) string {
-	if label, ok := adaptiveLabels[locale]; ok {
-		return label
-	}
-	return adaptiveLabels["pt-BR"]
 }
 
 

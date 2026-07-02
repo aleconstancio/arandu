@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/aleconstancio/minos/env"
 	"github.com/aleconstancio/talos/domain"
 )
 
@@ -54,13 +55,13 @@ func Load(path string) (*AgentConfig, error) {
 
 func LoadFromEnv() (*AgentConfig, error) {
 	cfg := &AgentConfig{}
-	cfg.Port = getEnv("TALOS_AGENT_PORT", "8081")
-	cfg.DefaultModel = getEnv("TALOS_DEFAULT_MODEL", "openai/gpt-4o")
-	cfg.DefaultProvider = getEnv("TALOS_DEFAULT_PROVIDER", "openrouter")
-	cfg.Debug = os.Getenv("TALOS_DEBUG") == "true"
-	cfg.PackPath = os.Getenv("TALOS_PACK")
+	cfg.Port = env.String("TALOS_AGENT_PORT", "8081")
+	cfg.DefaultModel = env.String("TALOS_DEFAULT_MODEL", "openai/gpt-4o")
+	cfg.DefaultProvider = env.String("TALOS_DEFAULT_PROVIDER", "openrouter")
+	cfg.Debug = env.Bool("TALOS_DEBUG", false)
+	cfg.PackPath = env.String("TALOS_PACK", "")
 
-	corsRaw := os.Getenv("CORS_ORIGINS")
+	corsRaw := env.String("CORS_ORIGINS", "")
 	if corsRaw != "" {
 		var origins []string
 		for _, origin := range strings.Split(corsRaw, ",") {
@@ -72,13 +73,13 @@ func LoadFromEnv() (*AgentConfig, error) {
 		cfg.CORSOrigins = origins
 	}
 
-	jwtSecret := os.Getenv("TALOS_JWT_SECRET")
+	jwtSecret := env.String("TALOS_JWT_SECRET", "")
 	if jwtSecret == "" {
 		return nil, fmt.Errorf("TALOS_JWT_SECRET environment variable is required")
 	}
 	cfg.JWTSecret = []byte(jwtSecret)
 
-	openrouterAPIKey := os.Getenv("OPENROUTER_API_KEY")
+	openrouterAPIKey := env.String("OPENROUTER_API_KEY", "")
 	if openrouterAPIKey != "" {
 		if cfg.Providers == nil {
 			cfg.Providers = make(map[string]domain.ProviderConfig)
@@ -91,7 +92,7 @@ func LoadFromEnv() (*AgentConfig, error) {
 		}
 	}
 
-	geminiAPIKey := os.Getenv("GEMINI_API_KEY")
+	geminiAPIKey := env.String("GEMINI_API_KEY", "")
 	if geminiAPIKey != "" {
 		if cfg.Providers == nil {
 			cfg.Providers = make(map[string]domain.ProviderConfig)
@@ -142,9 +143,3 @@ func (c *AgentConfig) Validate() error {
 	return nil
 }
 
-func getEnv(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
-}

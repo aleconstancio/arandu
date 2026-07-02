@@ -20,11 +20,9 @@ type Diagnostic struct {
 
 // Server represents a language server connection.
 type Server struct {
-	mu       sync.Mutex
 	language string
 	command  string
 	args     []string
-	running  bool
 }
 
 // Service manages multiple language server connections.

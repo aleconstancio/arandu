@@ -34,13 +34,13 @@ func (s *Server) handleGetCosts(w http.ResponseWriter, r *http.Request) {
 	}
 	period, err := time.ParseDuration(periodStr)
 	if err != nil {
-		writeError(w, NewBadRequestError("invalid period format"))
+		writeError(w, r, NewBadRequestError("invalid period format"))
 		return
 	}
 
 	total, err := s.config.CostTracker.GetOrganizationCost(r.Context(), organizationID, period)
 	if err != nil {
-		writeError(w, NewInternalError("failed to get cost"))
+		writeError(w, r, NewInternalError("failed to get cost"))
 		return
 	}
 
@@ -58,7 +58,7 @@ func (s *Server) handleCheckBudget(w http.ResponseWriter, r *http.Request) {
 
 	status, err := s.config.CostTracker.CheckBudget(r.Context(), organizationID)
 	if err != nil {
-		writeError(w, NewInternalError("failed to check budget"))
+		writeError(w, r, NewInternalError("failed to check budget"))
 		return
 	}
 

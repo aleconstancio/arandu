@@ -9,10 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"os/signal"
 	"sync/atomic"
-	"syscall"
-	"time"
 
 	"github.com/aleconstancio/talos/extensions/compliance"
 	"github.com/aleconstancio/talos/domain"
@@ -23,6 +20,7 @@ import (
 	"github.com/aleconstancio/talos/engine/core/gateway/mcp"
 	"github.com/aleconstancio/talos/engine/core/prompt"
 	"github.com/aleconstancio/minos/auth/permission"
+	"github.com/aleconstancio/minos/server"
 	"github.com/aleconstancio/talos/behavior/session"
 	"github.com/aleconstancio/minos/sse"
 )
@@ -79,35 +77,8 @@ func (s *Server) Run(ctx context.Context) error {
 		return fmt.Errorf("talos: wire: %w", err)
 	}
 
-	errCh := make(chan error, 1)
-	go func() {
-		s.logger.Info("talos server starting", "port", s.config.Port)
-		errCh <- s.server.ListenAndServe()
-	}()
-
-	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
-
-	select {
-	case <-ctx.Done():
-		s.logger.Info("talos server context cancelled")
-	case sig := <-sigCh:
-		s.logger.Info("talos server received signal", "signal", sig)
-	case err := <-errCh:
-		if err != http.ErrServerClosed {
-			return fmt.Errorf("talos: server: %w", err)
-		}
-	}
-
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	if err := s.server.Shutdown(shutdownCtx); err != nil {
-		return fmt.Errorf("talos: shutdown: %w", err)
-	}
-
-	s.logger.Info("talos server stopped")
-	return nil
+	addr := fmt.Sprintf(":%d", s.config.Port)
+	return server.Run(ctx, addr, s.server.Handler)
 }
 
 // HTTPServer returns the underlying HTTP server.
@@ -258,7 +229,7 @@ func (s *Server) Stream(ctx context.Context, sessionID string, message string) (
 func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	var req ChatRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, NewBadRequestError("invalid request"))
+		writeError(w, r, NewBadRequestError("invalid request"))
 		return
 	}
 
@@ -267,7 +238,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	if req.SessionID == "" {
 		sesh, err := s.sessionStore.Create(r.Context(), organizationID)
 		if err != nil {
-			writeError(w, NewInternalError("failed to create session"))
+			writeError(w, r, NewInternalError("failed to create session"))
 			return
 		}
 		req.SessionID = sesh.ID
@@ -286,7 +257,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 
 	result, err := s.agent.Run(r.Context(), req.Message)
 	if err != nil {
-		writeError(w, NewInternalError("agent run failed"))
+		writeError(w, r, NewInternalError("agent run failed"))
 		return
 	}
 
@@ -303,7 +274,7 @@ func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
 	organizationID := DefaultOrganizationID
 	sessions, err := s.sessionStore.List(r.Context(), organizationID)
 	if err != nil {
-		writeError(w, NewInternalError("failed to list sessions"))
+		writeError(w, r, NewInternalError("failed to list sessions"))
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -313,7 +284,7 @@ func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleGetSession(w http.ResponseWriter, r *http.Request) {
 	sessionID := r.PathValue("id")
 	if sessionID == "" {
-		writeError(w, NewBadRequestError("missing session id"))
+		writeError(w, r, NewBadRequestError("missing session id"))
 		return
 	}
 
@@ -321,9 +292,9 @@ func (s *Server) handleGetSession(w http.ResponseWriter, r *http.Request) {
 	sesh, err := s.sessionStore.Get(r.Context(), organizationID, sessionID)
 	if err != nil {
 		if errors.Is(err, session.ErrSessionNotFound) {
-			writeError(w, NewNotFoundError("session not found"))
+			writeError(w, r, NewNotFoundError("session not found"))
 		} else {
-			writeError(w, NewInternalError("failed to get session"))
+			writeError(w, r, NewInternalError("failed to get session"))
 		}
 		return
 	}

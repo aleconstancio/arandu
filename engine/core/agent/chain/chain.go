@@ -125,18 +125,6 @@ func matchTrigger(message string, trigger ChainTrigger) bool {
 	return false
 }
 
-// extractKeywords extracts keywords from a pattern string.
-func extractKeywords(pattern string) []string {
-	words := strings.Fields(pattern)
-	keywords := make([]string, 0, len(words))
-	for _, word := range words {
-		if len(word) > 2 {
-			keywords = append(keywords, strings.ToLower(word))
-		}
-	}
-	return keywords
-}
-
 // ToolExecutor is the interface for executing tools.
 type ToolExecutor interface {
 	Execute(ctx context.Context, toolName string, params map[string]any) (any, error)
@@ -376,25 +364,6 @@ func evalCondition(condition string, outputs map[string]any) bool {
 		return !exists
 	}
 	return exists
-}
-
-// isTruthy checks if a value is truthy.
-func isTruthy(v any) bool {
-	if v == nil {
-		return false
-	}
-	switch val := v.(type) {
-	case bool:
-		return val
-	case string:
-		return val != ""
-	case int:
-		return val != 0
-	case float64:
-		return val != 0
-	default:
-		return true
-	}
 }
 
 // ExecuteParallelToolSteps executes multiple steps in parallel.

@@ -378,13 +378,6 @@ func (h *mockOutputHook) AfterGeneration(_ context.Context, output string, _ *As
 	return h.returnMod, nil
 }
 
-func newTestEngineForHooks(tokenizer TokenCounter) *Engine {
-	return NewEngine(
-		WithTokenizer(tokenizer),
-		WithDefaultRenderer(&fakeRenderer{}),
-	)
-}
-
 func minimalBlueprint() Blueprint {
 	return Blueprint{
 		Name:     "hook-test",

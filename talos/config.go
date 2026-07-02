@@ -51,8 +51,8 @@ type Config struct {
 	Providers       map[string]ProviderConfig  `yaml:"providers" json:"providers"`
 	MCP             map[string]MCPConfig       `yaml:"mcp" json:"mcp"`
 	PackPath        string                    `yaml:"pack_path" json:"pack_path"`
-	DatabaseURL     string                    `yaml:"database_url" json:"database_url"`
-	JWTSecret       string                    `yaml:"jwt_secret" json:"jwt_secret"`
+	DatabaseURL     string                    `yaml:"database_url" json:"-"`
+	JWTSecret       string                    `yaml:"jwt_secret" json:"-"`
 	CORSOrigins     []string                  `yaml:"cors_origins" json:"cors_origins"`
 	RateLimitRPM    int                       `yaml:"rate_limit_rpm" json:"rate_limit_rpm"`
 	SessionMaxAge   time.Duration             `yaml:"session_max_age" json:"session_max_age"`

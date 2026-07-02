@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"sort"
 )
 
 // PostgresProvider is a PostgreSQL-backed vector store using pgvector.
@@ -169,9 +168,4 @@ func unmarshalMetadata(s string) map[string]any {
 	return m
 }
 
-// sortResults sorts results by score descending (used internally).
-func sortResults(results []VectorResult) {
-	sort.Slice(results, func(i, j int) bool {
-		return results[i].Score > results[j].Score
-	})
-}
+

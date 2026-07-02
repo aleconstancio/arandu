@@ -3,8 +3,10 @@ package talos
 import (
 	"context"
 	"errors"
+	"net/http"
 	"time"
 
+	"github.com/aleconstancio/minos/httperror"
 	"github.com/aleconstancio/talos/behavior/session"
 )
 
@@ -19,6 +21,18 @@ type HealthStatus struct {
 type Check struct {
 	Status  string `json:"status"`
 	Message string `json:"message,omitempty"`
+}
+
+// handleHealth is an HTTP handler that checks health status.
+func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
+	deep := r.URL.Query().Get("deep") == "true"
+	status := s.checkHealth(r.Context(), deep)
+
+	if status.Status != "ok" {
+		httperror.WriteJSON(w, http.StatusServiceUnavailable, status)
+		return
+	}
+	httperror.WriteJSON(w, http.StatusOK, status)
 }
 
 // checkHealth performs an aggregated health check of all subsystems.

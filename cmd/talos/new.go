@@ -5,7 +5,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strings"
 )
 
 func runNew(projectName string) error {
@@ -80,8 +79,4 @@ func copyFile(src, dst string) error {
 		return err
 	}
 	return dstFile.Chmod(info.Mode())
-}
-
-func isHidden(name string) bool {
-	return strings.HasPrefix(name, ".")
 }

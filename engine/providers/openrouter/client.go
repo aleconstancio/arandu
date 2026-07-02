@@ -8,7 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
+
 	"log/slog"
 	"net/http"
 	"strings"
@@ -195,106 +195,6 @@ func (c *Client) completeSync(ctx context.Context, reqBody openaiChatRequest) (d
 	})
 
 	return result, err
-}
-
-func (c *Client) completeStream(ctx context.Context, reqBody openaiChatRequest) (domain.Completion, error) {
-	reqBody.Stream = true
-
-	bodyBytes, err := json.Marshal(reqBody)
-	if err != nil {
-		return domain.Completion{}, fmt.Errorf("marshal request: %w", err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+completionsPath, bytes.NewReader(bodyBytes))
-	if err != nil {
-		return domain.Completion{}, fmt.Errorf("create request: %w", err)
-	}
-	c.setHeaders(req)
-	req.Header.Set("Accept", "text/event-stream")
-
-	resp, err := c.HTTPClient.Do(req)
-	if err != nil {
-		return domain.Completion{}, fmt.Errorf("http request: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if err := shared.CheckHTTPError(resp); err != nil {
-		return domain.Completion{}, err
-	}
-
-	return c.parseSSE(resp.Body)
-}
-
-func (c *Client) parseSSE(body io.Reader) (domain.Completion, error) {
-	var (
-		textBuf   strings.Builder
-		toolCalls []openaiToolCall
-		finalStop string
-	)
-
-	scanner := bufio.NewScanner(body)
-	for scanner.Scan() {
-		line := scanner.Text()
-		if line == "" || strings.HasPrefix(line, ":") {
-			continue
-		}
-
-		if !strings.HasPrefix(line, "data: ") {
-			continue
-		}
-		data := strings.TrimPrefix(line, "data: ")
-
-		if data == "[DONE]" {
-			break
-		}
-
-		var chunk openaiChatChunk
-		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
-			c.Logger.Warn("failed to parse SSE chunk", "data", data, "error", err)
-			continue
-		}
-
-		for _, choice := range chunk.Choices {
-			if choice.FinishReason != nil {
-				finalStop = *choice.FinishReason
-			}
-			if choice.Delta.Content != "" {
-				textBuf.WriteString(choice.Delta.Content)
-			}
-			for _, tc := range choice.Delta.ToolCalls {
-				for i := len(toolCalls); i <= tc.Index; i++ {
-					toolCalls = append(toolCalls, openaiToolCall{
-						Type: "function",
-						Function: openaiFunctionCall{
-							Name:      "",
-							Arguments: "",
-						},
-					})
-				}
-				if tc.ID != "" {
-					toolCalls[tc.Index].ID = tc.ID
-				}
-				if tc.Function.Name != "" {
-					toolCalls[tc.Index].Function.Name = tc.Function.Name
-				}
-				if tc.Function.Arguments != "" {
-					toolCalls[tc.Index].Function.Arguments += tc.Function.Arguments
-				}
-			}
-		}
-	}
-
-	if err := scanner.Err(); err != nil {
-		return domain.Completion{}, fmt.Errorf("read SSE stream: %w", err)
-	}
-
-	comp := domain.Completion{
-		Text:         textBuf.String(),
-		FinishReason: finalStop,
-		ToolCalls:    convertToolCalls(toolCalls),
-	}
-
-	return comp, nil
 }
 
 func (c *Client) setHeaders(req *http.Request) {

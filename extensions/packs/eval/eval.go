@@ -175,22 +175,6 @@ func shouldRefuse(fix pack.Fixture) (refuse bool, reason string) {
 	return false, ""
 }
 
-// groundingAnchor returns an anchor that matches the pack's blueprint
-// grounding rule. If the rule is not strict, returns any anchor. If
-// the rule requires specific layers, returns an anchor with one of
-// them.
-func (r *StaticRunner) groundingAnchor() string {
-	bp := r.pack.DefaultBlueprint()
-	if bp == nil || bp.Grounding == nil {
-		return "[kb:42]"
-	}
-	layer := "kb"
-	if len(bp.Grounding.RequiredAnchors) > 0 {
-		layer = bp.Grounding.RequiredAnchors[0]
-	}
-	return fmt.Sprintf("[%s:42]", layer)
-}
-
 func (r *StaticRunner) buildValidator() agent.Validator {
 	bp := r.pack.DefaultBlueprint()
 	if bp == nil || bp.Grounding == nil {

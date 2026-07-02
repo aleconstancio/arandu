@@ -4,6 +4,8 @@ import (
 	"context"
 	"log/slog"
 	"time"
+
+	"github.com/aleconstancio/minos/worker"
 )
 
 // LearningExecutor processes learning results in the background.
@@ -29,6 +31,7 @@ const defaultLearningTimeout = 30 * time.Second
 // blocks the response pipeline.
 type LearningDispatcher struct {
 	executor LearningExecutor
+	pool     *worker.Pool
 	logger   *slog.Logger
 	timeout  time.Duration
 }
@@ -39,16 +42,26 @@ func NewLearningDispatcher(executor LearningExecutor, logger *slog.Logger) *Lear
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &LearningDispatcher{
+	d := &LearningDispatcher{
 		executor: executor,
 		logger:   logger,
 		timeout:  defaultLearningTimeout,
 	}
+	d.pool = worker.NewPool("learning", 5, 100,
+		worker.PoolTimeout(d.timeout),
+		worker.PoolLogger(logger),
+	)
+	return d
 }
 
 // WithLearningTimeout sets the timeout for learning execution goroutines.
 func (d *LearningDispatcher) WithLearningTimeout(t time.Duration) *LearningDispatcher {
 	d.timeout = t
+	d.pool.Shutdown()
+	d.pool = worker.NewPool("learning", 5, 100,
+		worker.PoolTimeout(d.timeout),
+		worker.PoolLogger(d.logger),
+	)
 	return d
 }
 
@@ -63,12 +76,13 @@ func (d *LearningDispatcher) Dispatch(ctx context.Context, result LearningResult
 			d.logger.Warn("learning executor is nil, skipping learning dispatch")
 			return
 		}
-		// Derive a detached context with timeout — learning should not be
-		// cancelled when the request context is done, but should not leak
-		// if the executor hangs. The timeout handles cleanup.
-		bgCtx, cancel := context.WithTimeout(context.Background(), d.timeout)
-		defer cancel()
-		d.executor.Execute(bgCtx, result)
+		taskDone := make(chan struct{})
+		d.pool.Submit(func(ctx context.Context) error {
+			defer close(taskDone)
+			d.executor.Execute(ctx, result)
+			return nil
+		})
+		<-taskDone
 	}()
 	return done
 }

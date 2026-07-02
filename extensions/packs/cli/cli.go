@@ -161,14 +161,6 @@ func RunSchema() error {
 	return nil
 }
 
-// requireDir returns the first element of args, or an error if args is empty.
-func requireDir(args []string) (string, error) {
-	if len(args) < 1 {
-		return "", fmt.Errorf("missing pack directory argument")
-	}
-	return args[0], nil
-}
-
 // OverlayNames extracts overlay IDs from a slice of PersonaOverlay.
 func OverlayNames(os []domain.PersonaOverlay) []string {
 	out := make([]string, 0, len(os))
