@@ -36,7 +36,7 @@ linters:
         - performance
     misspell:
       locale: US
-      ignore-words:
+      ignore-rules:
         - existencial
         - constitucional
         - participante
