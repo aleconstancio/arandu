@@ -50,12 +50,19 @@ func WithLogger(logger *slog.Logger) GatewayOption {
 	}
 }
 
+func WithToolExecutorMiddleware(mw ToolExecutorMiddleware) GatewayOption {
+	return func(g *Gateway) {
+		g.toolMiddleware = append(g.toolMiddleware, mw)
+	}
+}
+
 type Gateway struct {
 	llm                domain.LLMClient
 	maxHistoryMessages int
 	costTracker        billing.Tracker
-	organizationID           string
+	organizationID     string
 	logger             *slog.Logger
+	toolMiddleware     []ToolExecutorMiddleware
 }
 
 func NewGateway(llmClient domain.LLMClient, opts ...GatewayOption) *Gateway {
@@ -68,6 +75,14 @@ func NewGateway(llmClient domain.LLMClient, opts ...GatewayOption) *Gateway {
 		opt(g)
 	}
 	return g
+}
+
+// applyToolMiddleware wraps an executor with the configured middleware chain.
+func (g *Gateway) applyToolMiddleware(executor ToolExecutor) ToolExecutor {
+	for i := len(g.toolMiddleware) - 1; i >= 0; i-- {
+		executor = g.toolMiddleware[i](executor)
+	}
+	return executor
 }
 
 func (g *Gateway) ExecuteStructured(
@@ -113,6 +128,8 @@ func (g *Gateway) ExecuteWithTools(
 	if maxRounds <= 0 {
 		maxRounds = DefaultMaxToolRounds
 	}
+
+	executor = g.applyToolMiddleware(executor)
 
 	var requestOpts domain.RequestOptions
 	if len(opts) > 0 {

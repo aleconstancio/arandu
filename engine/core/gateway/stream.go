@@ -111,6 +111,8 @@ func (g *Gateway) streamAgentLoop(
 		cfg.MaxRounds = DefaultMaxToolRounds
 	}
 
+	executor = g.applyToolMiddleware(executor)
+
 	var requestOpts domain.RequestOptions
 	if len(cfg.RequestOpts) > 0 {
 		requestOpts = cfg.RequestOpts[0]
