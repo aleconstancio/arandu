@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 type mockTransport struct {

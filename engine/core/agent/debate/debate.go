@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 // DebateConfig configures the Analyst-Critic debate loop.

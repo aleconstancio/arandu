@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/aleconstancio/minos/httperror"
-	"github.com/aleconstancio/talos/behavior/session"
+	"github.com/aleconstancio/talos/v2/behavior/session"
 )
 
 // HealthStatus represents the aggregated health of the Talos server.

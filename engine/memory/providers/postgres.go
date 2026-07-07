@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/talos/engine/memory"
+	"github.com/aleconstancio/talos/v2/engine/memory"
 )
 
 // PostgresProvider implements memory.MemoryProvider backed by PostgreSQL.

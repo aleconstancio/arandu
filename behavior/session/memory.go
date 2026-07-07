@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 	"github.com/google/uuid"
 )
 

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/core/agent/backlog"
+	"github.com/aleconstancio/talos/v2/engine/core/agent/backlog"
 	"github.com/stretchr/testify/assert"
 )
 

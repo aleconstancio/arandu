@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/aleconstancio/talos/engine/core/agent"
+	"github.com/aleconstancio/talos/v2/engine/core/agent"
 )
 
 // StaticIngester converts a raw string input into a PipelineInput.

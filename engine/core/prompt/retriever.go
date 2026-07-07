@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/aleconstancio/talos/engine/core/errors"
+	"github.com/aleconstancio/talos/v2/engine/core/errors"
 )
 
 // StaticRetriever returns a fixed set of context items. Useful for injecting

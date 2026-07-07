@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/aleconstancio/talos/engine/core/errors"
-	"github.com/aleconstancio/talos/engine/core/prompt/promptcore"
+	"github.com/aleconstancio/talos/v2/engine/core/errors"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt/promptcore"
 )
 
 // RegexGate is a pre-flight security gate that scans context items for

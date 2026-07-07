@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	talos "github.com/aleconstancio/talos/talos"
+	talos "github.com/aleconstancio/talos/v2/talos"
 )
 
 func runServer() error {

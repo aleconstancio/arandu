@@ -5,12 +5,12 @@ import (
 	"log"
 	"os"
 
-	"github.com/aleconstancio/talos/talos"
+	"github.com/aleconstancio/talos/v2/talos"
 )
 
 func main() {
 	// For multi-agent orchestration:
-	// import "github.com/aleconstancio/talos/engine/core/agent/orchestrate"
+	// import "github.com/aleconstancio/talos/v2/engine/core/agent/orchestrate"
 	// swarm := orchestrate.NewSwarmOrchestrator(orchestrate.VotingMerge(), slog.Default())
 	// swarm.AddAgent("agent1", agent1)
 	// s := talos.NewServer(talos.WithOrchestrator(swarm), ...)

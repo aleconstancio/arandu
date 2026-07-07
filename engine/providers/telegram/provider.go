@@ -7,7 +7,7 @@ import (
 	"strconv"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
-	"github.com/aleconstancio/talos/engine/providers/socialiface"
+	"github.com/aleconstancio/talos/v2/engine/providers/socialiface"
 )
 
 type Config struct {

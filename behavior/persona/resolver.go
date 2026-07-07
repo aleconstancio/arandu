@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 // PersonaRepository defines the data access layer needed for persona resolution.

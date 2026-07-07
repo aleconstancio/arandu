@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/talos/engine/core/jsonutil"
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/engine/core/jsonutil"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 // StreamEvent represents a single event from the streaming gateway.

@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/core/agent"
-	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/extensions/packs"
+	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/engine/core/agent"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt"
+	"github.com/aleconstancio/talos/v2/extensions/packs"
 )
 
 // Result is the outcome of running a single fixture.

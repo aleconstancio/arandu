@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/aleconstancio/talos/engine/core/agent"
-	"github.com/aleconstancio/talos/engine/core/agent/orchestrate"
-	"github.com/aleconstancio/talos/talos"
+	"github.com/aleconstancio/talos/v2/engine/core/agent"
+	"github.com/aleconstancio/talos/v2/engine/core/agent/orchestrate"
+	"github.com/aleconstancio/talos/v2/talos"
 )
 
 func main() {

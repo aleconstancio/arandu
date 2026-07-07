@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 // resolveForTest calls the internal resolution logic and returns both

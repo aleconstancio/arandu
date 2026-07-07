@@ -4,7 +4,7 @@
  */
 package intelligence
 
-import "github.com/aleconstancio/talos/domain"
+import "github.com/aleconstancio/talos/v2/domain"
 
 // Category is an alias for domain.Category for backward compatibility.
 type Category = domain.Category

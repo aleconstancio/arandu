@@ -1,7 +1,7 @@
 package prompt
 
 import (
-	"github.com/aleconstancio/talos/engine/core/prompt/budget"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt/budget"
 )
 
 // Re-export budget types for backward compatibility.

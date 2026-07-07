@@ -3,8 +3,8 @@ package agent
 import (
 	"context"
 
-	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/core/prompt"
+	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt"
 )
 
 type NoOpValidator struct{}

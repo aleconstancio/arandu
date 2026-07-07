@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/talos/behavior/session"
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/behavior/session"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 // mockLLMClient returns predefined completions.

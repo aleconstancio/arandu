@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/core/errors"
+	"github.com/aleconstancio/talos/v2/engine/core/errors"
 )
 
 // mockTokenCounter returns a fixed token count per call.

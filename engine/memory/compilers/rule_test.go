@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/memory"
+	"github.com/aleconstancio/talos/v2/engine/memory"
 )
 
 func TestRuleBasedCompiler(t *testing.T) {

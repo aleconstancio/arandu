@@ -3,8 +3,8 @@ package agent
 import (
 	"context"
 
-	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/intelligence"
+	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/engine/intelligence"
 )
 
 // IntelligenceClassifier wraps a low-level intelligence.Classifier to implement

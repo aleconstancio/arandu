@@ -3,7 +3,7 @@ package steps
 import (
 	"context"
 
-	"github.com/aleconstancio/talos/engine/core/compliance"
+	"github.com/aleconstancio/talos/v2/engine/core/compliance"
 )
 
 // AnonymizeStep anonymizes PII in context items before LLM processing.

@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/behavior/persona"
+	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/behavior/persona"
 )
 
 // adaptPersona updates persona memory from persona adjustment observations.

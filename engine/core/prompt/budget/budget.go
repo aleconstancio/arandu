@@ -4,7 +4,7 @@ package budget
 import (
 	"sort"
 
-	"github.com/aleconstancio/talos/engine/core/prompt/promptcore"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt/promptcore"
 )
 
 // AllocateResult holds the output of the priority-weighted allocation.

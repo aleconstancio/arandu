@@ -8,7 +8,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/memory"
+	"github.com/aleconstancio/talos/v2/engine/memory"
 )
 
 func TestInMemoryProvider(t *testing.T) {

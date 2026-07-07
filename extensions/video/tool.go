@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/core/gateway"
+	"github.com/aleconstancio/talos/v2/engine/core/gateway"
 )
 
 // ToolInput extends VideoRequest with tool-specific fields.

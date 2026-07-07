@@ -3,7 +3,7 @@ package service
 import (
 	"encoding/json"
 
-	"github.com/aleconstancio/talos/apps/talos-agentd/api"
+	"github.com/aleconstancio/talos/v2/apps/talos-agentd/api"
 )
 
 // ChatRequest represents a chat request for the agent service.

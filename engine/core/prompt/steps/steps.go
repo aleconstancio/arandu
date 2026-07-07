@@ -5,8 +5,8 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/aleconstancio/talos/engine/core/errors"
-	"github.com/aleconstancio/talos/engine/core/prompt/promptcore"
+	"github.com/aleconstancio/talos/v2/engine/core/errors"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt/promptcore"
 )
 
 // AssemblyStep is a single step in the context assembly pipeline.

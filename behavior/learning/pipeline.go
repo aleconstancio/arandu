@@ -3,7 +3,7 @@ package learning
 import (
 	"context"
 
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 // runPipeline processes observations through segment → compile → store.

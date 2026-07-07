@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/core/agent"
-	"github.com/aleconstancio/talos/engine/core/prompt"
+	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/engine/core/agent"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt"
 )
 
 // testAgent creates an agent with a generator that returns the given reply.

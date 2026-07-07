@@ -4,7 +4,7 @@ package handler
 import (
 	"log/slog"
 
-	"github.com/aleconstancio/talos/apps/talos-agentd/service"
+	"github.com/aleconstancio/talos/v2/apps/talos-agentd/service"
 	"github.com/aleconstancio/minos/health"
 	"github.com/aleconstancio/minos/sse"
 )

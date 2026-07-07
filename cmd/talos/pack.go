@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 
-	"github.com/aleconstancio/talos/extensions/packs/cli"
+	"github.com/aleconstancio/talos/v2/extensions/packs/cli"
 )
 
 func runValidate(ctx context.Context, dir string) error {

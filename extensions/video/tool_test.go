@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/extensions/video"
+	"github.com/aleconstancio/talos/v2/extensions/video"
 )
 
 func TestVideoGenerationTool(t *testing.T) {

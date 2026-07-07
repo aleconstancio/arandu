@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/core/agent"
-	"github.com/aleconstancio/talos/engine/core/gateway"
-	"github.com/aleconstancio/talos/engine/core/prompt"
+	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/engine/core/agent"
+	"github.com/aleconstancio/talos/v2/engine/core/gateway"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt"
 )
 
 // GatewayGenerator wraps gateway.Gateway + ToolExecutor as an agent.Generator.

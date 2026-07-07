@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/core/agent"
-	"github.com/aleconstancio/talos/engine/core/prompt"
+	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/engine/core/agent"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt"
 )
 
 // PromptAssembler wraps prompt.Engine to assemble budgeted, grounded context.

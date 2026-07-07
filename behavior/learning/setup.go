@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/aleconstancio/minos/worker"
-	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/memory"
-	"github.com/aleconstancio/talos/engine/memory/compilers"
+	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/engine/memory"
+	"github.com/aleconstancio/talos/v2/engine/memory/compilers"
 )
 
 // poolAdapter adapts minos worker.Pool to domain.WorkerPool.

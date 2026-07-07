@@ -1,8 +1,8 @@
 package agent
 
 import (
-	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/core/prompt"
+	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt"
 )
 
 // PipelineInput is the normalized input after ingestion.

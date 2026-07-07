@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/behavior/identity"
-	"github.com/aleconstancio/talos/engine/memory"
-	"github.com/aleconstancio/talos/engine/memory/compilers"
-	"github.com/aleconstancio/talos/engine/memory/providers"
-	"github.com/aleconstancio/talos/behavior/persona"
+	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/behavior/identity"
+	"github.com/aleconstancio/talos/v2/engine/memory"
+	"github.com/aleconstancio/talos/v2/engine/memory/compilers"
+	"github.com/aleconstancio/talos/v2/engine/memory/providers"
+	"github.com/aleconstancio/talos/v2/behavior/persona"
 )
 
 // TestIntegrationFullPipeline tests the complete learning flow:

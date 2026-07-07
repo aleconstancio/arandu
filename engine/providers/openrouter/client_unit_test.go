@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/talos/engine/providers/internal/shared"
+	"github.com/aleconstancio/talos/v2/engine/providers/internal/shared"
 )
 
 func TestClient_BuildRequest_Endpoint(t *testing.T) {

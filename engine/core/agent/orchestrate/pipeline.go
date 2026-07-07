@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/core/agent"
+	"github.com/aleconstancio/talos/v2/engine/core/agent"
 )
 
 // ChainTransform optionally transforms the output of one step before

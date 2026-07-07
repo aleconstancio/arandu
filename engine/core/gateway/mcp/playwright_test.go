@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 func TestPlaywrightServerConfig_Defaults(t *testing.T) {

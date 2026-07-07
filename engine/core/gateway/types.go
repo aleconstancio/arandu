@@ -4,7 +4,7 @@
  */
 package gateway
 
-import "github.com/aleconstancio/talos/domain"
+import "github.com/aleconstancio/talos/v2/domain"
 
 // LLM-related types (Message, RequestOptions, StreamChunk, LLMClient) are defined
 // in gateway.go to avoid importing llmiface for domain-level types.

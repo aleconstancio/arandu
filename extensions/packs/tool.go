@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 	"gopkg.in/yaml.v3"
 )
 

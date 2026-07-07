@@ -7,7 +7,7 @@
 // backward compatibility.
 package llmiface
 
-import "github.com/aleconstancio/talos/domain"
+import "github.com/aleconstancio/talos/v2/domain"
 
 // Type aliases — canonical definitions live in the domain package.
 type ToolCall = domain.ToolCall

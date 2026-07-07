@@ -12,16 +12,16 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/aleconstancio/talos/apps/talos-agentd/config"
-	"github.com/aleconstancio/talos/behavior/session"
-	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/core/agent"
-	"github.com/aleconstancio/talos/engine/core/agent/adapters"
-	"github.com/aleconstancio/talos/engine/core/gateway"
-	"github.com/aleconstancio/talos/engine/core/gateway/mcp"
-	"github.com/aleconstancio/talos/engine/core/jsonutil"
-	"github.com/aleconstancio/talos/engine/core/prompt"
-	"github.com/aleconstancio/talos/extensions/packs"
+	"github.com/aleconstancio/talos/v2/apps/talos-agentd/config"
+	"github.com/aleconstancio/talos/v2/behavior/session"
+	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/engine/core/agent"
+	"github.com/aleconstancio/talos/v2/engine/core/agent/adapters"
+	"github.com/aleconstancio/talos/v2/engine/core/gateway"
+	"github.com/aleconstancio/talos/v2/engine/core/gateway/mcp"
+	"github.com/aleconstancio/talos/v2/engine/core/jsonutil"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt"
+	"github.com/aleconstancio/talos/v2/extensions/packs"
 	"github.com/aleconstancio/minos/sse"
 )
 

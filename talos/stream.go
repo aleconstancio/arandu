@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/aleconstancio/talos/engine/core/gateway"
-	"github.com/aleconstancio/talos/behavior/session"
+	"github.com/aleconstancio/talos/v2/engine/core/gateway"
+	"github.com/aleconstancio/talos/v2/behavior/session"
 )
 
 // handleStream processes a streaming request via SSE.

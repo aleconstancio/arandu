@@ -1,7 +1,7 @@
 package prompt
 
 import (
-	"github.com/aleconstancio/talos/engine/core/prompt/grounding"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt/grounding"
 )
 
 // Re-export grounding types for backward compatibility.

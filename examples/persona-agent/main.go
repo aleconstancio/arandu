@@ -5,8 +5,8 @@ import (
 	"log"
 	"os"
 
-	"github.com/aleconstancio/talos/behavior/persona"
-	"github.com/aleconstancio/talos/talos"
+	"github.com/aleconstancio/talos/v2/behavior/persona"
+	"github.com/aleconstancio/talos/v2/talos"
 )
 
 func main() {

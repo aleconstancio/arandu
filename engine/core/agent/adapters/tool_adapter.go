@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/core/agent/tools"
-	"github.com/aleconstancio/talos/engine/core/jsonutil"
+	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/engine/core/agent/tools"
+	"github.com/aleconstancio/talos/v2/engine/core/jsonutil"
 )
 
 // BaseToolAdapter adapts tools.BaseTool to gateway.Tool.

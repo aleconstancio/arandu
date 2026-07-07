@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/core/gateway"
+	"github.com/aleconstancio/talos/v2/engine/core/gateway"
 )
 
 type StockInput struct {

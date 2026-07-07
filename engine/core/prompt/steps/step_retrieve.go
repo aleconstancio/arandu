@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/core/errors"
-	"github.com/aleconstancio/talos/engine/core/prompt/promptcore"
+	"github.com/aleconstancio/talos/v2/engine/core/errors"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt/promptcore"
 )
 
 // RetrieveStep retrieves context items for each layer.

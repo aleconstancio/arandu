@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/core/agent"
+	"github.com/aleconstancio/talos/v2/engine/core/agent"
 )
 
 // MergeStrategy defines how swarm agent results are combined.

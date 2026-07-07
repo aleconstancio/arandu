@@ -4,7 +4,7 @@
  */
 package memory
 
-import "github.com/aleconstancio/talos/domain"
+import "github.com/aleconstancio/talos/v2/domain"
 
 type MemoryProvider = domain.MemoryProvider
 

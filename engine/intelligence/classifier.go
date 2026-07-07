@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 // Classification is an alias for domain.Classification for backward compatibility.

@@ -8,7 +8,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 // CoreIdentityProfile is an alias for domain.CoreIdentityProfile for backward compatibility.

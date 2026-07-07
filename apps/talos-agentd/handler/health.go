@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/aleconstancio/talos/apps/talos-agentd/api"
+	"github.com/aleconstancio/talos/v2/apps/talos-agentd/api"
 )
 
 func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {

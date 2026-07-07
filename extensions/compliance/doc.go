@@ -1,7 +1,7 @@
 // Package compliance provides PII anonymization and grounding validation.
 package compliance
 
-import corecompliance "github.com/aleconstancio/talos/engine/core/compliance"
+import corecompliance "github.com/aleconstancio/talos/v2/engine/core/compliance"
 
 // Compile-time interface compliance checks.
 var (

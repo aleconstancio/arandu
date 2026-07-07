@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 var _ mcpTransport = (*stdioTransport)(nil)

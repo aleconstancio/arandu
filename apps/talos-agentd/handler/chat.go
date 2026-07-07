@@ -5,8 +5,8 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/aleconstancio/talos/apps/talos-agentd/api"
-	"github.com/aleconstancio/talos/apps/talos-agentd/service"
+	"github.com/aleconstancio/talos/v2/apps/talos-agentd/api"
+	"github.com/aleconstancio/talos/v2/apps/talos-agentd/service"
 	"github.com/aleconstancio/minos/httperror"
 )
 

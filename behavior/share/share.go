@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/talos/behavior/session"
+	"github.com/aleconstancio/talos/v2/behavior/session"
 )
 
 // Link represents a shareable conversation link.

@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/aleconstancio/minos/env"
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 var (

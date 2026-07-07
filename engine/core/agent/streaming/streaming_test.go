@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/engine/core/agent/streaming"
+	"github.com/aleconstancio/talos/v2/engine/core/agent/streaming"
 )
 
 func TestStageEmitterFunc(t *testing.T) {

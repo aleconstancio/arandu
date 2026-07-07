@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/aleconstancio/talos/extensions/packs"
+	"github.com/aleconstancio/talos/v2/extensions/packs"
 )
 
 // writeFile is a helper to scaffold a pack directory in a tempdir.

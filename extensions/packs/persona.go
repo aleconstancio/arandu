@@ -5,8 +5,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/aleconstancio/talos/behavior/persona"
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/behavior/persona"
+	"github.com/aleconstancio/talos/v2/domain"
 	"gopkg.in/yaml.v3"
 )
 

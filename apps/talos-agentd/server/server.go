@@ -20,8 +20,8 @@ import (
 	"github.com/aleconstancio/minos/tracing"
 	"github.com/aleconstancio/minos/idgen"
 
-	"github.com/aleconstancio/talos/apps/talos-agentd/handler"
-	"github.com/aleconstancio/talos/apps/talos-agentd/service"
+	"github.com/aleconstancio/talos/v2/apps/talos-agentd/handler"
+	"github.com/aleconstancio/talos/v2/apps/talos-agentd/service"
 )
 
 type Config struct {

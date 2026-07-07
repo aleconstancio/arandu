@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/talos/domain"
-	"github.com/aleconstancio/talos/engine/core/agent"
-	"github.com/aleconstancio/talos/engine/core/gateway"
-	"github.com/aleconstancio/talos/engine/core/prompt"
-	personaimpl "github.com/aleconstancio/talos/behavior/persona"
+	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/engine/core/agent"
+	"github.com/aleconstancio/talos/v2/engine/core/gateway"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt"
+	personaimpl "github.com/aleconstancio/talos/v2/behavior/persona"
 	"github.com/aleconstancio/minos/sse"
 )
 

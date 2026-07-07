@@ -1,7 +1,7 @@
 package prompt
 
 import (
-	"github.com/aleconstancio/talos/engine/core/prompt/dedup"
+	"github.com/aleconstancio/talos/v2/engine/core/prompt/dedup"
 )
 
 // Re-export dedup types for backward compatibility.

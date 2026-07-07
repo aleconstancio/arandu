@@ -7,9 +7,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/aleconstancio/talos/apps/talos-agentd/api"
-	"github.com/aleconstancio/talos/apps/talos-agentd/service"
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/apps/talos-agentd/api"
+	"github.com/aleconstancio/talos/v2/apps/talos-agentd/service"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 type mockHealthChecker struct {

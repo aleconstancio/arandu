@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/aleconstancio/talos/engine/core/agent/acp"
-	"github.com/aleconstancio/talos/engine/core/agent/mode"
-	"github.com/aleconstancio/talos/engine/core/agent/reference"
+	"github.com/aleconstancio/talos/v2/engine/core/agent/acp"
+	"github.com/aleconstancio/talos/v2/engine/core/agent/mode"
+	"github.com/aleconstancio/talos/v2/engine/core/agent/reference"
 )
 
 // handlePolicyEvaluate evaluates a policy against an action+resource.

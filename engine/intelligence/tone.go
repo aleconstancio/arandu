@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/aleconstancio/talos/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 // ToneProfile is an alias for domain.ToneProfile for backward compatibility.
