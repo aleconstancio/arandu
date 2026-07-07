@@ -28,10 +28,14 @@ type PostgresStore struct {
 }
 
 func (s *PostgresStore) table() string {
-	if s.TableName != "" {
-		return s.TableName
+	name := s.TableName
+	if name == "" {
+		name = "agent_sessions"
 	}
-	return "agent_sessions"
+	if err := validateTableName(name); err != nil {
+		panic("talos: invalid session table name: " + err.Error())
+	}
+	return name
 }
 
 func (s *PostgresStore) turnsTable() string {

@@ -33,6 +33,24 @@ func (p *PostgresProvider) lang() string {
 	return "portuguese"
 }
 
+// validSearchLanguages is the whitelist of allowed PostgreSQL text search configurations.
+var validSearchLanguages = map[string]bool{
+	"portuguese": true, "english": true, "spanish": true, "french": true,
+	"german": true, "italian": true, "dutch": true, "russian": true,
+	"simple": true, "arabic": true, "armenian": true, "basque": true,
+	"catalan": true, "danish": true, "finnish": true, "greek": true,
+	"hindi": true, "hungarian": true, "indonesian": true, "irish": true,
+	"lithuanian": true, "nepali": true, "norwegian": true, "romanian": true,
+	"serbian": true, "swedish": true, "turkish": true, "yiddish": true,
+}
+
+func validateSearchLanguage(lang string) error {
+	if !validSearchLanguages[lang] {
+		return fmt.Errorf("invalid search language: %q", lang)
+	}
+	return nil
+}
+
 // EnsureSchema creates the memory_units table with a tsvector search_vector
 // column, GIN index, and auto-update trigger.
 func (p *PostgresProvider) EnsureSchema(ctx context.Context) error {
@@ -119,6 +137,9 @@ func (p *PostgresProvider) Recall(ctx context.Context, query string, opts memory
 	var args []any
 	argIdx := 1
 	lang := p.lang()
+	if err := validateSearchLanguage(lang); err != nil {
+		return nil, err
+	}
 	table := p.table()
 
 	hasFTS := query != ""
