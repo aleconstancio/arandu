@@ -6,52 +6,75 @@ import (
 	"time"
 
 	"github.com/aleconstancio/talos/engine/core/agent/backlog"
+	"github.com/stretchr/testify/assert"
 )
 
-func TestNoOpBacklogStore(t *testing.T) {
+func TestPendingTurnFields(t *testing.T) {
+	now := time.Now()
+	turn := &backlog.PendingTurn{
+		ID:         42,
+		ChannelID:  "ch-abc",
+		MessageID:  "msg-xyz",
+		Content:    "test message",
+		RetryCount: 1,
+		MaxRetries: 5,
+		Status:     "pending",
+		Error:      "timeout",
+		CreatedAt:  now,
+		UpdatedAt:  now,
+	}
+
+	assert.Equal(t, int64(42), turn.ID)
+	assert.Equal(t, "ch-abc", turn.ChannelID)
+	assert.Equal(t, "msg-xyz", turn.MessageID)
+	assert.Equal(t, "test message", turn.Content)
+	assert.Equal(t, 1, turn.RetryCount)
+	assert.Equal(t, 5, turn.MaxRetries)
+	assert.Equal(t, "pending", turn.Status)
+	assert.Equal(t, "timeout", turn.Error)
+	assert.Equal(t, now, turn.CreatedAt)
+}
+
+func TestNoOpBacklogStore_ImplementsInterface(t *testing.T) {
+	var _ backlog.BacklogStore = &backlog.NoOpBacklogStore{}
+}
+
+func TestNoOpBacklogStore_Methods(t *testing.T) {
 	s := &backlog.NoOpBacklogStore{}
 	ctx := context.Background()
 
-	err := s.SavePendingTurn(ctx, &backlog.PendingTurn{})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+	tests := []struct {
+		name    string
+		action  func() error
+	}{
+		{
+			name: "SavePendingTurn returns nil",
+			action: func() error {
+				return s.SavePendingTurn(ctx, &backlog.PendingTurn{ID: 1})
+			},
+		},
+		{
+			name: "MarkCompleted returns nil",
+			action: func() error {
+				return s.MarkCompleted(ctx, 1)
+			},
+		},
+		{
+			name: "MarkFailed returns nil",
+			action: func() error {
+				return s.MarkFailed(ctx, 1, "some error")
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.action()
+			assert.NoError(t, err)
+		})
 	}
 
 	turns, err := s.GetPendingTurns(ctx, 10)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if turns != nil {
-		t.Errorf("expected nil, got %v", turns)
-	}
-
-	err = s.MarkCompleted(ctx, 1)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	err = s.MarkFailed(ctx, 1, "test error")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-}
-
-func TestPendingTurn(t *testing.T) {
-	turn := &backlog.PendingTurn{
-		ID:         1,
-		ChannelID:  "ch-1",
-		MessageID:  "msg-1",
-		Content:    "hello",
-		RetryCount: 0,
-		MaxRetries: 3,
-		Status:     "pending",
-		CreatedAt:  time.Now(),
-	}
-
-	if turn.ID != 1 {
-		t.Errorf("expected ID 1, got %d", turn.ID)
-	}
-	if turn.Status != "pending" {
-		t.Errorf("expected status pending, got %s", turn.Status)
-	}
+	assert.NoError(t, err)
+	assert.Nil(t, turns)
 }
