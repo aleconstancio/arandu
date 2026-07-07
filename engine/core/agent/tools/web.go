@@ -145,7 +145,7 @@ func NewWebFetchTool() BaseTool {
 			if err != nil {
 				return ErrorResponse(fmt.Sprintf("fetch failed: %v", err)), nil
 			}
-			defer resp.Body.Close()
+			defer func() { _ = resp.Body.Close() }()
 
 			if resp.StatusCode != 200 {
 				return ErrorResponse(fmt.Sprintf("HTTP %d: %s", resp.StatusCode, resp.Status)), nil

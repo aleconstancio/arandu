@@ -165,7 +165,7 @@ func newStdioTransport(command string, env map[string]string) (*stdioTransport, 
 	}
 
 	if err := t.initialize(context.Background()); err != nil {
-		cmd.Process.Kill()
+		_ = cmd.Process.Kill()
 		return nil, fmt.Errorf("mcp initialize: %w", err)
 	}
 
@@ -292,7 +292,7 @@ func (t *stdioTransport) listTools(ctx context.Context) ([]domain.ToolDefinition
 
 func (t *stdioTransport) close() error {
 	if t.cmd != nil && t.cmd.Process != nil {
-		t.cmd.Process.Kill()
+		_ = t.cmd.Process.Kill()
 	}
 	return nil
 }
@@ -379,7 +379,7 @@ func (t *httpTransport) sendRequest(ctx context.Context, method string, params j
 	if err != nil {
 		return nil, fmt.Errorf("http request: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -490,7 +490,7 @@ func (t *sseTransport) sendSSERequest(ctx context.Context, method string, params
 	if err != nil {
 		return nil, fmt.Errorf("http request: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {

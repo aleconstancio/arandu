@@ -173,9 +173,6 @@ type GateResult struct {
 	Metadata      map[string]any `json:"metadata,omitempty"`
 }
 
-// GaterResult is a backward-compat alias for GateResult.
-type GaterResult = GateResult
-
 // ToolCall represents a tool call from the LLM.
 type ToolCall struct {
 	ID       string       `json:"id"`

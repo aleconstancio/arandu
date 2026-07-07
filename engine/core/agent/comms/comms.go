@@ -155,7 +155,7 @@ func (a *AgentWithComms) Listen(ctx context.Context, handler func(AgentMessage) 
 	if err != nil {
 		return err
 	}
-	defer a.comms.Unsubscribe(ctx, a.agentID)
+	defer func() { _ = a.comms.Unsubscribe(ctx, a.agentID) }()
 
 	for {
 		select {

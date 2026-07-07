@@ -176,7 +176,7 @@ func (p *PostgresProvider) Recall(ctx context.Context, query string, opts memory
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	return scanMemoryUnits(rows)
 }
@@ -191,7 +191,7 @@ func (p *PostgresProvider) GetByTier(ctx context.Context, tier memory.MemoryTier
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	return scanMemoryUnits(rows)
 }
 

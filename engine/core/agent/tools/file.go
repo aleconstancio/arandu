@@ -379,7 +379,7 @@ func (t *GrepTool) Run(ctx context.Context, params json.RawMessage) (ToolRespons
 		if err != nil {
 			return nil
 		}
-		defer file.Close()
+		defer func() { _ = file.Close() }()
 
 		scanner := bufio.NewScanner(file)
 		lineNum := 0

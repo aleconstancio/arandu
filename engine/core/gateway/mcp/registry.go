@@ -37,7 +37,7 @@ func (r *MCPRegistry) RemoveAdapter(name string) {
 		for _, tool := range adapter.ListTools() {
 			delete(r.nameToAdapter, tool.Function.Name)
 		}
-		adapter.Disconnect()
+		_ = adapter.Disconnect()
 		delete(r.adapters, name)
 	}
 }

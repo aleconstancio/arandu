@@ -35,5 +35,4 @@ type LearningResult = domain.LearningResult
 // GateResult captures the outcome of the gate step.
 type GateResult = domain.GateResult
 
-// GaterResult is a backward-compat alias for GateResult.
-type GaterResult = GateResult
+

@@ -96,7 +96,7 @@ func (s *MCPServer) ServeStdio(ctx context.Context) error {
 				s.logger.Error("marshal response", "error", err)
 				continue
 			}
-			fmt.Fprintf(os.Stdout, "%s\n", respJSON)
+			_, _ = fmt.Fprintf(os.Stdout, "%s\n", respJSON)
 		}
 	}
 
@@ -130,7 +130,7 @@ func (s *MCPServer) handleHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	_ = json.NewEncoder(w).Encode(resp)
 }
 
 func (s *MCPServer) handleRequest(raw []byte) *jsonrpcResponse {
