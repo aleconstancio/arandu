@@ -90,9 +90,20 @@ func (s *Server) wire() error {
 	s.wirePermissions()
 	s.wireBuiltinTools()
 
+	var ctxAssembler agent.ContextAssembler
+	if s.config.promptEngine != nil {
+		ctxAssembler = &adapters.PromptAssembler{
+			Engine:             s.config.promptEngine,
+			ModelContextWindow: 128000,
+			ResponseReserve:    8000,
+		}
+	} else {
+		ctxAssembler = &adapters.SimplePromptAssembler{}
+	}
+
 	s.agent = &agent.Agent{
 		Ingester:         &adapters.StaticIngester{},
-		ContextAssembler: &adapters.SimplePromptAssembler{},
+		ContextAssembler: ctxAssembler,
 		PersonaSelector:  &adapters.StaticPersonaAdapter{},
 		Gater:            &agent.PermissiveGater{},
 		Generator:        &adapters.GatewayGenerator{Gateway: gw, ToolExec: registry, ToolDefs: registry.ListTools(), MaxRounds: 10},
