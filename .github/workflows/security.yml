@@ -57,7 +57,7 @@ jobs:
           go list -m -json all > sbom/modules.json
           echo "SBOM generated at sbom/modules.json"
       - name: Upload SBOM
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom
           path: sbom/
