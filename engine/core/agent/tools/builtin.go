@@ -24,3 +24,17 @@ func ReadOnlyTools() []BaseTool {
 		NewTodoTool(),
 	}
 }
+
+// PortfolioTools returns tools for portfolio management and analytics.
+// These are domain-agnostic tools that can be used by any application.
+func PortfolioTools() []BaseTool {
+	return []BaseTool{
+		NewPortfolioStatsTool(),
+		NewPendingReviewsTool(),
+		NewCaseSummaryTool(),
+		NewDeadlineCalendarTool(),
+		NewDeadlineDashboardTool(),
+		NewDeadlineConflictTool(),
+		NewSimilarCasesTool(),
+	}
+}
