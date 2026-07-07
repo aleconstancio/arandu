@@ -126,6 +126,7 @@ func (g *Gateway) ExecuteWithTools(
 		{Role: "user", Content: userPrompt},
 	}
 
+	var lastCompletion domain.Completion
 	for round := 0; round < maxRounds; round++ {
 		if err := ctx.Err(); err != nil {
 			return domain.Completion{}, fmt.Errorf("context cancelled before LLM call: %w", err)
@@ -137,6 +138,7 @@ func (g *Gateway) ExecuteWithTools(
 		}
 
 		g.recordUsage(ctx, model, completion)
+		lastCompletion = completion
 
 		if len(completion.ToolCalls) == 0 {
 			return completion, nil
@@ -183,9 +185,16 @@ func (g *Gateway) ExecuteWithTools(
 		}
 	}
 
+	// After exhausting tool rounds, return the last completion
+	// instead of making a redundant LLM call that discards tool context
+	if lastCompletion.Text != "" || len(lastCompletion.ToolCalls) == 0 {
+		return lastCompletion, nil
+	}
+
+	// Fallback: if last round only had tool calls with no text, make one final call
 	completion, err := g.llm.Complete(ctx, messages, nil, requestOpts)
 	if err != nil {
-		return domain.Completion{}, fmt.Errorf("LLM call failed after max rounds: %w", err)
+		return lastCompletion, fmt.Errorf("LLM call failed after max rounds: %w", err)
 	}
 	g.recordUsage(ctx, model, completion)
 	return completion, nil
