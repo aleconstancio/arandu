@@ -6,6 +6,8 @@ import (
 )
 
 const (
+	// DefaultSalience is the default salience score for new memory units.
+	// Salience determines how important a memory is for recall, ranging from 0.0 to 1.0.
 	DefaultSalience float64 = 0.7
 )
 
