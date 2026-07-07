@@ -11,7 +11,7 @@ func TestLearningDispatcherDispatchesToExecutor(t *testing.T) {
 	var called atomic.Int32
 	exec := &mockExecutor{called: &called}
 
-	d := NewLearningDispatcher(exec, slog.Default())
+	d := NewLearningDispatcher(exec, &mockWorkerPool{}, slog.Default())
 	done := d.Dispatch(context.Background(), LearningResult{BudgetLogged: true})
 	<-done
 
@@ -21,7 +21,7 @@ func TestLearningDispatcherDispatchesToExecutor(t *testing.T) {
 }
 
 func TestLearningDispatcherSkipsNilExecutor(t *testing.T) {
-	d := NewLearningDispatcher(nil, slog.Default())
+	d := NewLearningDispatcher(nil, &mockWorkerPool{}, slog.Default())
 	done := d.Dispatch(context.Background(), LearningResult{BudgetLogged: true})
 	<-done
 	// Should not panic
@@ -31,7 +31,7 @@ func TestLearningDispatcherUsesDetachedContext(t *testing.T) {
 	var capturedCtx context.Context
 	exec := &ctxSnifferExecutor{ctx: &capturedCtx}
 
-	d := NewLearningDispatcher(exec, slog.Default())
+	d := NewLearningDispatcher(exec, &mockWorkerPool{}, slog.Default())
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel() // cancel immediately
@@ -54,7 +54,7 @@ func TestLearningDispatcherNilResult(t *testing.T) {
 	var called atomic.Int32
 	exec := &mockExecutor{called: &called}
 
-	d := NewLearningDispatcher(exec, slog.Default())
+	d := NewLearningDispatcher(exec, &mockWorkerPool{}, slog.Default())
 	done := d.Dispatch(context.Background(), LearningResult{})
 	<-done
 
@@ -65,13 +65,20 @@ func TestLearningDispatcherNilResult(t *testing.T) {
 
 func TestLearningDispatcherDefaultLogger(t *testing.T) {
 	exec := &mockExecutor{}
-	d := NewLearningDispatcher(exec, nil)
+	d := NewLearningDispatcher(exec, &mockWorkerPool{}, nil)
 	if d.logger == nil {
 		t.Error("expected default logger to be set")
 	}
 }
 
 // Test helpers
+
+type mockWorkerPool struct{}
+
+func (m *mockWorkerPool) Submit(fn func(ctx context.Context) error) bool {
+	_ = fn(context.Background())
+	return true
+}
 
 type mockExecutor struct {
 	called *atomic.Int32

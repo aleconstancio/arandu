@@ -4,8 +4,6 @@ import (
 	"context"
 	"log/slog"
 	"time"
-
-	"github.com/aleconstancio/minos/worker"
 )
 
 // LearningExecutor processes learning results in the background.
@@ -24,6 +22,11 @@ type LearningMetrics interface {
 	RecordPersonaUpdate(count int)
 }
 
+// WorkerPool submits work to background goroutines.
+type WorkerPool interface {
+	Submit(fn func(ctx context.Context) error) bool
+}
+
 const defaultLearningTimeout = 30 * time.Second
 
 // LearningDispatcher manages background learning after pipeline completion.
@@ -31,38 +34,23 @@ const defaultLearningTimeout = 30 * time.Second
 // blocks the response pipeline.
 type LearningDispatcher struct {
 	executor LearningExecutor
-	pool     *worker.Pool
+	pool     WorkerPool
 	logger   *slog.Logger
 	timeout  time.Duration
 }
 
 // NewLearningDispatcher creates a dispatcher that sends learning results
 // to the provided executor in a background goroutine.
-func NewLearningDispatcher(executor LearningExecutor, logger *slog.Logger) *LearningDispatcher {
+func NewLearningDispatcher(executor LearningExecutor, pool WorkerPool, logger *slog.Logger) *LearningDispatcher {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	d := &LearningDispatcher{
+	return &LearningDispatcher{
 		executor: executor,
+		pool:     pool,
 		logger:   logger,
 		timeout:  defaultLearningTimeout,
 	}
-	d.pool = worker.NewPool("learning", 5, 100,
-		worker.PoolTimeout(d.timeout),
-		worker.PoolLogger(logger),
-	)
-	return d
-}
-
-// WithLearningTimeout sets the timeout for learning execution goroutines.
-func (d *LearningDispatcher) WithLearningTimeout(t time.Duration) *LearningDispatcher {
-	d.timeout = t
-	d.pool.Shutdown()
-	d.pool = worker.NewPool("learning", 5, 100,
-		worker.PoolTimeout(d.timeout),
-		worker.PoolLogger(d.logger),
-	)
-	return d
 }
 
 // Dispatch launches learning in a background goroutine.
