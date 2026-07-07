@@ -8,33 +8,84 @@ import (
 	"github.com/aleconstancio/talos/engine/core/prompt/promptcore"
 )
 
+// ConflictChecker is the interface for checking conflicts of interest.
+type ConflictChecker interface {
+	// FindConflictsByAdvogado finds parties where the same lawyer represents both sides.
+	FindConflictsByAdvogado(ctx context.Context, tenantID, advogadoID string) ([]Parte, error)
+}
+
+// Parte represents a party linked to a lawyer.
+type Parte struct {
+	ID            string  `json:"id"`
+	Nome          string  `json:"nome"`
+	NaturezaParte string  `json:"natureza_parte"`
+	ProcessoID    *string `json:"processo_id,omitempty"`
+}
+
 // ConflictOfInterestGate checks for conflicts of interest before context assembly.
-type ConflictOfInterestGate struct{}
+type ConflictOfInterestGate struct {
+	checker ConflictChecker
+}
+
+// NewConflictOfInterestGate creates a gate with a conflict checker.
+func NewConflictOfInterestGate(checker ConflictChecker) *ConflictOfInterestGate {
+	return &ConflictOfInterestGate{checker: checker}
+}
 
 func (g *ConflictOfInterestGate) Name() string { return "conflict_of_interest" }
 
 func (g *ConflictOfInterestGate) Check(ctx context.Context, items map[string][]promptcore.ContextItem) (promptcore.GateResult, error) {
-	_, ok := LegalFromContext(ctx)
+	lc, ok := LegalFromContext(ctx)
 	if !ok {
 		// No legal context - pass through
 		return promptcore.GateResult{Status: promptcore.GatePass, GateName: g.Name()}, nil
 	}
 
-	// Check for conflicts of interest in the context items
-	// Heuristic 1: Look for party names that appear on both sides (plaintiff/defendant)
-	// Heuristic 2: Look for conflicting legal representations
+	// If no checker is configured, use heuristics
+	if g.checker == nil {
+		return g.checkHeuristics(items)
+	}
+
+	// Use database-backed conflict checking
+	// For now, we need the advogado_id which would come from the user context
+	// This is a placeholder - real implementation would get advogado_id from auth context
+	advogadoID := "" // TODO: Get from auth context
+
+	if advogadoID == "" {
+		return g.checkHeuristics(items)
+	}
+
+	conflicts, err := g.checker.FindConflictsByAdvogado(ctx, lc.TenantID, advogadoID)
+	if err != nil {
+		// Log error but don't block - graceful degradation
+		return g.checkHeuristics(items)
+	}
+
+	if len(conflicts) > 0 {
+		return promptcore.GateResult{
+			Status:   promptcore.GateBlock,
+			GateName: g.Name(),
+			Reason:   fmt.Sprintf("Conflict of interest detected: %d conflicting parties found", len(conflicts)),
+		}, nil
+	}
+
+	return promptcore.GateResult{
+		Status:   promptcore.GatePass,
+		GateName: g.Name(),
+	}, nil
+}
+
+// checkHeuristics performs heuristic-based conflict checking.
+func (g *ConflictOfInterestGate) checkHeuristics(items map[string][]promptcore.ContextItem) (promptcore.GateResult, error) {
 	for layerName, layerItems := range items {
 		for _, item := range layerItems {
 			content := strings.ToLower(item.Content)
 
 			// Check for dual-party indicators in same document
-			// This is a simplified heuristic - real implementation would parse party names
 			hasAutor := strings.Contains(content, "autor") || strings.Contains(content, "requerente")
 			hasReu := strings.Contains(content, "réu") || strings.Contains(content, "requerido")
 
 			if hasAutor && hasReu {
-				// Both parties mentioned - could be a conflict if the lawyer represents both
-				// In a real implementation, check against the lawyer's client list
 				return promptcore.GateResult{
 					Status:   promptcore.GateModify,
 					GateName: g.Name(),
