@@ -2,6 +2,7 @@ package legal
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/aleconstancio/talos/engine/core/prompt/promptcore"
@@ -20,18 +21,33 @@ func (g *ConflictOfInterestGate) Check(ctx context.Context, items map[string][]p
 	}
 
 	// Check for conflicts of interest in the context items
-	// Look for party names that appear on both sides (plaintiff/defendant)
+	// Heuristic 1: Look for party names that appear on both sides (plaintiff/defendant)
+	// Heuristic 2: Look for conflicting legal representations
 	for layerName, layerItems := range items {
 		for _, item := range layerItems {
 			content := strings.ToLower(item.Content)
-			// Simple heuristic: check for conflicting party indicators
-			if strings.Contains(content, "autor") && strings.Contains(content, "réu") {
-				// This is a simplified check - real implementation would parse party names
-				// and check against a conflict database
+
+			// Check for dual-party indicators in same document
+			// This is a simplified heuristic - real implementation would parse party names
+			hasAutor := strings.Contains(content, "autor") || strings.Contains(content, "requerente")
+			hasReu := strings.Contains(content, "réu") || strings.Contains(content, "requerido")
+
+			if hasAutor && hasReu {
+				// Both parties mentioned - could be a conflict if the lawyer represents both
+				// In a real implementation, check against the lawyer's client list
 				return promptcore.GateResult{
-					Status:   promptcore.GateBlock,
+					Status:   promptcore.GateModify,
 					GateName: g.Name(),
-					Reason:   "Potential conflict of interest detected in layer: " + layerName,
+					Reason:   fmt.Sprintf("Both plaintiff and defendant mentioned in layer %s - verify no conflict of interest", layerName),
+				}, nil
+			}
+
+			// Check for conflicting legal representations
+			if strings.Contains(content, "representante") && strings.Contains(content, "adversário") {
+				return promptcore.GateResult{
+					Status:   promptcore.GateModify,
+					GateName: g.Name(),
+					Reason:   fmt.Sprintf("Conflicting representations detected in layer %s", layerName),
 				}, nil
 			}
 		}
