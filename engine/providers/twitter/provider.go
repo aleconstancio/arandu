@@ -12,24 +12,44 @@ import (
 	"github.com/aleconstancio/talos/engine/providers/socialiface"
 )
 
+type Config struct {
+	BearerToken string
+}
+
 type Provider struct {
 	bearerToken string
 	client      *http.Client
 }
 
-// New creates a new Twitter provider and registers it with the global registry.
+// New creates a new Twitter provider from the given config.
+// Returns an error if required fields are missing.
+func New(cfg Config) (*Provider, error) {
+	if cfg.BearerToken == "" {
+		return nil, fmt.Errorf("twitter: bearer token is required")
+	}
+
+	p := &Provider{
+		bearerToken: cfg.BearerToken,
+		client:      &http.Client{},
+	}
+	socialiface.Register(p)
+	return p, nil
+}
+
+// FromEnv creates a new Twitter provider from environment variables.
 // Returns nil if TWITTER_BEARER_TOKEN is not set.
-func New() *Provider {
+func FromEnv() *Provider {
 	token := os.Getenv("TWITTER_BEARER_TOKEN")
 	if token == "" {
 		return nil
 	}
 
-	p := &Provider{
-		bearerToken: token,
-		client:      &http.Client{},
+	p, err := New(Config{
+		BearerToken: token,
+	})
+	if err != nil {
+		return nil
 	}
-	socialiface.Register(p)
 	return p
 }
 

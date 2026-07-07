@@ -12,6 +12,13 @@ import (
 	"github.com/aleconstancio/talos/engine/providers/socialiface"
 )
 
+type Config struct {
+	ServiceURL string
+	DID        string
+	Handle     string
+	Password   string
+}
+
 type Provider struct {
 	serviceURL string
 	did        string
@@ -43,9 +50,36 @@ type createSessionResponse struct {
 	DID        string `json:"did"`
 }
 
-// New creates a new Bluesky provider and registers it with the global registry.
-// Returns nil if BLUESKY_SERVICE_URL, BLUESKY_DID, BLUESKY_HANDLE, or BLUESKY_PASSWORD is not set.
-func New() *Provider {
+// New creates a new Bluesky provider from the given config.
+// Returns an error if required fields are missing.
+func New(cfg Config) (*Provider, error) {
+	if cfg.ServiceURL == "" {
+		return nil, fmt.Errorf("bluesky: service URL is required")
+	}
+	if cfg.DID == "" {
+		return nil, fmt.Errorf("bluesky: DID is required")
+	}
+	if cfg.Handle == "" {
+		return nil, fmt.Errorf("bluesky: handle is required")
+	}
+	if cfg.Password == "" {
+		return nil, fmt.Errorf("bluesky: password is required")
+	}
+
+	p := &Provider{
+		serviceURL: cfg.ServiceURL,
+		did:        cfg.DID,
+		handle:     cfg.Handle,
+		password:   cfg.Password,
+		client:     &http.Client{},
+	}
+	socialiface.Register(p)
+	return p, nil
+}
+
+// FromEnv creates a new Bluesky provider from environment variables.
+// Returns nil if any required env var is not set.
+func FromEnv() *Provider {
 	serviceURL := os.Getenv("BLUESKY_SERVICE_URL")
 	did := os.Getenv("BLUESKY_DID")
 	handle := os.Getenv("BLUESKY_HANDLE")
@@ -55,14 +89,15 @@ func New() *Provider {
 		return nil
 	}
 
-	p := &Provider{
-		serviceURL: serviceURL,
-		did:        did,
-		handle:     handle,
-		password:   password,
-		client:     &http.Client{},
+	p, err := New(Config{
+		ServiceURL: serviceURL,
+		DID:        did,
+		Handle:     handle,
+		Password:   password,
+	})
+	if err != nil {
+		return nil
 	}
-	socialiface.Register(p)
 	return p
 }
 

@@ -10,32 +10,54 @@ import (
 	"github.com/aleconstancio/talos/engine/providers/socialiface"
 )
 
+type Config struct {
+	BotToken string
+	ChatID   int64
+}
+
 type Provider struct {
 	bot    *tgbotapi.BotAPI
 	chatID int64
 }
 
-// New creates a new Telegram provider and registers it with the global registry.
-// Returns nil if TELEGRAM_BOT_TOKEN is not set.
-func New() *Provider {
-	token := os.Getenv("TELEGRAM_BOT_TOKEN")
-	if token == "" {
-		return nil
+// New creates a new Telegram provider from the given config.
+// Returns an error if required fields are missing or the bot token is invalid.
+func New(cfg Config) (*Provider, error) {
+	if cfg.BotToken == "" {
+		return nil, fmt.Errorf("telegram: bot token is required")
 	}
 
-	bot, err := tgbotapi.NewBotAPI(token)
+	bot, err := tgbotapi.NewBotAPI(cfg.BotToken)
 	if err != nil {
+		return nil, fmt.Errorf("telegram: invalid bot token: %w", err)
+	}
+
+	p := &Provider{
+		bot:    bot,
+		chatID: cfg.ChatID,
+	}
+	socialiface.Register(p)
+	return p, nil
+}
+
+// FromEnv creates a new Telegram provider from environment variables.
+// Returns nil if TELEGRAM_BOT_TOKEN is not set.
+func FromEnv() *Provider {
+	token := os.Getenv("TELEGRAM_BOT_TOKEN")
+	if token == "" {
 		return nil
 	}
 
 	chatIDStr := os.Getenv("TELEGRAM_CHAT_ID")
 	chatID, _ := strconv.ParseInt(chatIDStr, 10, 64)
 
-	p := &Provider{
-		bot:    bot,
-		chatID: chatID,
+	p, err := New(Config{
+		BotToken: token,
+		ChatID:   chatID,
+	})
+	if err != nil {
+		return nil
 	}
-	socialiface.Register(p)
 	return p
 }
 
