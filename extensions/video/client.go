@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/cenkalti/backoff/v4"
 )
 
 type Client struct {
@@ -132,27 +134,37 @@ func (c *Client) StreamProgress(ctx context.Context, taskID string) (<-chan Prog
 }
 
 func (c *Client) WaitForCompletion(ctx context.Context, taskID string, timeout time.Duration) (*VideoResponse, error) {
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
+	bo := backoff.NewExponentialBackOff()
+	bo.MaxElapsedTime = timeout
+	bo.InitialInterval = 1 * time.Second
+	bo.MaxInterval = 10 * time.Second
+
+	var lastResult *VideoResponse
+	err := backoff.Retry(func() error {
 		select {
 		case <-ctx.Done():
-			return nil, ctx.Err()
+			return ctx.Err()
 		default:
 		}
 
 		result, err := c.GetTask(ctx, taskID)
 		if err != nil {
-			return nil, err
+			return backoff.Permanent(err)
 		}
+		lastResult = result
 
 		switch result.Status {
 		case "completed":
-			return result, nil
+			return nil
 		case "failed":
-			return result, fmt.Errorf("task failed: %s", result.Error)
+			return backoff.Permanent(fmt.Errorf("task failed: %s", result.Error))
 		}
 
-		time.Sleep(2 * time.Second)
+		return fmt.Errorf("task %s status: %s", taskID, result.Status)
+	}, backoff.WithContext(bo, ctx))
+
+	if err != nil {
+		return lastResult, err
 	}
-	return nil, fmt.Errorf("timeout waiting for task %s", taskID)
+	return lastResult, nil
 }
