@@ -8,34 +8,12 @@ import (
 	"time"
 
 	"github.com/aleconstancio/talos/behavior/session"
+	"github.com/aleconstancio/talos/domain"
 )
-
-// LLMCompleter is a minimal interface for making LLM calls (for summarization).
-type LLMCompleter interface {
-	Complete(ctx context.Context, messages []LLMMessage, stop []string, opts LLMRequestOptions) (LLMCompletion, error)
-}
-
-// LLMMessage represents a chat message for the summarizer.
-type LLMMessage struct {
-	Role    string
-	Content string
-}
-
-// LLMRequestOptions configures the LLM request.
-type LLMRequestOptions struct {
-	Model       string
-	MaxTokens   int
-	Temperature *float64
-}
-
-// LLMCompletion is the result of an LLM call.
-type LLMCompletion struct {
-	Text string
-}
 
 // Compactor monitors token usage and auto-summarizes when approaching limits.
 type Compactor struct {
-	llm             LLMCompleter
+	llm             domain.LLMClient
 	sessionStore    session.Store
 	threshold       float64
 	model           string
@@ -68,7 +46,7 @@ func WithMaxContextWindow(n int) Option {
 }
 
 // NewCompactor creates a new auto-compact service.
-func NewCompactor(llm LLMCompleter, store session.Store, opts ...Option) *Compactor {
+func NewCompactor(llm domain.LLMClient, store session.Store, opts ...Option) *Compactor {
 	c := &Compactor{
 		llm:              llm,
 		sessionStore:     store,
@@ -128,15 +106,16 @@ func (c *Compactor) Compact(ctx context.Context, sessionID string) error {
 	// Ask LLM to summarize
 	summaryPrompt := "Provide a detailed but concise summary of the conversation above. Focus on: what was discussed, what was accomplished, key decisions made, and what remains to be done. Preserve important context that would be needed to continue the conversation."
 
-	messages := []LLMMessage{
+	messages := []domain.Message{
 		{Role: "user", Content: sb.String() + "\n\n" + summaryPrompt},
 	}
 
 	temp := 0.3
-	response, err := c.llm.Complete(ctx, messages, nil, LLMRequestOptions{
-		Model:       c.model,
-		MaxTokens:   c.maxTokens,
-		Temperature: &temp,
+	maxTokens := c.maxTokens
+	response, err := c.llm.Complete(ctx, messages, nil, domain.RequestOptions{
+		Model:           c.model,
+		MaxOutputTokens: &maxTokens,
+		Temperature:     &temp,
 	})
 	if err != nil {
 		return fmt.Errorf("summarize: %w", err)
