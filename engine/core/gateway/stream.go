@@ -80,6 +80,7 @@ type StreamConfig struct {
 	Tools        []domain.ToolDefinition
 	MaxRounds    int
 	RequestOpts  []domain.RequestOptions
+	History      []domain.Message // Prior conversation turns for context continuity
 }
 
 // ExecuteWithToolsStream runs the agent loop with streaming output. It returns
@@ -119,8 +120,12 @@ func (g *Gateway) streamAgentLoop(
 
 	messages := []domain.Message{
 		{Role: "system", Content: cfg.SystemPrompt},
-		{Role: "user", Content: cfg.UserPrompt},
 	}
+	messages = append(messages, cfg.History...)
+	messages = append(messages, domain.Message{
+		Role:    "user",
+		Content: cfg.UserPrompt,
+	})
 
 	for round := 0; round < cfg.MaxRounds; round++ {
 		if err := ctx.Err(); err != nil {

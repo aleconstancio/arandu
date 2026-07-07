@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/aleconstancio/talos/v2/engine/core/gateway"
+	"github.com/aleconstancio/talos/v2/domain"
 	"github.com/aleconstancio/talos/v2/behavior/session"
 )
 
@@ -47,10 +48,23 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) streamAgentResponse(ctx context.Context, w http.ResponseWriter, flusher http.Flusher, sessionID, organizationID, message string) {
+	// Build message history from session
+	sesh, err := s.sessionStore.Get(ctx, organizationID, sessionID)
+	var history []domain.Message
+	if err == nil && len(sesh.Turns) > 0 {
+		for _, turn := range sesh.Turns {
+			history = append(history, domain.Message{
+				Role:    turn.Role,
+				Content: turn.Content,
+			})
+		}
+	}
+
 	streamCfg := gateway.StreamConfig{
 		SystemPrompt: "",
 		UserPrompt:   message,
 		MaxRounds:    10,
+		History:      history,
 	}
 
 	events := s.gw.ExecuteWithToolsStream(ctx, nil, streamCfg)

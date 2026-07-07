@@ -194,10 +194,23 @@ func (s *Server) Stream(ctx context.Context, sessionID string, message string) (
 	go func() {
 		defer close(ch)
 
+		// Build message history from session
+		var history []domain.Message
+		sesh, err := s.sessionStore.Get(ctx, organizationID, sessionID)
+		if err == nil && len(sesh.Turns) > 0 {
+			for _, turn := range sesh.Turns {
+				history = append(history, domain.Message{
+					Role:    turn.Role,
+					Content: turn.Content,
+				})
+			}
+		}
+
 		streamCfg := gateway.StreamConfig{
 			SystemPrompt: "",
 			UserPrompt:   message,
 			MaxRounds:    10,
+			History:      history,
 		}
 
 		gatewayEvents := s.gw.ExecuteWithToolsStream(ctx, nil, streamCfg)
