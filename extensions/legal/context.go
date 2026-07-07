@@ -1,6 +1,9 @@
 package legal
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 type legalContextKey struct{}
 
@@ -11,6 +14,7 @@ type LegalContext struct {
 	ItemID         string         `json:"item_id"`
 	OrganizationID string         `json:"organization_id"`
 	Jurisdiction   string         `json:"jurisdiction,omitempty"`   // e.g., "TJSP", "TRT-2G"
+	Comarca        string         `json:"comarca,omitempty"`        // e.g., "São Paulo"
 	ProcessNumber  string         `json:"process_number,omitempty"` // e.g., "0001234-56.2024.8.26.0001"
 	PublicacaoText string         `json:"publicacao_text,omitempty"`
 	TipoAto        string         `json:"tipo_ato,omitempty"` // e.g., "CITACAO", "INTIMACAO"
@@ -18,6 +22,27 @@ type LegalContext struct {
 	PrazoData      map[string]any `json:"prazo_data,omitempty"`
 	DraftContent   string         `json:"draft_content,omitempty"`
 	Artifacts      []ArtifactRef  `json:"artifacts,omitempty"`
+	
+	// Full Publicacao model for deadline calculation
+	Publicacao *Publicacao `json:"publicacao,omitempty"`
+	
+	// Process-level flags for deadline calculation
+	LitisconsortesComProcuradoresDistintos bool `json:"litisconsortes_distintos,omitempty"`
+}
+
+// Publicacao represents a legal publication for deadline calculation.
+type Publicacao struct {
+	ID                    string    `json:"id"`
+	ProcessoID            string    `json:"processo_id,omitempty"`
+	IdentidadeCanonica    string    `json:"identidade_canonica"`
+	FonteTipo             string    `json:"fonte_tipo"` // "portal", "dje"
+	TipoAto               string    `json:"tipo_ato"`
+	NaturezaParte         string    `json:"natureza_parte,omitempty"`
+	DataDisponibilizacao  time.Time `json:"data_disponibilizacao"`
+	DataPublicacao        time.Time `json:"data_publicacao"`
+	EntePublico           bool      `json:"ente_publico"`
+	ProcessoEletronico    bool      `json:"processo_eletronico"`
+	JuizadoFazendaPublica bool      `json:"juizado_fazenda_publica"`
 }
 
 // ArtifactRef references a document artifact in the dossier.
