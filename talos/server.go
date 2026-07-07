@@ -154,11 +154,15 @@ func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 		return nil, fmt.Errorf("talos: agent run: %w", err)
 	}
 
-	s.persistConversationTurns(ctx, organizationID, req.SessionID, req.Message, result.Generated.ReplyText)
+	reply := ""
+	if result.Generated != nil {
+		reply = result.Generated.ReplyText
+		s.persistConversationTurns(ctx, organizationID, req.SessionID, req.Message, reply)
+	}
 
 	return &ChatResponse{
 		SessionID: req.SessionID,
-		Reply:     result.Generated.ReplyText,
+		Reply:     reply,
 	}, nil
 }
 
