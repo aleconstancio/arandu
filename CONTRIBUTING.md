@@ -51,6 +51,19 @@ security/     — Security policies
 - Record new cassettes: `task test:vcr:record`
 - Pack evals: `task pack:eval:all`
 
+## Documentation
+
+Additional docs in `docs/`:
+
+- `architecture.md` — System architecture, dependency graph, package structure
+- `memory.md` — Memory subsystem design and configuration
+- `learning.md` — Background learning pipeline
+- `packs.md` — Pack system (tool/persona/reference bundles)
+- `mcp.md` — Model Context Protocol integration
+- `testing.md` — Testing strategy and conventions
+- `deployment.md` — Deployment and operations
+- `backend.md` — Backend API reference
+
 ## Code Style
 
 - Linter: `task lint` (golangci-lint)

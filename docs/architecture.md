@@ -61,7 +61,7 @@ talos/
 │   ├── gateway.go              # WorkingMessage, OutboundMessage, GateResponse, ReplyResponse
 │   ├── llm.go                  # LLMClient, Message, RequestOptions, ProviderConfig, ModelInfo
 │   ├── memory.go               # MemoryUnit, MemoryProvider, Segmenter, Compiler, DecayStrategy
-│   └── learning.go             # LearningExecutor, LearningDispatcher, LearningResult
+│   └── learning.go             # LearningExecutor, LearningDispatcher, WorkerPool, LearningResult
 │
 ├── engine/                     # Engine layer (depends on domain/)
 │   ├── core/
@@ -295,7 +295,7 @@ The gateway implements a tool execution loop: call LLM → execute tools → app
 **Provider implementations** (`engine/providers/`):
 - `gemini/`: Google Gemini API
 - `openrouter/`: OpenAI-compatible APIs (OpenRouter, OpenAI, etc.)
-- `telegram/`, `bluesky/`, `twitter/`: Social platform providers
+- `telegram/`, `bluesky/`, `twitter/`: Social platform providers (each exposes a `Config` struct for initialization)
 
 ### Learning Pipeline
 
@@ -313,10 +313,11 @@ LearningResult → LearningDispatcher → LearningExecutor
                      (6h interval)            (24h interval)
 ```
 
-The `LearningDispatcher` launches learning in a detached background goroutine. Learning never blocks the response pipeline and uses its own timeout (default 30s).
+The `LearningDispatcher` accepts a `WorkerPool` interface and a `LearningExecutor`. It submits learning work to the pool in a detached background goroutine. Learning never blocks the response pipeline and uses its own timeout (default 30s). The `WorkerPool` abstraction allows swapping concurrency backends (e.g., `minos/worker.Pool`) without coupling domain types to infrastructure.
 
 **Components** (`behavior/learning/`):
 - `DefaultLearningExecutor`: Processes learning results
+- `poolAdapter`: Adapts `minos/worker.Pool` to `domain.WorkerPool`
 - `StanceStore`: Tracks stance events
 - `PersonaStore`: Tracks persona adaptations
 - `SalienceConsolidator`: Merges related memories
@@ -364,6 +365,7 @@ Key types in `domain/` (zero project imports):
 | `DecayStrategy` | `domain` | `Score(unit, now) float64` | Memory decay scoring |
 | `Promoter` | `domain` | `Promote(ctx, MemoryUnit) (MemoryTier, bool)` | Tier transitions |
 | `LearningExecutor` | `domain` | `Execute(ctx, LearningResult)` | Background learning |
+| `WorkerPool` | `domain` | `Submit(fn func(ctx) error) bool` | Background goroutine pool |
 | `CostTracker` | `engine/core/billing` | `RecordUsage(ctx, TokenUsage) error` | Token usage tracking |
 | `Anonymizer` | `engine/core/compliance` | `Anonymize(ctx, text) (string, error)` | PII redaction |
 | `Ingester` | `engine/core/agent` | `Ingest(ctx, raw) (*PipelineInput, error)` | Input normalization |
