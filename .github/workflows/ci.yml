@@ -55,7 +55,7 @@ jobs:
         working-directory: ${{ matrix.module }}
         run: GOWORK=off go test -race -coverprofile=coverage.out -covermode=atomic ./...
       - name: Upload coverage
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v7
         with:
           files: ${{ matrix.module }}/coverage.out
           flags: go-${{ matrix.module }}
@@ -99,7 +99,7 @@ jobs:
         env:
           DB_URL: postgres://test:test@localhost:5432/talos_test?sslmode=disable
       - name: Upload coverage
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v7
         with:
           files: ${{ matrix.module }}/coverage.out
           flags: go-integration-${{ matrix.module }}
