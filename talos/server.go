@@ -230,12 +230,10 @@ func (s *Server) Stream(ctx context.Context, sessionID string, message string) (
 				payload, _ := event.Payload.(gateway.ErrorPayload)
 				ch <- StreamEvent{Type: "error", Content: payload.Message}
 
-			case gateway.StreamEventToolCallStart:
-				ch <- StreamEvent{Type: "tool_call_start", Content: fmt.Sprintf("%v", event.Payload)}
-			case gateway.StreamEventToolCallEnd:
-				ch <- StreamEvent{Type: "tool_call_end", Content: fmt.Sprintf("%v", event.Payload)}
-			case gateway.StreamEventToolResult:
-				ch <- StreamEvent{Type: "tool_result", Content: fmt.Sprintf("%v", event.Payload)}
+			case gateway.StreamEventToolCallStart, gateway.StreamEventToolCallEnd, gateway.StreamEventToolResult:
+				if data, err := json.Marshal(event.Payload); err == nil {
+					ch <- StreamEvent{Type: string(event.Type), Payload: data}
+				}
 			}
 		}
 	}()
