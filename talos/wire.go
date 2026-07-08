@@ -75,6 +75,7 @@ func (s *Server) wire() error {
 	if s.config.CostTracker != nil {
 		gwOpts = append(gwOpts, gateway.WithCostTracker(s.config.CostTracker, "default"))
 	}
+	gwOpts = append(gwOpts, s.config.gatewayOptions...)
 	gw := gateway.NewGateway(defaultClient, gwOpts...)
 	registry := gateway.NewToolRegistry(slog.Default())
 

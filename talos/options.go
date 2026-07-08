@@ -21,6 +21,7 @@ import (
 	"github.com/aleconstancio/talos/v2/behavior/compact"
 	"github.com/aleconstancio/talos/v2/engine/core/billing"
 	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/engine/core/gateway"
 	"github.com/aleconstancio/talos/v2/engine/core/gateway/mcp"
 	"github.com/aleconstancio/talos/v2/engine/core/prompt"
 	"github.com/aleconstancio/talos/v2/engine/memory/vector"
@@ -309,4 +310,9 @@ func WithPromptEngine(engine *prompt.Engine) Option {
 // WithPersonaResolver sets the persona resolver for identity/overlay selection.
 func WithPersonaResolver(resolver domain.Resolver) Option {
 	return func(c *Config) { c.personaResolver = resolver }
+}
+
+// WithGatewayOptions passes options to the internal gateway construction.
+func WithGatewayOptions(opts ...gateway.GatewayOption) Option {
+	return func(c *Config) { c.gatewayOptions = append(c.gatewayOptions, opts...) }
 }

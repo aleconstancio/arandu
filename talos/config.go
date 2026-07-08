@@ -26,6 +26,7 @@ import (
 	"github.com/aleconstancio/talos/v2/behavior/compact"
 	"github.com/aleconstancio/talos/v2/engine/core/billing"
 	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/talos/v2/engine/core/gateway"
 	"github.com/aleconstancio/talos/v2/engine/core/gateway/mcp"
 	"github.com/aleconstancio/talos/v2/engine/core/prompt"
 	"github.com/aleconstancio/talos/v2/engine/memory/vector"
@@ -92,6 +93,7 @@ type Config struct {
 	mcpRegistry    *mcp.MCPRegistry          `yaml:"-" json:"-"`
 	promptEngine   *prompt.Engine            `yaml:"-" json:"-"`
 	personaResolver domain.Resolver          `yaml:"-" json:"-"`
+	gatewayOptions []gateway.GatewayOption   `yaml:"-" json:"-"`
 }
 
 // DomainRouter is the interface that products implement to register their routes.
