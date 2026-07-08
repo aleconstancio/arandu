@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"reflect"
 	"strings"
 
@@ -74,6 +75,7 @@ func (t *FuncTool[T]) Execute(ctx context.Context, input json.RawMessage) (domai
 
 	output, err := t.handler(ctx, typedInput)
 	if err != nil {
+		slog.ErrorContext(ctx, "tool execution failed", "tool", t.name, "error", err)
 		return domain.ToolResult{
 			Output:  jsonutil.MarshalOrError(err.Error()),
 			IsError: true,

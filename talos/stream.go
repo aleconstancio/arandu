@@ -44,14 +44,13 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.streamAgentResponse(r.Context(), w, flusher, sessionID, organizationID, lastUserMsg)
+	s.streamAgentResponse(r.Context(), w, flusher, sessionID, organizationID, lastUserMsg, sesh)
 }
 
-func (s *Server) streamAgentResponse(ctx context.Context, w http.ResponseWriter, flusher http.Flusher, sessionID, organizationID, message string) {
-	// Build message history from session
-	sesh, err := s.sessionStore.Get(ctx, organizationID, sessionID)
+func (s *Server) streamAgentResponse(ctx context.Context, w http.ResponseWriter, flusher http.Flusher, sessionID, organizationID, message string, sesh *session.Session) {
+	// Build message history from session (already fetched by caller)
 	var history []domain.Message
-	if err == nil && len(sesh.Turns) > 0 {
+	if sesh != nil && len(sesh.Turns) > 0 {
 		for _, turn := range sesh.Turns {
 			history = append(history, domain.Message{
 				Role:    turn.Role,

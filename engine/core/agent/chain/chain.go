@@ -97,22 +97,6 @@ func (r *ChainRegistry) ListChains() []string {
 	return names
 }
 
-// MatchChainByKeywords finds a chain by keyword matching.
-func (r *ChainRegistry) MatchChainByKeywords(message string) *ChainDefinition {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-
-	lower := strings.ToLower(message)
-	for _, chain := range r.chains {
-		for _, keyword := range chain.Trigger.Keywords {
-			if strings.Contains(lower, strings.ToLower(keyword)) {
-				return chain
-			}
-		}
-	}
-	return nil
-}
-
 // matchTrigger checks if a message matches a chain trigger.
 func matchTrigger(message string, trigger ChainTrigger) bool {
 	if trigger.Exact != "" {
@@ -364,44 +348,4 @@ func evalCondition(condition string, outputs map[string]any) bool {
 		return !exists
 	}
 	return exists
-}
-
-// ExecuteParallelToolSteps executes multiple steps in parallel.
-func ExecuteParallelToolSteps(ctx context.Context, executor ToolExecutor, steps []ChainStep, params map[string]any) []StepResult {
-	results := make([]StepResult, len(steps))
-	var wg sync.WaitGroup
-
-	for i, step := range steps {
-		wg.Add(1)
-		go func(idx int, s ChainStep) {
-			defer wg.Done()
-
-			stepParams := make(map[string]any)
-			for k, v := range params {
-				stepParams[k] = v
-			}
-			for k, v := range s.Params {
-				stepParams[k] = v
-			}
-
-			output, err := executor.Execute(ctx, s.Tool, stepParams)
-			if err != nil {
-				results[idx] = StepResult{
-					StepName: s.Name,
-					Success:  false,
-					Error:    err,
-				}
-				return
-			}
-
-			results[idx] = StepResult{
-				StepName: s.Name,
-				Success:  true,
-				Output:   output,
-			}
-		}(i, step)
-	}
-
-	wg.Wait()
-	return results
 }

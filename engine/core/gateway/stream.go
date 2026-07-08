@@ -67,8 +67,18 @@ type DonePayload struct {
 	FinishReason string `json:"finish_reason"`
 }
 
+// Error codes for structured error handling.
+const (
+	ErrCodeLLMFailure    = "llm_failure"
+	ErrCodeToolTimeout   = "tool_timeout"
+	ErrCodeToolExecution = "tool_execution_error"
+	ErrCodeContextCancel = "context_cancelled"
+	ErrCodeStreamFailed  = "stream_failed"
+)
+
 // ErrorPayload carries an error during streaming.
 type ErrorPayload struct {
+	Code    string `json:"code,omitempty"`
 	Message string `json:"message"`
 }
 
@@ -131,13 +141,13 @@ func (g *Gateway) streamAgentLoop(
 
 	for round := 0; round < cfg.MaxRounds; round++ {
 		if err := ctx.Err(); err != nil {
-			emitError(events, fmt.Sprintf("context cancelled: %v", err))
+			emitError(events, ErrCodeContextCancel, fmt.Sprintf("context cancelled: %v", err))
 			return
 		}
 
 		completion, err := g.llm.CompleteStream(ctx, messages, nil, requestOpts)
 		if err != nil {
-			emitError(events, fmt.Sprintf("LLM stream failed (round %d): %v", round, err))
+			emitError(events, ErrCodeLLMFailure, fmt.Sprintf("LLM stream failed (round %d): %v", round, err))
 			return
 		}
 
@@ -160,7 +170,7 @@ func (g *Gateway) streamAgentLoop(
 
 		for _, call := range fullToolCalls {
 			if err := ctx.Err(); err != nil {
-				emitError(events, fmt.Sprintf("context cancelled: %v", err))
+			emitError(events, ErrCodeContextCancel, fmt.Sprintf("context cancelled: %v", err))
 				return
 			}
 
@@ -200,7 +210,7 @@ func (g *Gateway) streamAgentLoop(
 
 	completion, err := g.llm.CompleteStream(ctx, messages, nil, requestOpts)
 	if err != nil {
-		emitError(events, fmt.Sprintf("LLM stream failed after max rounds: %v", err))
+		emitError(events, ErrCodeLLMFailure, fmt.Sprintf("LLM stream failed after max rounds: %v", err))
 		return
 	}
 
@@ -227,7 +237,7 @@ func (g *Gateway) consumeStream(
 				return toolCalls, textBuilder.String()
 			}
 			if chunk.Err != nil {
-				emitError(events, fmt.Sprintf("stream read error: %v", chunk.Err))
+				emitError(events, ErrCodeStreamFailed, fmt.Sprintf("stream read error: %v", chunk.Err))
 				return toolCalls, textBuilder.String()
 			}
 			if chunk.Delta != "" {
@@ -334,9 +344,9 @@ func sendDone(events chan<- StreamEvent, text, finishReason string) {
 	}
 }
 
-func emitError(events chan<- StreamEvent, msg string) {
+func emitError(events chan<- StreamEvent, code, msg string) {
 	events <- StreamEvent{
 		Type:    StreamEventError,
-		Payload: ErrorPayload{Message: msg},
+		Payload: ErrorPayload{Code: code, Message: msg},
 	}
 }
