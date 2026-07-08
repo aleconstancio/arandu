@@ -28,8 +28,8 @@ const DefaultChunkOverlap = 50
 // DefaultTokenHeuristic is the estimated tokens-per-word ratio for budget limiting.
 const DefaultTokenHeuristic = 1.3
 
-// HibridoSearchRetriever implements hybrid BM25 + keyword snippet search on dossier files.
-type HibridoSearchRetriever struct {
+// HybridSearchRetriever implements hybrid BM25 + keyword snippet search on dossier files.
+type HybridSearchRetriever struct {
 	DB        *sql.DB
 	Extractor TextExtractor
 	Logger    *slog.Logger
@@ -39,33 +39,33 @@ type HibridoSearchRetriever struct {
 	BoostPatterns []string
 }
 
-// HibridoOption configures a HibridoSearchRetriever.
-type HibridoOption func(*HibridoSearchRetriever)
+// HybridOption configures a HybridSearchRetriever.
+type HybridOption func(*HybridSearchRetriever)
 
 // WithStopWords sets custom stop words for keyword extraction.
-func WithStopWords(words map[string]struct{}) HibridoOption {
-	return func(r *HibridoSearchRetriever) {
+func WithStopWords(words map[string]struct{}) HybridOption {
+	return func(r *HybridSearchRetriever) {
 		r.StopWords = words
 	}
 }
 
 // WithBoostPatterns sets custom boost patterns for relevance scoring.
-func WithBoostPatterns(patterns []string) HibridoOption {
-	return func(r *HibridoSearchRetriever) {
+func WithBoostPatterns(patterns []string) HybridOption {
+	return func(r *HybridSearchRetriever) {
 		r.BoostPatterns = patterns
 	}
 }
 
 // WithLogger sets a custom logger.
-func WithLogger(logger *slog.Logger) HibridoOption {
-	return func(r *HibridoSearchRetriever) {
+func WithLogger(logger *slog.Logger) HybridOption {
+	return func(r *HybridSearchRetriever) {
 		r.Logger = logger
 	}
 }
 
-// NewHibridoSearchRetriever creates a retriever with the given database and text extractor.
-func NewHibridoSearchRetriever(db *sql.DB, extractor TextExtractor, opts ...HibridoOption) *HibridoSearchRetriever {
-	r := &HibridoSearchRetriever{
+// NewHybridSearchRetriever creates a retriever with the given database and text extractor.
+func NewHybridSearchRetriever(db *sql.DB, extractor TextExtractor, opts ...HybridOption) *HybridSearchRetriever {
+	r := &HybridSearchRetriever{
 		DB:        db,
 		Extractor: extractor,
 		Logger:    slog.Default(),
@@ -90,7 +90,7 @@ type Snippet struct {
 // It fetches indexed files, extracts text via TextExtractor, chunks content,
 // scores snippets using BM25, applies keyword boosts, and returns top items within budget.
 // Satisfies the Retriever interface.
-func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string]string, budgetHint int) ([]ContextItem, error) {
+func (r *HybridSearchRetriever) Retrieve(ctx context.Context, params map[string]string, budgetHint int) ([]ContextItem, error) {
 	logger := r.Logger
 
 	processoID, ok := params["processo_id"]
@@ -108,14 +108,14 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 	// 1. Start a transaction to establish current organization context for RLS
 	tx, err := r.DB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
-		return nil, errors.E("HibridoSearchRetriever.Retrieve", "failed to start transaction", err)
+		return nil, errors.E("HybridSearchRetriever.Retrieve", "failed to start transaction", err)
 	}
 	defer tx.Rollback()
 
 	if organizationID != "" {
 		_, err = tx.ExecContext(ctx, "SELECT set_config('app.current_organization', $1, true)", organizationID)
 		if err != nil {
-			return nil, errors.E("HibridoSearchRetriever.Retrieve", "failed to set organization context", err)
+			return nil, errors.E("HybridSearchRetriever.Retrieve", "failed to set organization context", err)
 		}
 	}
 
@@ -140,7 +140,7 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 		WHERE d.processo_id = $1 AND d.organization_id = $2
 	`, processoID, organizationID)
 	if err != nil {
-		return nil, errors.E("HibridoSearchRetriever.Retrieve", "failed querying arquivos_indexados", err)
+		return nil, errors.E("HybridSearchRetriever.Retrieve", "failed querying arquivos_indexados", err)
 	}
 	defer rows.Close()
 
@@ -150,7 +150,7 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 	for rows.Next() {
 		var fileID, caminhoLocal string
 		if err := rows.Scan(&fileID, &caminhoLocal); err != nil {
-			return nil, errors.E("HibridoSearchRetriever.Retrieve", "failed scanning arquivos_indexados", err)
+			return nil, errors.E("HybridSearchRetriever.Retrieve", "failed scanning arquivos_indexados", err)
 		}
 
 		// 4. Resolve actual local storage path for the file via Artefato table
@@ -243,7 +243,7 @@ func (r *HibridoSearchRetriever) Retrieve(ctx context.Context, params map[string
 }
 
 // extractKeywords normalizes text and extracts alpha-numeric search keywords.
-func (r *HibridoSearchRetriever) extractKeywords(text string) []string {
+func (r *HybridSearchRetriever) extractKeywords(text string) []string {
 	cleaned := strings.ToLower(text)
 	re := regexp.MustCompile(`[\wÀ-ÿ]+`)
 	matches := re.FindAllString(cleaned, -1)
@@ -271,7 +271,7 @@ func (r *HibridoSearchRetriever) extractKeywords(text string) []string {
 }
 
 // applyKeywordBoosts gives relevance boosts to snippets containing exact, critical patterns.
-func (r *HibridoSearchRetriever) applyKeywordBoosts(snippets []Snippet, query string) {
+func (r *HybridSearchRetriever) applyKeywordBoosts(snippets []Snippet, query string) {
 	cleanedQuery := strings.ToLower(query)
 
 	boostPatterns := r.BoostPatterns

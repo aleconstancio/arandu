@@ -41,44 +41,39 @@ func WithModel(model string) Option {
 	return func(c *Config) { c.DefaultModel = model }
 }
 
+// addProvider registers a provider and sets it as default.
+func addProvider(c *Config, name string, cfg ProviderConfig) {
+	if c.Providers == nil {
+		c.Providers = make(map[string]ProviderConfig)
+	}
+	c.Providers[name] = cfg
+	c.DefaultProvider = name
+}
+
 // WithProvider adds an LLM provider configuration.
 func WithProvider(name string, cfg ProviderConfig) Option {
-	return func(c *Config) {
-		if c.Providers == nil {
-			c.Providers = make(map[string]ProviderConfig)
-		}
-		c.Providers[name] = cfg
-		c.DefaultProvider = name
-	}
+	return func(c *Config) { addProvider(c, name, cfg) }
 }
 
 // WithOpenRouter configures an OpenRouter provider and sets it as default.
 func WithOpenRouter(apiKey string) Option {
 	return func(c *Config) {
-		if c.Providers == nil {
-			c.Providers = make(map[string]ProviderConfig)
-		}
-		c.Providers["openrouter"] = ProviderConfig{
+		addProvider(c, "openrouter", ProviderConfig{
 			Type:    "openai-compat",
 			BaseURL: "https://openrouter.ai/api/v1",
 			APIKey:  apiKey,
-		}
-		c.DefaultProvider = "openrouter"
+		})
 	}
 }
 
 // WithGemini configures a Google Gemini provider and sets it as default.
 func WithGemini(apiKey string) Option {
 	return func(c *Config) {
-		if c.Providers == nil {
-			c.Providers = make(map[string]ProviderConfig)
-		}
-		c.Providers["gemini"] = ProviderConfig{
+		addProvider(c, "gemini", ProviderConfig{
 			Type:    "gemini",
 			BaseURL: "https://generativelanguage.googleapis.com/v1beta",
 			APIKey:  apiKey,
-		}
-		c.DefaultProvider = "gemini"
+		})
 	}
 }
 

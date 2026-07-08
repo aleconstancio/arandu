@@ -34,7 +34,7 @@ const (
 var (
 	_ Retriever    = (*StaticRetriever)(nil)
 	_ Retriever    = (*PostgresRetriever)(nil)
-	_ Retriever    = (*HibridoSearchRetriever)(nil)
+	_ Retriever    = (*HybridSearchRetriever)(nil)
 	_ Retriever    = (*MemoryRetriever)(nil)
 	_ Gate         = (*RegexGate)(nil)
 	_ OutputGate   = (*OutputGateFunc)(nil)

@@ -148,8 +148,8 @@ func TestDefaultBoostPatterns(t *testing.T) {
 	}
 }
 
-func TestHibridoSearchRetrieverExtractKeywords(t *testing.T) {
-	r := &HibridoSearchRetriever{}
+func TestHybridSearchRetrieverExtractKeywords(t *testing.T) {
+	r := &HybridSearchRetriever{}
 	tests := []struct {
 		name  string
 		text  string
@@ -170,8 +170,8 @@ func TestHibridoSearchRetrieverExtractKeywords(t *testing.T) {
 	}
 }
 
-func TestHibridoSearchRetrieverApplyKeywordBoosts(t *testing.T) {
-	r := &HibridoSearchRetriever{}
+func TestHybridSearchRetrieverApplyKeywordBoosts(t *testing.T) {
+	r := &HybridSearchRetriever{}
 	query := "manifeste-se em 15 dias"
 
 	snippets := []Snippet{
@@ -188,8 +188,8 @@ func TestHibridoSearchRetrieverApplyKeywordBoosts(t *testing.T) {
 	}
 }
 
-func TestHibridoSearchRetrieverExtractKeywordsCustomStopWords(t *testing.T) {
-	r := &HibridoSearchRetriever{
+func TestHybridSearchRetrieverExtractKeywordsCustomStopWords(t *testing.T) {
+	r := &HybridSearchRetriever{
 		StopWords: map[string]struct{}{"custom": {}},
 	}
 	got := r.extractKeywords("custom keyword")
