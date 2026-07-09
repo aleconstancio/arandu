@@ -165,7 +165,11 @@ func (g *LGPDConsentGate) Check(ctx context.Context, items map[string][]promptco
 
 				// Check consent records in database
 				// Use a generic data type for the check
-				hasConsent, err := g.checker.HasActiveConsent(ctx, lc.TenantID, "copilot", "dados_pessoais", "tratamento_processual")
+				pessoaNome := "desconhecido" // Default
+				if lc != nil && lc.ProcessNumber != "" {
+					pessoaNome = lc.ProcessNumber
+				}
+				hasConsent, err := g.checker.HasActiveConsent(ctx, lc.TenantID, pessoaNome, "dados_pessoais", "tratamento_processual")
 				if err != nil {
 					// Log error but don't block - graceful degradation
 					return promptcore.GateResult{
@@ -220,7 +224,10 @@ func (g *JurisdictionGate) Check(ctx context.Context, items map[string][]promptc
 	// Validate jurisdiction is a known tribunal
 	validJurisdictions := map[string]bool{
 		"TJSP": true, "TJRJ": true, "TJMG": true, "TJRS": true,
-		"TRT-2G": true, "TRF-3G": true, "STJ": true, "STF": true,
+		"TJBA": true, "TJPR": true, "TJSC": true, "TJGO": true,
+		"TRT-1G": true, "TRT-2G": true, "TRT-3G": true, "TRT-15G": true,
+		"TRF-1G": true, "TRF-2G": true, "TRF-3G": true, "TRF-4G": true, "TRF-5G": true,
+		"STJ": true, "STF": true, "TST": true, "TSE": true, "STM": true,
 	}
 
 	if !validJurisdictions[lc.Jurisdiction] {
