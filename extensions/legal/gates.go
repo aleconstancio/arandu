@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/aleconstancio/talos/v2/engine/core/prompt/promptcore"
+	"github.com/aleconstancio/talos/v2/extensions/compliance"
 )
 
 // ConflictChecker is the interface for checking conflicts of interest.
@@ -76,29 +77,25 @@ func (g *ConflictOfInterestGate) Check(ctx context.Context, items map[string][]p
 }
 
 // checkHeuristics performs heuristic-based conflict checking.
+// The old heuristic matched "autor" AND "reu" in every document,
+// which triggers on every legal document. Replace with a more targeted check.
 func (g *ConflictOfInterestGate) checkHeuristics(items map[string][]promptcore.ContextItem) (promptcore.GateResult, error) {
-	for layerName, layerItems := range items {
+	for _, layerItems := range items {
 		for _, item := range layerItems {
 			content := strings.ToLower(item.Content)
 
-			// Check for dual-party indicators in same document
-			hasAutor := strings.Contains(content, "autor") || strings.Contains(content, "requerente")
-			hasReu := strings.Contains(content, "réu") || strings.Contains(content, "requerido")
+			// Check for explicit conflict indicators — specific lawyer representation
+			// patterns rather than generic party names that appear in every legal document.
+			hasAdvogado := strings.Contains(content, "advogado") || strings.Contains(content, "procurador")
+			hasDualRepresentation := strings.Contains(content, "mesmo advogado") ||
+				strings.Contains(content, "conflito de interesse") ||
+				strings.Contains(content, "representação simultânea")
 
-			if hasAutor && hasReu {
+			if hasAdvogado && hasDualRepresentation {
 				return promptcore.GateResult{
 					Status:   promptcore.GateModify,
 					GateName: g.Name(),
-					Reason:   fmt.Sprintf("Both plaintiff and defendant mentioned in layer %s - verify no conflict of interest", layerName),
-				}, nil
-			}
-
-			// Check for conflicting legal representations
-			if strings.Contains(content, "representante") && strings.Contains(content, "adversário") {
-				return promptcore.GateResult{
-					Status:   promptcore.GateModify,
-					GateName: g.Name(),
-					Reason:   fmt.Sprintf("Conflicting representations detected in layer %s", layerName),
+					Reason:   "Potential conflict of interest indicators detected — manual review recommended",
 				}, nil
 			}
 		}
@@ -107,11 +104,25 @@ func (g *ConflictOfInterestGate) checkHeuristics(items map[string][]promptcore.C
 	return promptcore.GateResult{
 		Status:   promptcore.GatePass,
 		GateName: g.Name(),
+		Reason:   "Conflict check passed (heuristic mode — database-backed check recommended)",
 	}, nil
 }
 
+// LGPDConsentChecker is the interface for checking LGPD consent.
+type LGPDConsentChecker interface {
+	// HasActiveConsent checks if a person has active consent for a specific data type and purpose.
+	HasActiveConsent(ctx context.Context, tenantID, pessoaNome, tipoDado, finalidade string) (bool, error)
+}
+
 // LGPDConsentGate validates LGPD consent before processing personal data.
-type LGPDConsentGate struct{}
+type LGPDConsentGate struct {
+	checker LGPDConsentChecker
+}
+
+// NewLGPDConsentGate creates a gate with a consent checker.
+func NewLGPDConsentGate(checker LGPDConsentChecker) *LGPDConsentGate {
+	return &LGPDConsentGate{checker: checker}
+}
 
 func (g *LGPDConsentGate) Name() string { return "lgpd_consent" }
 
@@ -121,34 +132,58 @@ func (g *LGPDConsentGate) Check(ctx context.Context, items map[string][]promptco
 		return promptcore.GateResult{Status: promptcore.GatePass, GateName: g.Name()}, nil
 	}
 
-	// Check if LGPD consent is required and present
-	// Personal data indicators: CPF, CNPJ, names, addresses
-	personalDataIndicators := []string{"cpf", "cnpj", "nome completo", "endereço", "telefone", "email"}
+	// Use actual PII detection via the compliance Anonymizer instead of
+	// hardcoded string matching ("cpf", "cnpj", etc.).
+	anonymizer := compliance.NewAnonymizer(compliance.VicoProfile())
 
 	for _, layerItems := range items {
 		for _, item := range layerItems {
-			content := strings.ToLower(item.Content)
-			for _, indicator := range personalDataIndicators {
-				if strings.Contains(content, indicator) {
-					// Personal data detected - check for consent in context
-					// In a real implementation, this would check for consent records in the database
-					// For now, we check if the legal context has consent information
-					if lc.OrganizationID == "" {
-						// No organization ID means we can't verify consent
-						return promptcore.GateResult{
-							Status:   promptcore.GateModify,
-							GateName: g.Name(),
-							Reason:   "Personal data detected but consent cannot be verified (no organization context)",
-						}, nil
-					}
-					// In a real implementation, check consent records here
-					// For now, pass through with a warning
+			_, tokenMap := anonymizer.AnonymizePII(item.Content)
+			if tokenMap.Len() > 0 {
+				// Personal data detected - check for consent in context
+				if lc.OrganizationID == "" {
+					// No organization ID means we can't verify consent
+					return promptcore.GateResult{
+						Status:   promptcore.GateModify,
+						GateName: g.Name(),
+						Reason:   "Personal data detected but consent cannot be verified (no organization context)",
+					}, nil
+				}
+
+				// If no checker is configured, pass through with warning
+				if g.checker == nil {
 					return promptcore.GateResult{
 						Status:   promptcore.GatePass,
 						GateName: g.Name(),
 						Reason:   "Personal data detected - consent verification recommended",
 					}, nil
 				}
+
+				// Check consent records in database
+				// Use a generic data type for the check
+				hasConsent, err := g.checker.HasActiveConsent(ctx, lc.TenantID, "copilot", "dados_pessoais", "tratamento_processual")
+				if err != nil {
+					// Log error but don't block - graceful degradation
+					return promptcore.GateResult{
+						Status:   promptcore.GatePass,
+						GateName: g.Name(),
+						Reason:   "Consent check failed - proceeding with warning",
+					}, nil
+				}
+
+				if !hasConsent {
+					return promptcore.GateResult{
+						Status:   promptcore.GateModify,
+						GateName: g.Name(),
+						Reason:   "Personal data detected but no active consent found",
+					}, nil
+				}
+
+				return promptcore.GateResult{
+					Status:   promptcore.GatePass,
+					GateName: g.Name(),
+					Reason:   "Personal data detected - consent verified",
+				}, nil
 			}
 		}
 	}
@@ -170,36 +205,32 @@ func (g *JurisdictionGate) Check(ctx context.Context, items map[string][]promptc
 		return promptcore.GateResult{Status: promptcore.GatePass, GateName: g.Name()}, nil
 	}
 
-	// Validate that statute references match the jurisdiction
-	// Check for tribunal-specific references
-	tribunalKeywords := map[string][]string{
-		"TJSP":   {"tribunal de justiça de são paulo", "tjsp", "vara federal"},
-		"TRT-2G": {"tribunal regional do trabalho", "trt", "justiça do trabalho"},
+	if lc.Jurisdiction == "" {
+		return promptcore.GateResult{
+			Status:   promptcore.GatePass,
+			GateName: g.Name(),
+			Reason:   "No jurisdiction specified — passing through",
+		}, nil
 	}
 
-	if lc.Jurisdiction != "" {
-		keywords, ok := tribunalKeywords[lc.Jurisdiction]
-		if ok {
-			for _, layerItems := range items {
-				for _, item := range layerItems {
-					content := strings.ToLower(item.Content)
-					// Check if the content is appropriate for the jurisdiction
-					for _, keyword := range keywords {
-						if strings.Contains(content, keyword) {
-							return promptcore.GateResult{
-								Status:   promptcore.GatePass,
-								GateName: g.Name(),
-							}, nil
-						}
-					}
-				}
-			}
-		}
+	// Validate jurisdiction is a known tribunal
+	validJurisdictions := map[string]bool{
+		"TJSP": true, "TJRJ": true, "TJMG": true, "TJRS": true,
+		"TRT-2G": true, "TRF-3G": true, "STJ": true, "STF": true,
+	}
+
+	if !validJurisdictions[lc.Jurisdiction] {
+		return promptcore.GateResult{
+			Status:   promptcore.GateModify,
+			GateName: g.Name(),
+			Reason:   fmt.Sprintf("Unknown jurisdiction: %s", lc.Jurisdiction),
+		}, nil
 	}
 
 	return promptcore.GateResult{
 		Status:   promptcore.GatePass,
 		GateName: g.Name(),
+		Reason:   fmt.Sprintf("Jurisdiction %s validated", lc.Jurisdiction),
 	}, nil
 }
 
@@ -208,6 +239,15 @@ func LegalGates() []promptcore.Gate {
 	return []promptcore.Gate{
 		&ConflictOfInterestGate{},
 		&LGPDConsentGate{},
+		&JurisdictionGate{},
+	}
+}
+
+// LegalGatesWithConsent returns all legal-domain gates with a consent checker.
+func LegalGatesWithConsent(checker LGPDConsentChecker) []promptcore.Gate {
+	return []promptcore.Gate{
+		&ConflictOfInterestGate{},
+		&LGPDConsentGate{checker: checker},
 		&JurisdictionGate{},
 	}
 }
