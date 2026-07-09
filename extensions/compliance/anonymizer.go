@@ -71,6 +71,7 @@ type AnonymizeRule struct {
 	Category  PIICategory
 	Pattern   *regexp.Regexp
 	TokenFunc func(original string, index int) string // if nil, uses default format
+	FilterFunc func(original string) bool              // if non-nil, returns true to skip anonymization
 }
 
 // Anonymizer strips PII from text and returns a reversible token map.
@@ -103,6 +104,11 @@ func (a *Anonymizer) AnonymizePII(text string) (string, *TokenMap) {
 		for i := len(matches) - 1; i >= 0; i-- {
 			start, end := matches[i][0], matches[i][1]
 			original := result[start:end]
+
+			// Check if this match should be filtered out
+			if rule.FilterFunc != nil && rule.FilterFunc(original) {
+				continue
+			}
 
 			var token string
 			if rule.TokenFunc != nil {

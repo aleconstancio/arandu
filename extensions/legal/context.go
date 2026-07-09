@@ -13,6 +13,7 @@ type LegalContext struct {
 	TenantID       string         `json:"tenant_id"`
 	ItemID         string         `json:"item_id"`
 	OrganizationID string         `json:"organization_id"`
+	AdvogadoID     string         `json:"advogado_id,omitempty"`     // OAB number or lawyer ID
 	Jurisdiction   string         `json:"jurisdiction,omitempty"`   // e.g., "TJSP", "TRT-2G"
 	Comarca        string         `json:"comarca,omitempty"`        // e.g., "São Paulo"
 	ProcessNumber  string         `json:"process_number,omitempty"` // e.g., "0001234-56.2024.8.26.0001"

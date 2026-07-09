@@ -48,9 +48,8 @@ func (g *ConflictOfInterestGate) Check(ctx context.Context, items map[string][]p
 	}
 
 	// Use database-backed conflict checking
-	// For now, we need the advogado_id which would come from the user context
-	// This is a placeholder - real implementation would get advogado_id from auth context
-	advogadoID := "" // TODO: Get from auth context
+	// Get advogado_id from legal context (populated from auth context)
+	advogadoID := lc.AdvogadoID
 
 	if advogadoID == "" {
 		return g.checkHeuristics(items)
@@ -116,12 +115,16 @@ type LGPDConsentChecker interface {
 
 // LGPDConsentGate validates LGPD consent before processing personal data.
 type LGPDConsentGate struct {
-	checker LGPDConsentChecker
+	checker   LGPDConsentChecker
+	anonymizer *compliance.Anonymizer
 }
 
 // NewLGPDConsentGate creates a gate with a consent checker.
 func NewLGPDConsentGate(checker LGPDConsentChecker) *LGPDConsentGate {
-	return &LGPDConsentGate{checker: checker}
+	return &LGPDConsentGate{
+		checker:   checker,
+		anonymizer: compliance.NewAnonymizer(compliance.VicoProfile()),
+	}
 }
 
 func (g *LGPDConsentGate) Name() string { return "lgpd_consent" }
@@ -134,7 +137,8 @@ func (g *LGPDConsentGate) Check(ctx context.Context, items map[string][]promptco
 
 	// Use actual PII detection via the compliance Anonymizer instead of
 	// hardcoded string matching ("cpf", "cnpj", etc.).
-	anonymizer := compliance.NewAnonymizer(compliance.VicoProfile())
+	// The anonymizer is created once and reused across calls.
+	anonymizer := g.anonymizer
 
 	for _, layerItems := range items {
 		for _, item := range layerItems {
@@ -238,7 +242,7 @@ func (g *JurisdictionGate) Check(ctx context.Context, items map[string][]promptc
 func LegalGates() []promptcore.Gate {
 	return []promptcore.Gate{
 		&ConflictOfInterestGate{},
-		&LGPDConsentGate{},
+		NewLGPDConsentGate(nil),
 		&JurisdictionGate{},
 	}
 }
@@ -247,7 +251,7 @@ func LegalGates() []promptcore.Gate {
 func LegalGatesWithConsent(checker LGPDConsentChecker) []promptcore.Gate {
 	return []promptcore.Gate{
 		&ConflictOfInterestGate{},
-		&LGPDConsentGate{checker: checker},
+		NewLGPDConsentGate(checker),
 		&JurisdictionGate{},
 	}
 }

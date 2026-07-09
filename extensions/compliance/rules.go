@@ -1,6 +1,37 @@
 package compliance
 
-import "regexp"
+import (
+	"regexp"
+	"strings"
+)
+
+// commonLegalTerms contains Portuguese legal terms that should not be treated as names.
+var commonLegalTerms = map[string]bool{
+	"art": true, "lei": true, "decreto": true, "portaria": true,
+	"resolução": true, "instrução": true, "norma": true, "regulamento": true,
+	"ato": true, "código": true, "constituição": true, "medida": true,
+	"tratado": true, "convenção": true, "protocolo": true, "acordo": true,
+	"termo": true, "compromisso": true, "pacto": true, "convenio": true,
+	"estatuto": true, "plano": true, "programa": true, "projeto": true,
+	"tribunal": true, "justiça": true, "direito": true, "processo": true,
+	"jurisprudência": true, "doutrina": true, "precedente": true,
+	"recurso": true, "ação": true, "petição": true, "sentença": true,
+	"despacho": true, "acórdão": true, "ementa": true, "súmula": true,
+	"comarca": true, "vara": true, "circunscrição": true,
+	"requerente": true, "requerido": true, "autora": true, "réu": true,
+	"apelante": true, "apelado": true, "embargante": true, "embargado": true,
+}
+
+// isLegalTerm checks if a name-like match is actually a common legal term.
+func isLegalTerm(match string) bool {
+	// Extract the first word (before any space)
+	firstWord := match
+	if idx := strings.IndexByte(match, ' '); idx > 0 {
+		firstWord = match[:idx]
+	}
+	firstWord = strings.ToLower(firstWord)
+	return commonLegalTerms[firstWord]
+}
 
 // DefaultRules returns the standard PII detection rules for Brazilian data.
 func DefaultRules() []AnonymizeRule {
@@ -23,7 +54,19 @@ func DefaultRules() []AnonymizeRule {
 		},
 		{
 			Category: PIIName,
-			Pattern:  regexp.MustCompile(`\p{Lu}\p{Ll}+(?:\s+(?:de|da|do|dos|das|e)\s+\p{Lu}\p{Ll}+|\s+\p{Lu}\p{Ll}+)+`),
+			// Require 2-4 words, each word 3+ characters (1 uppercase + 2 lowercase minimum).
+			// This avoids matching single capitalized words ("Lei", "Art", "§") and
+			// short abbreviations. Prepositions (de/da/do/dos/das/e) are allowed between words.
+			// Common legal terms are filtered out via FilterFunc.
+			Pattern: regexp.MustCompile(
+				`\p{Lu}\p{Ll}{2,}` +           // first word: uppercase + at least 2 lowercase
+				`(?:\s+` +                       // space
+				`(?:de|da|do|dos|das|e)\s+` +    // optional preposition
+				`\p{Lu}\p{Ll}{2,}` +             // next word
+				`|\s+\p{Lu}\p{Ll}{2,})` +        // OR just next word (no preposition)
+				`{1,3}`,                          // 1-3 more words (total 2-4)
+			),
+			FilterFunc: isLegalTerm, // skip common legal terms
 		},
 	}
 }
