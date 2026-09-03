@@ -8,12 +8,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/talos/v2/engine/core/agent"
-	"github.com/aleconstancio/talos/v2/engine/core/gateway"
-	"github.com/aleconstancio/talos/v2/engine/core/prompt"
-	personaimpl "github.com/aleconstancio/talos/v2/behavior/persona"
-	"github.com/aleconstancio/minos/sse"
+	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent"
+	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
+	personaimpl "github.com/aleconstancio/arandu/v2/behavior/persona"
+	"github.com/aleconstancio/jatai/sse"
 )
 
 // chatIngester converts a ChatRequest + session history into PipelineInput.

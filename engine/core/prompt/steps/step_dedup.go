@@ -4,8 +4,8 @@ import (
 	"context"
 	"sort"
 
-	"github.com/aleconstancio/talos/v2/engine/core/prompt/dedup"
-	"github.com/aleconstancio/talos/v2/engine/core/prompt/promptcore"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt/dedup"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
 )
 
 // DedupStep deduplicates context items across layers by priority.

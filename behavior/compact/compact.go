@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/behavior/session"
-	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/arandu/v2/behavior/session"
+	"github.com/aleconstancio/arandu/v2/domain"
 )
 
 // Compactor monitors token usage and auto-summarizes when approaching limits.

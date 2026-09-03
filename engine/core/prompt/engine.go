@@ -5,9 +5,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/engine/core/compliance"
-	"github.com/aleconstancio/talos/v2/engine/core/errors"
-	"github.com/aleconstancio/talos/v2/engine/core/prompt/steps"
+	"github.com/aleconstancio/arandu/v2/engine/core/compliance"
+	"github.com/aleconstancio/arandu/v2/engine/core/errors"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt/steps"
 )
 
 // PostAssemblyHook runs after context assembly completes.

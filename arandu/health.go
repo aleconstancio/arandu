@@ -1,4 +1,4 @@
-package talos
+package arandu
 
 import (
 	"context"
@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/aleconstancio/minos/httperror"
-	"github.com/aleconstancio/talos/v2/behavior/session"
+	"github.com/aleconstancio/jatai/httperror"
+	"github.com/aleconstancio/arandu/v2/behavior/session"
 )
 
 // HealthStatus represents the aggregated health of the Talos server.

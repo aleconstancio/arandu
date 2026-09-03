@@ -174,7 +174,7 @@ package providers
 
 import (
     "testing"
-    "github.com/aleconstancio/minos/db/dbtest"
+    "github.com/aleconstancio/jatai/db/dbtest"
 )
 
 func withPostgresProvider(t *testing.T) (*PostgresProvider, func()) {

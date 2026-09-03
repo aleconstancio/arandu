@@ -4,9 +4,9 @@ package handler
 import (
 	"log/slog"
 
-	"github.com/aleconstancio/talos/v2/apps/talos-agentd/service"
-	"github.com/aleconstancio/minos/health"
-	"github.com/aleconstancio/minos/sse"
+	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/service"
+	"github.com/aleconstancio/jatai/health"
+	"github.com/aleconstancio/jatai/sse"
 )
 
 type Config struct {

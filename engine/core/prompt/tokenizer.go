@@ -1,7 +1,7 @@
 package prompt
 
 import (
-	"github.com/aleconstancio/talos/v2/engine/core/prompt/tokenizer"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt/tokenizer"
 )
 
 // Re-export tokenizer types for backward compatibility.

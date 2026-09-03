@@ -54,7 +54,7 @@ formatters:
     - gofumpt
   settings:
     goimports:
-      local-prefixes: github.com/aleconstancio/talos
+      local-prefixes: github.com/aleconstancio/arandu
 
 issues:
   max-issues-per-linter: 50

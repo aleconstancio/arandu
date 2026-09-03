@@ -5,8 +5,8 @@ package repository
 import (
 	"time"
 
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/talos/v2/engine/core/gateway"
+	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
 )
 
 type MemoryTier = domain.MemoryTier

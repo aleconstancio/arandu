@@ -54,7 +54,7 @@ Memory compilation, providers, decay strategies, vector search, recall.
 - `talos/` — Main CLI entry point
 - `talos-pack/` — Pack management CLI
 
-### HTTP Server (`talos/`)
+### HTTP Server (`arandu/`)
 SDK: HTTP server, handlers, middleware, orchestration, streaming, options.
 
 ## Laws

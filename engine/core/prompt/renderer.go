@@ -1,7 +1,7 @@
 package prompt
 
 import (
-	"github.com/aleconstancio/talos/v2/engine/core/prompt/rendering"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt/rendering"
 )
 
 // Re-export rendering types for backward compatibility.

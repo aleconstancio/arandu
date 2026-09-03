@@ -1,11 +1,11 @@
-package talos
+package arandu
 
 import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	minoshttptest "github.com/aleconstancio/minos/httptest"
+	minoshttptest "github.com/aleconstancio/jatai/httptest"
 )
 
 func TestHandleHealth(t *testing.T) {

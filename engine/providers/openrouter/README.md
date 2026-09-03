@@ -9,7 +9,7 @@ Package `openrouter` implements `llmiface.LLMClient` for OpenRouter's OpenAI-com
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/talos/providers/openrouter"
+import "github.com/aleconstancio/arandu/providers/openrouter"
 
 client, err := openrouter.NewClient(llmiface.ProviderConfig{
     APIKey: os.Getenv("OPENROUTER_API_KEY"),

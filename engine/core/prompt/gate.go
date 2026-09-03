@@ -3,8 +3,8 @@ package prompt
 import (
 	"context"
 
-	"github.com/aleconstancio/talos/v2/engine/core/prompt/gating"
-	"github.com/aleconstancio/talos/v2/engine/core/prompt/promptcore"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt/gating"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
 )
 
 // Re-export gating types for backward compatibility.

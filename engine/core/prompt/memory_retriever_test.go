@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/engine/memory"
+	"github.com/aleconstancio/arandu/v2/engine/memory"
 )
 
 func TestMemoryRetrieverNilProvider(t *testing.T) {

@@ -9,9 +9,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/aleconstancio/talos/v2/engine/providers/internal/shared"
-	"github.com/aleconstancio/talos/v2/engine/providers/internal/shared/vcr"
-	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/providers/internal/shared"
+	"github.com/aleconstancio/arandu/v2/engine/providers/internal/shared/vcr"
+	"github.com/aleconstancio/arandu/v2/domain"
 )
 
 var record = flag.Bool("record", false, "record new VCR cassettes")

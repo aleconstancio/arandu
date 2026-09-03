@@ -5,9 +5,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/talos/v2/behavior/identity"
-	"github.com/aleconstancio/talos/v2/behavior/persona"
+	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/arandu/v2/behavior/identity"
+	"github.com/aleconstancio/arandu/v2/behavior/persona"
 )
 
 func TestExecuteProcessesStanceUpdates(t *testing.T) {

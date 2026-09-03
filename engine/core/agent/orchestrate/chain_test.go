@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/talos/v2/engine/core/agent"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent"
 )
 
 func TestChainOrchestratorRun(t *testing.T) {

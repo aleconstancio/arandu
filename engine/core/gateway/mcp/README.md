@@ -10,24 +10,33 @@ Package `mcp` implements the MCP adapter for Talos's gateway, supporting stdio, 
 
 ## Quick Usage
 
-```go
-import "github.com/aleconstancio/talos/engine/core/gateway/mcp"
+### Obscura (recommended)
 
+Lightweight headless browser (~30MB memory, no Node.js required). Download from [releases](https://github.com/h4ckf0r0day/obscura/releases).
+
+```go
+import "github.com/aleconstancio/arandu/engine/core/gateway/mcp"
+
+adapter, err := mcp.NewObscuraAdapter(mcp.ObscuraConfig{
+    Stealth: true,
+    Proxy:   "socks5://proxy:1080",
+})
+adapter.Connect(ctx)
+tools := adapter.ListTools()
+```
+
+### Playwright (alternative)
+
+Requires Node.js and Chromium.
+
+```go
 adapter, err := mcp.NewMCPAdapter(mcp.ServerConfig{
     Name:    "playwright",
     Type:    "stdio",
     Command: "npx @anthropic-ai/mcp-playwright",
 })
-
 adapter.Connect(ctx)
 tools := adapter.ListTools()
-
-result, err := adapter.ExecuteTool(ctx, domain.ToolCall{
-    Function: domain.FunctionCall{
-        Name:      "navigate",
-        Arguments: `{"url": "https://example.com"}`,
-    },
-})
 ```
 
 ## Features

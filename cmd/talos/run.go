@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	talos "github.com/aleconstancio/talos/v2/talos"
+	arandu "github.com/aleconstancio/arandu/v2/arandu"
 )
 
 func runServer() error {
@@ -21,40 +21,40 @@ func runServer() error {
 		cancel()
 	}()
 
-	var opts []talos.Option
+	var opts []arandu.Option
 
 	if port := os.Getenv("TALOS_PORT"); port != "" {
 		var p int
 		if _, err := fmt.Sscanf(port, "%d", &p); err == nil {
-			opts = append(opts, talos.WithPort(p))
+			opts = append(opts, arandu.WithPort(p))
 		}
 	}
 
 	if key := os.Getenv("OPENROUTER_API_KEY"); key != "" {
-		opts = append(opts, talos.WithOpenRouter(key))
+		opts = append(opts, arandu.WithOpenRouter(key))
 	}
 
 	if key := os.Getenv("GEMINI_API_KEY"); key != "" {
-		opts = append(opts, talos.WithGemini(key))
+		opts = append(opts, arandu.WithGemini(key))
 	}
 
 	if model := os.Getenv("TALOS_MODEL"); model != "" {
-		opts = append(opts, talos.WithModel(model))
+		opts = append(opts, arandu.WithModel(model))
 	}
 
 	if packPath := os.Getenv("TALOS_PACK"); packPath != "" {
-		opts = append(opts, talos.WithPack(packPath))
+		opts = append(opts, arandu.WithPack(packPath))
 	}
 
 	if dbURL := os.Getenv("DATABASE_URL"); dbURL != "" {
-		opts = append(opts, talos.WithDatabase(dbURL))
+		opts = append(opts, arandu.WithDatabase(dbURL))
 	}
 
 	if os.Getenv("TALOS_DEBUG") == "true" {
-		opts = append(opts, talos.WithDebug())
+		opts = append(opts, arandu.WithDebug())
 	}
 
-	s := talos.NewServer(opts...)
+	s := arandu.NewServer(opts...)
 	fmt.Println("Starting Talos agent daemon...")
 	return s.Run(ctx)
 }

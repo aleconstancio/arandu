@@ -1,9 +1,9 @@
-package talos
+package arandu
 
 import (
 	"net/http"
 
-	"github.com/aleconstancio/minos/httperror"
+	"github.com/aleconstancio/jatai/httperror"
 )
 
 // APIError is a structured error response returned by HTTP handlers.

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/talos/v2/engine/core/agent/tools/shell"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/tools/shell"
 )
 
 const (

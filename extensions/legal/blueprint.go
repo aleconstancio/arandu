@@ -1,7 +1,7 @@
 package legal
 
 import (
-	"github.com/aleconstancio/talos/v2/engine/core/prompt/promptcore"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
 )
 
 // NewLegalBlueprint creates a blueprint for legal-domain applications.

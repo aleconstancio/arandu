@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/engine/memory"
+	"github.com/aleconstancio/arandu/v2/engine/memory"
 )
 
 // RuleBasedCompiler implements Compiler without LLM calls.

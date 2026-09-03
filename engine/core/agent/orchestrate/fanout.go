@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/engine/core/agent"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent"
 )
 
 // FanOutInputFunc extracts the input for a branch from the shared state.

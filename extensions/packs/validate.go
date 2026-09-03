@@ -3,7 +3,7 @@ package pack
 import (
 	"fmt"
 
-	"github.com/aleconstancio/talos/v2/engine/core/errors"
+	"github.com/aleconstancio/arandu/v2/engine/core/errors"
 )
 
 // Validate checks that the loaded Pack is internally consistent:

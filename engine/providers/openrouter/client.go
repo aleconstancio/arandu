@@ -14,16 +14,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/engine/providers/internal/shared"
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/minos/retry"
+	"github.com/aleconstancio/arandu/v2/engine/providers/internal/shared"
+	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/jatai/retry"
 )
 
 const (
 	defaultBaseURL    = "https://openrouter.ai/api/v1"
 	defaultTimeout    = 30 * time.Second
 	completionsPath   = "/chat/completions"
-	refererHeader     = "https://github.com/aleconstancio/talos"
+	refererHeader     = "https://github.com/aleconstancio/arandu"
 	titleHeader       = "Talos"
 	maxRetries        = 3
 	initialBackoff    = 1 * time.Second

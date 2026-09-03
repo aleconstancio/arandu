@@ -5,8 +5,8 @@ import (
 	"log"
 	"os"
 
-	"github.com/aleconstancio/talos/v2/behavior/persona"
-	"github.com/aleconstancio/talos/v2/talos"
+	"github.com/aleconstancio/arandu/v2/behavior/persona"
+	"github.com/aleconstancio/arandu/v2/arandu"
 )
 
 func main() {
@@ -16,9 +16,9 @@ func main() {
 	// for production use with custom identities and overlays.
 	resolver := persona.NewResolver(nil)
 
-	s := talos.NewServer(
-		talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-		talos.WithPersonaResolver(resolver),
+	s := arandu.NewServer(
+		arandu.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+		arandu.WithPersonaResolver(resolver),
 	)
 	if err := s.Run(context.Background()); err != nil {
 		log.Fatal(err)

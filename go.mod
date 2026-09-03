@@ -1,9 +1,11 @@
-module github.com/aleconstancio/talos/v2
+module github.com/aleconstancio/arandu/v2
 
 go 1.26.2
 
+replace github.com/aleconstancio/jatai => ../jatai
+
 require (
-	github.com/aleconstancio/minos v0.0.0
+	github.com/aleconstancio/jatai v0.0.0
 	github.com/bmatcuk/doublestar/v4 v4.10.0
 	github.com/cenkalti/backoff/v4 v4.3.0
 	github.com/go-chi/chi/v5 v5.3.0
@@ -17,8 +19,6 @@ require (
 	go.opentelemetry.io/otel v1.44.0
 	gopkg.in/yaml.v3 v3.0.1
 )
-
-replace github.com/aleconstancio/minos => ../minos
 
 require (
 	dario.cat/mergo v1.0.0 // indirect

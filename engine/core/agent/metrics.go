@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"github.com/aleconstancio/talos/v2/engine/core/agent/metrics"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/metrics"
 )
 
 // MetricsCollector records pipeline telemetry.

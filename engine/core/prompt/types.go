@@ -3,7 +3,7 @@
 package prompt
 
 import (
-	"github.com/aleconstancio/talos/v2/engine/core/prompt/promptcore"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
 )
 
 // Re-export promptcore types for backward compatibility.

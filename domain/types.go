@@ -144,13 +144,14 @@ type ToolDefinition struct {
 
 // PipelineInput is the normalized input after ingestion.
 type PipelineInput struct {
-	TurnID        string            `json:"turn_id"`
-	OrganizationID string          `json:"organization_id"`
-	ParticipantID string            `json:"participant_id"`
-	ChannelID     string            `json:"channel_id"`
-	Content       string            `json:"content"`
-	Metadata      map[string]string `json:"metadata,omitempty"`
-	RawPayload    any               `json:"raw_payload,omitempty"`
+	TurnID         string            `json:"turn_id"`
+	OrganizationID string            `json:"organization_id"`
+	ParticipantID  string            `json:"participant_id"`
+	ChannelID      string            `json:"channel_id"`
+	Content        string            `json:"content"`
+	EventType      string            `json:"event_type,omitempty"`
+	Metadata       map[string]string `json:"metadata,omitempty"`
+	RawPayload     any               `json:"raw_payload,omitempty"`
 }
 
 // ReasoningStep captures one step of the agent's internal reasoning.

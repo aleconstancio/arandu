@@ -1,6 +1,6 @@
 # agent — Pipeline Orchestrator
 
-Package `agent` (`github.com/aleconstancio/talos/engine/core/agent`) orchestrates the
+Package `agent` (`github.com/aleconstancio/arandu/engine/core/agent`) orchestrates the
 full LLM agent pipeline with pluggable stages and concrete types.
 
 **Pipeline**: ingest → classify → retrieve → select persona → gate → generate → validate
@@ -10,7 +10,7 @@ Learning is handled separately via `LearningDispatcher` as a post-pipeline backg
 ## Usage
 
 ```go
-import "github.com/aleconstancio/talos/engine/core/agent"
+import "github.com/aleconstancio/arandu/engine/core/agent"
 
 a := agent.NewAgent(
     agent.WithIngester(myIngester),

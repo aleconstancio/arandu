@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/arandu/v2/domain"
 )
 
 // DefaultToolRegistry manages registered tools and executes tool calls.

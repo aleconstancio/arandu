@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/aleconstancio/talos/v2/engine/core/prompt/promptcore"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
 )
 
 var wordRe = regexp.MustCompile(`\b\w+\b`)

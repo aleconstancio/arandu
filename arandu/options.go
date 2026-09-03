@@ -1,31 +1,31 @@
-package talos
+package arandu
 
 import (
 	"time"
 
-	"github.com/aleconstancio/talos/v2/engine/core/agent/acp"
-	agentctx "github.com/aleconstancio/minos/context"
-	"github.com/aleconstancio/minos/hooks"
-	"github.com/aleconstancio/talos/v2/engine/core/agent/lsp"
-	"github.com/aleconstancio/talos/v2/engine/core/agent/mode"
-	"github.com/aleconstancio/talos/v2/engine/core/agent/orchestrate"
-	"github.com/aleconstancio/minos/auth/permission"
-	"github.com/aleconstancio/talos/v2/engine/core/agent/policy"
-	"github.com/aleconstancio/talos/v2/engine/core/agent/projinit"
-	"github.com/aleconstancio/talos/v2/engine/core/agent/question"
-	"github.com/aleconstancio/talos/v2/engine/core/agent/reference"
-	"github.com/aleconstancio/talos/v2/behavior/share"
-	"github.com/aleconstancio/talos/v2/engine/core/agent/skill"
-	"github.com/aleconstancio/talos/v2/engine/core/agent/snapshot"
-	"github.com/aleconstancio/talos/v2/engine/core/agent/tools"
-	"github.com/aleconstancio/talos/v2/behavior/compact"
-	"github.com/aleconstancio/talos/v2/engine/core/billing"
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/talos/v2/engine/core/gateway"
-	"github.com/aleconstancio/talos/v2/engine/core/gateway/mcp"
-	"github.com/aleconstancio/talos/v2/engine/core/prompt"
-	"github.com/aleconstancio/talos/v2/engine/memory/vector"
-	"github.com/aleconstancio/talos/v2/behavior/session"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/acp"
+	agentctx "github.com/aleconstancio/jatai/context"
+	"github.com/aleconstancio/jatai/hooks"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/lsp"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/mode"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/orchestrate"
+	"github.com/aleconstancio/jatai/auth/permission"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/policy"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/projinit"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/question"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/reference"
+	"github.com/aleconstancio/arandu/v2/behavior/share"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/skill"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/snapshot"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/tools"
+	"github.com/aleconstancio/arandu/v2/behavior/compact"
+	"github.com/aleconstancio/arandu/v2/engine/core/billing"
+	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
+	"github.com/aleconstancio/arandu/v2/engine/core/gateway/mcp"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
+	"github.com/aleconstancio/arandu/v2/engine/memory/vector"
+	"github.com/aleconstancio/arandu/v2/behavior/session"
 )
 
 // Option configures a Talos server.
@@ -110,6 +110,22 @@ func WithMCP(name string, cfg MCPConfig) Option {
 			c.MCP = make(map[string]MCPConfig)
 		}
 		c.MCP[name] = cfg
+	}
+}
+
+// WithObscura adds Obscura as an MCP server for headless browser automation.
+// Requires the `obscura` binary to be installed and available on PATH.
+func WithObscura(cfg mcp.ObscuraConfig) Option {
+	return func(c *Config) {
+		if c.MCP == nil {
+			c.MCP = make(map[string]MCPConfig)
+		}
+		serverCfg := mcp.ObscuraServerConfig(cfg)
+		c.MCP["obscura"] = MCPConfig{
+			Type:    serverCfg.Type,
+			Command: serverCfg.Command,
+			Timeout: int(serverCfg.Timeout.Seconds()),
+		}
 	}
 }
 

@@ -1,4 +1,4 @@
-package talos
+package arandu
 
 import (
 	"encoding/json"

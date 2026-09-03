@@ -1,6 +1,6 @@
 package legal
 
-import "github.com/aleconstancio/talos/v2/domain"
+import "github.com/aleconstancio/arandu/v2/domain"
 
 // Legal observation kinds
 const (

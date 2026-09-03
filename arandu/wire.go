@@ -1,4 +1,4 @@
-package talos
+package arandu
 
 import (
 	"context"
@@ -7,23 +7,23 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/extensions/compliance"
-	"github.com/aleconstancio/talos/v2/engine/core/agent"
-	"github.com/aleconstancio/talos/v2/engine/core/agent/adapters"
-	authmw "github.com/aleconstancio/minos/middleware/auth"
-	"github.com/aleconstancio/minos/middleware/cors"
-	"github.com/aleconstancio/minos/middleware/logging"
-	"github.com/aleconstancio/minos/middleware/security"
-	"github.com/aleconstancio/minos/auth/permission"
-	"github.com/aleconstancio/talos/v2/engine/core/gateway"
-	"github.com/aleconstancio/minos/db"
-	"github.com/aleconstancio/talos/v2/behavior/learning"
-	memoryproviders "github.com/aleconstancio/talos/v2/engine/memory/providers"
-	"github.com/aleconstancio/talos/v2/engine/providers/gemini"
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/talos/v2/engine/providers/openrouter"
-	"github.com/aleconstancio/talos/v2/behavior/session"
-	"github.com/aleconstancio/minos/sse"
+	"github.com/aleconstancio/arandu/v2/extensions/compliance"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/adapters"
+	authmw "github.com/aleconstancio/jatai/middleware/auth"
+	"github.com/aleconstancio/jatai/middleware/cors"
+	"github.com/aleconstancio/jatai/middleware/logging"
+	"github.com/aleconstancio/jatai/middleware/security"
+	"github.com/aleconstancio/jatai/auth/permission"
+	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
+	"github.com/aleconstancio/jatai/db"
+	"github.com/aleconstancio/arandu/v2/behavior/learning"
+	memoryproviders "github.com/aleconstancio/arandu/v2/engine/memory/providers"
+	"github.com/aleconstancio/arandu/v2/engine/providers/gemini"
+	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/providers/openrouter"
+	"github.com/aleconstancio/arandu/v2/behavior/session"
+	"github.com/aleconstancio/jatai/sse"
 )
 
 func applyMiddleware(h http.Handler, middlewares ...func(http.Handler) http.Handler) http.Handler {

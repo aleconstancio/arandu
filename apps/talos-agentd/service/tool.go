@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/engine/core/gateway"
-	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
+	"github.com/aleconstancio/arandu/v2/domain"
 )
 
 type DynamicTool struct {

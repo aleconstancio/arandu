@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/talos/v2/engine/core/prompt/promptcore"
-	"github.com/aleconstancio/talos/v2/extensions/compliance"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
+	"github.com/aleconstancio/arandu/v2/extensions/compliance"
 )
 
 // ConflictChecker is the interface for checking conflicts of interest.

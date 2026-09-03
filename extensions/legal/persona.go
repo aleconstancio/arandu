@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/arandu/v2/domain"
 )
 
 // LegalPersonaOverlay extends PersonaOverlay with law-specific traits.

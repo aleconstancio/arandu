@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/aleconstancio/talos/v2/engine/core/agent"
-	"github.com/aleconstancio/talos/v2/engine/core/agent/orchestrate"
-	"github.com/aleconstancio/talos/v2/talos"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/orchestrate"
+	"github.com/aleconstancio/arandu/v2/arandu"
 )
 
 func main() {
@@ -24,9 +24,9 @@ func main() {
 	swarm.AddAgent("analyzer", analyzer)
 	swarm.AddAgent("summarizer", summarizer)
 
-	s := talos.NewServer(
-		talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-		talos.WithOrchestrator(swarm),
+	s := arandu.NewServer(
+		arandu.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+		arandu.WithOrchestrator(swarm),
 	)
 	if err := s.Run(context.Background()); err != nil {
 		log.Fatal(err)

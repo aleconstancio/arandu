@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/engine/core/errors"
+	"github.com/aleconstancio/arandu/v2/engine/core/errors"
 )
 
 // ContextItem is the atomic unit of context — a raw fragment of information

@@ -3,7 +3,7 @@ package providers
 import (
 	"time"
 
-	"github.com/aleconstancio/talos/v2/engine/memory"
+	"github.com/aleconstancio/arandu/v2/engine/memory"
 )
 
 // RecallFilter encapsulates the common in-memory filter logic shared by providers.

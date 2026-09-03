@@ -4,7 +4,7 @@ import (
 	"context"
 	"sort"
 
-	"github.com/aleconstancio/talos/v2/engine/core/prompt/promptcore"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
 )
 
 // RenderStep renders the context prompt from allocated items.

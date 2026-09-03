@@ -1,11 +1,11 @@
-package talos
+package arandu
 
 import (
 	"context"
 	"encoding/json"
 	"net/http"
 
-	"github.com/aleconstancio/talos/v2/engine/core/agent/orchestrate"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/orchestrate"
 )
 
 // OrchestrateRequest is the request body for the orchestrate endpoint.

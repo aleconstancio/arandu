@@ -18,7 +18,7 @@
 └────────────────────────┬────────────────────────────────┘
                          │
 ┌────────────────────────▼────────────────────────────────┐
-│                      talos/                              │
+│                     arandu/                              │
 │        (HTTP server, handlers, wiring, config)          │
 └───────┬───────────────┬───────────────┬────────────────┘
         │               │               │
@@ -55,7 +55,7 @@
 ## Package Structure
 
 ```
-talos/
+arandu/
 ├── domain/                     # Pure domain types (zero imports)
 │   ├── types.go                # Core types: Classification, ToolDefinition, TurnResult
 │   ├── gateway.go              # WorkingMessage, OutboundMessage, GateResponse, ReplyResponse
@@ -173,7 +173,7 @@ talos/
 │   ├── packs/                  # Pack system (tool/persona/reference bundles)
 │   └── video/                  # Video processing
 │
-├── talos/                      # HTTP server & application layer
+├── arandu/                     # HTTP server & application layer
 │   ├── server.go               # HTTP server
 │   ├── handlers.go             # Chat, stream, session handlers
 │   ├── orchestrate_handler.go  # Multi-agent orchestration

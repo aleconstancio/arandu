@@ -10,8 +10,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/talos/v2/engine/core/gateway"
+	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
 )
 
 var _ gateway.ToolExecutor = (*MCPAdapter)(nil)

@@ -11,10 +11,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/talos/v2/engine/core/prompt"
-	"github.com/aleconstancio/talos/v2/extensions/packs"
-	evalpkg "github.com/aleconstancio/talos/v2/extensions/packs/eval"
+	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
+	"github.com/aleconstancio/arandu/v2/extensions/packs"
+	evalpkg "github.com/aleconstancio/arandu/v2/extensions/packs/eval"
 )
 
 // Dump types used by the JSON summary output.

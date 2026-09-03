@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/aleconstancio/talos/v2/engine/memory"
+	"github.com/aleconstancio/arandu/v2/engine/memory"
 )
 
 // InMemoryProvider implements MemoryProvider with in-memory storage.

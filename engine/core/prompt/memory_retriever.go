@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/talos/v2/engine/core/errors"
+	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/core/errors"
 )
 
 // MemoryRetriever bridges the memory module into prompt's context assembly pipeline.

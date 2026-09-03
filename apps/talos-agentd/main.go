@@ -12,28 +12,28 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/talos"
-	"github.com/aleconstancio/talos/v2/apps/talos-agentd/config"
-	"github.com/aleconstancio/talos/v2/apps/talos-agentd/server"
-	"github.com/aleconstancio/talos/v2/apps/talos-agentd/service"
-	"github.com/aleconstancio/talos/v2/behavior/session"
-	"github.com/aleconstancio/talos/v2/engine/core/gateway/mcp"
-	"github.com/aleconstancio/minos/db"
-	"github.com/aleconstancio/minos/health"
-	"github.com/aleconstancio/talos/v2/behavior/learning"
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/talos/v2/engine/providers/llmiface"
-	_ "github.com/aleconstancio/talos/v2/engine/providers/gemini"
-	_ "github.com/aleconstancio/talos/v2/engine/providers/openrouter"
-	"github.com/aleconstancio/talos/v2/engine/core/prompt"
-	complianceext "github.com/aleconstancio/talos/v2/extensions/compliance"
-	memoryproviders "github.com/aleconstancio/talos/v2/engine/memory/providers"
-	"github.com/aleconstancio/talos/v2/behavior/persona"
-	"github.com/aleconstancio/minos/middleware/ratelimit"
-	middlewaresentry "github.com/aleconstancio/minos/middleware/sentry"
-	"github.com/aleconstancio/minos/sse"
-	"github.com/aleconstancio/minos/tracing"
-	"github.com/aleconstancio/minos/worker"
+	"github.com/aleconstancio/arandu/v2/arandu"
+	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/config"
+	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/server"
+	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/service"
+	"github.com/aleconstancio/arandu/v2/behavior/session"
+	"github.com/aleconstancio/arandu/v2/engine/core/gateway/mcp"
+	"github.com/aleconstancio/jatai/db"
+	"github.com/aleconstancio/jatai/health"
+	"github.com/aleconstancio/arandu/v2/behavior/learning"
+	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/providers/llmiface"
+	_ "github.com/aleconstancio/arandu/v2/engine/providers/gemini"
+	_ "github.com/aleconstancio/arandu/v2/engine/providers/openrouter"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
+	complianceext "github.com/aleconstancio/arandu/v2/extensions/compliance"
+	memoryproviders "github.com/aleconstancio/arandu/v2/engine/memory/providers"
+	"github.com/aleconstancio/arandu/v2/behavior/persona"
+	"github.com/aleconstancio/jatai/middleware/ratelimit"
+	middlewaresentry "github.com/aleconstancio/jatai/middleware/sentry"
+	"github.com/aleconstancio/jatai/sse"
+	"github.com/aleconstancio/jatai/tracing"
+	"github.com/aleconstancio/jatai/worker"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/spf13/cobra"
 )
@@ -166,18 +166,18 @@ func runServer(cmd *cobra.Command, args []string) error {
 	port := 8081
 	fmt.Sscanf(cfg.Port, "%d", &port)
 
-	sdkOpts := []talos.Option{
-		talos.WithPort(port),
-		talos.WithSessionStore(sessionStore),
-		talos.WithMemoryStore(memStore),
-		talos.WithPromptEngine(promptEngine),
-		talos.WithPersonaResolver(personaResolver),
-		talos.WithMCPRegistry(mcpRegistry),
+	sdkOpts := []arandu.Option{
+		arandu.WithPort(port),
+		arandu.WithSessionStore(sessionStore),
+		arandu.WithMemoryStore(memStore),
+		arandu.WithPromptEngine(promptEngine),
+		arandu.WithPersonaResolver(personaResolver),
+		arandu.WithMCPRegistry(mcpRegistry),
 	}
 
 	// Add providers to SDK
 	for name, providerCfg := range cfg.Providers {
-		sdkOpts = append(sdkOpts, talos.WithProvider(name, talos.ProviderConfig{
+		sdkOpts = append(sdkOpts, arandu.WithProvider(name, arandu.ProviderConfig{
 			Type:    providerCfg.Type,
 			BaseURL: providerCfg.BaseURL,
 			APIKey:  providerCfg.APIKey,
@@ -185,7 +185,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 	}
 
 	// Create SDK server (triggers wire on first use)
-	talosSrv := talos.NewServer(sdkOpts...)
+	talosSrv := arandu.NewServer(sdkOpts...)
 
 	// Extract wired components from SDK
 	broker := talosSrv.Broker()

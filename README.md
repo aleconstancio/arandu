@@ -10,7 +10,7 @@ Talos is a batteries-included Go framework for building, deploying, and scaling 
 ## Quick Start
 
 ```bash
-go get github.com/aleconstancio/talos/talos
+go get github.com/aleconstancio/arandu/v2/arandu
 ```
 
 ```go
@@ -21,12 +21,12 @@ import (
 	"log"
 	"os"
 
-	"github.com/aleconstancio/talos/talos"
+	"github.com/aleconstancio/arandu/v2/arandu"
 )
 
 func main() {
-	srv := talos.NewServer(
-		talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+	srv := arandu.NewServer(
+		arandu.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
 	)
 	if err := srv.Run(context.Background()); err != nil {
 		log.Fatal(err)
@@ -52,11 +52,11 @@ func main() {
 ### As a Go Library
 
 ```go
-srv := talos.NewServer(
-	talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+srv := arandu.NewServer(
+	arandu.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
 )
 
-resp, err := srv.Chat(ctx, talos.ChatRequest{
+resp, err := srv.Chat(ctx, arandu.ChatRequest{
 	Message: "Analyze this contract for risks",
 })
 // resp.SessionID, resp.Reply
@@ -85,11 +85,11 @@ for event := range events {
 ### HTTP Server
 
 ```go
-srv := talos.NewServer(
-	talos.WithPort(8080),
-	talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-	talos.WithAuth(os.Getenv("JWT_SECRET")),
-	talos.WithDatabase(os.Getenv("DATABASE_URL")),
+srv := arandu.NewServer(
+	arandu.WithPort(8080),
+	arandu.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+	arandu.WithAuth(os.Getenv("JWT_SECRET")),
+	arandu.WithDatabase(os.Getenv("DATABASE_URL")),
 )
 srv.Run(ctx)
 ```
@@ -220,9 +220,9 @@ swarm := orchestrate.NewSwarmOrchestrator(orchestrate.VotingMerge(), slog.Defaul
 swarm.AddAgent("researcher", researcherAgent)
 swarm.AddAgent("writer", writerAgent)
 
-srv := talos.NewServer(
-	talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-	talos.WithOrchestrator(swarm),
+srv := arandu.NewServer(
+	arandu.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+	arandu.WithOrchestrator(swarm),
 )
 ```
 
@@ -231,9 +231,9 @@ srv := talos.NewServer(
 Domain Packs are YAML-based configurations that define agent personas, tools, and behavior for specific verticals:
 
 ```go
-srv := talos.NewServer(
-	talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
-	talos.WithPack("./pack"),
+srv := arandu.NewServer(
+	arandu.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+	arandu.WithPack("./pack"),
 )
 ```
 

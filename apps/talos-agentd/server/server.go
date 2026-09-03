@@ -10,18 +10,18 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"go.opentelemetry.io/otel/attribute"
 
-	"github.com/aleconstancio/minos/health"
-	authmw "github.com/aleconstancio/minos/middleware/auth"
-	"github.com/aleconstancio/minos/middleware/cors"
-	"github.com/aleconstancio/minos/middleware/ratelimit"
-	"github.com/aleconstancio/minos/middleware/rbac"
-	"github.com/aleconstancio/minos/middleware/security"
-	"github.com/aleconstancio/minos/sse"
-	"github.com/aleconstancio/minos/tracing"
-	"github.com/aleconstancio/minos/idgen"
+	"github.com/aleconstancio/jatai/health"
+	authmw "github.com/aleconstancio/jatai/middleware/auth"
+	"github.com/aleconstancio/jatai/middleware/cors"
+	"github.com/aleconstancio/jatai/middleware/ratelimit"
+	"github.com/aleconstancio/jatai/middleware/rbac"
+	"github.com/aleconstancio/jatai/middleware/security"
+	"github.com/aleconstancio/jatai/sse"
+	"github.com/aleconstancio/jatai/tracing"
+	"github.com/aleconstancio/jatai/idgen"
 
-	"github.com/aleconstancio/talos/v2/apps/talos-agentd/handler"
-	"github.com/aleconstancio/talos/v2/apps/talos-agentd/service"
+	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/handler"
+	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/service"
 )
 
 type Config struct {

@@ -4,7 +4,7 @@
 
 ## Go Project
 
-Single Go module (`github.com/aleconstancio/talos`) with packages organized by domain.
+Single Go module (`github.com/aleconstancio/arandu`) with packages organized by domain.
 Uses `GOWORK=off` for tests to isolate each package's dependencies. The workspace includes a local `replace` directive for the `minos` module.
 
 ## Package Layout
@@ -36,7 +36,7 @@ Uses `GOWORK=off` for tests to isolate each package's dependencies. The workspac
 | `extensions/compliance/` | PII anonymization and grounding validation |
 | `extensions/packs/` | Domain pack schema for declarative agent config |
 | `extensions/video/` | Video generation client and tool |
-| `talos/` | SDK: HTTP server, handlers, middleware, orchestration, streaming |
+| `arandu/` | SDK: HTTP server, handlers, middleware, orchestration, streaming |
 | `cmd/talos/` | Main CLI entry point |
 | `cmd/talos-pack/` | Pack management CLI |
 
@@ -127,6 +127,29 @@ tools := registry.ListTools()      // returns []domain.ToolDefinition
 - Transports: stdio, HTTP, SSE
 - Tool auto-discovery with disabled-tools filtering
 
+**Obscura** (recommended — lightweight headless browser, ~30MB memory, no Node.js required):
+
+```go
+adapter, err := mcp.NewObscuraAdapter(mcp.ObscuraConfig{
+    Stealth: true,                    // anti-detection mode
+    Proxy:   "socks5://proxy:1080",   // optional proxy
+    Workers: 4,                       // parallel workers
+})
+adapter.Connect(ctx)
+```
+
+Or via server options:
+
+```go
+s := arandu.NewServer(
+    arandu.WithObscura(mcp.ObscuraConfig{Stealth: true}),
+)
+```
+
+Requires the `obscura` binary on PATH: download from [releases](https://github.com/h4ckf0r0day/obscura/releases).
+
+**Playwright** (alternative — requires Node.js + Chromium):
+
 ```go
 adapter, err := mcp.NewMCPAdapter(mcp.ServerConfig{
     Name:    "playwright",
@@ -134,7 +157,6 @@ adapter, err := mcp.NewMCPAdapter(mcp.ServerConfig{
     Command: "npx @anthropic-ai/mcp-playwright",
 })
 adapter.Connect(ctx)
-tools := adapter.ListTools()
 ```
 
 ## Context Engineering

@@ -8,7 +8,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/arandu/v2/domain"
 )
 
 // CoreIdentityProfile is an alias for domain.CoreIdentityProfile for backward compatibility.
@@ -51,10 +51,34 @@ type PersonaPolicy struct {
 	DefaultPersonaID         string            `json:"default_persona_id"`
 	DefaultPersonaIDs        []string          `json:"default_persona_ids,omitempty"`
 	ManualOverrideIdentityID string            `json:"manual_override_identity_id"`
+	ManualOverridePersonaID  string            `json:"manual_override_persona_id,omitempty"`
 	ManualOverridePersonaIDs []string          `json:"manual_override_persona_ids,omitempty"`
 	UpdatedAt                time.Time         `json:"updated_at"`
 	SelectionStrategy
 	TeamConfig
+}
+
+type PersonaDeltaProposal struct {
+	ID                 string         `json:"id"`
+	ChannelID          string         `json:"channel_id"`
+	IdentityID         string         `json:"identity_id"`
+	PersonaID          string         `json:"persona_id"`
+	Target             string         `json:"target"`
+	ProposedChanges    map[string]any `json:"proposed_changes"`
+	Reason             string         `json:"reason"`
+	EvidenceMessageIDs []string       `json:"evidence_message_ids"`
+	Confidence         float64        `json:"confidence"`
+	Status             string         `json:"status"`
+	CreatedAt          time.Time      `json:"created_at"`
+	ReviewedAt         *time.Time     `json:"reviewed_at,omitempty"`
+	ExpiresAt          *time.Time     `json:"expires_at,omitempty"`
+}
+
+type PersonaStudioState struct {
+	ActiveIdentity   CoreIdentityProfile     `json:"active_identity"`
+	ActiveOverlay    PersonaOverlay          `json:"active_overlay"`
+	Policy           PersonaPolicy           `json:"policy"`
+	AdaptiveMemories []AdaptivePersonaMemory `json:"adaptive_memories"`
 }
 
 var _ OverlayProvider = (*ChannelOverlayProvider)(nil)

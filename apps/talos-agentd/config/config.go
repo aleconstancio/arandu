@@ -8,8 +8,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/aleconstancio/minos/env"
-	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/jatai/env"
+	"github.com/aleconstancio/arandu/v2/domain"
 )
 
 var (

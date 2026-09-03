@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/arandu/v2/domain"
 )
 
 func TestValidate_MissingJWTSecret(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/engine/core/gateway"
+	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
 )
 
 type WeatherInput struct {

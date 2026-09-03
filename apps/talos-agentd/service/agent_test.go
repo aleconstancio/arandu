@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/behavior/session"
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/talos/v2/engine/core/prompt"
+	"github.com/aleconstancio/arandu/v2/behavior/session"
+	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
 )
 
 // mockLLMClient is a test double that returns predefined completions.

@@ -6,12 +6,12 @@ import (
 	"log"
 	"os"
 
-	"github.com/aleconstancio/talos/v2/talos"
+	"github.com/aleconstancio/arandu/v2/arandu"
 )
 
 func main() {
-	s := talos.NewServer(
-		talos.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
+	s := arandu.NewServer(
+		arandu.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
 	)
 
 	events, err := s.Stream(context.Background(), "", "What is the capital of France?")

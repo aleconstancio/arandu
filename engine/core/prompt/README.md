@@ -1,6 +1,6 @@
 # prompt — Context Engineering Engine
 
-Package `prompt` (`github.com/aleconstancio/talos/engine/core/prompt`) is the Memory Management Unit
+Package `prompt` (`github.com/aleconstancio/arandu/engine/core/prompt`) is the Memory Management Unit
 for LLM prompts. It assembles budgeted, grounded context from multiple sources.
 
 **Pipeline**: retrieve → deduplicate → allocate → gate → render
@@ -8,7 +8,7 @@ for LLM prompts. It assembles budgeted, grounded context from multiple sources.
 ## Quick Start
 
 ```go
-import "github.com/aleconstancio/talos/engine/core/prompt"
+import "github.com/aleconstancio/arandu/engine/core/prompt"
 
 engine := prompt.NewEngine()
 bp := prompt.Blueprint{

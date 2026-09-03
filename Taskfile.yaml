@@ -29,8 +29,8 @@ tasks:
   format:go:
     desc: Format Go code
     cmds:
-      - gofmt -w engine/ behavior/ extensions/ apps/ cmd/ talos/ domain/
-      - goimports -w -local github.com/aleconstancio/talos engine/ behavior/ extensions/ apps/ cmd/ talos/ domain/
+      - gofmt -w engine/ behavior/ extensions/ apps/ cmd/ arandu/ domain/
+      - goimports -w -local github.com/aleconstancio/arandu engine/ behavior/ extensions/ apps/ cmd/ arandu/ domain/
 
   check:
     desc: Run all checks (vet)

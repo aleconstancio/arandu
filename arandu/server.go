@@ -1,4 +1,4 @@
-package talos
+package arandu
 
 import (
 	"context"
@@ -11,18 +11,18 @@ import (
 	"os"
 	"sync/atomic"
 
-	"github.com/aleconstancio/talos/v2/extensions/compliance"
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/talos/v2/engine/core/agent"
-	"github.com/aleconstancio/talos/v2/engine/core/agent/orchestrate"
-	"github.com/aleconstancio/talos/v2/engine/core/billing"
-	"github.com/aleconstancio/talos/v2/engine/core/gateway"
-	"github.com/aleconstancio/talos/v2/engine/core/gateway/mcp"
-	"github.com/aleconstancio/talos/v2/engine/core/prompt"
-	"github.com/aleconstancio/minos/auth/permission"
-	"github.com/aleconstancio/minos/server"
-	"github.com/aleconstancio/talos/v2/behavior/session"
-	"github.com/aleconstancio/minos/sse"
+	"github.com/aleconstancio/arandu/v2/extensions/compliance"
+	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/orchestrate"
+	"github.com/aleconstancio/arandu/v2/engine/core/billing"
+	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
+	"github.com/aleconstancio/arandu/v2/engine/core/gateway/mcp"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
+	"github.com/aleconstancio/jatai/auth/permission"
+	"github.com/aleconstancio/jatai/server"
+	"github.com/aleconstancio/arandu/v2/behavior/session"
+	"github.com/aleconstancio/jatai/sse"
 )
 
 // memoryProvider is a type alias to keep the import clean.

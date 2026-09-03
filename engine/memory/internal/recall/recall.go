@@ -5,7 +5,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/aleconstancio/talos/v2/engine/memory"
+	"github.com/aleconstancio/arandu/v2/engine/memory"
 )
 
 // Result is a single recalled memory with its score from a specific strategy.

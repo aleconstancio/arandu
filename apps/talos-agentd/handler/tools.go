@@ -5,8 +5,8 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/aleconstancio/talos/v2/apps/talos-agentd/api"
-	"github.com/aleconstancio/minos/httperror"
+	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/api"
+	"github.com/aleconstancio/jatai/httperror"
 )
 
 func (h *Handler) RegisterTool(w http.ResponseWriter, r *http.Request) {

@@ -1,11 +1,11 @@
-package talos
+package arandu
 
 import (
 	"context"
 	"net/http"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/behavior/session"
+	"github.com/aleconstancio/arandu/v2/behavior/session"
 )
 
 // persistConversationTurns adds user and assistant turns to the session store.

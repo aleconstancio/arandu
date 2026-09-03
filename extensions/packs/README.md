@@ -12,7 +12,7 @@ Package `pack` defines the Talos Domain Pack schema for declarative agent config
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/talos/extensions/packs"
+import "github.com/aleconstancio/arandu/extensions/packs"
 
 // Load a pack from directory
 p, err := pack.LoadFromDir(ctx, "./packs/legal-automation")

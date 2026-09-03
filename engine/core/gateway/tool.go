@@ -8,8 +8,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/talos/v2/engine/core/jsonutil"
+	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/core/jsonutil"
 )
 
 // Tool is a callable function that an LLM can invoke.

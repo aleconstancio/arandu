@@ -12,17 +12,17 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/aleconstancio/talos/v2/apps/talos-agentd/config"
-	"github.com/aleconstancio/talos/v2/behavior/session"
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/talos/v2/engine/core/agent"
-	"github.com/aleconstancio/talos/v2/engine/core/agent/adapters"
-	"github.com/aleconstancio/talos/v2/engine/core/gateway"
-	"github.com/aleconstancio/talos/v2/engine/core/gateway/mcp"
-	"github.com/aleconstancio/talos/v2/engine/core/jsonutil"
-	"github.com/aleconstancio/talos/v2/engine/core/prompt"
-	"github.com/aleconstancio/talos/v2/extensions/packs"
-	"github.com/aleconstancio/minos/sse"
+	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/config"
+	"github.com/aleconstancio/arandu/v2/behavior/session"
+	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent"
+	"github.com/aleconstancio/arandu/v2/engine/core/agent/adapters"
+	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
+	"github.com/aleconstancio/arandu/v2/engine/core/gateway/mcp"
+	"github.com/aleconstancio/arandu/v2/engine/core/jsonutil"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
+	"github.com/aleconstancio/arandu/v2/extensions/packs"
+	"github.com/aleconstancio/jatai/sse"
 )
 
 type AgentService struct {

@@ -380,7 +380,7 @@ spec:
 
 ```bash
 # Clone the repository
-git clone https://github.com/aleconstancio/talos.git
+git clone https://github.com/aleconstancio/arandu.git
 cd talos
 
 # Build the application

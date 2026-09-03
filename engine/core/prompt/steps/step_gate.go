@@ -3,8 +3,8 @@ package steps
 import (
 	"context"
 
-	"github.com/aleconstancio/talos/v2/engine/core/errors"
-	"github.com/aleconstancio/talos/v2/engine/core/prompt/promptcore"
+	"github.com/aleconstancio/arandu/v2/engine/core/errors"
+	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
 )
 
 // GateStep runs pre-flight compliance gates.

@@ -11,7 +11,7 @@ Package `compliance` provides PII detection/anonymization and LLM output groundi
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/talos/extensions/compliance"
+import "github.com/aleconstancio/arandu/extensions/compliance"
 
 // Anonymize PII
 anonymizer := compliance.NewAnonymizer(nil) // uses DefaultRules()

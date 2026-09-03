@@ -9,9 +9,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/engine/core/billing"
-	"github.com/aleconstancio/talos/v2/engine/core/jsonutil"
-	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/aleconstancio/arandu/v2/engine/core/billing"
+	"github.com/aleconstancio/arandu/v2/engine/core/jsonutil"
+	"github.com/aleconstancio/arandu/v2/domain"
 )
 
 const (
