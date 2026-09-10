@@ -1,10 +1,10 @@
 /*
- * Copyright (c) 2026 Maze Project
+ * Copyright (c) 2026 Arandu Engine
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 package intelligence
 
-import "github.com/aleconstancio/arandu/v2/domain"
+import "github.com/aleconstancio/talos/v2/domain"
 
 // Category is an alias for domain.Category for backward compatibility.
 type Category = domain.Category

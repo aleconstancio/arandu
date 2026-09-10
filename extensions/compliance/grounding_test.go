@@ -7,12 +7,12 @@ import (
 func TestGroundingValidator_AllFactsPresent(t *testing.T) {
 	v := NewGroundingValidator(GroundingConfig{
 		Facts: []ImmutableFact{
-			{Category: "company", Values: []string{"Maze", "Vico"}},
+			{Category: "company", Values: []string{"Acme Corp", "Vico"}},
 			{Category: "regulation", Values: []string{"LGPD"}},
 		},
 	})
 
-	result := v.Validate("We comply with LGPD at Maze.")
+	result := v.Validate("We comply with LGPD at Acme Corp.")
 	if !result.Valid {
 		t.Errorf("expected valid, got missing=%v fabricated=%v", result.MissingFacts, result.Fabricated)
 	}
@@ -21,11 +21,11 @@ func TestGroundingValidator_AllFactsPresent(t *testing.T) {
 func TestGroundingValidator_MissingFact(t *testing.T) {
 	v := NewGroundingValidator(GroundingConfig{
 		Facts: []ImmutableFact{
-			{Category: "company", Values: []string{"Maze", "Vico"}},
+			{Category: "company", Values: []string{"Acme Corp", "Vico"}},
 		},
 	})
 
-	result := v.Validate("We comply with GDPR at Acme.")
+	result := v.Validate("We comply with GDPR at Acme Corp.")
 	if result.Valid {
 		t.Error("expected invalid — missing company fact")
 	}
@@ -37,12 +37,12 @@ func TestGroundingValidator_MissingFact(t *testing.T) {
 func TestGroundingValidator_FabricatedTerm(t *testing.T) {
 	v := NewGroundingValidator(GroundingConfig{
 		Facts: []ImmutableFact{
-			{Category: "company", Values: []string{"Maze"}},
+			{Category: "company", Values: []string{"Acme Corp"}},
 		},
 		MaxFabricated: 0,
 	})
 
-	result := v.Validate("Maze works with QuantumCorp on AI.")
+	result := v.Validate("Acme Corp works with QuantumCorp on AI.")
 	if result.Valid {
 		t.Error("expected invalid — fabricated term")
 	}
@@ -54,12 +54,12 @@ func TestGroundingValidator_FabricatedTerm(t *testing.T) {
 func TestGroundingValidator_ForbiddenString(t *testing.T) {
 	v := NewGroundingValidator(GroundingConfig{
 		Facts: []ImmutableFact{
-			{Category: "company", Values: []string{"Maze"}},
+			{Category: "company", Values: []string{"Acme Corp"}},
 		},
 		Forbidden: []string{"secret", "confidential"},
 	})
 
-	result := v.Validate("Maze shared secret data.")
+	result := v.Validate("Acme Corp shared secret data.")
 	if result.Valid {
 		t.Error("expected invalid — forbidden string found")
 	}
@@ -71,12 +71,12 @@ func TestGroundingValidator_ForbiddenString(t *testing.T) {
 func TestGroundingValidator_MaxFabricatedAllowance(t *testing.T) {
 	v := NewGroundingValidator(GroundingConfig{
 		Facts: []ImmutableFact{
-			{Category: "company", Values: []string{"Maze"}},
+			{Category: "company", Values: []string{"Acme Corp"}},
 		},
 		MaxFabricated: 2,
 	})
 
-	result := v.Validate("Maze uses Kubernetes for deployment.")
+	result := v.Validate("Acme Corp uses Kubernetes for deployment.")
 	if !result.Valid {
 		t.Errorf("expected valid (within allowance), got fabricated=%v", result.Fabricated)
 	}
@@ -85,12 +85,12 @@ func TestGroundingValidator_MaxFabricatedAllowance(t *testing.T) {
 func TestGroundingValidator_MaxFabricatedExceeded(t *testing.T) {
 	v := NewGroundingValidator(GroundingConfig{
 		Facts: []ImmutableFact{
-			{Category: "company", Values: []string{"Maze"}},
+			{Category: "company", Values: []string{"Acme Corp"}},
 		},
 		MaxFabricated: 1,
 	})
 
-	result := v.Validate("Maze uses Kubernetes and Terraform for deployment.")
+	result := v.Validate("Acme Corp uses Kubernetes and Terraform for deployment.")
 	if result.Valid {
 		t.Error("expected invalid — exceeded fabrication allowance")
 	}
@@ -99,7 +99,7 @@ func TestGroundingValidator_MaxFabricatedExceeded(t *testing.T) {
 func TestGroundingValidator_NilOutput(t *testing.T) {
 	v := NewGroundingValidator(GroundingConfig{
 		Facts: []ImmutableFact{
-			{Category: "company", Values: []string{"Maze"}},
+			{Category: "company", Values: []string{"Acme Corp"}},
 		},
 	})
 

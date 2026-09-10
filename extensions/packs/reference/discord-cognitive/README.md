@@ -1,6 +1,6 @@
 # Discord Cognitive Domain Pack
 
-The reference pack for Talos's Discord consumer (Maze). Demonstrates the
+The reference pack for Talos's Discord consumer (Arandu). Demonstrates the
 Domain Pack contract: manifest, personas, tools, blueprints, prompts, and
 evals in one directory.
 

@@ -1,10 +1,10 @@
 /*
- * Copyright (c) 2026 Maze Project
+ * Copyright (c) 2026 Arandu Engine
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 package gateway
 
-import "github.com/aleconstancio/arandu/v2/domain"
+import "github.com/aleconstancio/talos/v2/domain"
 
 // LLM-related types (Message, RequestOptions, StreamChunk, LLMClient) are defined
 // in gateway.go to avoid importing llmiface for domain-level types.

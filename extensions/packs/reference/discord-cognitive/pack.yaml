@@ -1,7 +1,7 @@
 id: discord-cognitive
 version: 0.1.0
 domain: discord
-description: Cognitive Discord bot pack — extracted from Maze's Pulse+Gateway engine
+description: Cognitive Discord bot pack — extracted from Arandu's Pulse+Gateway engine
 maintainer: aleconstancio
 
 personas:

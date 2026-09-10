@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Maze Project
+ * Copyright (c) 2026 Arandu Engine
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 package providers
@@ -8,7 +8,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/arandu/v2/engine/memory"
+	"github.com/aleconstancio/talos/v2/engine/memory"
 )
 
 func TestInMemoryProvider(t *testing.T) {

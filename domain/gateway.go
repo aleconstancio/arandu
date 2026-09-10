@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// MessageDiagnostic holds Maze-specific LLM introspection data.
+// MessageDiagnostic holds engine-specific LLM introspection data.
 // Use WorkingMessage.Metadata["diagnostic"] to attach diagnostics.
 type MessageDiagnostic struct {
 	InternalMonologue string `json:"internal_monologue,omitempty"`

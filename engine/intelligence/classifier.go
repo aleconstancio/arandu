@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Maze Project
+ * Copyright (c) 2026 Arandu Engine
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  */
 package intelligence
@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 // Classification is an alias for domain.Classification for backward compatibility.
