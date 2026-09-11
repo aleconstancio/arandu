@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/aleconstancio/talos/v2/domain"
 )
 
 // resolveForTest calls the internal resolution logic and returns both
-// the minotaur ResolvedPersona (for internal assertions) and the persona.ResolvedPersona.
+// the persona ResolvedPersona (for internal assertions) and the domain.ResolvedPersona.
 func resolveForTest(t *testing.T, r *Resolver, channelID, intent, mode string) (*ResolvedPersona, *domain.ResolvedPersona) {
 	t.Helper()
 	rp := r.resolveInternal(channelID, intent, mode)

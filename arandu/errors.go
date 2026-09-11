@@ -31,7 +31,7 @@ func NewInternalError(msg string) *APIError {
 }
 
 // writeError writes an APIError (or generic error) as JSON to the response.
-// Uses minos httperror for standardized error responses with logging.
+// Uses jatai httperror for standardized error responses with logging.
 func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	if apiErr, ok := err.(*APIError); ok {
 		switch apiErr.Code {

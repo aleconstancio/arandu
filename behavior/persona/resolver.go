@@ -44,7 +44,7 @@ func (r *Resolver) Resolve(ctx context.Context, participantID string, rctx domai
 	return r.toPersona(&rp), nil
 }
 
-// toPersona converts a minotaur ResolvedPersona to a persona.ResolvedPersona.
+// toPersona converts a persona ResolvedPersona to a domain.ResolvedPersona.
 func (r *Resolver) toPersona(rp *ResolvedPersona) *domain.ResolvedPersona {
 	if rp == nil {
 		return &domain.ResolvedPersona{}
