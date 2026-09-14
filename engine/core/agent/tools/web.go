@@ -16,7 +16,7 @@ const (
 	maxFetchSize     = 5 * 1024 * 1024 // 5MB
 	defaultTimeout   = 30 * time.Second
 	maxTimeout       = 120 * time.Second
-	defaultUserAgent = "Mozilla/5.0 (compatible; TalosBot/1.0)"
+	defaultUserAgent = "Mozilla/5.0 (compatible; AranduBot/1.0)"
 )
 
 // SearchProvider is a pluggable interface for web search.

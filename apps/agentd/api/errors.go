@@ -1,6 +1,6 @@
 package api
 
-// Standard error codes for the talos-agentd API.
+// Standard error codes for the agentd API.
 const (
 	ErrCodeInvalidJSON     = "INVALID_JSON"
 	ErrCodePromptRequired  = "PROMPT_REQUIRED"

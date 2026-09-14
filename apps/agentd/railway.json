@@ -2,10 +2,10 @@
   "$schema": "https://railway.app/railway.schema.json",
   "build": {
     "builder": "DOCKERFILE",
-    "dockerfilePath": "apps/talos-agentd/Dockerfile"
+    "dockerfilePath": "apps/agentd/Dockerfile"
   },
   "deploy": {
-    "startCommand": "./talos-agentd",
+    "startCommand": "./agentd",
     "healthcheckPath": "/health",
     "healthcheckTimeout": 10,
     "restartPolicyType": "always"

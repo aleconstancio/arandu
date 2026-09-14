@@ -1,6 +1,6 @@
 # MCP Server
 
-Exposes Talos tools over the Model Context Protocol (MCP) via stdio.
+Exposes Arandu tools over the Model Context Protocol (MCP) via stdio.
 
 ## Running
 
@@ -19,7 +19,7 @@ The server reads JSON-RPC requests from stdin and writes responses to stdout.
 
 ## Usage with an MCP client
 
-Configure this server in your MCP client (e.g. `talos-agentd.json`):
+Configure this server in your MCP client (e.g. `agentd.json`):
 
 ```json
 {

@@ -1,6 +1,6 @@
 // Package cli provides shared types and helpers for the pack CLI commands.
 //
-// Used by both "talos pack" (cobra subcommands) and the standalone "talos-pack" binary.
+// Used by both "arandu pack" (cobra subcommands) and the standalone "arandu-pack" binary.
 package cli
 
 import (
@@ -141,7 +141,7 @@ func RunEval(ctx context.Context, dir string) error {
 func RunSchema() error {
 	schema := `{
   "$schema": "https://json-schema.org/draft-07/schema#",
-  "title": "Talos Domain Pack",
+  "title": "Arandu Domain Pack",
   "type": "object",
   "required": ["id", "version", "domain", "maintainer"],
   "properties": {

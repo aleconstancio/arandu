@@ -1,6 +1,6 @@
 # pack - Domain Pack Contract
 
-Package `pack` defines the Talos Domain Pack schema for declarative agent configuration.
+Package `pack` defines the Arandu Domain Pack schema for declarative agent configuration.
 
 ## Key Types
 

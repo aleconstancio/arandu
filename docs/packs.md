@@ -4,9 +4,9 @@
 
 ## Overview
 
-A Domain Pack is a directory of declarative files (manifest, personas, tools, blueprints, evals) that bundles everything needed to deploy a Talos agent for a specific vertical — Discord moderation, Brazilian legal automation, customer support, marketing research, sales, etc.
+A Domain Pack is a directory of declarative files (manifest, personas, tools, blueprints, evals) that bundles everything needed to deploy a Arandu agent for a specific vertical — Discord moderation, Brazilian legal automation, customer support, marketing research, sales, etc.
 
-Packs are pure data on disk. The loader is the only source of truth for the schema. Talos apps compose loaded packs with their provider/transport layers.
+Packs are pure data on disk. The loader is the only source of truth for the schema. Arandu apps compose loaded packs with their provider/transport layers.
 
 ## Pack Structure
 
@@ -85,7 +85,7 @@ Persona YAML defines a core identity with optional overlays:
 ```yaml
 id: support-agent
 name: Support Agent
-display_name: "Talos Support"
+display_name: "Arandu Support"
 description: "Helpful customer support agent"
 identity_prompt: |
   You are a helpful customer support agent for Acme Corp.
@@ -287,7 +287,7 @@ overlays, err := repo.ListPersonaOverlays("support-agent")
 ### Validate
 
 ```bash
-talos pack validate ./path/to/pack
+arandu pack validate ./path/to/pack
 ```
 
 Loads and validates the pack, printing a summary:
@@ -304,7 +304,7 @@ Loads and validates the pack, printing a summary:
 ### Dump
 
 ```bash
-talos pack dump ./path/to/pack
+arandu pack dump ./path/to/pack
 ```
 
 Outputs a structured JSON summary of the loaded pack.
@@ -312,7 +312,7 @@ Outputs a structured JSON summary of the loaded pack.
 ### Eval
 
 ```bash
-talos pack eval ./path/to/pack
+arandu pack eval ./path/to/pack
 ```
 
 Runs all eval fixtures and reports pass/fail results:
@@ -328,14 +328,14 @@ customer-support: 14/15 passed (1 failed)
 ### Schema
 
 ```bash
-talos pack schema
+arandu pack schema
 ```
 
 Prints the `pack.yaml` JSON Schema for editor autocompletion.
 
 ## Reference Packs
 
-Talos ships with reference packs in `extensions/packs/reference/`:
+Arandu ships with reference packs in `extensions/packs/reference/`:
 
 | Pack | Domain | Description |
 |------|--------|-------------|

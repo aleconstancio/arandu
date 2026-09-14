@@ -1,6 +1,6 @@
 # Discord Cognitive Domain Pack
 
-The reference pack for Talos's Discord consumer (Arandu). Demonstrates the
+The reference pack for Arandu's Discord consumer (Arandu). Demonstrates the
 Domain Pack contract: manifest, personas, tools, blueprints, prompts, and
 evals in one directory.
 
@@ -37,7 +37,7 @@ for _, tool := range p.Tools {
 ## Validate
 
 ```bash
-go run ./cmd/talos-pack validate domains/discord-cognitive
+go run ./cmd/arandu-pack validate domains/discord-cognitive
 ```
 
 ## Adding a Persona

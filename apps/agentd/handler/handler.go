@@ -1,12 +1,12 @@
-// Package handler implements HTTP handlers for the talos-agentd REST API.
+// Package handler implements HTTP handlers for the agentd REST API.
 package handler
 
 import (
 	"log/slog"
 
+	"github.com/urupedev/arandu/v2/apps/agentd/service"
 	"github.com/urupedev/arandu/v2/infra/health"
 	"github.com/urupedev/arandu/v2/infra/sse"
-	"github.com/urupedev/arandu/v2/apps/talos-agentd/service"
 )
 
 type Config struct {

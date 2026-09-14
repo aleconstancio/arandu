@@ -167,7 +167,7 @@ The dispatcher submits learning work to a background worker pool:
 dispatcher.Submit(result) // non-blocking, queues for background processing
 ```
 
-The pool adapter bridges `minos/worker.Pool` to `domain.WorkerPool`.
+The pool adapter bridges `arandu/infra/worker.Pool` to `domain.WorkerPool`.
 
 ## Configuration
 

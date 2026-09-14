@@ -1,6 +1,6 @@
-# Talos Deployment Guide
+# Arandu Deployment Guide
 
-> Comprehensive guide for deploying Talos AI Agent Framework to production.
+> Comprehensive guide for deploying Arandu AI Agent Framework to production.
 
 ## Table of Contents
 
@@ -52,43 +52,43 @@
 
 ### Important Note
 
-The project currently uses a local `replace` directive for the `minos` module in `go.mod`. This means Docker builds require the `minos` module to be available. For production deployments, you should:
+The project currently uses a local `replace` directive for the `arandu/infra` in `go.mod`. This means Docker builds require the `arandu/infra` to be available. For production deployments, you should:
 
-1. **Publish the `minos` module** to a Go module proxy (recommended)
+1. **Publish the `arandu/infra`** to a Go module proxy (recommended)
 2. **Remove the `replace` directive** and use the published version
 3. **Use a multi-stage build** that includes the `minos` source
 
 ### Quick Start
 
 ```bash
-# Build the image (requires minos module to be available)
-docker build -t talos-agentd -f apps/talos-agentd/Dockerfile .
+# Build the image (requires arandu/infra module to be available)
+docker build -t agentd -f apps/agentd/Dockerfile .
 
 # Run with minimal configuration
 docker run -d \
-  --name talos \
+  --name arandu \
   -p 8081:8081 \
-  -e TALOS_JWT_SECRET=your-secret-key \
+  -e ARANDU_JWT_SECRET=your-secret-key \
   -e OPENROUTER_API_KEY=your-api-key \
-  talos-agentd
+  agentd
 ```
 
 ### Production Configuration
 
 ```bash
 docker run -d \
-  --name talos \
+  --name arandu \
   -p 8081:8081 \
   --restart unless-stopped \
   --memory 2g \
   --cpus 2 \
-  -e TALOS_JWT_SECRET=${TALOS_JWT_SECRET} \
+  -e ARANDU_JWT_SECRET=${ARANDU_JWT_SECRET} \
   -e OPENROUTER_API_KEY=${OPENROUTER_API_KEY} \
-  -e TALOS_DATABASE_URL=postgres://talos:password@postgres:5432/talos \
-  -e TALOS_DEBUG=false \
+  -e ARANDU_DATABASE_URL=postgres://arandu:password@postgres:5432/arandu \
+  -e ARANDU_DEBUG=false \
   -e OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317 \
-  -e OTEL_SERVICE_NAME=talos-agentd \
-  talos-agentd
+  -e OTEL_SERVICE_NAME=agentd \
+  agentd
 ```
 
 ### Docker Compose
@@ -97,17 +97,17 @@ docker run -d \
 version: '3.8'
 
 services:
-  talos:
+  arandu:
     build:
       context: .
-      dockerfile: apps/talos-agentd/Dockerfile
+      dockerfile: apps/agentd/Dockerfile
     ports:
       - "8081:8081"
     environment:
-      - TALOS_JWT_SECRET=${TALOS_JWT_SECRET}
+      - ARANDU_JWT_SECRET=${ARANDU_JWT_SECRET}
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
-      - TALOS_DATABASE_URL=postgres://talos:${POSTGRES_PASSWORD}@postgres:5432/talos
-      - TALOS_DEBUG=false
+      - ARANDU_DATABASE_URL=postgres://arandu:${POSTGRES_PASSWORD}@postgres:5432/arandu
+      - ARANDU_DEBUG=false
     depends_on:
       postgres:
         condition: service_healthy
@@ -127,13 +127,13 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      - POSTGRES_DB=talos
-      - POSTGRES_USER=talos
+      - POSTGRES_DB=arandu
+      - POSTGRES_USER=arandu
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U talos"]
+      test: ["CMD-SHELL", "pg_isready -U arandu"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -157,16 +157,16 @@ volumes:
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `TALOS_JWT_SECRET` | Yes | — | JWT signing key (min 32 chars) |
+| `ARANDU_JWT_SECRET` | Yes | — | JWT signing key (min 32 chars) |
 | `OPENROUTER_API_KEY` | Yes* | — | OpenRouter API key |
 | `GEMINI_API_KEY` | Yes* | — | Gemini API key |
-| `TALOS_DATABASE_URL` | No | — | PostgreSQL connection string |
-| `TALOS_PORT` | No | `8081` | HTTP listen port |
-| `TALOS_MODEL` | No | `openai/gpt-4o` | Default LLM model |
-| `TALOS_DEFAULT_PROVIDER` | No | `openrouter` | Default provider |
-| `TALOS_DEBUG` | No | `false` | Enable debug logging |
+| `ARANDU_DATABASE_URL` | No | — | PostgreSQL connection string |
+| `ARANDU_PORT` | No | `8081` | HTTP listen port |
+| `ARANDU_MODEL` | No | `openai/gpt-4o` | Default LLM model |
+| `ARANDU_DEFAULT_PROVIDER` | No | `openrouter` | Default provider |
+| `ARANDU_DEBUG` | No | `false` | Enable debug logging |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | No | — | Jaeger/OTLP endpoint |
-| `OTEL_SERVICE_NAME` | No | `talos-agentd` | Service name for tracing |
+| `OTEL_SERVICE_NAME` | No | `agentd` | Service name for tracing |
 
 *At least one LLM provider API key is required.
 
@@ -178,9 +178,9 @@ volumes:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: talos
+  name: arandu
   labels:
-    app.kubernetes.io/name: talos
+    app.kubernetes.io/name: arandu
 ```
 
 ### Secrets
@@ -189,13 +189,13 @@ metadata:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: talos-secrets
-  namespace: talos
+  name: arandu-secrets
+  namespace: arandu
 type: Opaque
 stringData:
   jwt-secret: "your-jwt-secret-here"
   openrouter-key: "your-openrouter-api-key"
-  database-url: "postgres://talos:password@postgres:5432/talos"
+  database-url: "postgres://arandu:password@postgres:5432/arandu"
 ```
 
 ### ConfigMap
@@ -204,14 +204,14 @@ stringData:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: talos-config
-  namespace: talos
+  name: arandu-config
+  namespace: arandu
 data:
-  TALOS_PORT: "8081"
-  TALOS_MODEL: "openai/gpt-4o"
-  TALOS_DEFAULT_PROVIDER: "openrouter"
-  TALOS_DEBUG: "false"
-  OTEL_SERVICE_NAME: "talos-agentd"
+  ARANDU_PORT: "8081"
+  ARANDU_MODEL: "openai/gpt-4o"
+  ARANDU_DEFAULT_PROVIDER: "openrouter"
+  ARANDU_DEBUG: "false"
+  OTEL_SERVICE_NAME: "agentd"
 ```
 
 ### Deployment
@@ -220,45 +220,45 @@ data:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: talos-agentd
-  namespace: talos
+  name: agentd
+  namespace: arandu
   labels:
-    app: talos-agentd
+    app: agentd
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: talos-agentd
+      app: agentd
   template:
     metadata:
       labels:
-        app: talos-agentd
+        app: agentd
     spec:
       containers:
-      - name: talos
-        image: talos-agentd:latest
+      - name: arandu
+        image: agentd:latest
         ports:
         - containerPort: 8081
           name: http
           protocol: TCP
         envFrom:
         - configMapRef:
-            name: talos-config
+            name: arandu-config
         env:
-        - name: TALOS_JWT_SECRET
+        - name: ARANDU_JWT_SECRET
           valueFrom:
             secretKeyRef:
-              name: talos-secrets
+              name: arandu-secrets
               key: jwt-secret
         - name: OPENROUTER_API_KEY
           valueFrom:
             secretKeyRef:
-              name: talos-secrets
+              name: arandu-secrets
               key: openrouter-key
-        - name: TALOS_DATABASE_URL
+        - name: ARANDU_DATABASE_URL
           valueFrom:
             secretKeyRef:
-              name: talos-secrets
+              name: arandu-secrets
               key: database-url
         resources:
           requests:
@@ -298,11 +298,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: talos-agentd
-  namespace: talos
+  name: agentd
+  namespace: arandu
 spec:
   selector:
-    app: talos-agentd
+    app: agentd
   ports:
   - port: 8081
     targetPort: 8081
@@ -317,8 +317,8 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: talos-agentd
-  namespace: talos
+  name: agentd
+  namespace: arandu
   annotations:
     nginx.ingress.kubernetes.io/proxy-body-size: "10m"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
@@ -328,20 +328,20 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-  - host: talos.yourdomain.com
+  - host: arandu.yourdomain.com
     http:
       paths:
       - path: /
         pathType: Prefix
         backend:
           service:
-            name: talos-agentd
+            name: agentd
             port:
               number: 8081
   tls:
   - hosts:
-    - talos.yourdomain.com
-    secretName: talos-tls
+    - arandu.yourdomain.com
+    secretName: arandu-tls
 ```
 
 ### Horizontal Pod Autoscaler
@@ -350,13 +350,13 @@ spec:
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: talos-agentd
-  namespace: talos
+  name: agentd
+  namespace: arandu
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: talos-agentd
+    name: agentd
   minReplicas: 2
   maxReplicas: 10
   metrics:
@@ -381,42 +381,42 @@ spec:
 ```bash
 # Clone the repository
 git clone https://github.com/urupedev/arandu.git
-cd talos
+cd arandu
 
 # Build the application
 task build
 
 # Or build specifically
-go build -o /usr/local/bin/talos-agentd ./apps/talos-agentd
+go build -o /usr/local/bin/agentd ./apps/agentd
 ```
 
 ### Systemd Service
 
 ```ini
 [Unit]
-Description=Talos AI Agent Daemon
+Description=Arandu AI Agent Daemon
 After=network.target postgresql.service
 Wants=postgresql.service
 
 [Service]
 Type=simple
-User=talos
-Group=talos
-WorkingDirectory=/opt/talos
-ExecStart=/usr/local/bin/talos-agentd
+User=arandu
+Group=arandu
+WorkingDirectory=/opt/arandu
+ExecStart=/usr/local/bin/agentd
 Restart=always
 RestartSec=10
 TimeoutStopSec=30
 
 # Environment
-EnvironmentFile=/etc/talos/environment
+EnvironmentFile=/etc/arandu/environment
 
 # Security
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
-ReadOnlyPaths=/opt/talos
-ReadWritePaths=/var/lib/talos
+ReadOnlyPaths=/opt/arandu
+ReadWritePaths=/var/lib/arandu
 
 # Resources
 LimitNOFILE=65536
@@ -430,32 +430,32 @@ WantedBy=multi-user.target
 ### Environment File
 
 ```bash
-# /etc/talos/environment
-TALOS_JWT_SECRET=your-secret-key
+# /etc/arandu/environment
+ARANDU_JWT_SECRET=your-secret-key
 OPENROUTER_API_KEY=your-api-key
-TALOS_DATABASE_URL=postgres://talos:password@localhost:5432/talos
-TALOS_PORT=8081
-TALOS_DEBUG=false
+ARANDU_DATABASE_URL=postgres://arandu:password@localhost:5432/arandu
+ARANDU_PORT=8081
+ARANDU_DEBUG=false
 ```
 
 ### Create User and Directories
 
 ```bash
 # Create user
-sudo useradd -r -s /bin/false talos
+sudo useradd -r -s /bin/false arandu
 
 # Create directories
-sudo mkdir -p /opt/talos /var/lib/talos
-sudo chown -R talos:talos /opt/talos /var/lib/talos
+sudo mkdir -p /opt/arandu /var/lib/arandu
+sudo chown -R arandu:arandu /opt/arandu /var/lib/arandu
 
 # Copy binary
-sudo cp talos-agentd /usr/local/bin/
-sudo chown talos:talos /usr/local/bin/talos-agentd
+sudo cp agentd /usr/local/bin/
+sudo chown arandu:arandu /usr/local/bin/agentd
 
 # Enable and start
 sudo systemctl daemon-reload
-sudo systemctl enable talos-agentd
-sudo systemctl start talos-agentd
+sudo systemctl enable agentd
+sudo systemctl start agentd
 ```
 
 ## Configuration
@@ -465,11 +465,11 @@ sudo systemctl start talos-agentd
 Create a YAML configuration file:
 
 ```yaml
-# /etc/talos/config.yaml
+# /etc/arandu/config.yaml
 port: 8081
 default_model: openai/gpt-4o
 default_provider: openrouter
-database_url: postgres://talos:password@localhost:5432/talos
+database_url: postgres://arandu:password@localhost:5432/arandu
 jwt_secret: your-secret-key
 debug: false
 
@@ -490,10 +490,10 @@ mcp:
 
 ```bash
 # Set config path
-export TALOS_AGENT_CONFIG=/etc/talos/config.yaml
+export ARANDU_AGENT_CONFIG=/etc/arandu/config.yaml
 
 # Run application
-talos-agentd
+agentd
 ```
 
 ## Database Setup
@@ -502,14 +502,14 @@ talos-agentd
 
 ```sql
 -- Create database and user
-CREATE USER talos WITH PASSWORD 'your-password';
-CREATE DATABASE talos OWNER talos;
+CREATE USER arandu WITH PASSWORD 'your-password';
+CREATE DATABASE arandu OWNER arandu;
 
 -- Grant privileges
-GRANT ALL PRIVILEGES ON DATABASE talos TO talos;
+GRANT ALL PRIVILEGES ON DATABASE arandu TO arandu;
 
 -- Connect to database
-\c talos
+\c arandu
 
 -- Enable extensions (if needed)
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
@@ -542,10 +542,10 @@ Configure OpenTelemetry export:
 ```bash
 # Set OTLP endpoint
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
-export OTEL_SERVICE_NAME=talos-agentd
+export OTEL_SERVICE_NAME=agentd
 
 # Start application
-talos-agentd
+agentd
 ```
 
 ### Key Metrics
@@ -556,8 +556,8 @@ talos-agentd
 | `http_requests_total` | Request count | Anomaly detection |
 | `go_goroutines` | Goroutine count | > 1000 |
 | `go_memstats_alloc_bytes` | Memory allocation | > 1.5GB |
-| `talos_llm_calls_total` | LLM API calls | Anomaly detection |
-| `talos_llm_tokens_total` | Token usage | Cost threshold |
+| `arandu_llm_calls_total` | LLM API calls | Anomaly detection |
+| `arandu_llm_tokens_total` | Token usage | Cost threshold |
 
 ### Logging
 
@@ -565,10 +565,10 @@ Configure log level:
 
 ```bash
 # Production (JSON format)
-export TALOS_DEBUG=false
+export ARANDU_DEBUG=false
 
 # Development (text format)
-export TALOS_DEBUG=true
+export ARANDU_DEBUG=true
 ```
 
 ## Scaling
@@ -608,10 +608,10 @@ resources:
 
 ```bash
 # Check logs
-journalctl -u talos-agentd -f
+journalctl -u agentd -f
 
 # Verify configuration
-talos-agentd --validate
+agentd --validate
 
 # Check environment variables
 env | grep TALOS
@@ -621,7 +621,7 @@ env | grep TALOS
 
 ```bash
 # Test connection
-psql $TALOS_DATABASE_URL -c "SELECT 1"
+psql $ARANDU_DATABASE_URL -c "SELECT 1"
 
 # Check PostgreSQL status
 sudo systemctl status postgresql
@@ -656,13 +656,13 @@ curl -I -H "Authorization: Bearer $OPENROUTER_API_KEY" \
 
 ```bash
 # Search for errors
-journalctl -u talos-agentd | grep -i error
+journalctl -u agentd | grep -i error
 
 # Search for slow requests
-journalctl -u talos-agentd | grep "duration" | grep -v "duration=0s"
+journalctl -u agentd | grep "duration" | grep -v "duration=0s"
 
 # Search for LLM calls
-journalctl -u talos-agentd | grep "LLM call"
+journalctl -u agentd | grep "LLM call"
 ```
 
 ### Performance Tuning
@@ -703,8 +703,8 @@ Use a secrets manager (HashiCorp Vault, AWS Secrets Manager, etc.):
 
 ```bash
 # Example with Vault
-export TALOS_JWT_SECRET=$(vault kv get -field=jwt-secret secret/talos)
-export OPENROUTER_API_KEY=$(vault kv get -field=openrouter-key secret/talos)
+export ARANDU_JWT_SECRET=$(vault kv get -field=jwt-secret secret/arandu)
+export OPENROUTER_API_KEY=$(vault kv get -field=openrouter-key secret/arandu)
 ```
 
 ## Backup and Recovery
@@ -713,20 +713,20 @@ export OPENROUTER_API_KEY=$(vault kv get -field=openrouter-key secret/talos)
 
 ```bash
 # Create backup
-pg_dump $TALOS_DATABASE_URL > backup_$(date +%Y%m%d_%H%M%S).sql
+pg_dump $ARANDU_DATABASE_URL > backup_$(date +%Y%m%d_%H%M%S).sql
 
 # Restore backup
-psql $TALOS_DATABASE_URL < backup_20240101_120000.sql
+psql $ARANDU_DATABASE_URL < backup_20240101_120000.sql
 
 # Automated backup (cron)
-0 2 * * * /usr/local/bin/backup-talos.sh
+0 2 * * * /usr/local/bin/backup-arandu.sh
 ```
 
 ### Application Backup
 
 ```bash
 # Backup configuration
-tar -czf talos-config-$(date +%Y%m%d).tar.gz /etc/talos/
+tar -czf arandu-config-$(date +%Y%m%d).tar.gz /etc/arandu/
 
 # Backup sessions (if using in-memory)
 # Note: In-memory sessions are not persisted across restarts

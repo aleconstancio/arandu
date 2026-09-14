@@ -175,7 +175,7 @@ func TestChatToolCall(t *testing.T) {
 	}
 }
 
-func TestChatWithMaatEngine(t *testing.T) {
+func TestChatWithContextEngine(t *testing.T) {
 	llm := &mockLLMClient{
 		completion: domain.Completion{Text: "prompt response"},
 	}

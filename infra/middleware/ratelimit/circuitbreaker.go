@@ -18,7 +18,7 @@ var ErrCircuitOpen = errors.New("circuit breaker is open")
 type CBState int
 
 const (
-	CBStateClosed   CBState = iota
+	CBStateClosed CBState = iota
 	CBStateOpen
 	CBStateHalfOpen
 )

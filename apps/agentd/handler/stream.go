@@ -5,9 +5,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/urupedev/arandu/v2/apps/agentd/api"
 	"github.com/urupedev/arandu/v2/infra/httperror"
 	"github.com/urupedev/arandu/v2/infra/sse"
-	"github.com/urupedev/arandu/v2/apps/talos-agentd/api"
 )
 
 func (h *Handler) Stream(w http.ResponseWriter, r *http.Request) {

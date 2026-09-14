@@ -3,7 +3,7 @@ package service
 import (
 	"encoding/json"
 
-	"github.com/urupedev/arandu/v2/apps/talos-agentd/api"
+	"github.com/urupedev/arandu/v2/apps/agentd/api"
 )
 
 // ChatRequest represents a chat request for the agent service.

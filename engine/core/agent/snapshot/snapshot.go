@@ -51,7 +51,7 @@ func NewGitService(workDir string) *GitService {
 	return &GitService{
 		snapshots: make(map[string]*Patch),
 		workDir:   workDir,
-		gitDir:    filepath.Join(workDir, ".talos-snapshots"),
+		gitDir:    filepath.Join(workDir, ".arandu-snapshots"),
 	}
 }
 
@@ -69,7 +69,7 @@ func (s *GitService) Track(_ context.Context) (string, error) {
 		return "", ErrNoChanges
 	}
 
-	msg := fmt.Sprintf("talos-snapshot %d", time.Now().UnixMilli())
+	msg := fmt.Sprintf("arandu-snapshot %d", time.Now().UnixMilli())
 	if err := s.gitExec("commit", "-m", msg, "--allow-empty"); err != nil {
 		return "", fmt.Errorf("git commit: %w", err)
 	}

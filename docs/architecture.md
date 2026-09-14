@@ -1,4 +1,4 @@
-# Talos Architecture
+# Arandu Architecture
 
 > The Go framework for building production-ready AI agents.
 
@@ -13,7 +13,7 @@
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                     apps/talos-agentd                    │
+│                     apps/agentd                    │
 │              (production daemon application)             │
 └────────────────────────┬────────────────────────────────┘
                          │
@@ -187,7 +187,7 @@ arandu/
 │   └── types.go                # Server types
 │
 ├── apps/
-│   └── talos-agentd/           # Production daemon
+│   └── agentd/           # Production daemon
 │       ├── main.go             # Entry point
 │       ├── api/                # API routes
 │       ├── config/             # Config
@@ -196,8 +196,8 @@ arandu/
 │       └── service/            # Business logic
 │
 ├── cmd/
-│   ├── talos/                  # CLI: run, new, pack commands
-│   └── talos-pack/             # Pack CLI
+│   ├── arandu/                  # CLI: run, new, pack commands
+│   └── arandu-pack/             # Pack CLI
 │
 ├── security/                   # JWT verification
 │
@@ -313,11 +313,11 @@ LearningResult → LearningDispatcher → LearningExecutor
                      (6h interval)            (24h interval)
 ```
 
-The `LearningDispatcher` accepts a `WorkerPool` interface and a `LearningExecutor`. It submits learning work to the pool in a detached background goroutine. Learning never blocks the response pipeline and uses its own timeout (default 30s). The `WorkerPool` abstraction allows swapping concurrency backends (e.g., `minos/worker.Pool`) without coupling domain types to infrastructure.
+The `LearningDispatcher` accepts a `WorkerPool` interface and a `LearningExecutor`. It submits learning work to the pool in a detached background goroutine. Learning never blocks the response pipeline and uses its own timeout (default 30s). The `WorkerPool` abstraction allows swapping concurrency backends (e.g., `arandu/infra/worker.Pool`) without coupling domain types to infrastructure.
 
 **Components** (`behavior/learning/`):
 - `DefaultLearningExecutor`: Processes learning results
-- `poolAdapter`: Adapts `minos/worker.Pool` to `domain.WorkerPool`
+- `poolAdapter`: Adapts `arandu/infra/worker.Pool` to `domain.WorkerPool`
 - `StanceStore`: Tracks stance events
 - `PersonaStore`: Tracks persona adaptations
 - `SalienceConsolidator`: Merges related memories
@@ -406,9 +406,9 @@ mcp:
     args: ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]
 compliance_profile: lgpd
 learning_enabled: true
-database_url: postgres://user:pass@localhost:5432/talos
+database_url: postgres://user:pass@localhost:5432/arandu
 ```
 
-**Environment variables**: `TALOS_PORT`, `TALOS_MODEL`, `TALOS_DEFAULT_PROVIDER`, `TALOS_DATABASE_URL`, `TALOS_JWT_SECRET`, `TALOS_DEBUG`
+**Environment variables**: `ARANDU_PORT`, `ARANDU_MODEL`, `ARANDU_DEFAULT_PROVIDER`, `ARANDU_DATABASE_URL`, `ARANDU_JWT_SECRET`, `ARANDU_DEBUG`
 
-**Functional options**: The `talos.Server` and `talos.Config` support `With*` options for runtime configuration of session stores, memory providers, vector stores, prompt engines, and persona resolvers.
+**Functional options**: The `arandu.Server` and `arandu.Config` support `With*` options for runtime configuration of session stores, memory providers, vector stores, prompt engines, and persona resolvers.

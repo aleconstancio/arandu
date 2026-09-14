@@ -20,8 +20,8 @@ import (
 	"github.com/urupedev/arandu/v2/infra/sse"
 	"github.com/urupedev/arandu/v2/infra/tracing"
 
-	"github.com/urupedev/arandu/v2/apps/talos-agentd/handler"
-	"github.com/urupedev/arandu/v2/apps/talos-agentd/service"
+	"github.com/urupedev/arandu/v2/apps/agentd/handler"
+	"github.com/urupedev/arandu/v2/apps/agentd/service"
 )
 
 type Config struct {

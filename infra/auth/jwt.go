@@ -53,9 +53,9 @@ type Claims struct {
 // a 24-hour expiry.
 func NewClaims(userID, organizationID, role string) Claims {
 	return Claims{
-		UserID:   userID,
+		UserID:         userID,
 		OrganizationID: organizationID,
-		Role:     role,
+		Role:           role,
 		RegisteredClaims: golangJwt.RegisteredClaims{
 			ExpiresAt: golangJwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
 			IssuedAt:  golangJwt.NewNumericDate(time.Now()),

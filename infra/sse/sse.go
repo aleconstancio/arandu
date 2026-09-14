@@ -24,14 +24,14 @@ type clientEntry struct {
 // retains a sliding history for replay on reconnection, and optionally sends
 // heartbeats. All methods are safe for concurrent use.
 type SSEBroker struct {
-	clients             map[string]map[chan Event]*clientEntry
-	history             map[string][]Event
-	seqs                map[string]int
-	historyLimit        int
-	heartbeatEvery      time.Duration
+	clients                   map[string]map[chan Event]*clientEntry
+	history                   map[string][]Event
+	seqs                      map[string]int
+	historyLimit              int
+	heartbeatEvery            time.Duration
 	maxClientsPerOrganization int
-	maxTotalClients     int
-	mu                  sync.RWMutex
+	maxTotalClients           int
+	mu                        sync.RWMutex
 }
 
 // SSEBrokerOption configures an SSEBroker.
@@ -62,13 +62,13 @@ func WithMaxTotalClients(n int) SSEBrokerOption {
 // NewSSEBroker creates a broker with default settings.
 func NewSSEBroker(opts ...SSEBrokerOption) *SSEBroker {
 	b := &SSEBroker{
-		clients:             make(map[string]map[chan Event]*clientEntry),
-		history:             make(map[string][]Event),
-		seqs:                make(map[string]int),
-		historyLimit:        256,
-		heartbeatEvery:      25 * time.Second,
+		clients:                   make(map[string]map[chan Event]*clientEntry),
+		history:                   make(map[string][]Event),
+		seqs:                      make(map[string]int),
+		historyLimit:              256,
+		heartbeatEvery:            25 * time.Second,
 		maxClientsPerOrganization: 50,
-		maxTotalClients:     10000,
+		maxTotalClients:           10000,
 	}
 	for _, opt := range opts {
 		opt(b)

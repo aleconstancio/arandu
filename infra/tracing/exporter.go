@@ -91,7 +91,7 @@ func InitExporterFromEnv(ctx context.Context, opts ...TracerOption) (func(contex
 	endpoint := os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
 	serviceName := os.Getenv("OTEL_SERVICE_NAME")
 	if serviceName == "" {
-		serviceName = "talos"
+		serviceName = "arandu"
 	}
 
 	return InitExporter(ctx, endpoint, serviceName, opts...)

@@ -1,6 +1,6 @@
-// Package service implements business logic for the talos-agentd agent runtime.
+// Package service implements business logic for the agentd agent runtime.
 // This file contains pipeline stage implementations that wire the agent library
-// to talos-agentd's specific concerns (sessions, LLM gateway, tool execution).
+// to agentd's specific concerns (sessions, LLM gateway, tool execution).
 package service
 
 import (
@@ -8,12 +8,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urupedev/arandu/v2/infra/sse"
 	personaimpl "github.com/urupedev/arandu/v2/behavior/persona"
 	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/core/agent"
 	"github.com/urupedev/arandu/v2/engine/core/gateway"
 	"github.com/urupedev/arandu/v2/engine/core/prompt"
+	"github.com/urupedev/arandu/v2/infra/sse"
 )
 
 // chatIngester converts a ChatRequest + session history into PipelineInput.
@@ -90,7 +90,7 @@ func (a *toolExecutorAdapter) ExecuteTool(ctx context.Context, call domain.ToolC
 	return a.agentSvc.ExecuteTool(ctx, a.organizationID, call)
 }
 
-// defaultBlueprint creates a general-purpose Blueprint for talos-agentd.
+// defaultBlueprint creates a general-purpose Blueprint for agentd.
 func defaultBlueprint(memStore domain.MemoryProvider, turns []sessionTurn) prompt.Blueprint {
 	layers := []prompt.Layer{
 		{
@@ -120,7 +120,7 @@ func defaultBlueprint(memStore domain.MemoryProvider, turns []sessionTurn) promp
 	}
 
 	return prompt.Blueprint{
-		Name: "talos-default",
+		Name: "arandu-default",
 		Preamble: prompt.Preamble{
 			Role:     "assistant",
 			Audience: "user",
@@ -152,7 +152,7 @@ func defaultBlueprint(memStore domain.MemoryProvider, turns []sessionTurn) promp
 
 // buildSystemPrompt constructs the system prompt for the agent.
 func buildSystemPrompt() string {
-	return `You are Talos, a helpful AI assistant. You have access to tools that can help you answer questions.
+	return `You are Arandu, a helpful AI assistant. You have access to tools that can help you answer questions.
 Use tools when appropriate to provide accurate, grounded responses.
 When you don't know something, be honest about it.
 Always cite your sources when providing information from retrieved context.`

@@ -43,7 +43,7 @@ func (g *GatewayGenerator) Generate(
 		}
 	}
 	if systemPrompt == "" {
-		systemPrompt = "You are Talos, a helpful AI assistant."
+		systemPrompt = "You are Arandu, a helpful AI assistant."
 	}
 
 	userPrompt := input.Content

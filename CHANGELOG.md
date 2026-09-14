@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Talos will be documented in this file.
+All notable changes to Arandu will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Decomposed god packages** — Split `engine/core/agent/`, `engine/core/gateway/`, `engine/core/prompt/` into focused sub-packages
 - **Unified type system** — `domain.*`, `llmiface.*`, `memory.*` consolidated into single canonical types
 - **Unified SDK/agentd wiring** — Agentd now uses SDK as base wiring path
-- **Removed siren/talos-domain dependency** — Talos is now independent of its consumers
+- **Removed siren/arandu-domain dependency** — Arandu is now independent of its consumers
 - **Removed backward-compatibility shims** — Deleted `engine/core/classification/`, `engine/core/persona/` alias packages
 - **Added internal packages** — `engine/providers/internal/shared/`, `engine/memory/internal/recall/`
 
@@ -40,10 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- `apps/talos-api/` — Moved to siren repository (boundary violation)
-- `siren/talos-domain` dependency
-- `minos/errors` dependency from engine core (local replacement)
-- `minos/cost` dependency from gateway (local interface)
+- `apps/arandu-api/` — Moved to siren repository (boundary violation)
+- `siren/arandu-domain` dependency
+- `arandu/infra/errors` dependency from engine core (local replacement)
+- `arandu/infra/cost` dependency from gateway (local interface)
 - Front-end config files (package.json, biome.json, tsconfig.base.json)
 - `.skills/` folder
 - Stale spec/plan files
@@ -80,7 +80,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Extracted persona interface to `engine/core/persona/` to resolve core→behavior dependency
 - Moved `util/vcr` to `engine/providers/internal/shared/vcr` for logical grouping
 - Standardized API routes with `/v1/agents/{agent_id}/` prefix
-- Unified version to Talos v1.0.0 (removed per-module versions)
+- Unified version to Arandu v1.0.0 (removed per-module versions)
 
 ### Removed
 

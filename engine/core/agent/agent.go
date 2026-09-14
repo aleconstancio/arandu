@@ -1,4 +1,4 @@
-// Package agent provides the Talos agent orchestration pipeline.
+// Package agent provides the Arandu agent orchestration pipeline.
 // It defines a 7-stage pipeline (Ingest, Classify, Retrieve, PersonaSelect,
 // Gate, Generate, Validate) for processing inputs through LLM interactions
 // with configurable stages and metrics collection. Learning is handled

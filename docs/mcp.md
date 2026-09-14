@@ -1,10 +1,10 @@
 # MCP Integration
 
-> Model Context Protocol (MCP) adapter for connecting Talos agents to external tools.
+> Model Context Protocol (MCP) adapter for connecting Arandu agents to external tools.
 
 ## Overview
 
-The MCP adapter enables Talos agents to interact with external tool servers via the Model Context Protocol standard. It supports stdio, HTTP, and SSE transports, tool discovery, and a registry for managing multiple MCP servers.
+The MCP adapter enables Arandu agents to interact with external tool servers via the Model Context Protocol standard. It supports stdio, HTTP, and SSE transports, tool discovery, and a registry for managing multiple MCP servers.
 
 ## Architecture
 

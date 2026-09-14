@@ -1,7 +1,7 @@
 id: my-agent
 version: 0.1.0
 domain: general
-description: Example domain pack for a Talos agent.
+description: Example domain pack for a Arandu agent.
 maintainer: you
 
 personas:

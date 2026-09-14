@@ -1,4 +1,4 @@
-// Package domain defines pure domain types for the Talos framework.
+// Package domain defines pure domain types for the Arandu framework.
 // These types have no dependencies on infrastructure or provider packages.
 package domain
 

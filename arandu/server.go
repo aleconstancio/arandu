@@ -11,9 +11,6 @@ import (
 	"os"
 	"sync/atomic"
 
-	"github.com/urupedev/arandu/v2/infra/auth/permission"
-	"github.com/urupedev/arandu/v2/infra/server"
-	"github.com/urupedev/arandu/v2/infra/sse"
 	"github.com/urupedev/arandu/v2/behavior/session"
 	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/core/agent"
@@ -23,12 +20,15 @@ import (
 	"github.com/urupedev/arandu/v2/engine/core/gateway/mcp"
 	"github.com/urupedev/arandu/v2/engine/core/prompt"
 	"github.com/urupedev/arandu/v2/extensions/compliance"
+	"github.com/urupedev/arandu/v2/infra/auth/permission"
+	"github.com/urupedev/arandu/v2/infra/server"
+	"github.com/urupedev/arandu/v2/infra/sse"
 )
 
 // memoryProvider is a type alias to keep the import clean.
 type memoryProvider = domain.MemoryProvider
 
-// Server is the main Talos framework entry point.
+// Server is the main Arandu framework entry point.
 // Server methods are safe for concurrent use after wire() completes.
 // wire() is called automatically on first use.
 type Server struct {
@@ -53,7 +53,7 @@ type Server struct {
 	db                   *sql.DB
 }
 
-// NewServer creates a new Talos server with the given options.
+// NewServer creates a new Arandu server with the given options.
 func NewServer(opts ...Option) *Server {
 	cfg := defaultConfig()
 	for _, opt := range opts {
@@ -74,7 +74,7 @@ func NewServer(opts ...Option) *Server {
 // Run starts the server and blocks until shutdown.
 func (s *Server) Run(ctx context.Context) error {
 	if err := s.wire(); err != nil {
-		return fmt.Errorf("talos: wire: %w", err)
+		return fmt.Errorf("arandu: wire: %w", err)
 	}
 
 	addr := fmt.Sprintf(":%d", s.config.Port)
@@ -134,7 +134,7 @@ func (s *Server) Providers() map[string]domain.LLMClient {
 // Chat sends a message and returns a response. Use this as a Go library.
 func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, error) {
 	if err := s.wire(); err != nil {
-		return nil, fmt.Errorf("talos: wire: %w", err)
+		return nil, fmt.Errorf("arandu: wire: %w", err)
 	}
 
 	organizationID := DefaultOrganizationID
@@ -142,7 +142,7 @@ func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 	if req.SessionID == "" {
 		sesh, err := s.sessionStore.Create(ctx, organizationID)
 		if err != nil {
-			return nil, fmt.Errorf("talos: create session: %w", err)
+			return nil, fmt.Errorf("arandu: create session: %w", err)
 		}
 		req.SessionID = sesh.ID
 	}
@@ -151,7 +151,7 @@ func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 
 	result, err := s.agent.Run(ctx, req.Message)
 	if err != nil {
-		return nil, fmt.Errorf("talos: agent run: %w", err)
+		return nil, fmt.Errorf("arandu: agent run: %w", err)
 	}
 
 	reply := ""
@@ -169,7 +169,7 @@ func (s *Server) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 // Stream sends a message and returns a channel of streaming events.
 func (s *Server) Stream(ctx context.Context, sessionID string, message string) (<-chan StreamEvent, error) {
 	if err := s.wire(); err != nil {
-		return nil, fmt.Errorf("talos: wire: %w", err)
+		return nil, fmt.Errorf("arandu: wire: %w", err)
 	}
 
 	organizationID := DefaultOrganizationID
@@ -177,7 +177,7 @@ func (s *Server) Stream(ctx context.Context, sessionID string, message string) (
 	if sessionID == "" {
 		sesh, err := s.sessionStore.Create(ctx, organizationID)
 		if err != nil {
-			return nil, fmt.Errorf("talos: create session: %w", err)
+			return nil, fmt.Errorf("arandu: create session: %w", err)
 		}
 		sessionID = sesh.ID
 	}

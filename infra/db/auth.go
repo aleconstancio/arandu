@@ -37,12 +37,12 @@ type Organization struct {
 
 // Session represents a row in the sessions table.
 type Session struct {
-	ID        string
-	UserID    string
-	OrganizationID  string
-	Token     string
-	ExpiresAt time.Time
-	CreatedAt time.Time
+	ID             string
+	UserID         string
+	OrganizationID string
+	Token          string
+	ExpiresAt      time.Time
+	CreatedAt      time.Time
 }
 
 // CreateUser inserts a new user.

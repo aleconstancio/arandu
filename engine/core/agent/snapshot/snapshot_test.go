@@ -21,7 +21,7 @@ func TestNewGitService(t *testing.T) {
 func TestTrackNoChanges(t *testing.T) {
 	dir := t.TempDir()
 	// Ignore the snapshot service's own git dir to isolate user-file changes
-	os.WriteFile(filepath.Join(dir, ".gitignore"), []byte(".talos-snapshots/\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, ".gitignore"), []byte(".arandu-snapshots/\n"), 0o644)
 
 	svc := NewGitService(dir)
 

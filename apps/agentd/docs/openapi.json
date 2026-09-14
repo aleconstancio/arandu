@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Talos Agentd — Agent Runtime API",
+    "title": "Arandu Agentd — Agent Runtime API",
     "version": "0.1.0",
-    "description": "REST API for the Talos Agent runtime. Manages chat sessions, SSE streaming, and dynamic tool registration. Multi-tenant with JWT auth.\n\nConsumed by:\n- **Talos Agent** (talos-web): Operational dashboard\n- **Vico**: Legal automation platform\n- **Maze**: Discord cognitive bot",
+    "description": "REST API for the Arandu Agent runtime. Manages chat sessions, SSE streaming, and dynamic tool registration. Multi-tenant with JWT auth.\n\nConsumed by:\n- **Arandu Agent** (arandu-web): Operational dashboard\n- **Vico**: Legal automation platform\n- **Núcleo (old)**: Discord cognitive bot",
     "contact": {
       "name": "aleconstancio"
     }

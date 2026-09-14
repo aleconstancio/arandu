@@ -266,8 +266,8 @@ func readMigrations(fsys fs.FS, dir string) ([]Migration, error) {
 		return nil, err
 	}
 
-	fileMap := make(map[int]*migrationFile)  // version -> up file
-	downMap := make(map[int]*migrationFile)  // version -> down file
+	fileMap := make(map[int]*migrationFile) // version -> up file
+	downMap := make(map[int]*migrationFile) // version -> down file
 
 	for _, entry := range entries {
 		if entry.IsDir() {
@@ -327,5 +327,3 @@ func readMigrations(fsys fs.FS, dir string) ([]Migration, error) {
 
 	return migrations, nil
 }
-
-

@@ -233,7 +233,7 @@ func TestRunAll(t *testing.T) {
 // detailed findings — including the layered-anchor bug the harness
 // surfaced across all four production packs — are visible via
 //
-//	talos-pack eval domains/<name>
+//	arandu-pack eval domains/<name>
 //
 // in CI output.
 func TestRunAll_ReferencePacks(t *testing.T) {

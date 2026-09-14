@@ -1,6 +1,6 @@
 # health — Health Check Interface
 
-Package `health` (github.com/aleconstancio/jatai/health) provides a
+Package `health` (github.com/urupedev/arandu/v2/infra/health) provides a
 `Checker` interface and a concrete `DBChecker` for liveness and readiness probes.
 
 ## Key Types
@@ -11,5 +11,5 @@ Package `health` (github.com/aleconstancio/jatai/health) provides a
 ## Package Path
 
 ```
-github.com/aleconstancio/jatai/health
+github.com/urupedev/arandu/v2/infra/health
 ```

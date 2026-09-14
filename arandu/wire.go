@@ -7,13 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/urupedev/arandu/v2/infra/auth/permission"
-	"github.com/urupedev/arandu/v2/infra/db"
-	authmw "github.com/urupedev/arandu/v2/infra/middleware/auth"
-	"github.com/urupedev/arandu/v2/infra/middleware/cors"
-	"github.com/urupedev/arandu/v2/infra/middleware/logging"
-	"github.com/urupedev/arandu/v2/infra/middleware/security"
-	"github.com/urupedev/arandu/v2/infra/sse"
 	"github.com/urupedev/arandu/v2/behavior/learning"
 	"github.com/urupedev/arandu/v2/behavior/session"
 	"github.com/urupedev/arandu/v2/domain"
@@ -24,6 +17,13 @@ import (
 	"github.com/urupedev/arandu/v2/engine/providers/gemini"
 	"github.com/urupedev/arandu/v2/engine/providers/openrouter"
 	"github.com/urupedev/arandu/v2/extensions/compliance"
+	"github.com/urupedev/arandu/v2/infra/auth/permission"
+	"github.com/urupedev/arandu/v2/infra/db"
+	authmw "github.com/urupedev/arandu/v2/infra/middleware/auth"
+	"github.com/urupedev/arandu/v2/infra/middleware/cors"
+	"github.com/urupedev/arandu/v2/infra/middleware/logging"
+	"github.com/urupedev/arandu/v2/infra/middleware/security"
+	"github.com/urupedev/arandu/v2/infra/sse"
 )
 
 func applyMiddleware(h http.Handler, middlewares ...func(http.Handler) http.Handler) http.Handler {
@@ -67,7 +67,7 @@ func (s *Server) wire() error {
 		}
 	}
 	if defaultClient == nil {
-		return fmt.Errorf("talos: no LLM providers configured")
+		return fmt.Errorf("arandu: no LLM providers configured")
 	}
 	s.providers = providers
 
@@ -119,7 +119,7 @@ func (s *Server) wire() error {
 	if s.config.DatabaseURL != "" {
 		conn, err := db.Connect(s.config.DatabaseURL)
 		if err != nil {
-			return fmt.Errorf("talos: database connect: %w", err)
+			return fmt.Errorf("arandu: database connect: %w", err)
 		}
 		s.db = conn
 		s.logger.Info("database connected")
@@ -259,7 +259,7 @@ func (s *Server) wireCompliance() error {
 	case "vico":
 		rules = compliance.VicoProfile()
 	default:
-		return fmt.Errorf("talos: unknown compliance profile: %s", s.config.ComplianceProfile)
+		return fmt.Errorf("arandu: unknown compliance profile: %s", s.config.ComplianceProfile)
 	}
 
 	anonymizer := compliance.NewAnonymizer(rules)

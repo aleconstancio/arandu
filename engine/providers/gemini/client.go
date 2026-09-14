@@ -1,5 +1,5 @@
 // Package gemini implements an LLMClient for Google Gemini's native API.
-// It translates between Talos's message/tool types and Gemini's Content/FunctionCall format.
+// It translates between Arandu's message/tool types and Gemini's Content/FunctionCall format.
 package gemini
 
 import (
@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urupedev/arandu/v2/infra/retry"
 	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/providers/internal/shared"
+	"github.com/urupedev/arandu/v2/infra/retry"
 )
 
 const (

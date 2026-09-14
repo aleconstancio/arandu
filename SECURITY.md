@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability within Talos, please send an email to the project maintainers. All security vulnerabilities will be promptly addressed.
+If you discover a security vulnerability within Arandu, please send an email to the project maintainers. All security vulnerabilities will be promptly addressed.
 
 **Please do NOT report security vulnerabilities through public GitHub issues.**
 
@@ -17,7 +17,7 @@ When the security team receives a security bug report, they will assign it to a 
 
 ## Security Best Practices
 
-When deploying Talos, please follow these security best practices:
+When deploying Arandu, please follow these security best practices:
 
 - **Dependencies:** Regularly run `go mod verify` to ensure dependency integrity
 - **Vulnerability Scanning:** Use `govulncheck` to scan for known vulnerabilities

@@ -1,6 +1,6 @@
-# talos-agentd - Agent Daemon
+# agentd - Agent Daemon
 
-AI workload service for Talos platform with LLM provider integration and session management.
+AI workload service for Arandu platform with LLM provider integration and session management.
 
 ## Features
 
@@ -27,14 +27,14 @@ AI workload service for Talos platform with LLM provider integration and session
 
 Environment variables:
 - `PORT` — Server port (default: 8081)
-- `TALOS_JWT_SECRET` — JWT signing secret
+- `ARANDU_JWT_SECRET` — JWT signing secret
 - `GEMINI_API_KEY` — Google Gemini API key
 - `OPENROUTER_API_KEY` — OpenRouter API key
 - `DATABASE_URL` — PostgreSQL connection (optional, for persistent memory)
 - `SENTRY_DSN` — Sentry DSN
 - `ENV` — Environment name
 
-Or use `TALOS_AGENT_CONFIG` to point to a JSON config file.
+Or use `ARANDU_AGENT_CONFIG` to point to a JSON config file.
 
 ## Development
 
@@ -52,7 +52,7 @@ go run main.go schema > config.json
 ## Architecture
 
 ```
-talos-agentd/
+agentd/
 ├── config/       # Configuration loading
 ├── handler/      # HTTP handlers
 ├── server/       # HTTP server setup

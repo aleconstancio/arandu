@@ -1,11 +1,11 @@
-# Talos
+# Arandu
 
 > The Go framework for building production-ready AI agents.
 
 [![Go 1.26+](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat&logo=go)](https://go.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Talos is a batteries-included Go framework for building, deploying, and scaling AI agents. It provides a pipeline architecture, context engineering, memory systems, tool integration, and MCP support — everything you need to ship agentic applications.
+Arandu is a batteries-included Go framework for building, deploying, and scaling AI agents. It provides a pipeline architecture, context engineering, memory systems, tool integration, and MCP support — everything you need to ship agentic applications.
 
 ## Quick Start
 
@@ -117,12 +117,12 @@ server.ServeStdio(ctx)
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `TALOS_PORT` | `8081` | HTTP listen port |
-| `TALOS_MODEL` | `openai/gpt-4o` | Default LLM model |
-| `TALOS_DEFAULT_PROVIDER` | `openrouter` | Default provider name |
-| `TALOS_DATABASE_URL` | — | PostgreSQL connection string |
-| `TALOS_JWT_SECRET` | — | JWT signing key |
-| `TALOS_DEBUG` | `false` | Enable debug logging |
+| `ARANDU_PORT` | `8081` | HTTP listen port |
+| `ARANDU_MODEL` | `openai/gpt-4o` | Default LLM model |
+| `ARANDU_DEFAULT_PROVIDER` | `openrouter` | Default provider name |
+| `ARANDU_DATABASE_URL` | — | PostgreSQL connection string |
+| `ARANDU_JWT_SECRET` | — | JWT signing key |
+| `ARANDU_DEBUG` | `false` | Enable debug logging |
 | `OPENROUTER_API_KEY` | — | OpenRouter API key |
 | `GEMINI_API_KEY` | — | Google Gemini API key |
 
@@ -132,7 +132,7 @@ server.ServeStdio(ctx)
 port: 8080
 default_model: openai/gpt-4o
 default_provider: openrouter
-database_url: postgres://localhost:5432/talos
+database_url: postgres://localhost:5432/arandu
 jwt_secret: your-secret
 debug: true
 
@@ -177,7 +177,7 @@ mcp:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                        Talos SDK                            │
+│                        Arandu SDK                            │
 ├─────────────────────────────────────────────────────────────┤
 │  Agent Pipeline  │  Context Engine  │  Memory System        │
 │  ─────────────── │  ──────────────  │  ────────────         │
@@ -213,7 +213,7 @@ See [docs/architecture.md](docs/architecture.md) for the full system design.
 
 ## Multi-Agent Orchestration
 
-Talos supports multi-agent orchestration via swarm-based coordination with voting merge strategies:
+Arandu supports multi-agent orchestration via swarm-based coordination with voting merge strategies:
 
 ```go
 swarm := orchestrate.NewSwarmOrchestrator(orchestrate.VotingMerge(), slog.Default())
@@ -247,14 +247,14 @@ See [extensions/packs/](extensions/packs/) for the pack loader implementation.
 
 ## CLI
 
-The `talos` CLI provides commands for managing agents and packs:
+The `arandu` CLI provides commands for managing agents and packs:
 
 ```bash
 # Build
-go build -o talos ./cmd/talos
+go build -o arandu ./cmd/arandu
 
 # Pack management
-go build -o talos-pack ./cmd/talos-pack
+go build -o arandu-pack ./cmd/arandu-pack
 ```
 
 ## API Endpoints
@@ -273,7 +273,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, code style, and pu
 
 ## Consumers
 
-- **[Maze](https://github.com/aleconstancio/maze)** — Discord cognitive bot
+- **[Núcleo (old)](https://github.com/aleconstancio/maze)** — Discord cognitive bot
 - **[Vico](https://github.com/aleconstancio/vico)** — Legal automation platform
 
 ## License

@@ -12,18 +12,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/urupedev/arandu/v2/infra/db"
-	"github.com/urupedev/arandu/v2/infra/health"
-	"github.com/urupedev/arandu/v2/infra/middleware/ratelimit"
-	middlewaresentry "github.com/urupedev/arandu/v2/infra/middleware/sentry"
-	"github.com/urupedev/arandu/v2/infra/sse"
-	"github.com/urupedev/arandu/v2/infra/tracing"
-	"github.com/urupedev/arandu/v2/infra/worker"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/spf13/cobra"
-	"github.com/urupedev/arandu/v2/apps/talos-agentd/config"
-	"github.com/urupedev/arandu/v2/apps/talos-agentd/server"
-	"github.com/urupedev/arandu/v2/apps/talos-agentd/service"
+	"github.com/urupedev/arandu/v2/apps/agentd/config"
+	"github.com/urupedev/arandu/v2/apps/agentd/server"
+	"github.com/urupedev/arandu/v2/apps/agentd/service"
 	"github.com/urupedev/arandu/v2/arandu"
 	"github.com/urupedev/arandu/v2/behavior/learning"
 	"github.com/urupedev/arandu/v2/behavior/persona"
@@ -36,6 +29,13 @@ import (
 	"github.com/urupedev/arandu/v2/engine/providers/llmiface"
 	_ "github.com/urupedev/arandu/v2/engine/providers/openrouter"
 	complianceext "github.com/urupedev/arandu/v2/extensions/compliance"
+	"github.com/urupedev/arandu/v2/infra/db"
+	"github.com/urupedev/arandu/v2/infra/health"
+	"github.com/urupedev/arandu/v2/infra/middleware/ratelimit"
+	middlewaresentry "github.com/urupedev/arandu/v2/infra/middleware/sentry"
+	"github.com/urupedev/arandu/v2/infra/sse"
+	"github.com/urupedev/arandu/v2/infra/tracing"
+	"github.com/urupedev/arandu/v2/infra/worker"
 )
 
 var (
@@ -46,8 +46,8 @@ var (
 
 func main() {
 	rootCmd := &cobra.Command{
-		Use:   "talos-agentd",
-		Short: "Talos Agent Daemon",
+		Use:   "agentd",
+		Short: "Arandu Agent Daemon",
 		RunE:  runServer,
 	}
 	rootCmd.AddCommand(config.SchemaCommand())
@@ -60,7 +60,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 	var cfg *config.AgentConfig
 	var err error
 
-	configPath := os.Getenv("TALOS_AGENT_CONFIG")
+	configPath := os.Getenv("ARANDU_AGENT_CONFIG")
 	if configPath != "" {
 		cfg, err = config.Load(configPath)
 		if err != nil {
@@ -70,9 +70,9 @@ func runServer(cmd *cobra.Command, args []string) error {
 				return err
 			}
 		} else {
-			jwtSecret := os.Getenv("TALOS_JWT_SECRET")
+			jwtSecret := os.Getenv("ARANDU_JWT_SECRET")
 			if jwtSecret == "" {
-				return fmt.Errorf("TALOS_JWT_SECRET environment variable is required")
+				return fmt.Errorf("ARANDU_JWT_SECRET environment variable is required")
 			}
 			cfg.JWTSecret = []byte(jwtSecret)
 		}
@@ -90,7 +90,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 	if err := middlewaresentry.Init(middlewaresentry.Config{
 		DSN:         os.Getenv("SENTRY_DSN"),
 		Environment: os.Getenv("ENV"),
-		ServiceName: "talos-agentd",
+		ServiceName: "agentd",
 	}); err != nil {
 		slog.Default().Warn("sentry init failed", "error", err)
 	}
@@ -185,10 +185,10 @@ func runServer(cmd *cobra.Command, args []string) error {
 	}
 
 	// Create SDK server (triggers wire on first use)
-	talosSrv := arandu.NewServer(sdkOpts...)
+	aranduSrv := arandu.NewServer(sdkOpts...)
 
 	// Extract wired components from SDK
-	broker := talosSrv.Broker()
+	broker := aranduSrv.Broker()
 	if broker == nil {
 		broker = sse.NewSSEBroker(
 			sse.WithHistoryLimit(500),
@@ -296,7 +296,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 		srv.Shutdown(shutdownCtx)
 	}()
 
-	slog.Default().Info("talos-agentd starting",
+	slog.Default().Info("agentd starting",
 		"port", cfg.Port,
 		"providers", len(providers),
 		"default_model", cfg.DefaultModel,

@@ -1,4 +1,4 @@
-// Package jsonutil provides JSON utility functions for the Talos framework.
+// Package jsonutil provides JSON utility functions for the Arandu framework.
 package jsonutil
 
 import (

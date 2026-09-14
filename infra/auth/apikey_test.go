@@ -14,9 +14,9 @@ import (
 
 func TestExtractBearerToken(t *testing.T) {
 	tests := []struct {
-		name    string
-		header  string
-		want    string
+		name   string
+		header string
+		want   string
 	}{
 		{"valid token", "Bearer my-api-key-123", "my-api-key-123"},
 		{"empty header", "", ""},

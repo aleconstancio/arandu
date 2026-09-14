@@ -1,4 +1,4 @@
-# Contributing to Talos
+# Contributing to Arandu
 
 ## Prerequisites
 
@@ -34,11 +34,11 @@ engine/       — Runtime implementations
 behavior/     — Behavioral modules (identity, persona, session, learning)
 extensions/   — Compliance, packs, video extensions
 apps/
-  talos-agentd/ — Agent daemon
+  agentd/ — Agent daemon
 cmd/
-  talos/      — Main CLI
-  talos-pack/ — Pack management CLI
-talos/        — Package-level utilities
+  arandu/      — Main CLI
+  arandu-pack/ — Pack management CLI
+arandu/        — Package-level utilities
 security/     — Security policies
 ```
 

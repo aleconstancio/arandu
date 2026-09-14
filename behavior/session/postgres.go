@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/urupedev/arandu/v2/infra/db"
 	"github.com/google/uuid"
+	"github.com/urupedev/arandu/v2/infra/db"
 )
 
 var validTableName = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
@@ -33,7 +33,7 @@ func (s *PostgresStore) table() string {
 		name = "agent_sessions"
 	}
 	if err := validateTableName(name); err != nil {
-		panic("talos: invalid session table name: " + err.Error())
+		panic("arandu: invalid session table name: " + err.Error())
 	}
 	return name
 }

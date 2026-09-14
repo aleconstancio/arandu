@@ -1,6 +1,6 @@
 # Simple Agent
 
-Minimal Talos agent with no tools or domain packs.
+Minimal Arandu agent with no tools or domain packs.
 
 ## Running
 

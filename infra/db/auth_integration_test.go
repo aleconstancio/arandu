@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urupedev/arandu/v2/infra/db/dbtest"
 	"github.com/google/uuid"
+	"github.com/urupedev/arandu/v2/infra/db/dbtest"
 )
 
 //go:embed migrations/*.sql

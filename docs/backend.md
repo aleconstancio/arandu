@@ -1,11 +1,11 @@
-# Talos Backend
+# Arandu Backend
 
 > Go packages, agent pipeline, LLM gateway, context engineering.
 
 ## Go Project
 
 Single Go module (`github.com/urupedev/arandu`) with packages organized by domain.
-Uses `GOWORK=off` for tests to isolate each package's dependencies. The workspace includes a local `replace` directive for the `minos` module.
+Uses `GOWORK=off` for tests to isolate each package's dependencies. The workspace includes a local `replace` directive for the `arandu/infra`.
 
 ## Package Layout
 
@@ -37,8 +37,8 @@ Uses `GOWORK=off` for tests to isolate each package's dependencies. The workspac
 | `extensions/packs/` | Domain pack schema for declarative agent config |
 | `extensions/video/` | Video generation client and tool |
 | `arandu/` | SDK: HTTP server, handlers, middleware, orchestration, streaming |
-| `cmd/talos/` | Main CLI entry point |
-| `cmd/talos-pack/` | Pack management CLI |
+| `cmd/arandu/` | Main CLI entry point |
+| `cmd/arandu-pack/` | Pack management CLI |
 
 ## Agent Pipeline
 

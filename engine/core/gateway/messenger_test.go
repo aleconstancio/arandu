@@ -70,7 +70,7 @@ func TestOutboundMessageOmitEmpty(t *testing.T) {
 
 func TestBotProfileSerialization(t *testing.T) {
 	profile := BotProfile{
-		DisplayName: "TalosBot",
+		DisplayName: "AranduBot",
 		AvatarURL:   "https://example.com/avatar.png",
 	}
 
@@ -94,7 +94,7 @@ func TestBotProfileSerialization(t *testing.T) {
 
 func TestBotProfileOmitEmptyAvatar(t *testing.T) {
 	profile := BotProfile{
-		DisplayName: "TalosBot",
+		DisplayName: "AranduBot",
 	}
 
 	data, err := json.Marshal(profile)

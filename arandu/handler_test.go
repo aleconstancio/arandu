@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	minoshttptest "github.com/urupedev/arandu/v2/infra/httptest"
+	infratest "github.com/urupedev/arandu/v2/infra/httptest"
 )
 
 func TestHandleHealth(t *testing.T) {
@@ -19,8 +19,8 @@ func TestHandleHealth(t *testing.T) {
 	if status.Status != "ok" {
 		t.Errorf("expected status 'ok', got '%s'", status.Status)
 	}
-	if status.Service != "talos" {
-		t.Errorf("expected service 'talos', got '%s'", status.Service)
+	if status.Service != "arandu" {
+		t.Errorf("expected service 'arandu', got '%s'", status.Service)
 	}
 }
 
@@ -60,7 +60,7 @@ func TestHealthEndpoint(t *testing.T) {
 	w.Code = resp.StatusCode
 
 	var status HealthStatus
-	minoshttptest.AssertJSON(t, w, http.StatusOK, &status)
+	infratest.AssertJSON(t, w, http.StatusOK, &status)
 
 	if status.Status != "ok" {
 		t.Errorf("expected status 'ok', got '%s'", status.Status)

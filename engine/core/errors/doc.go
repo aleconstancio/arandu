@@ -1,3 +1,3 @@
-// Package errors provides structured error types for the Talos engine.
-// Mirrors the jatai/errors API for backward compatibility.
+// Package errors provides structured error types for the Arandu engine.
+// Mirrors the infra/errors API for backward compatibility.
 package errors

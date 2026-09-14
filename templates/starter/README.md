@@ -1,6 +1,6 @@
-# Talos Starter Template
+# Arandu Starter Template
 
-A minimal agent built with the [Talos](https://github.com/urupedev/arandu) Go framework.
+A minimal agent built with the [Arandu](https://github.com/urupedev/arandu) Go framework.
 
 ## Quick Start
 
@@ -27,7 +27,7 @@ go run .
 ```
 .
 ├── main.go          # Agent entry point
-├── talos.yaml       # Configuration
+├── arandu.yaml       # Configuration
 ├── pack/            # Domain pack (personas, tools)
 │   ├── pack.yaml
 │   ├── personas/
@@ -38,7 +38,7 @@ go run .
 
 ## Configuration
 
-Edit `talos.yaml` or use environment variables:
+Edit `arandu.yaml` or use environment variables:
 
 | Variable | Description |
 |---|---|

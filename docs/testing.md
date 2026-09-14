@@ -1,10 +1,10 @@
 # Testing Guide
 
-> Testing strategy, patterns, and conventions for the Talos Go framework.
+> Testing strategy, patterns, and conventions for the Arandu Go framework.
 
 ## Overview
 
-Talos uses a layered testing approach: fast unit tests by default, integration tests behind build tags, and mock-based contract tests for the eval system. All tests use the standard `testing` package with table-driven patterns.
+Arandu uses a layered testing approach: fast unit tests by default, integration tests behind build tags, and mock-based contract tests for the eval system. All tests use the standard `testing` package with table-driven patterns.
 
 ## Test Strategy
 
@@ -174,7 +174,7 @@ package providers
 
 import (
     "testing"
-    "github.com/aleconstancio/jatai/db/dbtest"
+    "github.com/urupedev/arandu/v2/infra/db/dbtest"
 )
 
 func withPostgresProvider(t *testing.T) (*PostgresProvider, func()) {

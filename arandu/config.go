@@ -8,9 +8,6 @@ import (
 	"os"
 	"time"
 
-	"github.com/urupedev/arandu/v2/infra/auth/permission"
-	agentctx "github.com/urupedev/arandu/v2/infra/context"
-	"github.com/urupedev/arandu/v2/infra/hooks"
 	"github.com/urupedev/arandu/v2/behavior/compact"
 	"github.com/urupedev/arandu/v2/behavior/session"
 	"github.com/urupedev/arandu/v2/behavior/share"
@@ -31,6 +28,9 @@ import (
 	"github.com/urupedev/arandu/v2/engine/core/gateway/mcp"
 	"github.com/urupedev/arandu/v2/engine/core/prompt"
 	"github.com/urupedev/arandu/v2/engine/memory/vector"
+	"github.com/urupedev/arandu/v2/infra/auth/permission"
+	agentctx "github.com/urupedev/arandu/v2/infra/context"
+	"github.com/urupedev/arandu/v2/infra/hooks"
 	"gopkg.in/yaml.v3"
 )
 
@@ -132,39 +132,39 @@ func defaultConfig() *Config {
 func Load(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("talos: read config: %w", err)
+		return nil, fmt.Errorf("arandu: read config: %w", err)
 	}
 
 	cfg := defaultConfig()
 	if err := yaml.Unmarshal(data, cfg); err != nil {
-		return nil, fmt.Errorf("talos: parse config: %w", err)
+		return nil, fmt.Errorf("arandu: parse config: %w", err)
 	}
 
 	return cfg, nil
 }
 
 // LoadFromEnv builds a Config from environment variables.
-// Supported env vars: TALOS_PORT, TALOS_MODEL, TALOS_DEFAULT_PROVIDER,
-// TALOS_DATABASE_URL, TALOS_JWT_SECRET, TALOS_DEBUG.
+// Supported env vars: ARANDU_PORT, ARANDU_MODEL, ARANDU_DEFAULT_PROVIDER,
+// ARANDU_DATABASE_URL, ARANDU_JWT_SECRET, ARANDU_DEBUG.
 func LoadFromEnv() *Config {
 	cfg := defaultConfig()
 
-	if v := os.Getenv("TALOS_PORT"); v != "" {
+	if v := os.Getenv("ARANDU_PORT"); v != "" {
 		fmt.Sscanf(v, "%d", &cfg.Port)
 	}
-	if v := os.Getenv("TALOS_MODEL"); v != "" {
+	if v := os.Getenv("ARANDU_MODEL"); v != "" {
 		cfg.DefaultModel = v
 	}
-	if v := os.Getenv("TALOS_DEFAULT_PROVIDER"); v != "" {
+	if v := os.Getenv("ARANDU_DEFAULT_PROVIDER"); v != "" {
 		cfg.DefaultProvider = v
 	}
-	if v := os.Getenv("TALOS_DATABASE_URL"); v != "" {
+	if v := os.Getenv("ARANDU_DATABASE_URL"); v != "" {
 		cfg.DatabaseURL = v
 	}
-	if v := os.Getenv("TALOS_JWT_SECRET"); v != "" {
+	if v := os.Getenv("ARANDU_JWT_SECRET"); v != "" {
 		cfg.JWTSecret = v
 	}
-	if v := os.Getenv("TALOS_DEBUG"); v == "true" || v == "1" {
+	if v := os.Getenv("ARANDU_DEBUG"); v == "true" || v == "1" {
 		cfg.Debug = true
 	}
 

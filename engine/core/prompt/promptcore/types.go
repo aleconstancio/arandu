@@ -81,7 +81,7 @@ type AssembledContext struct {
 type ContextWindow struct {
 	ModelLimit      int // Absolute token limit of the LLM (e.g., 128000)
 	ResponseReserve int // Safety buffer for expected LLM response
-	ExternalTokens  int // Tokens consumed by non-Maat parts of the prompt
+	ExternalTokens  int // Tokens consumed by non-context engine parts of the prompt
 	PreambleTokens  int // Measured tokens for the Preamble block
 }
 

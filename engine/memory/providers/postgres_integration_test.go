@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urupedev/arandu/v2/infra/db/dbtest"
 	"github.com/urupedev/arandu/v2/engine/memory"
+	"github.com/urupedev/arandu/v2/infra/db/dbtest"
 )
 
 func withPostgresProvider(t *testing.T) (*PostgresProvider, func()) {

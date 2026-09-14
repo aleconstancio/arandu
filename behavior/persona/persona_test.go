@@ -271,7 +271,7 @@ func TestBuildSystemPromptSingleOverlayEnglish(t *testing.T) {
 	rp := ResolvedPersona{
 		Locale: "en",
 		Identity: CoreIdentityProfile{
-			IdentityPrompt: "You are Talos.",
+			IdentityPrompt: "You are Arandu.",
 		},
 		Overlays: []PersonaOverlay{
 			{
@@ -319,7 +319,7 @@ func TestBuildSystemPromptMultipleOverlaysEnglish(t *testing.T) {
 	rp := ResolvedPersona{
 		Locale: "en",
 		Identity: CoreIdentityProfile{
-			IdentityPrompt: "You are Talos.",
+			IdentityPrompt: "You are Arandu.",
 		},
 		Overlays: []PersonaOverlay{
 			{ID: "o1", Name: "First", StylePrompt: "First style."},
@@ -364,7 +364,7 @@ func TestBuildSystemPromptAdaptiveStyleEnglish(t *testing.T) {
 	rp := ResolvedPersona{
 		Locale: "en",
 		Identity: CoreIdentityProfile{
-			IdentityPrompt: "You are Talos.",
+			IdentityPrompt: "You are Arandu.",
 		},
 		Overlays: []PersonaOverlay{
 			{ID: "test", Name: "Test", StylePrompt: "Base style."},

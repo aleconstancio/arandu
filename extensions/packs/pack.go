@@ -1,12 +1,12 @@
-// Package pack defines the Talos Domain Pack contract.
+// Package pack defines the Arandu Domain Pack contract.
 //
 // A Domain Pack is a directory of declarative files (manifest, personas,
 // tools, blueprints, evals) that bundles everything needed to deploy a
-// Talos agent for a specific vertical — Discord moderation, Brazilian legal
+// Arandu agent for a specific vertical — Discord moderation, Brazilian legal
 // automation, customer support, marketing research, sales, etc.
 //
 // Packs are pure data on disk. The loader in this package is the only
-// source of truth for the schema. Talos apps (talos-agentd, talos-cli)
+// source of truth for the schema. Arandu apps (agentd, arandu-cli)
 // compose loaded packs with their provider/transport layers.
 package pack
 

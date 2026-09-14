@@ -10,7 +10,7 @@ Package `sse` provides a multi-tenant SSE broker with history replay and heartbe
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/jatai/sse"
+import "github.com/urupedev/arandu/v2/infra/sse"
 
 broker := sse.NewSSEBroker(
     sse.WithHistoryLimit(500),

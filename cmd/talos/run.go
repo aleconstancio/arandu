@@ -23,7 +23,7 @@ func runServer() error {
 
 	var opts []arandu.Option
 
-	if port := os.Getenv("TALOS_PORT"); port != "" {
+	if port := os.Getenv("ARANDU_PORT"); port != "" {
 		var p int
 		if _, err := fmt.Sscanf(port, "%d", &p); err == nil {
 			opts = append(opts, arandu.WithPort(p))
@@ -38,11 +38,11 @@ func runServer() error {
 		opts = append(opts, arandu.WithGemini(key))
 	}
 
-	if model := os.Getenv("TALOS_MODEL"); model != "" {
+	if model := os.Getenv("ARANDU_MODEL"); model != "" {
 		opts = append(opts, arandu.WithModel(model))
 	}
 
-	if packPath := os.Getenv("TALOS_PACK"); packPath != "" {
+	if packPath := os.Getenv("ARANDU_PACK"); packPath != "" {
 		opts = append(opts, arandu.WithPack(packPath))
 	}
 
@@ -50,11 +50,11 @@ func runServer() error {
 		opts = append(opts, arandu.WithDatabase(dbURL))
 	}
 
-	if os.Getenv("TALOS_DEBUG") == "true" {
+	if os.Getenv("ARANDU_DEBUG") == "true" {
 		opts = append(opts, arandu.WithDebug())
 	}
 
 	s := arandu.NewServer(opts...)
-	fmt.Println("Starting Talos agent daemon...")
+	fmt.Println("Starting Arandu agent daemon...")
 	return s.Run(ctx)
 }

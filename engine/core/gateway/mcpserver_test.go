@@ -71,8 +71,8 @@ func TestMCPServer_HandleInitialize(t *testing.T) {
 	}
 
 	serverInfo := result["serverInfo"].(map[string]any)
-	if serverInfo["name"] != "talos-mcp-server" {
-		t.Errorf("expected server name talos-mcp-server, got %v", serverInfo["name"])
+	if serverInfo["name"] != "arandu-mcp-server" {
+		t.Errorf("expected server name arandu-mcp-server, got %v", serverInfo["name"])
 	}
 }
 

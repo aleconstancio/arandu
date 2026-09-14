@@ -1,3 +1,3 @@
 package security
 
-// Package security provides supply chain security tools for Talos.
+// Package security provides supply chain security tools for Arandu.

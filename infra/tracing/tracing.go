@@ -14,7 +14,7 @@ import (
 
 var (
 	tracerProvider    = otel.GetTracerProvider()
-	defaultTracerName = "minos"
+	defaultTracerName = "arandu"
 	defaultMu         sync.RWMutex
 )
 

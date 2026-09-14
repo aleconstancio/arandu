@@ -76,5 +76,3 @@ func GetRole(ctx context.Context) string {
 	}
 	return ""
 }
-
-

@@ -17,9 +17,9 @@ func main() {
 var version = "dev"
 
 var rootCmd = &cobra.Command{
-	Use:   "talos",
-	Short: "Talos — Agentic Framework CLI",
-	Long:  `Talos is a Go-based agentic framework for building production-ready LLM agents.`,
+	Use:   "arandu",
+	Short: "Arandu — Agentic Framework CLI",
+	Long:  `Arandu is a Go-based agentic framework for building production-ready LLM agents.`,
 }
 
 func init() {
@@ -33,7 +33,7 @@ var versionCmd = &cobra.Command{
 	Use:   "version",
 	Short: "Print version",
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Printf("talos %s\n", version)
+		fmt.Printf("arandu %s\n", version)
 	},
 }
 

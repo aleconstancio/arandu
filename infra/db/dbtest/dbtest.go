@@ -21,7 +21,7 @@ func StartPostgres(t *testing.T) (*sql.DB, func()) {
 	resource, err := pool.Run("postgres", "15-alpine", []string{
 		"POSTGRES_USER=test",
 		"POSTGRES_PASSWORD=test",
-		"POSTGRES_DB=talos_test",
+		"POSTGRES_DB=arandu_test",
 	})
 	if err != nil {
 		t.Fatalf("postgres container: %v", err)
@@ -29,7 +29,7 @@ func StartPostgres(t *testing.T) (*sql.DB, func()) {
 
 	var db *sql.DB
 	if err := pool.Retry(func() error {
-		db, err = sql.Open("pgx", "postgres://test:test@localhost:"+resource.GetPort("5432/tcp")+"/talos_test?sslmode=disable")
+		db, err = sql.Open("pgx", "postgres://test:test@localhost:"+resource.GetPort("5432/tcp")+"/arandu_test?sslmode=disable")
 		if err != nil {
 			return err
 		}

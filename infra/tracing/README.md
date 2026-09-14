@@ -5,7 +5,7 @@ Package `tracing` provides OpenTelemetry tracer initialization and span utilitie
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/jatai/tracing"
+import "github.com/urupedev/arandu/v2/infra/tracing"
 
 // Initialize tracer from environment
 shutdown := tracing.InitTracerProvider("my-service")

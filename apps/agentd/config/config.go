@@ -1,4 +1,4 @@
-// Package config provides configuration loading for talos-agentd from JSON files and environment variables.
+// Package config provides configuration loading for agentd from JSON files and environment variables.
 package config
 
 import (
@@ -8,8 +8,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/urupedev/arandu/v2/infra/env"
 	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/infra/env"
 )
 
 var (
@@ -55,11 +55,11 @@ func Load(path string) (*AgentConfig, error) {
 
 func LoadFromEnv() (*AgentConfig, error) {
 	cfg := &AgentConfig{}
-	cfg.Port = env.String("TALOS_AGENT_PORT", "8081")
-	cfg.DefaultModel = env.String("TALOS_DEFAULT_MODEL", "openai/gpt-4o")
-	cfg.DefaultProvider = env.String("TALOS_DEFAULT_PROVIDER", "openrouter")
-	cfg.Debug = env.Bool("TALOS_DEBUG", false)
-	cfg.PackPath = env.String("TALOS_PACK", "")
+	cfg.Port = env.String("ARANDU_AGENT_PORT", "8081")
+	cfg.DefaultModel = env.String("ARANDU_DEFAULT_MODEL", "openai/gpt-4o")
+	cfg.DefaultProvider = env.String("ARANDU_DEFAULT_PROVIDER", "openrouter")
+	cfg.Debug = env.Bool("ARANDU_DEBUG", false)
+	cfg.PackPath = env.String("ARANDU_PACK", "")
 
 	corsRaw := env.String("CORS_ORIGINS", "")
 	if corsRaw != "" {
@@ -73,9 +73,9 @@ func LoadFromEnv() (*AgentConfig, error) {
 		cfg.CORSOrigins = origins
 	}
 
-	jwtSecret := env.String("TALOS_JWT_SECRET", "")
+	jwtSecret := env.String("ARANDU_JWT_SECRET", "")
 	if jwtSecret == "" {
-		return nil, fmt.Errorf("TALOS_JWT_SECRET environment variable is required")
+		return nil, fmt.Errorf("ARANDU_JWT_SECRET environment variable is required")
 	}
 	cfg.JWTSecret = []byte(jwtSecret)
 

@@ -1,4 +1,4 @@
-// Package service implements business logic for the talos-agentd agent runtime.
+// Package service implements business logic for the agentd agent runtime.
 package service
 
 import (
@@ -12,8 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/urupedev/arandu/v2/infra/sse"
-	"github.com/urupedev/arandu/v2/apps/talos-agentd/config"
+	"github.com/urupedev/arandu/v2/apps/agentd/config"
 	"github.com/urupedev/arandu/v2/behavior/session"
 	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/core/agent"
@@ -23,6 +22,7 @@ import (
 	"github.com/urupedev/arandu/v2/engine/core/jsonutil"
 	"github.com/urupedev/arandu/v2/engine/core/prompt"
 	"github.com/urupedev/arandu/v2/extensions/packs"
+	"github.com/urupedev/arandu/v2/infra/sse"
 )
 
 type AgentService struct {

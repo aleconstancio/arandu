@@ -1,5 +1,5 @@
 // Package adapters provides shared pipeline stage adapters used by both the
-// SDK (talos/) and application (apps/) layers. These adapters wire the agent
+// SDK (arandu/) and application (apps/) layers. These adapters wire the agent
 // library to specific concerns like sessions, LLM gateway, and tool execution.
 package adapters
 

@@ -8,7 +8,7 @@ import (
 
 // Service loads global and project context files.
 type Service interface {
-	// LoadGlobal loads global context from ~/.config/talos/TALOS.md and ~/.config/AGENTS.md.
+	// LoadGlobal loads global context from ~/.config/arandu/TALOS.md and ~/.config/AGENTS.md.
 	LoadGlobal() string
 	// LoadProject loads project context from AGENTS.md in the working directory.
 	LoadProject(workDir string) string
@@ -29,7 +29,7 @@ func NewService() *FileService {
 	globalPaths := []string{}
 	if home != "" {
 		globalPaths = append(globalPaths,
-			filepath.Join(home, ".config", "talos", "TALOS.md"),
+			filepath.Join(home, ".config", "arandu", "TALOS.md"),
 			filepath.Join(home, ".config", "AGENTS.md"),
 		)
 	}

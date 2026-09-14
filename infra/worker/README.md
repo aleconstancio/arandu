@@ -12,7 +12,7 @@ Package `worker` provides production-grade event-driven orchestration for agent 
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/jatai/worker"
+import "github.com/urupedev/arandu/v2/infra/worker"
 
 // Create worker
 events := make(chan worker.Event)

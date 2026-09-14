@@ -1,6 +1,6 @@
 # Sales Assist Domain Pack
 
-The reference pack for Talos's sales vertical. Demonstrates the same
+The reference pack for Arandu's sales vertical. Demonstrates the same
 contract as `discord-cognitive` and `customer-support` — a new domain
 ships as data, not Go code.
 

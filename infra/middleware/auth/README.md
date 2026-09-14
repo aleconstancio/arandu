@@ -1,6 +1,6 @@
 # auth — JWT Authentication HTTP Middleware
 
-Package `auth` (github.com/aleconstancio/jatai/middleware/auth)
+Package `auth` (github.com/urupedev/arandu/v2/infra/middleware/auth)
 validates Bearer JWT tokens and injects user/tenant claims into request context.
 Supports both `Authorization` header and `token` query parameter (for SSE).
 
@@ -13,5 +13,5 @@ Supports both `Authorization` header and `token` query parameter (for SSE).
 ## Package Path
 
 ```
-github.com/aleconstancio/jatai/middleware/auth
+github.com/urupedev/arandu/v2/infra/middleware/auth
 ```

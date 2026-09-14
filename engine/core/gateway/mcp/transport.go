@@ -177,7 +177,7 @@ func (t *stdioTransport) initialize(ctx context.Context) error {
 		"protocolVersion": "2024-11-05",
 		"capabilities":    map[string]any{},
 		"clientInfo": map[string]string{
-			"name":    "talos-gateway",
+			"name":    "arandu-gateway",
 			"version": "0.1.0",
 		},
 	}

@@ -7,7 +7,7 @@ RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 go build -o /talos-agentd ./apps/talos-agentd
+RUN CGO_ENABLED=0 go build -o /agentd ./apps/agentd
 
 FROM alpine:3.20
 
@@ -16,10 +16,10 @@ RUN apk --no-cache add ca-certificates tzdata && \
 
 WORKDIR /app
 
-COPY --from=builder /talos-agentd .
+COPY --from=builder /agentd .
 
 USER appuser
 
 EXPOSE 8081
 
-CMD ["./talos-agentd"]
+CMD ["./agentd"]

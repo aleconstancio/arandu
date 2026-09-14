@@ -16,10 +16,10 @@ type entry struct {
 // RateLimiter limits request rates per-key using a sliding window.
 // Use it with client IPs, API keys, or any string-identified caller.
 type RateLimiter struct {
-	mu         sync.Mutex
-	entries    map[string]*entry
-	maxPerMin  int
-	maxBurst   int
+	mu        sync.Mutex
+	entries   map[string]*entry
+	maxPerMin int
+	maxBurst  int
 }
 
 // New creates a RateLimiter. maxPerMin is the steady-state request limit per

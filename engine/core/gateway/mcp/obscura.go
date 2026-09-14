@@ -35,7 +35,7 @@ func obscuraCommand(cfg ObscuraConfig) string {
 }
 
 // ObscuraServerConfig builds the ServerConfig for Obscura from an ObscuraConfig.
-// This is exported for use by higher-level packages (e.g., talos options).
+// This is exported for use by higher-level packages (e.g., arandu options).
 func ObscuraServerConfig(cfg ObscuraConfig) ServerConfig {
 	timeout := cfg.Timeout
 	if timeout <= 0 {

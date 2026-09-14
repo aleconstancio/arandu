@@ -5,13 +5,13 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/urupedev/arandu/v2/infra/worker"
 	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/memory"
 	"github.com/urupedev/arandu/v2/engine/memory/compilers"
+	"github.com/urupedev/arandu/v2/infra/worker"
 )
 
-// poolAdapter adapts jatai worker.Pool to domain.WorkerPool.
+// poolAdapter adapts infra worker.Pool to domain.WorkerPool.
 type poolAdapter struct {
 	pool *worker.Pool
 }

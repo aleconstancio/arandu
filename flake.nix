@@ -1,5 +1,5 @@
 {
-  description = "Talos Development Environment";
+  description = "Arandu Development Environment";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-24.05";

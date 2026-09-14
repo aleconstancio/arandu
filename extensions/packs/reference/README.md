@@ -1,15 +1,15 @@
-# Talos Domain Packs
+# Arandu Domain Packs
 
-Domain Packs are how Talos ships a new vertical. A pack is a directory
+Domain Packs are how Arandu ships a new vertical. A pack is a directory
 of declarative files (YAML + Markdown) that bundles everything needed
-to run a Talos agent for a specific use case — no domain-specific Go
+to run a Arandu agent for a specific use case — no domain-specific Go
 code required for the persona, tools, prompts, blueprints, or evals.
 
 ## Reference Packs
 
 | Pack | Status | Domain | Tools | Overlays | Fixtures |
 |---|---|---|---|---|---|
-| [`discord-cognitive`](./discord-cognitive/) | proven (Maze) | discord | 2 | 2 | 3 |
+| [`discord-cognitive`](./discord-cognitive/) | proven (Núcleo (old)) | discord | 2 | 2 | 3 |
 | [`customer-support`](./customer-support/) | aspirational → reference | support | 3 | 3 | 7 |
 | [`sales-assist`](./sales-assist/) | aspirational → reference | sales | 3 | 3 | 9 |
 | [`marketing-research`](./marketing-research/) | aspirational → reference | marketing | 3 | 3 | 8 |
@@ -24,9 +24,9 @@ All four packs share:
 ## Validate Any Pack
 
 ```bash
-go run ./cmd/talos-pack validate domains/<name>
-go run ./cmd/talos-pack dump domains/<name>
-go run ./cmd/talos-pack schema           # pack.yaml JSON Schema
+go run ./cmd/arandu-pack validate domains/<name>
+go run ./cmd/arandu-pack dump domains/<name>
+go run ./cmd/arandu-pack schema           # pack.yaml JSON Schema
 ```
 
 ## Authoring a New Pack
@@ -36,7 +36,7 @@ go run ./cmd/talos-pack schema           # pack.yaml JSON Schema
    file references.
 3. Add at least one persona, one tool, one blueprint, and one eval
    fixture set.
-4. `go run ./cmd/talos-pack validate domains/<your-pack>` to confirm.
+4. `go run ./cmd/arandu-pack validate domains/<your-pack>` to confirm.
 
 A new pack is "done" when the integration test in
 `packs/integration_test.go` for that pack passes.

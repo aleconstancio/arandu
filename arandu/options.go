@@ -3,9 +3,6 @@ package arandu
 import (
 	"time"
 
-	"github.com/urupedev/arandu/v2/infra/auth/permission"
-	agentctx "github.com/urupedev/arandu/v2/infra/context"
-	"github.com/urupedev/arandu/v2/infra/hooks"
 	"github.com/urupedev/arandu/v2/behavior/compact"
 	"github.com/urupedev/arandu/v2/behavior/session"
 	"github.com/urupedev/arandu/v2/behavior/share"
@@ -26,9 +23,12 @@ import (
 	"github.com/urupedev/arandu/v2/engine/core/gateway/mcp"
 	"github.com/urupedev/arandu/v2/engine/core/prompt"
 	"github.com/urupedev/arandu/v2/engine/memory/vector"
+	"github.com/urupedev/arandu/v2/infra/auth/permission"
+	agentctx "github.com/urupedev/arandu/v2/infra/context"
+	"github.com/urupedev/arandu/v2/infra/hooks"
 )
 
-// Option configures a Talos server.
+// Option configures a Arandu server.
 type Option func(*Config)
 
 // WithPort sets the HTTP listen port.

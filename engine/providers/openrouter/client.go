@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urupedev/arandu/v2/infra/retry"
 	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/providers/internal/shared"
+	"github.com/urupedev/arandu/v2/infra/retry"
 )
 
 const (
@@ -24,7 +24,7 @@ const (
 	defaultTimeout  = 30 * time.Second
 	completionsPath = "/chat/completions"
 	refererHeader   = "https://github.com/aleconstancio/arandu"
-	titleHeader     = "Talos"
+	titleHeader     = "Arandu"
 	maxRetries      = 3
 	initialBackoff  = 1 * time.Second
 )

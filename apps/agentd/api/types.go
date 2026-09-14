@@ -1,4 +1,4 @@
-// Package api defines the request/response types for the talos-agentd REST API.
+// Package api defines the request/response types for the agentd REST API.
 package api
 
 import (

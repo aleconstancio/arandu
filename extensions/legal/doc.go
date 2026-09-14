@@ -1,8 +1,8 @@
-// Package legal provides legal-domain extensions for the Talos framework.
+// Package legal provides legal-domain extensions for the Arandu framework.
 //
 // It implements the context.WithValue pattern for passing legal-domain metadata
 // (tenant, item, jurisdiction, process number) through the pipeline without
-// modifying core Talos interfaces.
+// modifying core Arandu interfaces.
 //
 // Usage:
 //

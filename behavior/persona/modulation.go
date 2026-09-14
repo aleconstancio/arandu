@@ -51,7 +51,7 @@ func GetIntentDirective(intent string) string {
 	}
 }
 
-// GetBaseConstraints returns the core structural rules for Talos replies.
+// GetBaseConstraints returns the core structural rules for Arandu replies.
 func GetBaseConstraints() []string {
 	return []string{
 		"Responda como uma unica mensagem de Discord em pt-BR.",

@@ -5,18 +5,18 @@
 package persona
 
 const (
-	DefaultCoreIdentityID  = "talos_core"
+	DefaultCoreIdentityID  = "arandu_core"
 	ErisCoreIdentityID     = "eris_core"
 	AIreliusCoreIdentityID = "airelius_core"
 	DefaultPersonaID       = "core_social"
 )
 
-// DefaultCoreIdentityProfile returns the seeded Talos core identity.
+// DefaultCoreIdentityProfile returns the seeded Arandu core identity.
 func DefaultCoreIdentityProfile() CoreIdentityProfile {
 	return CoreIdentityProfile{
 		ID:             DefaultCoreIdentityID,
-		Name:           "Talos",
-		DisplayName:    "Talos",
+		Name:           "Arandu",
+		DisplayName:    "Arandu",
 		AvatarURL:      "", // Will be updated by automation
 		Description:    "Identidade central padrao do bot: presenca social calibrada, criterio forte, humor seco e zero submissao assistencial.",
 		IdentityPrompt: BaseSystemPrompt,

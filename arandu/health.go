@@ -6,11 +6,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/urupedev/arandu/v2/infra/httperror"
 	"github.com/urupedev/arandu/v2/behavior/session"
+	"github.com/urupedev/arandu/v2/infra/httperror"
 )
 
-// HealthStatus represents the aggregated health of the Talos server.
+// HealthStatus represents the aggregated health of the Arandu server.
 type HealthStatus struct {
 	Status  string           `json:"status"`
 	Service string           `json:"service"`
@@ -41,7 +41,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 func (s *Server) checkHealth(ctx context.Context, deep bool) *HealthStatus {
 	status := &HealthStatus{
 		Status:  "ok",
-		Service: "talos",
+		Service: "arandu",
 	}
 
 	if !deep {

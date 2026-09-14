@@ -1,6 +1,6 @@
 # mcp — Model Context Protocol Adapter
 
-Package `mcp` implements the MCP adapter for Talos's gateway, supporting stdio, HTTP, and SSE transports.
+Package `mcp` implements the MCP adapter for Arandu's gateway, supporting stdio, HTTP, and SSE transports.
 
 ## Key Types
 

@@ -11,10 +11,10 @@ var ErrPermissionDenied = errors.New("permission denied")
 type PermissionMode string
 
 const (
-	ModeAlwaysAsk          PermissionMode = "always_ask"
+	ModeAlwaysAsk           PermissionMode = "always_ask"
 	ModeAutoApproveReadOnly PermissionMode = "auto_approve_read_only"
-	ModeAutoApproveSession PermissionMode = "auto_approve_session"
-	ModeDisabled           PermissionMode = "disabled"
+	ModeAutoApproveSession  PermissionMode = "auto_approve_session"
+	ModeDisabled            PermissionMode = "disabled"
 )
 
 // Request represents a permission request for a tool operation.

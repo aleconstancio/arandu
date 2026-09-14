@@ -16,13 +16,13 @@ func TestHeadersMiddleware(t *testing.T) {
 	handler.ServeHTTP(rec, req)
 
 	expected := map[string]string{
-		"X-Content-Type-Options":              "nosniff",
-		"X-Frame-Options":                     "DENY",
-		"Referrer-Policy":                     "strict-origin-when-cross-origin",
-		"X-Permitted-Cross-Domain-Policies":   "none",
-		"Cross-Origin-Resource-Policy":        "same-origin",
-		"X-DNS-Prefetch-Control":              "off",
-		"Cache-Control":                       "no-store, max-age=0",
+		"X-Content-Type-Options":            "nosniff",
+		"X-Frame-Options":                   "DENY",
+		"Referrer-Policy":                   "strict-origin-when-cross-origin",
+		"X-Permitted-Cross-Domain-Policies": "none",
+		"Cross-Origin-Resource-Policy":      "same-origin",
+		"X-DNS-Prefetch-Control":            "off",
+		"Cache-Control":                     "no-store, max-age=0",
 	}
 
 	for key, want := range expected {

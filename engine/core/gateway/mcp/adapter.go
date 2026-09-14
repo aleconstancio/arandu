@@ -1,4 +1,4 @@
-// Package mcp implements the Model Context Protocol (MCP) adapter for Talos's gateway.
+// Package mcp implements the Model Context Protocol (MCP) adapter for Arandu's gateway.
 // It supports stdio, HTTP, and SSE transport types, enabling LLM agents to interact
 // with external tools via the MCP standard.
 package mcp

@@ -1,6 +1,6 @@
 # Customer Support Domain Pack
 
-The reference pack for Talos's customer support vertical. Demonstrates that
+The reference pack for Arandu's customer support vertical. Demonstrates that
 a new domain can be shipped entirely as data — no Go code required for the
 persona, tool specs, blueprint, or evals.
 
