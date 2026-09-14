@@ -77,6 +77,24 @@ func (r *ChainRegistry) MatchChain(message string) *ChainDefinition {
 	return nil
 }
 
+// MatchChainByKeywords finds a chain whose trigger keywords appear in the
+// given message (case-insensitive substring match). Returns nil if no chain
+// matches.
+func (r *ChainRegistry) MatchChainByKeywords(message string) *ChainDefinition {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	lower := strings.ToLower(message)
+	for _, chain := range r.chains {
+		for _, kw := range chain.Trigger.Keywords {
+			if kw != "" && strings.Contains(lower, strings.ToLower(kw)) {
+				return chain
+			}
+		}
+	}
+	return nil
+}
+
 // GetChain returns a chain by name.
 func (r *ChainRegistry) GetChain(name string) (*ChainDefinition, bool) {
 	r.mu.RLock()
@@ -330,6 +348,38 @@ func (e *ToolChainExecutor) emit(event ChainEvent) {
 	if e.emitter != nil {
 		e.emitter.Emit(event)
 	}
+}
+
+// ExecuteParallelToolSteps executes tool steps concurrently and returns the
+// results in the same order as the input steps. Step params are merged with
+// the provided params the same way sequential execution does.
+func ExecuteParallelToolSteps(ctx context.Context, tools ToolExecutor, steps []ChainStep, params map[string]any) []StepResult {
+	results := make([]StepResult, len(steps))
+	var wg sync.WaitGroup
+	for i, step := range steps {
+		wg.Add(1)
+		go func(i int, step ChainStep) {
+			defer wg.Done()
+
+			stepParams := make(map[string]any)
+			for k, v := range params {
+				stepParams[k] = v
+			}
+			for k, v := range step.Params {
+				stepParams[k] = v
+			}
+
+			output, err := tools.Execute(ctx, step.Tool, stepParams)
+			results[i] = StepResult{
+				StepName: step.Name,
+				Success:  err == nil,
+				Output:   output,
+				Error:    err,
+			}
+		}(i, step)
+	}
+	wg.Wait()
+	return results
 }
 
 // evalCondition evaluates a condition string against outputs.

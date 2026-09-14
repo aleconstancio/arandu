@@ -38,7 +38,9 @@ vendor/
 
 # Compiled binaries (should never be committed)
 /main
-/talos-agentd
+/arandu
+/arandu-pack
+/agentd
 
 # Agent internal
 .opencode/

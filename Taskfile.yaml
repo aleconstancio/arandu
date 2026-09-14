@@ -32,6 +32,11 @@ tasks:
       - gofmt -w engine/ behavior/ extensions/ apps/ cmd/ arandu/ domain/
       - goimports -w -local github.com/aleconstancio/arandu engine/ behavior/ extensions/ apps/ cmd/ arandu/ domain/
 
+  format:check:
+    desc: Check Go formatting without modifying files
+    cmds:
+      - test -z "$(gofmt -l engine/ behavior/ extensions/ apps/ cmd/ arandu/ domain/)"
+
   check:
     desc: Run all checks (vet)
     cmds:
@@ -51,6 +56,15 @@ tasks:
     desc: Run go vet on all Go modules
     cmds:
       - go vet ./...
+
+  verify:
+    desc: Run full verification (format check, lint, vet, test, build)
+    cmds:
+      - task: format:check
+      - task: lint
+      - task: vet
+      - task: test
+      - task: build
 
   deps:
     desc: Sync Go workspace

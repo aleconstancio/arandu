@@ -614,7 +614,7 @@ journalctl -u agentd -f
 agentd --validate
 
 # Check environment variables
-env | grep TALOS
+env | grep ARANDU
 ```
 
 #### Database Connection Failed

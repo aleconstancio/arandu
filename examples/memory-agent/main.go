@@ -14,7 +14,7 @@ func main() {
 	s := arandu.NewServer(
 		arandu.WithOpenRouter(os.Getenv("OPENROUTER_API_KEY")),
 		arandu.WithLearning(),
-		arandu.WithDatabase(os.Getenv("TALOS_DATABASE_URL")),
+		arandu.WithDatabase(os.Getenv("ARANDU_DATABASE_URL")),
 	)
 	if err := s.Run(context.Background()); err != nil {
 		log.Fatal(err)

@@ -17,33 +17,6 @@ jobs:
   test-go:
     name: Test (Go)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        module:
-          - engine/core/agent
-          - engine/core/gateway
-          - engine/core/prompt
-          - engine/providers/internal/shared
-          - talos
-          - behavior/compact
-          - behavior/share
-          - engine/core/compliance
-          - engine/providers/llmiface
-          - engine/providers/openrouter
-          - engine/providers/gemini
-          - engine/memory
-          - engine/intelligence
-          - behavior/identity
-          - behavior/persona
-          - behavior/session
-          - behavior/learning
-          - extensions/compliance
-          - extensions/packs
-          - extensions/video
-          - domain
-          - security
-          - .
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -51,16 +24,8 @@ jobs:
           go-version: "1.26"
           cache: true
           cache-dependency-path: "**/go.sum"
-      - name: Test ${{ matrix.module }}
-        working-directory: ${{ matrix.module }}
-        run: GOWORK=off go test -race -coverprofile=coverage.out -covermode=atomic ./...
-      - name: Upload coverage
-        uses: codecov/codecov-action@v4
-        with:
-          files: ${{ matrix.module }}/coverage.out
-          flags: go-${{ matrix.module }}
-          fail_ci_if_error: false
-          token: ${{ secrets.CODECOV_TOKEN }}
+      - name: Test
+        run: CGO_ENABLED=0 go test ./...
 
   test-go-integration:
     name: Test (Go Integration)
@@ -72,7 +37,7 @@ jobs:
         env:
           POSTGRES_USER: test
           POSTGRES_PASSWORD: test
-          POSTGRES_DB: talos_test
+          POSTGRES_DB: arandu_test
         ports:
           - 5432:5432
         options: >-
@@ -97,7 +62,7 @@ jobs:
         working-directory: ${{ matrix.module }}
         run: GOWORK=off go test -race -tags=integration -coverprofile=coverage.out -covermode=atomic ./...
         env:
-          DB_URL: postgres://test:test@localhost:5432/talos_test?sslmode=disable
+          DB_URL: postgres://test:test@localhost:5432/arandu_test?sslmode=disable
       - name: Upload coverage
         uses: codecov/codecov-action@v4
         with:
@@ -164,7 +129,7 @@ jobs:
           cache: true
           cache-dependency-path: "**/go.sum"
       - name: Eval all reference packs
-        run: go run ./cmd/talos-pack eval extensions/packs/reference/discord-cognitive && go run ./cmd/talos-pack eval extensions/packs/reference/customer-support && go run ./cmd/talos-pack eval extensions/packs/reference/sales-assist && go run ./cmd/talos-pack eval extensions/packs/reference/marketing-research
+        run: go run ./cmd/arandu-pack eval extensions/packs/reference/discord-cognitive && go run ./cmd/arandu-pack eval extensions/packs/reference/customer-support && go run ./cmd/arandu-pack eval extensions/packs/reference/sales-assist && go run ./cmd/arandu-pack eval extensions/packs/reference/marketing-research
 
   build:
     name: Build

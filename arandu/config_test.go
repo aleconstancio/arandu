@@ -100,8 +100,8 @@ func TestLoad_InvalidYAML(t *testing.T) {
 func TestLoadFromEnv_Defaults(t *testing.T) {
 	// Clear relevant env vars
 	for _, k := range []string{
-		"TALOS_PORT", "TALOS_MODEL", "TALOS_DEFAULT_PROVIDER",
-		"TALOS_OPENROUTER_API_KEY", "TALOS_GEMINI_API_KEY", "TALOS_DEBUG",
+		"ARANDU_PORT", "ARANDU_MODEL", "ARANDU_DEFAULT_PROVIDER",
+		"ARANDU_OPENROUTER_API_KEY", "ARANDU_GEMINI_API_KEY", "ARANDU_DEBUG",
 	} {
 		os.Unsetenv(k)
 	}
@@ -122,8 +122,8 @@ func TestLoadFromEnv_Defaults(t *testing.T) {
 }
 
 func TestLoadFromEnv_Port(t *testing.T) {
-	os.Setenv("TALOS_PORT", "3000")
-	defer os.Unsetenv("TALOS_PORT")
+	os.Setenv("ARANDU_PORT", "3000")
+	defer os.Unsetenv("ARANDU_PORT")
 
 	cfg := LoadFromEnv()
 	if cfg.Port != 3000 {
@@ -132,8 +132,8 @@ func TestLoadFromEnv_Port(t *testing.T) {
 }
 
 func TestLoadFromEnv_Model(t *testing.T) {
-	os.Setenv("TALOS_MODEL", "custom/model")
-	defer os.Unsetenv("TALOS_MODEL")
+	os.Setenv("ARANDU_MODEL", "custom/model")
+	defer os.Unsetenv("ARANDU_MODEL")
 
 	cfg := LoadFromEnv()
 	if cfg.DefaultModel != "custom/model" {
@@ -142,8 +142,8 @@ func TestLoadFromEnv_Model(t *testing.T) {
 }
 
 func TestLoadFromEnv_DefaultProvider(t *testing.T) {
-	os.Setenv("TALOS_DEFAULT_PROVIDER", "gemini")
-	defer os.Unsetenv("TALOS_DEFAULT_PROVIDER")
+	os.Setenv("ARANDU_DEFAULT_PROVIDER", "gemini")
+	defer os.Unsetenv("ARANDU_DEFAULT_PROVIDER")
 
 	cfg := LoadFromEnv()
 	if cfg.DefaultProvider != "gemini" {
@@ -152,8 +152,8 @@ func TestLoadFromEnv_DefaultProvider(t *testing.T) {
 }
 
 func TestLoadFromEnv_DatabaseURL(t *testing.T) {
-	os.Setenv("TALOS_DATABASE_URL", "postgres://localhost/db")
-	defer os.Unsetenv("TALOS_DATABASE_URL")
+	os.Setenv("ARANDU_DATABASE_URL", "postgres://localhost/db")
+	defer os.Unsetenv("ARANDU_DATABASE_URL")
 
 	cfg := LoadFromEnv()
 	if cfg.DatabaseURL != "postgres://localhost/db" {
@@ -162,8 +162,8 @@ func TestLoadFromEnv_DatabaseURL(t *testing.T) {
 }
 
 func TestLoadFromEnv_JWTSecret(t *testing.T) {
-	os.Setenv("TALOS_JWT_SECRET", "s3cret")
-	defer os.Unsetenv("TALOS_JWT_SECRET")
+	os.Setenv("ARANDU_JWT_SECRET", "s3cret")
+	defer os.Unsetenv("ARANDU_JWT_SECRET")
 
 	cfg := LoadFromEnv()
 	if cfg.JWTSecret != "s3cret" {
@@ -172,8 +172,8 @@ func TestLoadFromEnv_JWTSecret(t *testing.T) {
 }
 
 func TestLoadFromEnv_DebugTrue(t *testing.T) {
-	os.Setenv("TALOS_DEBUG", "true")
-	defer os.Unsetenv("TALOS_DEBUG")
+	os.Setenv("ARANDU_DEBUG", "true")
+	defer os.Unsetenv("ARANDU_DEBUG")
 
 	cfg := LoadFromEnv()
 	if !cfg.Debug {
@@ -182,18 +182,18 @@ func TestLoadFromEnv_DebugTrue(t *testing.T) {
 }
 
 func TestLoadFromEnv_DebugOne(t *testing.T) {
-	os.Setenv("TALOS_DEBUG", "1")
-	defer os.Unsetenv("TALOS_DEBUG")
+	os.Setenv("ARANDU_DEBUG", "1")
+	defer os.Unsetenv("ARANDU_DEBUG")
 
 	cfg := LoadFromEnv()
 	if !cfg.Debug {
-		t.Error("expected Debug true for TALOS_DEBUG=1")
+		t.Error("expected Debug true for ARANDU_DEBUG=1")
 	}
 }
 
 func TestLoadFromEnv_DebugFalse(t *testing.T) {
-	os.Setenv("TALOS_DEBUG", "false")
-	defer os.Unsetenv("TALOS_DEBUG")
+	os.Setenv("ARANDU_DEBUG", "false")
+	defer os.Unsetenv("ARANDU_DEBUG")
 
 	cfg := LoadFromEnv()
 	if cfg.Debug {
@@ -202,8 +202,8 @@ func TestLoadFromEnv_DebugFalse(t *testing.T) {
 }
 
 func TestLoadFromEnv_InvalidPortIgnored(t *testing.T) {
-	os.Setenv("TALOS_PORT", "not-a-number")
-	defer os.Unsetenv("TALOS_PORT")
+	os.Setenv("ARANDU_PORT", "not-a-number")
+	defer os.Unsetenv("ARANDU_PORT")
 
 	cfg := LoadFromEnv()
 	if cfg.Port != 8081 {

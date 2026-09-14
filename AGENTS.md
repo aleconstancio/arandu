@@ -1,10 +1,10 @@
-# Talos — Agent Laws
+# Arandu — Agent Laws
 
 > The Go framework for building production-ready AI agents.
 
 ## Architecture
 
-Talos is a modular Go framework built around a 7-stage agent pipeline (`ingest → classify → retrieve → persona → gate → generate → validate`) with context engineering, memory systems, tool integration, and MCP support. Types flow through `domain/` as concrete structs — never `any`. Learning is out-of-band via background dispatch.
+Arandu is a modular Go framework built around a 7-stage agent pipeline (`ingest → classify → retrieve → persona → gate → generate → validate`) with context engineering, memory systems, tool integration, and MCP support. Types flow through `domain/` as concrete structs — never `any`. Learning is out-of-band via background dispatch.
 
 ## Module Structure
 
@@ -48,11 +48,11 @@ Memory compilation, providers, decay strategies, vector search, recall.
 - `video/` — Video generation client and tool
 
 ### Applications (`apps/`)
-- `talos-agentd/` — Agent daemon: API, config, handlers, service, server
+- `agentd/` — Agent daemon: API, config, handlers, service, server
 
 ### CLI (`cmd/`)
-- `talos/` — Main CLI entry point
-- `talos-pack/` — Pack management CLI
+- `arandu/` — Main CLI entry point
+- `arandu-pack/` — Pack management CLI
 
 ### HTTP Server (`arandu/`)
 SDK: HTTP server, handlers, middleware, orchestration, streaming, options.
@@ -63,7 +63,7 @@ SDK: HTTP server, handlers, middleware, orchestration, streaming, options.
 - Interface-driven design — consumers implement only what they need
 - VCR testing for LLM providers — no real API calls in CI
 - Concrete types from `domain/` package
-- Version: Talos v1.1.0
+- Version: Arandu v2.0.0
 
 ## Anti-Patterns
 
