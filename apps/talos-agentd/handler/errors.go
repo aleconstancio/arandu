@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	authmw "github.com/aleconstancio/jatai/middleware/auth"
+	authmw "github.com/urupedev/arandu/v2/infra/middleware/auth"
 )
 
 type contextKey string

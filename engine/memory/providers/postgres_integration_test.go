@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/jatai/db/dbtest"
+	"github.com/urupedev/arandu/v2/infra/db/dbtest"
 	"github.com/urupedev/arandu/v2/engine/memory"
 )
 

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/jatai/sse"
+	"github.com/urupedev/arandu/v2/infra/sse"
 	personaimpl "github.com/urupedev/arandu/v2/behavior/persona"
 	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/core/agent"

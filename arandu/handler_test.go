@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	minoshttptest "github.com/aleconstancio/jatai/httptest"
+	minoshttptest "github.com/urupedev/arandu/v2/infra/httptest"
 )
 
 func TestHandleHealth(t *testing.T) {

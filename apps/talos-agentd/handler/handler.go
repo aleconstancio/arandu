@@ -4,8 +4,8 @@ package handler
 import (
 	"log/slog"
 
-	"github.com/aleconstancio/jatai/health"
-	"github.com/aleconstancio/jatai/sse"
+	"github.com/urupedev/arandu/v2/infra/health"
+	"github.com/urupedev/arandu/v2/infra/sse"
 	"github.com/urupedev/arandu/v2/apps/talos-agentd/service"
 )
 

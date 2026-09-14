@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/aleconstancio/jatai/httperror"
+	"github.com/urupedev/arandu/v2/infra/httperror"
 	"github.com/urupedev/arandu/v2/behavior/session"
 )
 

@@ -11,9 +11,9 @@ import (
 	"os"
 	"sync/atomic"
 
-	"github.com/aleconstancio/jatai/auth/permission"
-	"github.com/aleconstancio/jatai/server"
-	"github.com/aleconstancio/jatai/sse"
+	"github.com/urupedev/arandu/v2/infra/auth/permission"
+	"github.com/urupedev/arandu/v2/infra/server"
+	"github.com/urupedev/arandu/v2/infra/sse"
 	"github.com/urupedev/arandu/v2/behavior/session"
 	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/core/agent"

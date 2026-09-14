@@ -6,7 +6,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/aleconstancio/jatai/httperror"
+	"github.com/urupedev/arandu/v2/infra/httperror"
 	"github.com/urupedev/arandu/v2/apps/talos-agentd/api"
 )
 

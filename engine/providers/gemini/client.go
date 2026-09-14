@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/jatai/retry"
+	"github.com/urupedev/arandu/v2/infra/retry"
 	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/providers/internal/shared"
 )

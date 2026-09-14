@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aleconstancio/jatai/db"
+	"github.com/urupedev/arandu/v2/infra/db"
 	"github.com/google/uuid"
 )
 

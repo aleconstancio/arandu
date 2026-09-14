@@ -8,9 +8,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/aleconstancio/jatai/auth/permission"
-	agentctx "github.com/aleconstancio/jatai/context"
-	"github.com/aleconstancio/jatai/hooks"
+	"github.com/urupedev/arandu/v2/infra/auth/permission"
+	agentctx "github.com/urupedev/arandu/v2/infra/context"
+	"github.com/urupedev/arandu/v2/infra/hooks"
 	"github.com/urupedev/arandu/v2/behavior/compact"
 	"github.com/urupedev/arandu/v2/behavior/session"
 	"github.com/urupedev/arandu/v2/behavior/share"

@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/aleconstancio/jatai/env"
+	"github.com/urupedev/arandu/v2/infra/env"
 	"github.com/urupedev/arandu/v2/domain"
 )
 

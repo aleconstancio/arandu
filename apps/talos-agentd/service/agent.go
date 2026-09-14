@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/aleconstancio/jatai/sse"
+	"github.com/urupedev/arandu/v2/infra/sse"
 	"github.com/urupedev/arandu/v2/apps/talos-agentd/config"
 	"github.com/urupedev/arandu/v2/behavior/session"
 	"github.com/urupedev/arandu/v2/domain"

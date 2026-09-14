@@ -3,7 +3,7 @@ package arandu
 import (
 	"net/http"
 
-	"github.com/aleconstancio/jatai/httperror"
+	"github.com/urupedev/arandu/v2/infra/httperror"
 )
 
 // APIError is a structured error response returned by HTTP handlers.
