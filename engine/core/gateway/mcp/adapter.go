@@ -10,8 +10,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/gateway"
 )
 
 var _ gateway.ToolExecutor = (*MCPAdapter)(nil)
@@ -29,10 +29,10 @@ type ServerConfig struct {
 }
 
 type MCPAdapter struct {
-	config  ServerConfig
-	tools   map[string]domain.ToolDefinition
-	transp  mcpTransport
-	logger  *slog.Logger
+	config ServerConfig
+	tools  map[string]domain.ToolDefinition
+	transp mcpTransport
+	logger *slog.Logger
 }
 
 func NewMCPAdapter(cfg ServerConfig) (*MCPAdapter, error) {

@@ -65,8 +65,8 @@ func TestSalienceConsolidatorMergesFacts(t *testing.T) {
 		{
 			ID: "b", Salience: 0.6,
 			TypedFacts: TypedFacts{
-				Events:   []string{"event2", "event3"},
-				Traits:   []string{"trait2"},
+				Events:    []string{"event2", "event3"},
+				Traits:    []string{"trait2"},
 				Callbacks: []string{"cb1"},
 			},
 		},

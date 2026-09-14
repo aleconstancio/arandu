@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/backlog"
 	"github.com/stretchr/testify/assert"
+	"github.com/urupedev/arandu/v2/engine/core/agent/backlog"
 )
 
 func TestPendingTurnFields(t *testing.T) {
@@ -44,8 +44,8 @@ func TestNoOpBacklogStore_Methods(t *testing.T) {
 	ctx := context.Background()
 
 	tests := []struct {
-		name    string
-		action  func() error
+		name   string
+		action func() error
 	}{
 		{
 			name: "SavePendingTurn returns nil",

@@ -13,7 +13,7 @@ import (
 func TestObserverEstimateTokens(t *testing.T) {
 	o := DefaultObserver()
 	unit := MemoryUnit{
-		Content:   "hello world",
+		Content:    "hello world",
 		TypedFacts: TypedFacts{Events: []string{"e1", "e2"}, Traits: []string{"t1"}},
 	}
 	tokens := o.EstimateTokens(unit)
@@ -139,8 +139,8 @@ func TestReflectorMergeUnits(t *testing.T) {
 		{
 			ID: "b", Salience: 0.6,
 			TypedFacts: TypedFacts{
-				Events:   []string{"event1", "event2"}, // event1 is duplicate
-				Traits:   []string{"trait2"},
+				Events:    []string{"event1", "event2"}, // event1 is duplicate
+				Traits:    []string{"trait2"},
 				Callbacks: []string{"cb1"},
 			},
 			Participants: []string{"alice", "bob"}, // alice is duplicate

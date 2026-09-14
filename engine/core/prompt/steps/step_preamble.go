@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt/tokenizer"
+	"github.com/urupedev/arandu/v2/engine/core/prompt/promptcore"
+	"github.com/urupedev/arandu/v2/engine/core/prompt/tokenizer"
 )
 
 // PreambleStep measures preamble tokens and computes the assembly budget.

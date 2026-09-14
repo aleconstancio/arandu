@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 // ToolInfo describes a tool available to the LLM.
@@ -65,7 +65,7 @@ func NewFuncTool(info ToolInfo, fn func(ctx context.Context, input json.RawMessa
 	return &FuncTool{info: info, fn: fn}
 }
 
-func (t *FuncTool) Info() ToolInfo                                  { return t.info }
+func (t *FuncTool) Info() ToolInfo { return t.info }
 func (t *FuncTool) Run(ctx context.Context, input json.RawMessage) (ToolResponse, error) {
 	return t.fn(ctx, input)
 }

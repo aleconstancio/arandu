@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
+	"github.com/urupedev/arandu/v2/engine/core/gateway"
 )
 
 type WeatherInput struct {
@@ -15,8 +15,8 @@ type WeatherInput struct {
 }
 
 type ForecastInput struct {
-	City  string `json:"city" description:"City name"`
-	Days  int    `json:"days,omitempty" description:"Number of forecast days (1-7)"`
+	City string `json:"city" description:"City name"`
+	Days int    `json:"days,omitempty" description:"Number of forecast days (1-7)"`
 }
 
 func main() {

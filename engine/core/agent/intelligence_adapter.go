@@ -3,8 +3,8 @@ package agent
 import (
 	"context"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/intelligence"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/intelligence"
 )
 
 // IntelligenceClassifier wraps a low-level intelligence.Classifier to implement

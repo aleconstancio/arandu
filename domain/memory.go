@@ -81,11 +81,11 @@ type Observation struct {
 type ObservationKind string
 
 const (
-	ObsTurn      ObservationKind = "turn"
-	ObsToolCall  ObservationKind = "tool_call"
-	ObsDecision  ObservationKind = "decision"
-	ObsStance    ObservationKind = "stance"
-	ObsFeedback  ObservationKind = "feedback"
+	ObsTurn     ObservationKind = "turn"
+	ObsToolCall ObservationKind = "tool_call"
+	ObsDecision ObservationKind = "decision"
+	ObsStance   ObservationKind = "stance"
+	ObsFeedback ObservationKind = "feedback"
 )
 
 // Segment is a group of observations ready for compilation.

@@ -3,7 +3,7 @@ package budget
 import (
 	"testing"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
+	"github.com/urupedev/arandu/v2/engine/core/prompt/promptcore"
 )
 
 func TestAllocate_EmptyLayers(t *testing.T) {

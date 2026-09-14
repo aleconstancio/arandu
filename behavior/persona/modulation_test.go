@@ -179,5 +179,3 @@ func TestGetBaseConstraintsContent(t *testing.T) {
 		}
 	}
 }
-
-

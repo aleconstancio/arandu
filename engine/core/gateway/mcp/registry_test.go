@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/gateway"
 )
 
 func newMockAdapterWithTools(name string, tools []domain.ToolDefinition, results map[string]string) *MCPAdapter {

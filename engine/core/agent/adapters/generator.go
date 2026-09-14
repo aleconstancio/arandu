@@ -5,20 +5,20 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent"
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/agent"
+	"github.com/urupedev/arandu/v2/engine/core/gateway"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
 )
 
 // GatewayGenerator wraps gateway.Gateway + ToolExecutor as an agent.Generator.
 type GatewayGenerator struct {
-	Gateway    *gateway.Gateway
-	Model      string
-	ToolExec   gateway.ToolExecutor
-	ToolDefs   []domain.ToolDefinition
-	MaxRounds  int
-	Logger     *slog.Logger
+	Gateway   *gateway.Gateway
+	Model     string
+	ToolExec  gateway.ToolExecutor
+	ToolDefs  []domain.ToolDefinition
+	MaxRounds int
+	Logger    *slog.Logger
 }
 
 func (g *GatewayGenerator) Generate(

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 // DebateConfig configures the Analyst-Critic debate loop.
@@ -90,12 +90,12 @@ type TypedDebateResult[T any] struct {
 type DebateEventType string
 
 const (
-	DebateEventAnalystTurn  DebateEventType = "analyst_turn"
-	DebateEventCriticTurn   DebateEventType = "critic_turn"
-	DebateEventConsensus    DebateEventType = "consensus"
-	DebateEventMaxRounds    DebateEventType = "max_rounds"
-	DebateEventTimeout      DebateEventType = "timeout"
-	DebateEventError        DebateEventType = "error"
+	DebateEventAnalystTurn DebateEventType = "analyst_turn"
+	DebateEventCriticTurn  DebateEventType = "critic_turn"
+	DebateEventConsensus   DebateEventType = "consensus"
+	DebateEventMaxRounds   DebateEventType = "max_rounds"
+	DebateEventTimeout     DebateEventType = "timeout"
+	DebateEventError       DebateEventType = "error"
 )
 
 // DebateEvent is emitted during the debate loop for observability.

@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/backlog"
+	"github.com/urupedev/arandu/v2/engine/core/agent/backlog"
 )
 
 // BacklogStore persists failed turns for retry.

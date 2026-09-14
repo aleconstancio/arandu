@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 // resolveForTest calls the internal resolution logic and returns both
@@ -110,7 +110,7 @@ func TestResolverUsesPolicy(t *testing.T) {
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaID:  DefaultPersonaID,
 		SelectionStrategy: SelectionStrategy{
-			SelectionMode:     "default",
+			SelectionMode:      "default",
 			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
 			AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst"},
 		},
@@ -137,7 +137,7 @@ func TestResolverIntentMapSelection(t *testing.T) {
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaID:  DefaultPersonaID,
 		SelectionStrategy: SelectionStrategy{
-			SelectionMode:     "intent_map",
+			SelectionMode:      "intent_map",
 			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
 			AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst", "teacher"},
 			IntentPersonaMap:   map[string]string{"clarify": "analyst"},
@@ -159,7 +159,7 @@ func TestResolverModeMapFallback(t *testing.T) {
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaID:  DefaultPersonaID,
 		SelectionStrategy: SelectionStrategy{
-			SelectionMode:     "intent_map",
+			SelectionMode:      "intent_map",
 			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
 			AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst", "teacher"},
 			ModePersonaMap:     map[string]string{"question": "teacher"},
@@ -207,7 +207,7 @@ func TestResolverTeamMode(t *testing.T) {
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaIDs: []string{DefaultPersonaID, "analyst"},
 		SelectionStrategy: SelectionStrategy{
-			SelectionMode:     "default",
+			SelectionMode:      "default",
 			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
 			AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst", "teacher"},
 		},

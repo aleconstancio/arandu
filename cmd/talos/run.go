@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	arandu "github.com/aleconstancio/arandu/v2/arandu"
+	arandu "github.com/urupedev/arandu/v2/arandu"
 )
 
 func runServer() error {

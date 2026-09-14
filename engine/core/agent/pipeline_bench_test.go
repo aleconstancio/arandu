@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
 )
 
 type benchIngester struct{}

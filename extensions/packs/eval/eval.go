@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
-	"github.com/aleconstancio/arandu/v2/extensions/packs"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/agent"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
+	"github.com/urupedev/arandu/v2/extensions/packs"
 )
 
 // Result is the outcome of running a single fixture.

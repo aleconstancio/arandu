@@ -6,16 +6,16 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/memory"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/memory"
 )
 
 // LLMCompiler implements memory.Compiler using an LLM client.
 type LLMCompiler struct {
-	client    domain.LLMClient
-	model     string
-	systemP   string
-	Enforcer  *memory.SparsifyEnforcer
+	client   domain.LLMClient
+	model    string
+	systemP  string
+	Enforcer *memory.SparsifyEnforcer
 }
 
 // NewLLMCompiler creates a compiler that uses the given LLM client.
@@ -79,13 +79,13 @@ func (c *LLMCompiler) Compile(ctx context.Context, segment memory.Segment) (*mem
 	}
 
 	unit := &memory.MemoryUnit{
-		ID:        fmt.Sprintf("llm-%d", time.Now().UnixNano()),
-		Tier:      memory.TierEpisodic,
-		Kind:      memory.KindEpisodeSnapshot,
-		Content:   userPrompt,
-		MainTopic: capsule.MainTopic,
+		ID:           fmt.Sprintf("llm-%d", time.Now().UnixNano()),
+		Tier:         memory.TierEpisodic,
+		Kind:         memory.KindEpisodeSnapshot,
+		Content:      userPrompt,
+		MainTopic:    capsule.MainTopic,
 		Participants: capsule.Participants,
-		Mood:      capsule.Mood,
+		Mood:         capsule.Mood,
 		TypedFacts: memory.TypedFacts{
 			Events:    capsule.TypedFacts.Events,
 			Traits:    capsule.TypedFacts.Traits,

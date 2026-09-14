@@ -8,9 +8,9 @@ import (
 
 // AgentRegistry manages multiple named agents with routing.
 type AgentRegistry struct {
-	mu      sync.RWMutex
-	agents  map[string]*Agent
-	router  AgentRouter
+	mu       sync.RWMutex
+	agents   map[string]*Agent
+	router   AgentRouter
 	fallback *Agent
 }
 

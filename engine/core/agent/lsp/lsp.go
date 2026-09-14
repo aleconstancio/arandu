@@ -10,12 +10,12 @@ import (
 
 // Diagnostic represents a language server diagnostic.
 type Diagnostic struct {
-	File    string `json:"file"`
-	Line    int    `json:"line"`
-	Column  int    `json:"column"`
-	Message string `json:"message"`
-	Source  string `json:"source"`
-	Severity int   `json:"severity"` // 1=Error, 2=Warning, 3=Info, 4=Hint
+	File     string `json:"file"`
+	Line     int    `json:"line"`
+	Column   int    `json:"column"`
+	Message  string `json:"message"`
+	Source   string `json:"source"`
+	Severity int    `json:"severity"` // 1=Error, 2=Warning, 3=Info, 4=Hint
 }
 
 // Server represents a language server connection.
@@ -91,7 +91,7 @@ func (s *MultiLSPService) SupportedLanguages() []string {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
- langs := make([]string, 0, len(s.servers))
+	langs := make([]string, 0, len(s.servers))
 	for lang := range s.servers {
 		langs = append(langs, lang)
 	}
@@ -130,9 +130,9 @@ func (s *MultiLSPService) runGoVet(ctx context.Context, filePath string) ([]Diag
 			continue
 		}
 		diags = append(diags, Diagnostic{
-			File:    extractFile(line),
-			Message: line,
-			Source:  "go vet",
+			File:     extractFile(line),
+			Message:  line,
+			Source:   "go vet",
 			Severity: 1,
 		})
 	}
@@ -157,9 +157,9 @@ func (s *MultiLSPService) runTSC(ctx context.Context, filePath string) ([]Diagno
 			continue
 		}
 		diags = append(diags, Diagnostic{
-			File:    extractFile(line),
-			Message: line,
-			Source:  "tsc",
+			File:     extractFile(line),
+			Message:  line,
+			Source:   "tsc",
 			Severity: 1,
 		})
 	}

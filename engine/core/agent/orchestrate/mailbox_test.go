@@ -73,10 +73,10 @@ func TestBroadcast(t *testing.T) {
 	mb.Register("c")
 
 	msg := &Message{
-		ID:     "bcast",
-		From:   "a",
-		Type:   MessageBroadcast,
-		Payload: "hello all",
+		ID:        "bcast",
+		From:      "a",
+		Type:      MessageBroadcast,
+		Payload:   "hello all",
 		CreatedAt: time.Now(),
 	}
 	mb.Broadcast(msg)

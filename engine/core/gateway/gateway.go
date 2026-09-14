@@ -9,15 +9,15 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/billing"
-	"github.com/aleconstancio/arandu/v2/engine/core/jsonutil"
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/billing"
+	"github.com/urupedev/arandu/v2/engine/core/jsonutil"
 )
 
 const (
-	DefaultMaxToolRounds    = 10
+	DefaultMaxToolRounds      = 10
 	DefaultMaxHistoryMessages = 50
-	DefaultToolTimeout      = 30 * time.Second
+	DefaultToolTimeout        = 30 * time.Second
 )
 
 type ToolExecutor interface {
@@ -184,10 +184,10 @@ func (g *Gateway) ExecuteWithTools(
 			toolCancel()
 
 			if execErr != nil {
-			result = domain.ToolResult{
-				Output:  jsonutil.MarshalOrError(fmt.Sprintf("tool execution error: %s", execErr.Error())),
-				IsError: true,
-			}
+				result = domain.ToolResult{
+					Output:  jsonutil.MarshalOrError(fmt.Sprintf("tool execution error: %s", execErr.Error())),
+					IsError: true,
+				}
 			}
 
 			messages = append(messages, domain.Message{

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 // memCheckpointer is a test in-memory checkpointer.

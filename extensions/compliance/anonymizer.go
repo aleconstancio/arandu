@@ -68,9 +68,9 @@ func (tm *TokenMap) add(original string, category PIICategory) string {
 
 // AnonymizeRule defines a PII detection pattern and its replacement.
 type AnonymizeRule struct {
-	Category  PIICategory
-	Pattern   *regexp.Regexp
-	TokenFunc func(original string, index int) string // if nil, uses default format
+	Category   PIICategory
+	Pattern    *regexp.Regexp
+	TokenFunc  func(original string, index int) string // if nil, uses default format
 	FilterFunc func(original string) bool              // if non-nil, returns true to skip anonymization
 }
 

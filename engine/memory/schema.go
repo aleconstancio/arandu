@@ -48,11 +48,11 @@ var CapsuleSchema = map[string]any{
 
 // SparsifyEnforcer enforces hard field limits on memory units.
 type SparsifyEnforcer struct {
-	MaxEvents      int
-	MaxTraits      int
-	MaxTensions    int
-	MaxCallbacks   int
-	MaxOpenLoops   int
+	MaxEvents    int
+	MaxTraits    int
+	MaxTensions  int
+	MaxCallbacks int
+	MaxOpenLoops int
 }
 
 // DefaultSparsifyEnforcer returns a SparsifyEnforcer with standard limits.

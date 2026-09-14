@@ -4,8 +4,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/errors"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
+	"github.com/urupedev/arandu/v2/engine/core/errors"
+	"github.com/urupedev/arandu/v2/engine/core/prompt/promptcore"
 	"gopkg.in/yaml.v3"
 )
 
@@ -15,14 +15,14 @@ type Blueprint = promptcore.Blueprint
 // blueprintYAML is the serializable YAML structure for a Blueprint.
 // Layers reference retrievers by name rather than by interface.
 type blueprintYAML struct {
-	Name        string                  `yaml:"name"`
-	Preamble    promptcore.Preamble     `yaml:"preamble"`
-	Layers      []layerYAML             `yaml:"layers"`
-	Renderer    string                  `yaml:"renderer"`
-	Grounding   *promptcore.GroundingRule `yaml:"grounding,omitempty"`
+	Name        string                        `yaml:"name"`
+	Preamble    promptcore.Preamble           `yaml:"preamble"`
+	Layers      []layerYAML                   `yaml:"layers"`
+	Renderer    string                        `yaml:"renderer"`
+	Grounding   *promptcore.GroundingRule     `yaml:"grounding,omitempty"`
 	Compliance  *promptcore.ComplianceProfile `yaml:"compliance,omitempty"`
 	DataLineage *promptcore.DataLineageConfig `yaml:"data_lineage,omitempty"`
-	AuditPolicy *promptcore.AuditPolicy `yaml:"audit_policy,omitempty"`
+	AuditPolicy *promptcore.AuditPolicy       `yaml:"audit_policy,omitempty"`
 }
 
 type layerYAML struct {

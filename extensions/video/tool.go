@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
+	"github.com/urupedev/arandu/v2/engine/core/gateway"
 )
 
 // ToolInput extends VideoRequest with tool-specific fields.

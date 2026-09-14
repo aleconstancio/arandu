@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/behavior/session"
+	"github.com/urupedev/arandu/v2/behavior/session"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/gateway"
 )
 
 // handleStream processes a streaming request via SSE.

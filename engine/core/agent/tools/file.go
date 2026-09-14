@@ -21,8 +21,8 @@ var errSearchLimitReached = errors.New("search limit reached")
 
 // fileTracker tracks read/write timestamps for staleness detection.
 type fileTracker struct {
-	mu       sync.RWMutex
-	times    map[string]time.Time // path -> last modification time
+	mu    sync.RWMutex
+	times map[string]time.Time // path -> last modification time
 }
 
 var globalFileTracker = &fileTracker{

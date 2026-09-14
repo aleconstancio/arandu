@@ -72,10 +72,10 @@ func TestWorkingMessageWithMetadata(t *testing.T) {
 
 func TestMemberProfileSerialization(t *testing.T) {
 	profile := MemberProfile{
-		Name:      "Alice",
+		Name:       "Alice",
 		ExternalID: "ext-123",
-		Age:       30,
-		Roles:     []string{"admin", "mod"},
+		Age:        30,
+		Roles:      []string{"admin", "mod"},
 	}
 	data, err := json.Marshal(profile)
 	if err != nil {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
+	"github.com/urupedev/arandu/v2/engine/core/prompt/promptcore"
 )
 
 func TestRegexGate_PassCleanContent(t *testing.T) {

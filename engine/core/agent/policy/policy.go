@@ -15,7 +15,7 @@ const (
 
 // Statement is a single allow/deny rule.
 type Statement struct {
-	Action   string `json:"action"`   // tool name or pattern like "bash.*"
+	Action   string `json:"action"` // tool name or pattern like "bash.*"
 	Effect   Effect `json:"effect"`
 	Resource string `json:"resource"` // resource pattern like "/tmp/*"
 }

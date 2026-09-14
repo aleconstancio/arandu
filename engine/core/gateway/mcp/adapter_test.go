@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 type mockTransport struct {
@@ -180,8 +180,8 @@ func TestNewMCPAdapter_InvalidType(t *testing.T) {
 
 func TestNewMCPAdapter_DefaultTimeout(t *testing.T) {
 	a := newMockAdapter(ServerConfig{
-		Name: "test",
-		Type: "stdio",
+		Name:    "test",
+		Type:    "stdio",
 		Command: "/bin/echo",
 	})
 	if a.config.Timeout != 30*time.Second {

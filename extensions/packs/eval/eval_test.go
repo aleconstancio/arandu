@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/aleconstancio/arandu/v2/extensions/packs"
+	"github.com/urupedev/arandu/v2/extensions/packs"
 )
 
 // writeFile is a helper to scaffold a pack directory in a tempdir.

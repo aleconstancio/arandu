@@ -18,11 +18,11 @@ type StreamChunk struct {
 
 // Message is a platform-agnostic chat message for LLM calls.
 type Message struct {
-	Role       string     `json:"role"`
+	Role       string      `json:"role"`
 	Content    interface{} `json:"content"`
-	ToolCalls  []ToolCall `json:"tool_calls,omitempty"`
-	ToolCallID string     `json:"tool_call_id,omitempty"`
-	Name       string     `json:"name,omitempty"`
+	ToolCalls  []ToolCall  `json:"tool_calls,omitempty"`
+	ToolCallID string      `json:"tool_call_id,omitempty"`
+	Name       string      `json:"name,omitempty"`
 }
 
 // RequestOptions configures an LLM completion request.

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/streaming"
+	"github.com/urupedev/arandu/v2/engine/core/agent/streaming"
 )
 
 func TestStageEmitterFunc(t *testing.T) {

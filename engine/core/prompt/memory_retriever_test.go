@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/memory"
+	"github.com/urupedev/arandu/v2/engine/memory"
 )
 
 func TestMemoryRetrieverNilProvider(t *testing.T) {
@@ -54,8 +54,8 @@ func TestMemoryRetrieverRecall(t *testing.T) {
 	}
 
 	r := &MemoryRetriever{
-		Provider:  provider,
-		MaxItems:  10,
+		Provider: provider,
+		MaxItems: 10,
 	}
 
 	items, err := r.Retrieve(context.Background(), map[string]string{"query": "legal appeal"}, 5000)

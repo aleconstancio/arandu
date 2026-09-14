@@ -1,4 +1,4 @@
-module github.com/aleconstancio/arandu/v2
+module github.com/urupedev/arandu/v2
 
 go 1.26.2
 

@@ -17,13 +17,13 @@ type Service interface {
 
 // ProjectInfo holds analyzed project metadata.
 type ProjectInfo struct {
-	Language   string
-	BuildTool  string
-	HasTests   bool
-	HasDocker  bool
-	HasCI      bool
-	MainFiles  []string
-	Patterns   []string
+	Language  string
+	BuildTool string
+	HasTests  bool
+	HasDocker bool
+	HasCI     bool
+	MainFiles []string
+	Patterns  []string
 }
 
 // FileService implements project analysis from the filesystem.

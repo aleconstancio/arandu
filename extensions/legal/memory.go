@@ -3,16 +3,16 @@ package legal
 import (
 	"context"
 
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 // LegalMemoryUnit extends MemoryUnit with law-domain fields.
 type LegalMemoryUnit struct {
 	domain.MemoryUnit
-	LawCode      string `json:"law_code"`      // "cpc", "clt", "ccb", "cp", "cf"
-	ArticleNumber string `json:"article_number"` // e.g., "85", "477"
-	Prazo         string `json:"prazo,omitempty"` // e.g., "15 dias"
-	Category      string `json:"category"`       // e.g., "honorarios", "contestacao"
+	LawCode       string `json:"law_code"`               // "cpc", "clt", "ccb", "cp", "cf"
+	ArticleNumber string `json:"article_number"`         // e.g., "85", "477"
+	Prazo         string `json:"prazo,omitempty"`        // e.g., "15 dias"
+	Category      string `json:"category"`               // e.g., "honorarios", "contestacao"
 	Jurisdiction  string `json:"jurisdiction,omitempty"` // e.g., "TJSP"
 	ProcessNumber string `json:"process_number,omitempty"`
 }

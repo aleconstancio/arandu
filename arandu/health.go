@@ -7,14 +7,14 @@ import (
 	"time"
 
 	"github.com/aleconstancio/jatai/httperror"
-	"github.com/aleconstancio/arandu/v2/behavior/session"
+	"github.com/urupedev/arandu/v2/behavior/session"
 )
 
 // HealthStatus represents the aggregated health of the Talos server.
 type HealthStatus struct {
-	Status  string            `json:"status"`
-	Service string            `json:"service"`
-	Checks  map[string]Check  `json:"checks,omitempty"`
+	Status  string           `json:"status"`
+	Service string           `json:"service"`
+	Checks  map[string]Check `json:"checks,omitempty"`
 }
 
 // Check represents an individual health check result.

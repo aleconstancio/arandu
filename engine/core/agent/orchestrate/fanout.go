@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/agent"
+	"github.com/urupedev/arandu/v2/engine/core/agent"
 )
 
 // FanOutInputFunc extracts the input for a branch from the shared state.
@@ -26,8 +26,8 @@ type FanOutStep struct {
 
 // FanOutOrchestrator executes branches concurrently and merges results.
 type FanOutOrchestrator struct {
-	steps []FanOutStep
-	merge FanOutMergeFunc
+	steps  []FanOutStep
+	merge  FanOutMergeFunc
 	logger *slog.Logger
 }
 

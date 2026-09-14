@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/arandu/v2/extensions/packs"
+	"github.com/urupedev/arandu/v2/extensions/packs"
 )
 
 // TestDiscordCognitivePackLoads verifies the reference discord-cognitive

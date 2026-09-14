@@ -3,29 +3,29 @@ package arandu
 import (
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/acp"
+	"github.com/aleconstancio/jatai/auth/permission"
 	agentctx "github.com/aleconstancio/jatai/context"
 	"github.com/aleconstancio/jatai/hooks"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/lsp"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/mode"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/orchestrate"
-	"github.com/aleconstancio/jatai/auth/permission"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/policy"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/projinit"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/question"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/reference"
-	"github.com/aleconstancio/arandu/v2/behavior/share"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/skill"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/snapshot"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/tools"
-	"github.com/aleconstancio/arandu/v2/behavior/compact"
-	"github.com/aleconstancio/arandu/v2/engine/core/billing"
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway/mcp"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
-	"github.com/aleconstancio/arandu/v2/engine/memory/vector"
-	"github.com/aleconstancio/arandu/v2/behavior/session"
+	"github.com/urupedev/arandu/v2/behavior/compact"
+	"github.com/urupedev/arandu/v2/behavior/session"
+	"github.com/urupedev/arandu/v2/behavior/share"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/agent/acp"
+	"github.com/urupedev/arandu/v2/engine/core/agent/lsp"
+	"github.com/urupedev/arandu/v2/engine/core/agent/mode"
+	"github.com/urupedev/arandu/v2/engine/core/agent/orchestrate"
+	"github.com/urupedev/arandu/v2/engine/core/agent/policy"
+	"github.com/urupedev/arandu/v2/engine/core/agent/projinit"
+	"github.com/urupedev/arandu/v2/engine/core/agent/question"
+	"github.com/urupedev/arandu/v2/engine/core/agent/reference"
+	"github.com/urupedev/arandu/v2/engine/core/agent/skill"
+	"github.com/urupedev/arandu/v2/engine/core/agent/snapshot"
+	"github.com/urupedev/arandu/v2/engine/core/agent/tools"
+	"github.com/urupedev/arandu/v2/engine/core/billing"
+	"github.com/urupedev/arandu/v2/engine/core/gateway"
+	"github.com/urupedev/arandu/v2/engine/core/gateway/mcp"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
+	"github.com/urupedev/arandu/v2/engine/memory/vector"
 )
 
 // Option configures a Talos server.
@@ -39,6 +39,11 @@ func WithPort(port int) Option {
 // WithModel sets the default LLM model.
 func WithModel(model string) Option {
 	return func(c *Config) { c.DefaultModel = model }
+}
+
+// WithSystemPrompt sets the system prompt for the agent.
+func WithSystemPrompt(prompt string) Option {
+	return func(c *Config) { c.SystemPrompt = prompt }
 }
 
 // addProvider registers a provider and sets it as default.

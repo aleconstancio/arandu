@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
+	"github.com/urupedev/arandu/v2/engine/core/prompt/promptcore"
 )
 
 func TestXMLRenderer_RenderPreamble(t *testing.T) {

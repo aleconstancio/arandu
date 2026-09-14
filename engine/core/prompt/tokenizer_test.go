@@ -7,9 +7,9 @@ import (
 func TestSimpleTokenCounterDefaultRatio(t *testing.T) {
 	c := &SimpleTokenCounter{}
 	tests := []struct {
-		name  string
-		text  string
-		want  int
+		name string
+		text string
+		want int
 	}{
 		{"empty", "", 0},
 		{"single word", "hello", 1},

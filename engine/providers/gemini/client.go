@@ -12,17 +12,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/providers/internal/shared"
-	"github.com/aleconstancio/arandu/v2/domain"
 	"github.com/aleconstancio/jatai/retry"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/providers/internal/shared"
 )
 
 const (
-	defaultBaseURL    = "https://generativelanguage.googleapis.com/v1beta"
-	defaultTimeout    = 60 * time.Second
-	generatePathFmt   = "/models/%s:generateContent"
-	maxRetries        = 3
-	initialBackoff    = 1 * time.Second
+	defaultBaseURL  = "https://generativelanguage.googleapis.com/v1beta"
+	defaultTimeout  = 60 * time.Second
+	generatePathFmt = "/models/%s:generateContent"
+	maxRetries      = 3
+	initialBackoff  = 1 * time.Second
 )
 
 var defaultSafetySettings = []geminiSafetySetting{
@@ -491,11 +491,11 @@ type geminiFunctionDeclaration struct {
 }
 
 type geminiGenerationConfig struct {
-	Temperature      *float64  `json:"temperature,omitempty"`
-	MaxOutputTokens  *int      `json:"maxOutputTokens,omitempty"`
-	StopSequences    []string  `json:"stopSequences,omitempty"`
-	ResponseMimeType string    `json:"responseMimeType,omitempty"`
-	ResponseSchema   any       `json:"responseSchema,omitempty"`
+	Temperature      *float64 `json:"temperature,omitempty"`
+	MaxOutputTokens  *int     `json:"maxOutputTokens,omitempty"`
+	StopSequences    []string `json:"stopSequences,omitempty"`
+	ResponseMimeType string   `json:"responseMimeType,omitempty"`
+	ResponseSchema   any      `json:"responseSchema,omitempty"`
 }
 
 type geminiResponse struct {
@@ -505,9 +505,9 @@ type geminiResponse struct {
 }
 
 type geminiUsageMetadata struct {
-	PromptTokenCount   int `json:"promptTokenCount"`
+	PromptTokenCount     int `json:"promptTokenCount"`
 	CandidatesTokenCount int `json:"candidatesTokenCount"`
-	TotalTokenCount    int `json:"totalTokenCount"`
+	TotalTokenCount      int `json:"totalTokenCount"`
 }
 
 type geminiPromptFeedback struct {
@@ -515,8 +515,8 @@ type geminiPromptFeedback struct {
 }
 
 type geminiCandidate struct {
-	Content       *geminiContent `json:"content"`
-	FinishReason  string         `json:"finishReason"`
+	Content       *geminiContent       `json:"content"`
+	FinishReason  string               `json:"finishReason"`
 	SafetyRatings []geminiSafetyRating `json:"safetyRatings,omitempty"`
 }
 

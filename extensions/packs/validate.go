@@ -3,7 +3,7 @@ package pack
 import (
 	"fmt"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/errors"
+	"github.com/urupedev/arandu/v2/engine/core/errors"
 )
 
 // Validate checks that the loaded Pack is internally consistent:

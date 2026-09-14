@@ -91,12 +91,12 @@ func (s *PostgresStore) Create(ctx context.Context, organizationID string) (*Ses
 	}
 
 	return &Session{
-		ID:        id,
-		OrganizationID:  organizationID,
-		CreatedAt: now,
-		UpdatedAt: now,
-		Turns:     make([]Turn, 0),
-		Status:    StatusActive,
+		ID:             id,
+		OrganizationID: organizationID,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+		Turns:          make([]Turn, 0),
+		Status:         StatusActive,
 	}, nil
 }
 

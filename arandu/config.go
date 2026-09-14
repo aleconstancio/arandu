@@ -8,29 +8,29 @@ import (
 	"os"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/acp"
+	"github.com/aleconstancio/jatai/auth/permission"
 	agentctx "github.com/aleconstancio/jatai/context"
 	"github.com/aleconstancio/jatai/hooks"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/lsp"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/mode"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/orchestrate"
-	"github.com/aleconstancio/jatai/auth/permission"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/policy"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/projinit"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/question"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/reference"
-	"github.com/aleconstancio/arandu/v2/behavior/share"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/skill"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/snapshot"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/tools"
-	"github.com/aleconstancio/arandu/v2/behavior/compact"
-	"github.com/aleconstancio/arandu/v2/engine/core/billing"
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway/mcp"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
-	"github.com/aleconstancio/arandu/v2/engine/memory/vector"
-	"github.com/aleconstancio/arandu/v2/behavior/session"
+	"github.com/urupedev/arandu/v2/behavior/compact"
+	"github.com/urupedev/arandu/v2/behavior/session"
+	"github.com/urupedev/arandu/v2/behavior/share"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/agent/acp"
+	"github.com/urupedev/arandu/v2/engine/core/agent/lsp"
+	"github.com/urupedev/arandu/v2/engine/core/agent/mode"
+	"github.com/urupedev/arandu/v2/engine/core/agent/orchestrate"
+	"github.com/urupedev/arandu/v2/engine/core/agent/policy"
+	"github.com/urupedev/arandu/v2/engine/core/agent/projinit"
+	"github.com/urupedev/arandu/v2/engine/core/agent/question"
+	"github.com/urupedev/arandu/v2/engine/core/agent/reference"
+	"github.com/urupedev/arandu/v2/engine/core/agent/skill"
+	"github.com/urupedev/arandu/v2/engine/core/agent/snapshot"
+	"github.com/urupedev/arandu/v2/engine/core/agent/tools"
+	"github.com/urupedev/arandu/v2/engine/core/billing"
+	"github.com/urupedev/arandu/v2/engine/core/gateway"
+	"github.com/urupedev/arandu/v2/engine/core/gateway/mcp"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
+	"github.com/urupedev/arandu/v2/engine/memory/vector"
 	"gopkg.in/yaml.v3"
 )
 
@@ -46,54 +46,55 @@ const DefaultOrganizationID = "default"
 // (sessionStore, memoryProvider, etc.). Fields set directly are exported
 // (Port, DefaultModel, etc.).
 type Config struct {
-	Port            int                       `yaml:"port" json:"port"`
-	DefaultModel    string                    `yaml:"default_model" json:"default_model"`
-	DefaultProvider string                    `yaml:"default_provider" json:"default_provider"`
-	Providers       map[string]ProviderConfig  `yaml:"providers" json:"providers"`
-	MCP             map[string]MCPConfig       `yaml:"mcp" json:"mcp"`
-	PackPath        string                    `yaml:"pack_path" json:"pack_path"`
-	DatabaseURL     string                    `yaml:"database_url" json:"-"`
-	JWTSecret       string                    `yaml:"jwt_secret" json:"-"`
-	CORSOrigins     []string                  `yaml:"cors_origins" json:"cors_origins"`
-	RateLimitRPM    int                       `yaml:"rate_limit_rpm" json:"rate_limit_rpm"`
-	SessionMaxAge   time.Duration             `yaml:"session_max_age" json:"session_max_age"`
-	SessionMaxTurns  int                       `yaml:"session_max_turns" json:"session_max_turns"`
-	Debug            bool                      `yaml:"debug" json:"debug"`
-	ComplianceProfile string                   `yaml:"compliance_profile" json:"compliance_profile"`
-	LearningEnabled  bool                      `yaml:"learning_enabled" json:"learning_enabled"`
+	Port              int                       `yaml:"port" json:"port"`
+	DefaultModel      string                    `yaml:"default_model" json:"default_model"`
+	DefaultProvider   string                    `yaml:"default_provider" json:"default_provider"`
+	Providers         map[string]ProviderConfig `yaml:"providers" json:"providers"`
+	MCP               map[string]MCPConfig      `yaml:"mcp" json:"mcp"`
+	PackPath          string                    `yaml:"pack_path" json:"pack_path"`
+	DatabaseURL       string                    `yaml:"database_url" json:"-"`
+	JWTSecret         string                    `yaml:"jwt_secret" json:"-"`
+	CORSOrigins       []string                  `yaml:"cors_origins" json:"cors_origins"`
+	RateLimitRPM      int                       `yaml:"rate_limit_rpm" json:"rate_limit_rpm"`
+	SessionMaxAge     time.Duration             `yaml:"session_max_age" json:"session_max_age"`
+	SessionMaxTurns   int                       `yaml:"session_max_turns" json:"session_max_turns"`
+	Debug             bool                      `yaml:"debug" json:"debug"`
+	SystemPrompt      string                    `yaml:"system_prompt" json:"system_prompt"`
+	ComplianceProfile string                    `yaml:"compliance_profile" json:"compliance_profile"`
+	LearningEnabled   bool                      `yaml:"learning_enabled" json:"learning_enabled"`
 
-	Orchestrator  orchestrate.Orchestrator    `yaml:"-" json:"-"`
-	CostTracker   billing.Tracker            `yaml:"-" json:"-"`
-	ApprovalGate  ApprovalGate                `yaml:"-" json:"-"`
-	BudgetLimit   *billing.BudgetLimit        `yaml:"-" json:"-"`
-	PermMode      permission.PermissionMode   `yaml:"-" json:"-"`
-	PermApprover  permission.Approver         `yaml:"-" json:"-"`
-	BuiltinTools  []tools.BaseTool            `yaml:"-" json:"-"`
-	Compactor     *compact.Compactor          `yaml:"-" json:"-"`
-	PolicyService policy.Service              `yaml:"-" json:"-"`
-	ModeService   mode.Service                `yaml:"-" json:"-"`
-	SkillService  skill.Service               `yaml:"-" json:"-"`
-	RefService    reference.Service           `yaml:"-" json:"-"`
-	ShareService  share.Service               `yaml:"-" json:"-"`
-	SnapService   snapshot.Service            `yaml:"-" json:"-"`
-	QuestionSvc   question.Service            `yaml:"-" json:"-"`
-	ACPSvc        acp.Service                 `yaml:"-" json:"-"`
-	SearchProvider tools.SearchProvider        `yaml:"-" json:"-"`
-	LSPService    lsp.Service                 `yaml:"-" json:"-"`
-	HookService   hooks.Service               `yaml:"-" json:"-"`
-	CtxService    agentctx.Service            `yaml:"-" json:"-"`
-	InitService   *projinit.FileService       `yaml:"-" json:"-"`
-	DisabledTools []string                    `yaml:"-" json:"-"`
-	DisabledSkills []string                   `yaml:"-" json:"-"`
-	DomainRoutes  []DomainRouter              `yaml:"-" json:"-"`
+	Orchestrator   orchestrate.Orchestrator  `yaml:"-" json:"-"`
+	CostTracker    billing.Tracker           `yaml:"-" json:"-"`
+	ApprovalGate   ApprovalGate              `yaml:"-" json:"-"`
+	BudgetLimit    *billing.BudgetLimit      `yaml:"-" json:"-"`
+	PermMode       permission.PermissionMode `yaml:"-" json:"-"`
+	PermApprover   permission.Approver       `yaml:"-" json:"-"`
+	BuiltinTools   []tools.BaseTool          `yaml:"-" json:"-"`
+	Compactor      *compact.Compactor        `yaml:"-" json:"-"`
+	PolicyService  policy.Service            `yaml:"-" json:"-"`
+	ModeService    mode.Service              `yaml:"-" json:"-"`
+	SkillService   skill.Service             `yaml:"-" json:"-"`
+	RefService     reference.Service         `yaml:"-" json:"-"`
+	ShareService   share.Service             `yaml:"-" json:"-"`
+	SnapService    snapshot.Service          `yaml:"-" json:"-"`
+	QuestionSvc    question.Service          `yaml:"-" json:"-"`
+	ACPSvc         acp.Service               `yaml:"-" json:"-"`
+	SearchProvider tools.SearchProvider      `yaml:"-" json:"-"`
+	LSPService     lsp.Service               `yaml:"-" json:"-"`
+	HookService    hooks.Service             `yaml:"-" json:"-"`
+	CtxService     agentctx.Service          `yaml:"-" json:"-"`
+	InitService    *projinit.FileService     `yaml:"-" json:"-"`
+	DisabledTools  []string                  `yaml:"-" json:"-"`
+	DisabledSkills []string                  `yaml:"-" json:"-"`
+	DomainRoutes   []DomainRouter            `yaml:"-" json:"-"`
 
-	sessionStore   session.Store             `yaml:"-" json:"-"`
-	memoryProvider domain.MemoryProvider     `yaml:"-" json:"-"`
-	vectorStore    vector.VectorProvider     `yaml:"-" json:"-"`
-	mcpRegistry    *mcp.MCPRegistry          `yaml:"-" json:"-"`
-	promptEngine   *prompt.Engine            `yaml:"-" json:"-"`
-	personaResolver domain.Resolver          `yaml:"-" json:"-"`
-	gatewayOptions []gateway.GatewayOption   `yaml:"-" json:"-"`
+	sessionStore    session.Store           `yaml:"-" json:"-"`
+	memoryProvider  domain.MemoryProvider   `yaml:"-" json:"-"`
+	vectorStore     vector.VectorProvider   `yaml:"-" json:"-"`
+	mcpRegistry     *mcp.MCPRegistry        `yaml:"-" json:"-"`
+	promptEngine    *prompt.Engine          `yaml:"-" json:"-"`
+	personaResolver domain.Resolver         `yaml:"-" json:"-"`
+	gatewayOptions  []gateway.GatewayOption `yaml:"-" json:"-"`
 }
 
 // DomainRouter is the interface that products implement to register their routes.

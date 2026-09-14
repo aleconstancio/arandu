@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/aleconstancio/arandu/v2/engine/providers/socialiface"
+	"github.com/urupedev/arandu/v2/engine/providers/socialiface"
 )
 
 type Config struct {

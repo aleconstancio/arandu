@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/metrics"
+	"github.com/urupedev/arandu/v2/engine/core/agent/metrics"
 )
 
 // MetricsCollector records pipeline telemetry.

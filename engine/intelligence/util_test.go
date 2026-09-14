@@ -107,10 +107,10 @@ func TestFuzzyMatchToken(t *testing.T) {
 
 func TestContainsAny(t *testing.T) {
 	tests := []struct {
-		name   string
-		text   string
+		name    string
+		text    string
 		phrases []string
-		want   bool
+		want    bool
 	}{
 		{"empty text", "", []string{"test"}, false},
 		{"empty phrases", "test", nil, false},
@@ -129,7 +129,7 @@ func TestContainsAny(t *testing.T) {
 
 func TestMin(t *testing.T) {
 	tests := []struct {
-		name string
+		name          string
 		a, b, c, want int
 	}{
 		{"a is min", 1, 5, 10, 1},

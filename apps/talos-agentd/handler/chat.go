@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/api"
-	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/service"
 	"github.com/aleconstancio/jatai/httperror"
+	"github.com/go-chi/chi/v5"
+	"github.com/urupedev/arandu/v2/apps/talos-agentd/api"
+	"github.com/urupedev/arandu/v2/apps/talos-agentd/service"
 )
 
 func (h *Handler) Chat(w http.ResponseWriter, r *http.Request) {

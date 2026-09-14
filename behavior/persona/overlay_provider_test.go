@@ -105,7 +105,7 @@ func TestOverlayProviderIntentMap(t *testing.T) {
 		DefaultIdentityID: DefaultCoreIdentityID,
 		DefaultPersonaID:  DefaultPersonaID,
 		SelectionStrategy: SelectionStrategy{
-			SelectionMode:     "intent_map",
+			SelectionMode:      "intent_map",
 			AllowedIdentityIDs: []string{DefaultCoreIdentityID},
 			AllowedPersonaIDs:  []string{DefaultPersonaID, "analyst", "teacher"},
 			IntentPersonaMap: map[string]string{

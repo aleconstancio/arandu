@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/behavior/session"
+	"github.com/urupedev/arandu/v2/behavior/session"
 )
 
 // Link represents a shareable conversation link.

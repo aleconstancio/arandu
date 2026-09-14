@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/orchestrate"
+	"github.com/urupedev/arandu/v2/engine/core/agent/orchestrate"
 )
 
 // OrchestrateRequest is the request body for the orchestrate endpoint.
@@ -15,10 +15,10 @@ type OrchestrateRequest struct {
 
 // OrchestrateResponse is the response body for the orchestrate endpoint.
 type OrchestrateResponse struct {
-	Primary     string                         `json:"primary"`
-	AgentStates map[string]string              `json:"agent_states,omitempty"`
-	Trace       []orchestrate.TraceEntry       `json:"trace,omitempty"`
-	Metadata    map[string]any                 `json:"metadata,omitempty"`
+	Primary     string                   `json:"primary"`
+	AgentStates map[string]string        `json:"agent_states,omitempty"`
+	Trace       []orchestrate.TraceEntry `json:"trace,omitempty"`
+	Metadata    map[string]any           `json:"metadata,omitempty"`
 }
 
 // handleOrchestrate runs a message through the configured orchestrator.

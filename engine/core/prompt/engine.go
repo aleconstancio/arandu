@@ -5,9 +5,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/compliance"
-	"github.com/aleconstancio/arandu/v2/engine/core/errors"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt/steps"
+	"github.com/urupedev/arandu/v2/engine/core/compliance"
+	"github.com/urupedev/arandu/v2/engine/core/errors"
+	"github.com/urupedev/arandu/v2/engine/core/prompt/steps"
 )
 
 // PostAssemblyHook runs after context assembly completes.
@@ -170,7 +170,11 @@ func (e *Engine) Assemble(
 	startTime := time.Now()
 	opts = opts.withDefaults()
 
-	select { case <-ctx.Done(): return nil, errors.E("Assemble", "context cancelled", ctx.Err()); default: }
+	select {
+	case <-ctx.Done():
+		return nil, errors.E("Assemble", "context cancelled", ctx.Err())
+	default:
+	}
 
 	if err := bp.Validate(); err != nil {
 		e.logger.Error("blueprint validation failed", "error", err, "blueprint", bp.Name)

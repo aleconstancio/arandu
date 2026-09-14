@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/domain"
 	"github.com/google/uuid"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 type MemoryStore struct {
@@ -27,12 +27,12 @@ func (s *MemoryStore) Create(ctx context.Context, organizationID string) (*Sessi
 	id := "sess_" + uuid.NewString()
 
 	sesh := &Session{
-		ID:        id,
-		OrganizationID:  organizationID,
-		CreatedAt: time.Now(),
-		UpdatedAt: time.Now(),
-		Turns:     make([]Turn, 0),
-		Status:    StatusActive,
+		ID:             id,
+		OrganizationID: organizationID,
+		CreatedAt:      time.Now(),
+		UpdatedAt:      time.Now(),
+		Turns:          make([]Turn, 0),
+		Status:         StatusActive,
 	}
 
 	if _, ok := s.store[organizationID]; !ok {

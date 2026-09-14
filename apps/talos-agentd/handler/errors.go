@@ -22,5 +22,3 @@ func getOrganizationID(r *http.Request) string {
 func setAgentID(ctx context.Context, agentID string) context.Context {
 	return context.WithValue(ctx, agentIDKey, agentID)
 }
-
-

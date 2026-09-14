@@ -119,8 +119,8 @@ func TestBlueprint_Validate_InvalidLayer(t *testing.T) {
 
 func TestBlueprint_Validate_ValidAuditPolicy(t *testing.T) {
 	b := Blueprint{
-		Name:  "test",
-		Layers: []Layer{{Name: "a", Priority: 1, MaxTokens: 100}},
+		Name:        "test",
+		Layers:      []Layer{{Name: "a", Priority: 1, MaxTokens: 100}},
 		AuditPolicy: &AuditPolicy{RetentionDays: 30},
 	}
 	if err := b.Validate(); err != nil {
@@ -130,8 +130,8 @@ func TestBlueprint_Validate_ValidAuditPolicy(t *testing.T) {
 
 func TestBlueprint_Validate_InvalidAuditPolicy(t *testing.T) {
 	b := Blueprint{
-		Name:  "test",
-		Layers: []Layer{{Name: "a", Priority: 1, MaxTokens: 100}},
+		Name:        "test",
+		Layers:      []Layer{{Name: "a", Priority: 1, MaxTokens: 100}},
 		AuditPolicy: &AuditPolicy{RetentionDays: -1},
 	}
 	if err := b.Validate(); err == nil {

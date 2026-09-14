@@ -3,7 +3,7 @@ package steps
 import (
 	"context"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt/budget"
+	"github.com/urupedev/arandu/v2/engine/core/prompt/budget"
 )
 
 // AllocateStep allocates token budgets across layers.

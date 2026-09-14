@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/behavior/session"
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
+	"github.com/urupedev/arandu/v2/behavior/session"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
 )
 
 // mockLLMClient is a test double that returns predefined completions.
@@ -36,7 +36,7 @@ func TestChatFullPipeline(t *testing.T) {
 	}
 
 	providers := map[string]domain.LLMClient{"test": llm}
-	store := 	session.NewMemoryStore()
+	store := session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 
@@ -62,7 +62,7 @@ func TestChatCreatesSession(t *testing.T) {
 		completion: domain.Completion{Text: "ok"},
 	}
 	providers := map[string]domain.LLMClient{"test": llm}
-	store := 	session.NewMemoryStore()
+	store := session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 
@@ -91,7 +91,7 @@ func TestChatWithExistingSession(t *testing.T) {
 		completion: domain.Completion{Text: "follow-up"},
 	}
 	providers := map[string]domain.LLMClient{"test": llm}
-	store := 	session.NewMemoryStore()
+	store := session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 
@@ -128,7 +128,7 @@ func TestChatEmptyOrganizationReturnsError(t *testing.T) {
 }
 
 func TestChatUnknownProviderReturnsError(t *testing.T) {
-	store := 	session.NewMemoryStore()
+	store := session.NewMemoryStore()
 	svc := NewAgentService(store, map[string]domain.LLMClient{}, "", "", nil)
 	_, err := svc.Chat(context.Background(), "organization-1", ChatRequest{
 		Prompt:   "test",
@@ -156,7 +156,7 @@ func TestChatToolCall(t *testing.T) {
 		},
 	}
 	providers := map[string]domain.LLMClient{"test": llm}
-	store := 	session.NewMemoryStore()
+	store := session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 
@@ -180,7 +180,7 @@ func TestChatWithMaatEngine(t *testing.T) {
 		completion: domain.Completion{Text: "prompt response"},
 	}
 	providers := map[string]domain.LLMClient{"test": llm}
-	store := 	session.NewMemoryStore()
+	store := session.NewMemoryStore()
 	engine := prompt.NewEngine()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil).
@@ -204,7 +204,7 @@ func TestChatWithPersonaResolver(t *testing.T) {
 		completion: domain.Completion{Text: "persona response"},
 	}
 	providers := map[string]domain.LLMClient{"test": llm}
-	store := 	session.NewMemoryStore()
+	store := session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil).
 		WithPersonaResolver(nil) // nil repo = fallback defaults
@@ -271,7 +271,7 @@ func TestSessionTurnsAppearInContext(t *testing.T) {
 		completion: domain.Completion{Text: "response"},
 	}
 	providers := map[string]domain.LLMClient{"test": llm}
-	store := 	session.NewMemoryStore()
+	store := session.NewMemoryStore()
 
 	svc := NewAgentService(store, providers, "test-model", "test", nil)
 

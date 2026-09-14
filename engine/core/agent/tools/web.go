@@ -51,8 +51,8 @@ func NewWebSearchTool(provider SearchProvider) BaseTool {
 		},
 		func(ctx context.Context, input json.RawMessage) (ToolResponse, error) {
 			var params struct {
-				Query       string `json:"query"`
-				NumResults  int    `json:"num_results"`
+				Query      string `json:"query"`
+				NumResults int    `json:"num_results"`
 			}
 			if err := json.Unmarshal(input, &params); err != nil {
 				return ErrorResponse("invalid parameters"), nil

@@ -5,8 +5,8 @@ package repository
 import (
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/gateway"
 )
 
 type MemoryTier = domain.MemoryTier
@@ -64,12 +64,12 @@ type LogBudgetEventParams struct {
 
 // SavePendingTurnParams encapsulates params for SavePendingTurn.
 type SavePendingTurnParams struct {
-	ChannelID    string
+	ChannelID           string
 	WorkingMessageID    string
 	WorkingMessageRowID int64
-	Timestamp    time.Time
-	IsReactive   bool
-	LastError    string
+	Timestamp           time.Time
+	IsReactive          bool
+	LastError           string
 }
 
 // WorkingMessageRepository defines data access for chat messages.

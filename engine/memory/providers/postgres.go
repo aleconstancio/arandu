@@ -7,16 +7,16 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/arandu/v2/engine/memory"
+	"github.com/urupedev/arandu/v2/engine/memory"
 )
 
 // PostgresProvider implements memory.MemoryProvider backed by PostgreSQL.
 // When AvailableLanguage is set, Recall uses language-aware full-text search
 // (tsvector + ts_rank). Default is "portuguese".
 type PostgresProvider struct {
-	DB                *sql.DB
-	TableName         string
-	SearchLanguage    string
+	DB             *sql.DB
+	TableName      string
+	SearchLanguage string
 }
 
 func (p *PostgresProvider) table() string {

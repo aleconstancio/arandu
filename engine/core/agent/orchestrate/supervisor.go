@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/agent"
+	"github.com/urupedev/arandu/v2/engine/core/agent"
 )
 
 // DelegateTask describes a unit of work assigned to a specialist.
@@ -43,11 +43,11 @@ func (f SynthesizerFunc) Synthesize(ctx context.Context, input any, results map[
 // SupervisorOrchestrator delegates work to specialists via a planner and
 // synthesizes their results.
 type SupervisorOrchestrator struct {
-	supervisor   *agent.Agent
-	specialists  map[string]*agent.Agent
-	planner      DelegatePlanner
-	synthesizer  DelegateSynthesizer
-	logger       *slog.Logger
+	supervisor  *agent.Agent
+	specialists map[string]*agent.Agent
+	planner     DelegatePlanner
+	synthesizer DelegateSynthesizer
+	logger      *slog.Logger
 }
 
 func NewSupervisorOrchestrator(

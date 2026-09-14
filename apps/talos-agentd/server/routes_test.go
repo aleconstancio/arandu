@@ -16,7 +16,7 @@ func TestRoutes(t *testing.T) {
 	r := chi.NewRouter()
 
 	// Handlers are no-ops; we only care about route matching.
- noop := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
+	noop := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
 
 	r.Get("/health", noop)
 

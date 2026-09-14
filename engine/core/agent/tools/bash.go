@@ -6,14 +6,14 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/tools/shell"
+	"github.com/urupedev/arandu/v2/engine/core/agent/tools/shell"
 )
 
 const (
-	BashToolName       = "bash"
-	DefaultTimeout     = 60000  // 1 minute
-	MaxTimeout         = 600000 // 10 minutes
-	MaxOutputLength    = 30000
+	BashToolName    = "bash"
+	DefaultTimeout  = 60000  // 1 minute
+	MaxTimeout      = 600000 // 10 minutes
+	MaxOutputLength = 30000
 )
 
 var bannedCommands = []string{

@@ -7,19 +7,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/behavior/session"
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/behavior/session"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 // Compactor monitors token usage and auto-summarizes when approaching limits.
 type Compactor struct {
-	llm             domain.LLMClient
-	sessionStore    session.Store
-	threshold       float64
-	model           string
-	maxTokens       int
+	llm              domain.LLMClient
+	sessionStore     session.Store
+	threshold        float64
+	model            string
+	maxTokens        int
 	maxContextWindow int
-	logger          *slog.Logger
+	logger           *slog.Logger
 }
 
 // Option configures the Compactor.

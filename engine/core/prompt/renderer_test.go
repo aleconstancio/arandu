@@ -76,7 +76,7 @@ func TestXMLRendererRenderPreambleNoGrounding(t *testing.T) {
 func TestXMLRendererRenderPreambleEscapesHTML(t *testing.T) {
 	r := &XMLRenderer{}
 	p := Preamble{
-		Role: "<malicious>",
+		Role:         "<malicious>",
 		Instructions: []string{"<script>alert(1)</script>"},
 	}
 

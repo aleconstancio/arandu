@@ -18,9 +18,9 @@ type ToneTrigger struct {
 // Registry manages categories and keywords for classification.
 // It allows consumers to register custom taxonomies and obtain a Classifier.
 type Registry struct {
-	categories  map[Category]weightedKeywords
-	ordered     []Category
-	scoring     ScoringStrategy
+	categories   map[Category]weightedKeywords
+	ordered      []Category
+	scoring      ScoringStrategy
 	toneTriggers []ToneTrigger
 }
 

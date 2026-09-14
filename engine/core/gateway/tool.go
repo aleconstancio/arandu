@@ -8,8 +8,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/jsonutil"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/jsonutil"
 )
 
 // Tool is a callable function that an LLM can invoke.
@@ -208,5 +208,3 @@ func lowerFirst(s string) string {
 	}
 	return strings.ToLower(s[:1]) + s[1:]
 }
-
-

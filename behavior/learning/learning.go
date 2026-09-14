@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/behavior/identity"
-	"github.com/aleconstancio/arandu/v2/behavior/persona"
+	"github.com/urupedev/arandu/v2/behavior/identity"
+	"github.com/urupedev/arandu/v2/behavior/persona"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 // StanceEventStore appends stance events to the identity ledger.

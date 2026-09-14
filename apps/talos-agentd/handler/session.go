@@ -6,8 +6,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/api"
 	"github.com/aleconstancio/jatai/httperror"
+	"github.com/urupedev/arandu/v2/apps/talos-agentd/api"
 )
 
 func (h *Handler) ListSessions(w http.ResponseWriter, r *http.Request) {

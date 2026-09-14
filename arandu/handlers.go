@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/acp"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/mode"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/reference"
+	"github.com/urupedev/arandu/v2/engine/core/agent/acp"
+	"github.com/urupedev/arandu/v2/engine/core/agent/mode"
+	"github.com/urupedev/arandu/v2/engine/core/agent/reference"
 )
 
 // handlePolicyEvaluate evaluates a policy against an action+resource.
@@ -86,10 +86,10 @@ func (s *Server) handleListReferences(w http.ResponseWriter, r *http.Request) {
 // handleAddReference adds a new reference.
 func (s *Server) handleAddReference(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Name   string `json:"name"`
-		Path   string `json:"path"`
-		Type   string `json:"type"`
-		Desc   string `json:"description"`
+		Name string `json:"name"`
+		Path string `json:"path"`
+		Type string `json:"type"`
+		Desc string `json:"description"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, r, NewBadRequestError("invalid request"))

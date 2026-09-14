@@ -8,7 +8,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 // CoreIdentityProfile is an alias for domain.CoreIdentityProfile for backward compatibility.
@@ -46,14 +46,14 @@ type TeamConfig struct {
 
 // PersonaPolicy resolves the core identity and overlays for a channel.
 type PersonaPolicy struct {
-	ChannelID                string            `json:"channel_id"`
-	DefaultIdentityID        string            `json:"default_identity_id"`
-	DefaultPersonaID         string            `json:"default_persona_id"`
-	DefaultPersonaIDs        []string          `json:"default_persona_ids,omitempty"`
-	ManualOverrideIdentityID string            `json:"manual_override_identity_id"`
-	ManualOverridePersonaID  string            `json:"manual_override_persona_id,omitempty"`
-	ManualOverridePersonaIDs []string          `json:"manual_override_persona_ids,omitempty"`
-	UpdatedAt                time.Time         `json:"updated_at"`
+	ChannelID                string    `json:"channel_id"`
+	DefaultIdentityID        string    `json:"default_identity_id"`
+	DefaultPersonaID         string    `json:"default_persona_id"`
+	DefaultPersonaIDs        []string  `json:"default_persona_ids,omitempty"`
+	ManualOverrideIdentityID string    `json:"manual_override_identity_id"`
+	ManualOverridePersonaID  string    `json:"manual_override_persona_id,omitempty"`
+	ManualOverridePersonaIDs []string  `json:"manual_override_persona_ids,omitempty"`
+	UpdatedAt                time.Time `json:"updated_at"`
 	SelectionStrategy
 	TeamConfig
 }

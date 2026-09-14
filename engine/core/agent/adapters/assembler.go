@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/agent"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
 )
 
 // PromptAssembler wraps prompt.Engine to assemble budgeted, grounded context.

@@ -11,18 +11,18 @@ import (
 	"os"
 	"sync/atomic"
 
-	"github.com/aleconstancio/arandu/v2/extensions/compliance"
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/orchestrate"
-	"github.com/aleconstancio/arandu/v2/engine/core/billing"
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway/mcp"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
 	"github.com/aleconstancio/jatai/auth/permission"
 	"github.com/aleconstancio/jatai/server"
-	"github.com/aleconstancio/arandu/v2/behavior/session"
 	"github.com/aleconstancio/jatai/sse"
+	"github.com/urupedev/arandu/v2/behavior/session"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/agent"
+	"github.com/urupedev/arandu/v2/engine/core/agent/orchestrate"
+	"github.com/urupedev/arandu/v2/engine/core/billing"
+	"github.com/urupedev/arandu/v2/engine/core/gateway"
+	"github.com/urupedev/arandu/v2/engine/core/gateway/mcp"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
+	"github.com/urupedev/arandu/v2/extensions/compliance"
 )
 
 // memoryProvider is a type alias to keep the import clean.
@@ -207,7 +207,7 @@ func (s *Server) Stream(ctx context.Context, sessionID string, message string) (
 		}
 
 		streamCfg := gateway.StreamConfig{
-			SystemPrompt: "",
+			SystemPrompt: s.config.SystemPrompt,
 			UserPrompt:   message,
 			MaxRounds:    10,
 			History:      history,
@@ -316,4 +316,19 @@ func (s *Server) handleGetSession(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(sesh)
+}
+
+// GetSessionTurns returns stored session turns for a given sessionID.
+func (s *Server) GetSessionTurns(ctx context.Context, sessionID string) ([]session.Turn, error) {
+	if s.sessionStore == nil || sessionID == "" {
+		return nil, nil
+	}
+	sesh, err := s.sessionStore.Get(ctx, DefaultOrganizationID, sessionID)
+	if err != nil {
+		if errors.Is(err, session.ErrSessionNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return sesh.Turns, nil
 }

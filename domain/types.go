@@ -24,7 +24,7 @@ type ToneProfile struct {
 // Classification represents the result of classifying a message.
 type Classification struct {
 	Primary    Category         `json:"primary"`
-	Categories []Category      `json:"categories"`
+	Categories []Category       `json:"categories"`
 	Scores     map[Category]int `json:"scores"`
 	Tone       ToneProfile      `json:"tone"`
 }
@@ -137,9 +137,9 @@ const (
 
 // ToolDefinition describes a tool available to the LLM.
 type ToolDefinition struct {
-	Type     string           `json:"type"`
-	Category ToolCategory     `json:"category,omitempty"`
-	Function Function         `json:"function"`
+	Type     string       `json:"type"`
+	Category ToolCategory `json:"category,omitempty"`
+	Function Function     `json:"function"`
 }
 
 // PipelineInput is the normalized input after ingestion.
@@ -217,23 +217,23 @@ type Usage struct {
 
 // ResponsePlan is the structured output of the Generator stage.
 type ResponsePlan struct {
-	Reasoning    []ReasoningStep      `json:"reasoning,omitempty"`
-	ResponseText string               `json:"response_text"`
-	ToolCalls    []ToolCall           `json:"tool_calls,omitempty"`
-	MemoryOps    []MemoryOp           `json:"memory_ops,omitempty"`
-	Citations    []string             `json:"citations,omitempty"`
-	Meta         map[string]any       `json:"meta,omitempty"`
+	Reasoning    []ReasoningStep `json:"reasoning,omitempty"`
+	ResponseText string          `json:"response_text"`
+	ToolCalls    []ToolCall      `json:"tool_calls,omitempty"`
+	MemoryOps    []MemoryOp      `json:"memory_ops,omitempty"`
+	Citations    []string        `json:"citations,omitempty"`
+	Meta         map[string]any  `json:"meta,omitempty"`
 }
 
 // GatewayTurnResult is the output of the Generator stage.
 type GatewayTurnResult struct {
-	ReplyText          string                `json:"reply_text"`
-	SuggestedReactions []string              `json:"suggested_reactions,omitempty"`
-	InternalMonologue  string                `json:"internal_monologue,omitempty"`
-	GroundingLedger    []string              `json:"grounding_ledger,omitempty"`
-	StanceUpdates      []string              `json:"stance_updates,omitempty"`
-	Completion         Completion            `json:"completion,omitempty"`
-	ResponsePlan       *ResponsePlan         `json:"response_plan,omitempty"`
+	ReplyText          string        `json:"reply_text"`
+	SuggestedReactions []string      `json:"suggested_reactions,omitempty"`
+	InternalMonologue  string        `json:"internal_monologue,omitempty"`
+	GroundingLedger    []string      `json:"grounding_ledger,omitempty"`
+	StanceUpdates      []string      `json:"stance_updates,omitempty"`
+	Completion         Completion    `json:"completion,omitempty"`
+	ResponsePlan       *ResponsePlan `json:"response_plan,omitempty"`
 }
 
 // LearningResult captures the learning outcome from a pipeline run.
@@ -251,16 +251,16 @@ type LearningResult struct {
 // The agent package extends this with prompt-specific fields (Assembled, Validation)
 // in agent.TurnResult — both types coexist and are not aliases.
 type TurnResult struct {
-	Input          *PipelineInput      `json:"input"`
-	Classification Classification      `json:"classification,omitempty"`
-	Persona        *ResolvedPersona    `json:"persona,omitempty"`
-	Gate           *GateResult         `json:"gate,omitempty"`
-	Generated      *GatewayTurnResult  `json:"generated,omitempty"`
-	Learning       *LearningResult     `json:"learning,omitempty"`
-	Blocked        bool                `json:"blocked"`
-	BlockReason    string              `json:"block_reason,omitempty"`
-	Gated          bool                `json:"gated"`
-	GateReason     string              `json:"gate_reason,omitempty"`
+	Input          *PipelineInput     `json:"input"`
+	Classification Classification     `json:"classification,omitempty"`
+	Persona        *ResolvedPersona   `json:"persona,omitempty"`
+	Gate           *GateResult        `json:"gate,omitempty"`
+	Generated      *GatewayTurnResult `json:"generated,omitempty"`
+	Learning       *LearningResult    `json:"learning,omitempty"`
+	Blocked        bool               `json:"blocked"`
+	BlockReason    string             `json:"block_reason,omitempty"`
+	Gated          bool               `json:"gated"`
+	GateReason     string             `json:"gate_reason,omitempty"`
 }
 
 // SessionTurn represents a single turn in a conversation session.
@@ -273,8 +273,8 @@ type SessionTurn struct {
 
 // Session represents a conversation session.
 type Session struct {
-	ID        string       `json:"id"`
+	ID        string        `json:"id"`
 	Turns     []SessionTurn `json:"turns"`
-	CreatedAt time.Time    `json:"created_at"`
-	UpdatedAt time.Time    `json:"updated_at"`
+	CreatedAt time.Time     `json:"created_at"`
+	UpdatedAt time.Time     `json:"updated_at"`
 }

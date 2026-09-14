@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/behavior/identity"
-	"github.com/aleconstancio/arandu/v2/engine/memory"
-	"github.com/aleconstancio/arandu/v2/engine/memory/compilers"
-	"github.com/aleconstancio/arandu/v2/engine/memory/providers"
-	"github.com/aleconstancio/arandu/v2/behavior/persona"
+	"github.com/urupedev/arandu/v2/behavior/identity"
+	"github.com/urupedev/arandu/v2/behavior/persona"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/memory"
+	"github.com/urupedev/arandu/v2/engine/memory/compilers"
+	"github.com/urupedev/arandu/v2/engine/memory/providers"
 )
 
 // TestIntegrationFullPipeline tests the complete learning flow:
@@ -141,24 +141,24 @@ func TestIntegrationRecallContext(t *testing.T) {
 
 	// Store some test memories
 	store.Store(context.Background(), domain.MemoryUnit{
-		ID:           "mem-1",
-		Tier:         domain.TierEpisodic,
-		Content:      "User discussed Go programming language",
-		MainTopic:    "programming",
-		Salience:     0.8,
-		CreatedAt:    time.Now(),
-		AccessedAt:   time.Now(),
-		AccessCount:  1,
+		ID:          "mem-1",
+		Tier:        domain.TierEpisodic,
+		Content:     "User discussed Go programming language",
+		MainTopic:   "programming",
+		Salience:    0.8,
+		CreatedAt:   time.Now(),
+		AccessedAt:  time.Now(),
+		AccessCount: 1,
 	})
 	store.Store(context.Background(), domain.MemoryUnit{
-		ID:           "mem-2",
-		Tier:         domain.TierSemantic,
-		Content:      "User prefers functional programming",
-		MainTopic:    "programming",
-		Salience:     0.7,
-		CreatedAt:    time.Now(),
-		AccessedAt:   time.Now(),
-		AccessCount:  1,
+		ID:          "mem-2",
+		Tier:        domain.TierSemantic,
+		Content:     "User prefers functional programming",
+		MainTopic:   "programming",
+		Salience:    0.7,
+		CreatedAt:   time.Now(),
+		AccessedAt:  time.Now(),
+		AccessCount: 1,
 	})
 
 	units, err := exec.RecallContext(context.Background(), "Go", 5)
@@ -295,8 +295,8 @@ func (s *integrationStanceStore) Append(_ context.Context, event identity.Stance
 }
 
 type integrationPersonaStore struct {
-	mu    sync.Mutex
-	mems  []persona.AdaptivePersonaMemory
+	mu   sync.Mutex
+	mems []persona.AdaptivePersonaMemory
 }
 
 func (s *integrationPersonaStore) Update(_ context.Context, mem persona.AdaptivePersonaMemory) error {

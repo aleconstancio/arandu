@@ -167,5 +167,3 @@ func unmarshalMetadata(s string) map[string]any {
 	_ = json.Unmarshal([]byte(s), &m)
 	return m
 }
-
-

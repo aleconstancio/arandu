@@ -39,18 +39,18 @@ const (
 // StanceEvent is an immutable, append-only record of a participant expressing
 // a position on a topic. This is the atomic unit of the identity ledger.
 type StanceEvent struct {
-	ID            int64 `json:"id"`
-	ChannelID     string `json:"channel_id"`
-	ParticipantID string `json:"participant_id"`       // Discord author ID
-	Topic         string `json:"topic"`       // Normalized topic key
-	Position      string `json:"position"`       // The claim/belief expressed
-	Action        StanceAction `json:"action"` // ADD, UPDATE, REFUTE
-	EvidenceType  EvidenceType `json:"evidence_type"` // How the stance was expressed
-	Confidence    float64 `json:"confidence"`      // 0.0–1.0, classifier confidence
-	SourceMsgID   string `json:"source_msg_id"`       // Discord message ID (provenance)
-	EpisodeID     int64 `json:"episode_id"`        // Link to episodic memory that generated this
-	Validated     bool `json:"validated"`         // Has System 2 confirmed this classification?
-	CreatedAt     time.Time `json:"created_at"`
+	ID            int64        `json:"id"`
+	ChannelID     string       `json:"channel_id"`
+	ParticipantID string       `json:"participant_id"` // Discord author ID
+	Topic         string       `json:"topic"`          // Normalized topic key
+	Position      string       `json:"position"`       // The claim/belief expressed
+	Action        StanceAction `json:"action"`         // ADD, UPDATE, REFUTE
+	EvidenceType  EvidenceType `json:"evidence_type"`  // How the stance was expressed
+	Confidence    float64      `json:"confidence"`     // 0.0–1.0, classifier confidence
+	SourceMsgID   string       `json:"source_msg_id"`  // Discord message ID (provenance)
+	EpisodeID     int64        `json:"episode_id"`     // Link to episodic memory that generated this
+	Validated     bool         `json:"validated"`      // Has System 2 confirmed this classification?
+	CreatedAt     time.Time    `json:"created_at"`
 }
 
 // BehaviorEvent captures behavioral observations (archetype, rhetorical style)
@@ -61,9 +61,9 @@ type BehaviorEvent struct {
 	ParticipantID   string
 	EpisodeID       int64
 	AuthorName      string `json:"author_name"`
-	Archetype       string `json:"archetype"` // "provocador", "mediador", "analítico", etc.
+	Archetype       string `json:"archetype"`        // "provocador", "mediador", "analítico", etc.
 	RhetoricalStyle string `json:"rhetorical_style"` // "socrático", "assertivo", "evasivo"
-	Status          string `json:"status"` // "pending", "approved"
+	Status          string `json:"status"`           // "pending", "approved"
 	CreatedAt       time.Time
 }
 

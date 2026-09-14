@@ -6,15 +6,15 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/errors"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/errors"
 )
 
 // MemoryRetriever bridges the memory module into prompt's context assembly pipeline.
 // It implements the Retriever interface and recalls historical capsules from a
 // MemoryProvider, converting them to ContextItem for budgeted assembly.
 type MemoryRetriever struct {
-	Provider  domain.MemoryProvider
+	Provider   domain.MemoryProvider
 	RecallOpts domain.RecallOptions
 	// TierFilter restricts recall to specific memory tiers (e.g., semantic, procedural).
 	// If empty, all tiers are included.

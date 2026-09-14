@@ -10,12 +10,12 @@ import (
 
 // Info describes a discovered skill.
 type Info struct {
-	Name        string `json:"name"`
-	Description string `json:"description,omitempty"`
-	Location    string `json:"location"`
-	Content     string `json:"content,omitempty"`
-	UserInvocable bool  `json:"user_invocable"`
-	Source      string `json:"source"` // "global", "project"
+	Name          string `json:"name"`
+	Description   string `json:"description,omitempty"`
+	Location      string `json:"location"`
+	Content       string `json:"content,omitempty"`
+	UserInvocable bool   `json:"user_invocable"`
+	Source        string `json:"source"` // "global", "project"
 }
 
 // Service discovers and manages agent skills.

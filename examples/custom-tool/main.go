@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
+	"github.com/urupedev/arandu/v2/engine/core/gateway"
 )
 
 type StockInput struct {

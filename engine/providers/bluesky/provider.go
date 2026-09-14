@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/aleconstancio/arandu/v2/engine/providers/socialiface"
+	"github.com/urupedev/arandu/v2/engine/providers/socialiface"
 )
 
 type Config struct {
@@ -28,15 +28,15 @@ type Provider struct {
 }
 
 type createRecordRequest struct {
-	Type     string         `json:"$type"`
-	Repo     string         `json:"repo"`
-	Collection string       `json:"collection"`
-	Record   map[string]any `json:"record"`
+	Type       string         `json:"$type"`
+	Repo       string         `json:"repo"`
+	Collection string         `json:"collection"`
+	Record     map[string]any `json:"record"`
 }
 
 type createRecordResponse struct {
-	URI   string `json:"uri"`
-	CID   string `json:"cid"`
+	URI string `json:"uri"`
+	CID string `json:"cid"`
 }
 
 type createSessionRequest struct {

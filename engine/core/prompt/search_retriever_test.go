@@ -151,9 +151,9 @@ func TestDefaultBoostPatterns(t *testing.T) {
 func TestHybridSearchRetrieverExtractKeywords(t *testing.T) {
 	r := &HybridSearchRetriever{}
 	tests := []struct {
-		name  string
-		text  string
-		min   int
+		name string
+		text string
+		min  int
 	}{
 		{"empty", "", 0},
 		{"normal", "This is a legal document about Constitution", 3},

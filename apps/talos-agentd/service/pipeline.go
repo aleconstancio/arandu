@@ -8,18 +8,18 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent"
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
-	personaimpl "github.com/aleconstancio/arandu/v2/behavior/persona"
 	"github.com/aleconstancio/jatai/sse"
+	personaimpl "github.com/urupedev/arandu/v2/behavior/persona"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/agent"
+	"github.com/urupedev/arandu/v2/engine/core/gateway"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
 )
 
 // chatIngester converts a ChatRequest + session history into PipelineInput.
 type chatIngester struct {
-	turns    []sessionTurn
-	req      ChatRequest
+	turns          []sessionTurn
+	req            ChatRequest
 	organizationID string
 }
 
@@ -38,11 +38,11 @@ func (i *chatIngester) Ingest(_ context.Context, _ any) (*agent.PipelineInput, e
 		ChannelID: i.req.ChannelID,
 		Content:   i.req.Prompt,
 		Metadata: map[string]string{
-			"organization_id":  i.organizationID,
-			"session_id": i.req.SessionID,
-			"model":      i.req.Model,
-			"provider":   i.req.Provider,
-			"query":      i.req.Prompt,
+			"organization_id": i.organizationID,
+			"session_id":      i.req.SessionID,
+			"model":           i.req.Model,
+			"provider":        i.req.Provider,
+			"query":           i.req.Prompt,
 		},
 	}, nil
 }
@@ -163,8 +163,6 @@ func compileToolDefinitions(tools map[string]gateway.Tool) []domain.ToolDefiniti
 	return gateway.ToolDefinitions(tools)
 }
 
-
-
 // personaFromPack extracts a ResolvedPersona from pack persona data.
 // It builds the system prompt from the identity and overlays.
 func personaFromPack(packPersona *personaimpl.CoreIdentityProfile, overlays []personaimpl.PersonaOverlay) *domain.ResolvedPersona {
@@ -215,7 +213,7 @@ func blueprintFromPack(bp *prompt.Blueprint, memStore domain.MemoryProvider, tur
 
 // brokerEmitter forwards pipeline stage events to the SSE broker.
 type brokerEmitter struct {
-	broker   *sse.SSEBroker
+	broker         *sse.SSEBroker
 	organizationID string
 }
 

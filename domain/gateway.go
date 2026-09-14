@@ -35,14 +35,14 @@ type WorkingMessage struct {
 
 // MemberProfile holds social intelligence data for a participant.
 type MemberProfile struct {
-	Name      string    `json:"name"`
+	Name       string    `json:"name"`
 	ExternalID string    `json:"external_id"`
-	Age       int       `json:"age"`
-	Interests string    `json:"interests"`
-	Religion  string    `json:"religion"`
-	Roles     []string  `json:"roles"`
-	Notes     string    `json:"notes"`
-	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	Age        int       `json:"age"`
+	Interests  string    `json:"interests"`
+	Religion   string    `json:"religion"`
+	Roles      []string  `json:"roles"`
+	Notes      string    `json:"notes"`
+	UpdatedAt  time.Time `json:"updated_at,omitempty"`
 }
 
 // GatewayState tracks the worker's operational state per channel.

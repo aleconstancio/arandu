@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/errors"
+	"github.com/urupedev/arandu/v2/engine/core/errors"
 )
 
 // mockTokenCounter returns a fixed token count per call.
@@ -43,8 +43,8 @@ func (f *fakeRenderer) RenderContext(items map[string][]ContextItem, layers []La
 
 // fakeGate records the items it saw.
 type fakeGate struct {
-	name       string
-	status     GateStatus
+	name        string
+	status      GateStatus
 	checkedWith map[string][]ContextItem
 }
 
@@ -119,7 +119,7 @@ func TestEngineAssembleHappyPath(t *testing.T) {
 func TestEngineAssembleCancellation(t *testing.T) {
 	engine := NewEngine(WithTokenizer(&mockTokenCounter{count: 50}))
 	bp := Blueprint{
-		Name: "test",
+		Name:     "test",
 		Preamble: Preamble{Role: "Test"},
 		Layers: []Layer{{
 			Name: "docs", Priority: 100, MaxTokens: 5000,
@@ -139,7 +139,7 @@ func TestEngineAssembleCancellation(t *testing.T) {
 func TestEngineAssembleRetrievalError(t *testing.T) {
 	engine := NewEngine(WithTokenizer(&mockTokenCounter{count: 50}))
 	bp := Blueprint{
-		Name: "test",
+		Name:     "test",
 		Preamble: Preamble{Role: "Test"},
 		Layers: []Layer{{
 			Name: "docs", Priority: 100, MaxTokens: 5000,
@@ -160,7 +160,7 @@ func TestEngineAssembleGateBlock(t *testing.T) {
 	)
 
 	bp := Blueprint{
-		Name: "test",
+		Name:     "test",
 		Preamble: Preamble{Role: "Test"},
 		Layers: []Layer{{
 			Name: "docs", Priority: 100, MaxTokens: 5000,
@@ -191,7 +191,7 @@ func TestEngineAssembleDefaultModelWindow(t *testing.T) {
 	)
 
 	bp := Blueprint{
-		Name: "test",
+		Name:     "test",
 		Preamble: Preamble{Role: "Test"},
 		Layers: []Layer{{
 			Name: "docs", Priority: 100, MaxTokens: 5000,
@@ -215,7 +215,7 @@ func TestEngineAssembleTruncation(t *testing.T) {
 	)
 
 	bp := Blueprint{
-		Name: "test",
+		Name:     "test",
 		Preamble: Preamble{Role: "Test"},
 		Layers: []Layer{{
 			Name: "docs", Priority: 100, MaxTokens: 300,
@@ -246,7 +246,7 @@ func TestEngineAssembleMultiLayer(t *testing.T) {
 	)
 
 	bp := Blueprint{
-		Name: "multi-layer-test",
+		Name:     "multi-layer-test",
 		Preamble: Preamble{Role: "Expert"},
 		Layers: []Layer{
 			{
@@ -290,7 +290,7 @@ func TestEngineAssembleGroundingInstructions(t *testing.T) {
 	)
 
 	bp := Blueprint{
-		Name: "test",
+		Name:     "test",
 		Preamble: Preamble{Role: "Test"},
 		Grounding: &GroundingRule{
 			AnchorFormat:    "source:{layer}:{id}",

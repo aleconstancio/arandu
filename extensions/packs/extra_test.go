@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	apperrors "github.com/aleconstancio/arandu/v2/engine/core/errors"
+	apperrors "github.com/urupedev/arandu/v2/engine/core/errors"
 )
 
 func TestError_Error(t *testing.T) {

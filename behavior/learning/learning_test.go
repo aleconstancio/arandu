@@ -5,9 +5,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/behavior/identity"
-	"github.com/aleconstancio/arandu/v2/behavior/persona"
+	"github.com/urupedev/arandu/v2/behavior/identity"
+	"github.com/urupedev/arandu/v2/behavior/persona"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 func TestExecuteProcessesStanceUpdates(t *testing.T) {
@@ -95,8 +95,8 @@ func TestExecuteNilStores(t *testing.T) {
 	exec := NewDefaultLearningExecutor(nil, segmenter, nil, nil, nil, nil)
 
 	result := domain.LearningResult{
-		StanceUpdates:  []string{"test"},
-		PersonaAdjust:  map[string]string{"a": "b"},
+		StanceUpdates:   []string{"test"},
+		PersonaAdjust:   map[string]string{"a": "b"},
 		LearningSummary: "summary",
 	}
 
@@ -113,8 +113,8 @@ func TestExecuteErrorTolerance(t *testing.T) {
 	exec := NewDefaultLearningExecutor(store, segmenter, compiler, stanceStore, personaStore, nil)
 
 	result := domain.LearningResult{
-		StanceUpdates:  []string{"test"},
-		PersonaAdjust:  map[string]string{"a": "b"},
+		StanceUpdates:   []string{"test"},
+		PersonaAdjust:   map[string]string{"a": "b"},
 		LearningSummary: "summary",
 	}
 
@@ -259,9 +259,9 @@ func (m *mockMemoryProvider) GetByTier(_ context.Context, _ domain.MemoryTier, _
 	return nil, nil
 }
 
-func (m *mockMemoryProvider) DeleteByID(_ context.Context, _ string) error { return nil }
+func (m *mockMemoryProvider) DeleteByID(_ context.Context, _ string) error     { return nil }
 func (m *mockMemoryProvider) Forget(_ context.Context, _ float64) (int, error) { return 0, nil }
-func (m *mockMemoryProvider) Count(_ context.Context) (int64, error)          { return 0, nil }
+func (m *mockMemoryProvider) Count(_ context.Context) (int64, error)           { return 0, nil }
 
 type mockSegmenter struct{}
 
@@ -329,9 +329,9 @@ func (f *failingMemoryProvider) Recall(_ context.Context, _ string, _ domain.Rec
 func (f *failingMemoryProvider) GetByTier(_ context.Context, _ domain.MemoryTier, _ domain.RecallOptions) ([]domain.MemoryUnit, error) {
 	return nil, f.err
 }
-func (f *failingMemoryProvider) DeleteByID(_ context.Context, _ string) error { return f.err }
+func (f *failingMemoryProvider) DeleteByID(_ context.Context, _ string) error     { return f.err }
 func (f *failingMemoryProvider) Forget(_ context.Context, _ float64) (int, error) { return 0, f.err }
-func (f *failingMemoryProvider) Count(_ context.Context) (int64, error)          { return 0, f.err }
+func (f *failingMemoryProvider) Count(_ context.Context) (int64, error)           { return 0, f.err }
 
 type failingStanceStore struct{ err error }
 

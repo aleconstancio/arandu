@@ -1,7 +1,7 @@
 package prompt
 
 import (
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt/steps"
+	"github.com/urupedev/arandu/v2/engine/core/prompt/steps"
 )
 
 // Re-export step types for backward compatibility.

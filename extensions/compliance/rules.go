@@ -59,12 +59,12 @@ func DefaultRules() []AnonymizeRule {
 			// short abbreviations. Prepositions (de/da/do/dos/das/e) are allowed between words.
 			// Common legal terms are filtered out via FilterFunc.
 			Pattern: regexp.MustCompile(
-				`\p{Lu}\p{Ll}{2,}` +           // first word: uppercase + at least 2 lowercase
-				`(?:\s+` +                       // space
-				`(?:de|da|do|dos|das|e)\s+` +    // optional preposition
-				`\p{Lu}\p{Ll}{2,}` +             // next word
-				`|\s+\p{Lu}\p{Ll}{2,})` +        // OR just next word (no preposition)
-				`{1,3}`,                          // 1-3 more words (total 2-4)
+				`\p{Lu}\p{Ll}{2,}` + // first word: uppercase + at least 2 lowercase
+					`(?:\s+` + // space
+					`(?:de|da|do|dos|das|e)\s+` + // optional preposition
+					`\p{Lu}\p{Ll}{2,}` + // next word
+					`|\s+\p{Lu}\p{Ll}{2,})` + // OR just next word (no preposition)
+					`{1,3}`, // 1-3 more words (total 2-4)
 			),
 			FilterFunc: isLegalTerm, // skip common legal terms
 		},

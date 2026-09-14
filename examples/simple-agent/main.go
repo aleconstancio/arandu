@@ -5,12 +5,12 @@ import (
 	"log"
 	"os"
 
-	"github.com/aleconstancio/arandu/v2/arandu"
+	"github.com/urupedev/arandu/v2/arandu"
 )
 
 func main() {
 	// For multi-agent orchestration:
-	// import "github.com/aleconstancio/arandu/v2/engine/core/agent/orchestrate"
+	// import "github.com/urupedev/arandu/v2/engine/core/agent/orchestrate"
 	// swarm := orchestrate.NewSwarmOrchestrator(orchestrate.VotingMerge(), slog.Default())
 	// swarm.AddAgent("agent1", agent1)
 	// s := arandu.NewServer(arandu.WithOrchestrator(swarm), ...)

@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/aleconstancio/talos/v2/engine/core/gateway/messaging"
+	"github.com/urupedev/arandu/v2/engine/core/gateway/messaging"
 )
 
 func TestOutboundMessageSerialization(t *testing.T) {

@@ -24,30 +24,30 @@ type ChainStep struct {
 
 // RetryConfig defines retry behavior for a chain step.
 type RetryConfig struct {
-	MaxAttempts int     `yaml:"max_attempts" json:"max_attempts"`
-	BackoffMs   int     `yaml:"backoff_ms" json:"backoff_ms"`
-	MaxBackoffMs int    `yaml:"max_backoff_ms" json:"max_backoff_ms"`
+	MaxAttempts  int `yaml:"max_attempts" json:"max_attempts"`
+	BackoffMs    int `yaml:"backoff_ms" json:"backoff_ms"`
+	MaxBackoffMs int `yaml:"max_backoff_ms" json:"max_backoff_ms"`
 }
 
 // ChainDefinition defines a complete tool chain.
 type ChainDefinition struct {
-	Name        string      `yaml:"name" json:"name"`
-	Description string      `yaml:"description,omitempty" json:"description,omitempty"`
+	Name        string       `yaml:"name" json:"name"`
+	Description string       `yaml:"description,omitempty" json:"description,omitempty"`
 	Trigger     ChainTrigger `yaml:"trigger" json:"trigger"`
-	Steps       []ChainStep `yaml:"steps" json:"steps"`
+	Steps       []ChainStep  `yaml:"steps" json:"steps"`
 }
 
 // ChainTrigger defines when a chain should be triggered.
 type ChainTrigger struct {
-	Keywords  []string `yaml:"keywords,omitempty" json:"keywords,omitempty"`
-	Pattern   string   `yaml:"pattern,omitempty" json:"pattern,omitempty"`
-	Exact     string   `yaml:"exact,omitempty" json:"exact,omitempty"`
+	Keywords []string `yaml:"keywords,omitempty" json:"keywords,omitempty"`
+	Pattern  string   `yaml:"pattern,omitempty" json:"pattern,omitempty"`
+	Exact    string   `yaml:"exact,omitempty" json:"exact,omitempty"`
 }
 
 // ChainRegistry manages registered chain definitions.
 type ChainRegistry struct {
-	mu      sync.RWMutex
-	chains  map[string]*ChainDefinition
+	mu     sync.RWMutex
+	chains map[string]*ChainDefinition
 }
 
 // NewChainRegistry creates a new ChainRegistry.
@@ -118,12 +118,12 @@ type ToolExecutor interface {
 type ChainEventType string
 
 const (
-	ChainEventStepStart    ChainEventType = "step_start"
-	ChainEventStepComplete ChainEventType = "step_complete"
-	ChainEventStepError    ChainEventType = "step_error"
-	ChainEventChainStart   ChainEventType = "chain_start"
+	ChainEventStepStart     ChainEventType = "step_start"
+	ChainEventStepComplete  ChainEventType = "step_complete"
+	ChainEventStepError     ChainEventType = "step_error"
+	ChainEventChainStart    ChainEventType = "chain_start"
 	ChainEventChainComplete ChainEventType = "chain_complete"
-	ChainEventChainError   ChainEventType = "chain_error"
+	ChainEventChainError    ChainEventType = "chain_error"
 )
 
 // ChainEvent is emitted during chain execution for observability.
@@ -338,7 +338,7 @@ func evalCondition(condition string, outputs map[string]any) bool {
 	// Supports: "step_name", "!step_name", "step_name.field"
 	parts := strings.SplitN(condition, ".", 2)
 	stepName := parts[0]
- negate := strings.HasPrefix(stepName, "!")
+	negate := strings.HasPrefix(stepName, "!")
 	if negate {
 		stepName = strings.TrimPrefix(stepName, "!")
 	}

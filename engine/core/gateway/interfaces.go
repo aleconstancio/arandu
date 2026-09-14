@@ -4,7 +4,7 @@
  */
 package gateway
 
-import "github.com/aleconstancio/talos/v2/engine/core/gateway/messaging"
+import "github.com/urupedev/arandu/v2/engine/core/gateway/messaging"
 
 // Re-export messaging interfaces for backward compatibility.
 

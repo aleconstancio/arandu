@@ -5,8 +5,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/behavior/persona"
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/behavior/persona"
+	"github.com/urupedev/arandu/v2/domain"
 	"gopkg.in/yaml.v3"
 )
 
@@ -69,14 +69,14 @@ func (r *PackPersonaRepository) ListAdaptivePersonaMemories(_ string) ([]persona
 }
 
 type personaYAML struct {
-	ID             string         `yaml:"id"`
-	Name           string         `yaml:"name"`
-	DisplayName    string         `yaml:"display_name"`
-	AvatarURL      string         `yaml:"avatar_url"`
-	Description    string         `yaml:"description"`
-	IdentityPrompt string         `yaml:"identity_prompt"`
-	CoreValues     []string       `yaml:"core_values"`
-	Overlays       []overlayYAML  `yaml:"overlays"`
+	ID             string        `yaml:"id"`
+	Name           string        `yaml:"name"`
+	DisplayName    string        `yaml:"display_name"`
+	AvatarURL      string        `yaml:"avatar_url"`
+	Description    string        `yaml:"description"`
+	IdentityPrompt string        `yaml:"identity_prompt"`
+	CoreValues     []string      `yaml:"core_values"`
+	Overlays       []overlayYAML `yaml:"overlays"`
 }
 
 type overlayYAML struct {

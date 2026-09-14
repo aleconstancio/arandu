@@ -11,6 +11,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 
 	"github.com/aleconstancio/jatai/health"
+	"github.com/aleconstancio/jatai/idgen"
 	authmw "github.com/aleconstancio/jatai/middleware/auth"
 	"github.com/aleconstancio/jatai/middleware/cors"
 	"github.com/aleconstancio/jatai/middleware/ratelimit"
@@ -18,10 +19,9 @@ import (
 	"github.com/aleconstancio/jatai/middleware/security"
 	"github.com/aleconstancio/jatai/sse"
 	"github.com/aleconstancio/jatai/tracing"
-	"github.com/aleconstancio/jatai/idgen"
 
-	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/handler"
-	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/service"
+	"github.com/urupedev/arandu/v2/apps/talos-agentd/handler"
+	"github.com/urupedev/arandu/v2/apps/talos-agentd/service"
 )
 
 type Config struct {

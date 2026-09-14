@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/agent"
 )
 
 // PersonaAdapter wraps persona.Resolver as an agent.PersonaSelector.

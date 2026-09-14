@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 // PersonaRepository defines the data access layer needed for persona resolution.
@@ -32,7 +32,6 @@ type Resolver struct {
 func NewResolver(repo PersonaRepository) *Resolver {
 	return &Resolver{repo: repo}
 }
-
 
 // Resolve returns the active identity, overlay, and adaptive memory for a given channel and context.
 // It implements the persona.Resolver interface.
@@ -200,7 +199,6 @@ func (r *Resolver) getDefaultOverlayForIdentity(identityID string) PersonaOverla
 		IsDefault:   true,
 	}
 }
-
 
 func (r *Resolver) firstNonEmptyString(strs []string) string {
 	for _, s := range strs {

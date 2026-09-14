@@ -6,14 +6,14 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/jsonutil"
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/jsonutil"
 )
 
 // StreamEvent represents a single event from the streaming gateway.
 type StreamEvent struct {
-	Type    StreamEventType      `json:"type"`
-	Payload any                  `json:"payload,omitempty"`
+	Type    StreamEventType `json:"type"`
+	Payload any             `json:"payload,omitempty"`
 }
 
 // StreamEventType identifies the kind of streaming event.
@@ -36,8 +36,8 @@ type TextDeltaPayload struct {
 
 // ToolCallStartPayload signals the start of a new tool call.
 type ToolCallStartPayload struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 // ToolCallDeltaPayload carries incremental arguments for a tool call.
@@ -55,10 +55,10 @@ type ToolCallEndPayload struct {
 
 // ToolResultPayload carries the result of a tool execution.
 type ToolResultPayload struct {
-	ID       string          `json:"id"`
-	Name     string          `json:"name"`
-	Output   json.RawMessage `json:"output"`
-	IsError  bool            `json:"is_error,omitempty"`
+	ID      string          `json:"id"`
+	Name    string          `json:"name"`
+	Output  json.RawMessage `json:"output"`
+	IsError bool            `json:"is_error,omitempty"`
 }
 
 // DonePayload signals the stream has completed.
@@ -170,7 +170,7 @@ func (g *Gateway) streamAgentLoop(
 
 		for _, call := range fullToolCalls {
 			if err := ctx.Err(); err != nil {
-			emitError(events, ErrCodeContextCancel, fmt.Sprintf("context cancelled: %v", err))
+				emitError(events, ErrCodeContextCancel, fmt.Sprintf("context cancelled: %v", err))
 				return
 			}
 
@@ -247,42 +247,42 @@ func (g *Gateway) consumeStream(
 					Payload: TextDeltaPayload{Text: chunk.Delta},
 				}
 			}
-		for _, tc := range chunk.ToolCalls {
-			var acc *streamToolCallAccum
-			for _, a := range toolCalls {
-				if (tc.ID != "" && a.ID == tc.ID) || (tc.Function.Name != "" && a.Name == tc.Function.Name && tc.ID == "") {
-					acc = a
-					break
+			for _, tc := range chunk.ToolCalls {
+				var acc *streamToolCallAccum
+				for _, a := range toolCalls {
+					if (tc.ID != "" && a.ID == tc.ID) || (tc.Function.Name != "" && a.Name == tc.Function.Name && tc.ID == "") {
+						acc = a
+						break
+					}
+				}
+				if acc == nil {
+					acc = &streamToolCallAccum{}
+					toolCalls[len(toolCalls)] = acc
+					events <- StreamEvent{
+						Type: StreamEventToolCallStart,
+						Payload: ToolCallStartPayload{
+							ID:   tc.ID,
+							Name: tc.Function.Name,
+						},
+					}
+				}
+				if tc.ID != "" {
+					acc.ID = tc.ID
+				}
+				if tc.Function.Name != "" {
+					acc.Name = tc.Function.Name
+				}
+				if tc.Function.Arguments != "" {
+					acc.Arguments += tc.Function.Arguments
+					events <- StreamEvent{
+						Type: StreamEventToolCallDelta,
+						Payload: ToolCallDeltaPayload{
+							ID:        acc.ID,
+							Arguments: tc.Function.Arguments,
+						},
+					}
 				}
 			}
-			if acc == nil {
-				acc = &streamToolCallAccum{}
-				toolCalls[len(toolCalls)] = acc
-				events <- StreamEvent{
-					Type: StreamEventToolCallStart,
-					Payload: ToolCallStartPayload{
-						ID:   tc.ID,
-						Name: tc.Function.Name,
-					},
-				}
-			}
-			if tc.ID != "" {
-				acc.ID = tc.ID
-			}
-			if tc.Function.Name != "" {
-				acc.Name = tc.Function.Name
-			}
-			if tc.Function.Arguments != "" {
-				acc.Arguments += tc.Function.Arguments
-				events <- StreamEvent{
-					Type: StreamEventToolCallDelta,
-					Payload: ToolCallDeltaPayload{
-						ID:        acc.ID,
-						Arguments: tc.Function.Arguments,
-					},
-				}
-			}
-		}
 		}
 	}
 }

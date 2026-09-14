@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 
-	"github.com/aleconstancio/arandu/v2/extensions/packs/cli"
+	"github.com/urupedev/arandu/v2/extensions/packs/cli"
 )
 
 func runValidate(ctx context.Context, dir string) error {

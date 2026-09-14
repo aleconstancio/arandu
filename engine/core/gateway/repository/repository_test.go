@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/domain"
 	"github.com/stretchr/testify/assert"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 func TestTierConstants(t *testing.T) {
@@ -127,12 +127,12 @@ func TestSavePendingTurnParamsFields(t *testing.T) {
 	ts := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 
 	p := SavePendingTurnParams{
-		ChannelID:          "ch-99",
-		WorkingMessageID:   "wm-abc",
+		ChannelID:           "ch-99",
+		WorkingMessageID:    "wm-abc",
 		WorkingMessageRowID: 42,
-		Timestamp:          ts,
-		IsReactive:         true,
-		LastError:          "timeout",
+		Timestamp:           ts,
+		IsReactive:          true,
+		LastError:           "timeout",
 	}
 
 	assert.Equal(t, "ch-99", p.ChannelID)

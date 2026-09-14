@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/aleconstancio/arandu/v2/extensions/packs/cli"
+	"github.com/urupedev/arandu/v2/extensions/packs/cli"
 )
 
 const usage = `talos-pack — Talos Domain Pack CLI

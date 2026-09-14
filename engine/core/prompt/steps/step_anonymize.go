@@ -3,7 +3,7 @@ package steps
 import (
 	"context"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/compliance"
+	"github.com/urupedev/arandu/v2/engine/core/compliance"
 )
 
 // AnonymizeStep anonymizes PII in context items before LLM processing.

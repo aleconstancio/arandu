@@ -16,9 +16,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/errors"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/errors"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
 	"gopkg.in/yaml.v3"
 )
 
@@ -26,16 +26,16 @@ import (
 // file is the entry point; it points to persona/tool/blueprint/eval files
 // by relative path.
 type Manifest struct {
-	ID          string       `yaml:"id" json:"id"`
-	Version     string       `yaml:"version" json:"version"`
-	Domain      string       `yaml:"domain" json:"domain"`
-	Description string       `yaml:"description" json:"description"`
-	Maintainer  string       `yaml:"maintainer" json:"maintainer"`
-	Personas    []FileRef    `yaml:"personas,omitempty" json:"personas,omitempty"`
-	Tools       []FileRef    `yaml:"tools,omitempty" json:"tools,omitempty"`
-	Blueprints  []FileRef    `yaml:"blueprints,omitempty" json:"blueprints,omitempty"`
-	Prompts     []FileRef    `yaml:"prompts,omitempty" json:"prompts,omitempty"`
-	Evals       []FileRef    `yaml:"evals,omitempty" json:"evals,omitempty"`
+	ID          string    `yaml:"id" json:"id"`
+	Version     string    `yaml:"version" json:"version"`
+	Domain      string    `yaml:"domain" json:"domain"`
+	Description string    `yaml:"description" json:"description"`
+	Maintainer  string    `yaml:"maintainer" json:"maintainer"`
+	Personas    []FileRef `yaml:"personas,omitempty" json:"personas,omitempty"`
+	Tools       []FileRef `yaml:"tools,omitempty" json:"tools,omitempty"`
+	Blueprints  []FileRef `yaml:"blueprints,omitempty" json:"blueprints,omitempty"`
+	Prompts     []FileRef `yaml:"prompts,omitempty" json:"prompts,omitempty"`
+	Evals       []FileRef `yaml:"evals,omitempty" json:"evals,omitempty"`
 }
 
 // FileRef points to a file inside the pack directory.
@@ -82,8 +82,8 @@ type Prompt struct {
 
 // Eval is a named fixture file (JSONL) shipped with the pack.
 type Eval struct {
-	Name    string
-	Path    string
+	Name     string
+	Path     string
 	Fixtures []Fixture
 }
 

@@ -54,10 +54,10 @@ func ErisCoreIdentityProfile() CoreIdentityProfile {
 // AIreliusCoreIdentityProfile returns the seeded AIrelius philosopher identity.
 func AIreliusCoreIdentityProfile() CoreIdentityProfile {
 	return CoreIdentityProfile{
-		ID:          AIreliusCoreIdentityID,
-		Name:        "AIrelius",
-		DisplayName: "AIrelius",
-		Description: "Philosopher-bot. Socratic method, dialectical reasoning, explores first principles.",
+		ID:             AIreliusCoreIdentityID,
+		Name:           "AIrelius",
+		DisplayName:    "AIrelius",
+		Description:    "Philosopher-bot. Socratic method, dialectical reasoning, explores first principles.",
 		IdentityPrompt: AIreliusSystemPrompt,
 		CoreValues: []string{
 			"intellectual_honesty",

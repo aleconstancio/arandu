@@ -5,8 +5,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
 )
 
 func TestStaticRouterReturnsTransition(t *testing.T) {
@@ -81,7 +81,7 @@ func TestPipelineRouterSkipsStages(t *testing.T) {
 
 	p := NewPipeline(
 		WithStage(ClassifyStage(cls)),
-		WithStage(track),          // would run at index 1 if sequential
+		WithStage(track), // would run at index 1 if sequential
 		WithStage(GenerateStage(gen)),
 		WithStage(ValidateStage(val)),
 		WithRouter(router),

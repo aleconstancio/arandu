@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/engine/memory"
+	"github.com/urupedev/arandu/v2/engine/memory"
 )
 
 func TestRuleBasedCompiler(t *testing.T) {
@@ -17,8 +17,8 @@ func TestRuleBasedCompiler(t *testing.T) {
 	ctx := context.Background()
 
 	segment := memory.Segment{
-		ID:     "seg-1",
-		Reason: "test segment",
+		ID:        "seg-1",
+		Reason:    "test segment",
 		StartTime: time.Now().Add(-time.Minute),
 		EndTime:   time.Now(),
 		Observations: []memory.Observation{

@@ -14,19 +14,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/providers/internal/shared"
-	"github.com/aleconstancio/arandu/v2/domain"
 	"github.com/aleconstancio/jatai/retry"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/providers/internal/shared"
 )
 
 const (
-	defaultBaseURL    = "https://openrouter.ai/api/v1"
-	defaultTimeout    = 30 * time.Second
-	completionsPath   = "/chat/completions"
-	refererHeader     = "https://github.com/aleconstancio/arandu"
-	titleHeader       = "Talos"
-	maxRetries        = 3
-	initialBackoff    = 1 * time.Second
+	defaultBaseURL  = "https://openrouter.ai/api/v1"
+	defaultTimeout  = 30 * time.Second
+	completionsPath = "/chat/completions"
+	refererHeader   = "https://github.com/aleconstancio/arandu"
+	titleHeader     = "Talos"
+	maxRetries      = 3
+	initialBackoff  = 1 * time.Second
 )
 
 var _ domain.LLMClient = (*Client)(nil)
@@ -357,8 +357,8 @@ type openaiMessage struct {
 }
 
 type openaiToolCall struct {
-	ID       string            `json:"id,omitempty"`
-	Type     string            `json:"type"`
+	ID       string             `json:"id,omitempty"`
+	Type     string             `json:"type"`
 	Function openaiFunctionCall `json:"function"`
 }
 
@@ -393,14 +393,14 @@ type openaiChunkChoice struct {
 }
 
 type openaiChunkDelta struct {
-	Content   string           `json:"content,omitempty"`
-	Role      string           `json:"role,omitempty"`
-	ToolCalls []openaiChunkTC  `json:"tool_calls,omitempty"`
+	Content   string          `json:"content,omitempty"`
+	Role      string          `json:"role,omitempty"`
+	ToolCalls []openaiChunkTC `json:"tool_calls,omitempty"`
 }
 
 type openaiChunkTC struct {
-	Index    int               `json:"index"`
-	ID       string            `json:"id,omitempty"`
-	Type     string            `json:"type,omitempty"`
+	Index    int                `json:"index"`
+	ID       string             `json:"id,omitempty"`
+	Type     string             `json:"type,omitempty"`
 	Function openaiFunctionCall `json:"function,omitempty"`
 }

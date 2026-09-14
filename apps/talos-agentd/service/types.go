@@ -3,7 +3,7 @@ package service
 import (
 	"encoding/json"
 
-	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/api"
+	"github.com/urupedev/arandu/v2/apps/talos-agentd/api"
 )
 
 // ChatRequest represents a chat request for the agent service.
@@ -17,10 +17,10 @@ type ChatRequest struct {
 
 // ChatResponse is the response body for the chat endpoint.
 type ChatResponse struct {
-	SessionID  string            `json:"session_id"`
-	ReplyText  string            `json:"reply_text"`
-	ToolCalls  []ToolCallResult  `json:"tool_calls,omitempty"`
-	Citations  []string          `json:"citations,omitempty"`
+	SessionID string           `json:"session_id"`
+	ReplyText string           `json:"reply_text"`
+	ToolCalls []ToolCallResult `json:"tool_calls,omitempty"`
+	Citations []string         `json:"citations,omitempty"`
 }
 
 // SessionInfo is an alias for api.SessionInfo for backward compatibility.

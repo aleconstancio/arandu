@@ -1,8 +1,8 @@
 package llmiface
 
 import (
-	"testing"
 	"encoding/json"
+	"testing"
 )
 
 func TestMessageRoles(t *testing.T) {

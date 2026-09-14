@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
+	"github.com/urupedev/arandu/v2/engine/core/prompt/promptcore"
 )
 
 var tagSanitizeRe = regexp.MustCompile(`[^a-zA-Z0-9_-]`)

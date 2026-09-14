@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/errors"
+	"github.com/urupedev/arandu/v2/engine/core/errors"
 )
 
 func TestStepChain_Run(t *testing.T) {
@@ -67,5 +67,5 @@ type testStep struct {
 	fn   func(ctx context.Context, state *AssemblyState) error
 }
 
-func (s *testStep) Name() string { return s.name }
+func (s *testStep) Name() string                                        { return s.name }
 func (s *testStep) Run(ctx context.Context, state *AssemblyState) error { return s.fn(ctx, state) }

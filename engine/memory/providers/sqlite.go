@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/engine/memory"
+	"github.com/urupedev/arandu/v2/engine/memory"
 )
 
 // SQLiteProvider implements memory.MemoryProvider backed by SQLite.

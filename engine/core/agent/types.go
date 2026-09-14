@@ -1,8 +1,8 @@
 package agent
 
 import (
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
 )
 
 // PipelineInput is the normalized input after ingestion.
@@ -12,18 +12,18 @@ type PipelineInput = domain.PipelineInput
 // This extends domain.TurnResult with prompt-specific fields (Assembled, Validation)
 // that are only available when the pipeline uses the prompt context engine.
 type TurnResult struct {
-	Input          *PipelineInput                `json:"input"`
-	Classification domain.Classification `json:"classification,omitempty"`
-	Persona        *domain.ResolvedPersona      `json:"persona,omitempty"`
-	Gate           *GateResult                   `json:"gate,omitempty"`
-	Generated      *GatewayTurnResult            `json:"generated,omitempty"`
-	Assembled      *prompt.AssembledContext       `json:"assembled,omitempty"`
-	Validation     *prompt.GroundingResult       `json:"validation,omitempty"`
-	Learning       *LearningResult               `json:"learning,omitempty"`
-	Blocked        bool                          `json:"blocked"`
-	BlockReason    string                        `json:"block_reason,omitempty"`
-	Gated          bool                          `json:"gated"`
-	GateReason     string                        `json:"gate_reason,omitempty"`
+	Input          *PipelineInput           `json:"input"`
+	Classification domain.Classification    `json:"classification,omitempty"`
+	Persona        *domain.ResolvedPersona  `json:"persona,omitempty"`
+	Gate           *GateResult              `json:"gate,omitempty"`
+	Generated      *GatewayTurnResult       `json:"generated,omitempty"`
+	Assembled      *prompt.AssembledContext `json:"assembled,omitempty"`
+	Validation     *prompt.GroundingResult  `json:"validation,omitempty"`
+	Learning       *LearningResult          `json:"learning,omitempty"`
+	Blocked        bool                     `json:"blocked"`
+	BlockReason    string                   `json:"block_reason,omitempty"`
+	Gated          bool                     `json:"gated"`
+	GateReason     string                   `json:"gate_reason,omitempty"`
 }
 
 // GatewayTurnResult is the output of the Generator stage.
@@ -34,5 +34,3 @@ type LearningResult = domain.LearningResult
 
 // GateResult captures the outcome of the gate step.
 type GateResult = domain.GateResult
-
-

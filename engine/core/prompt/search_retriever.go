@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/errors"
+	"github.com/urupedev/arandu/v2/engine/core/errors"
 )
 
 // TextExtractor extracts plain text from file paths (PDF, DOCX, HTML, TXT, etc.).
@@ -225,9 +225,9 @@ func (r *HybridSearchRetriever) Retrieve(ctx context.Context, params map[string]
 		}
 
 		items = append(items, ContextItem{
-			ID:        fmt.Sprintf("%s-ch%d", snip.FileID, snip.Index),
-			Content:   formattedContent,
-			Relevance: snip.Score,
+			ID:         fmt.Sprintf("%s-ch%d", snip.FileID, snip.Index),
+			Content:    formattedContent,
+			Relevance:  snip.Score,
 			TokenCount: tokens,
 		})
 		tokenSpent += tokens

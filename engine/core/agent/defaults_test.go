@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
 )
 
 func TestNoOpValidatorReturnsValid(t *testing.T) {
@@ -56,7 +56,7 @@ func TestStaticClassifierReturnsConfigured(t *testing.T) {
 
 func TestStaticGeneratorExecutesFunc(t *testing.T) {
 	called := false
-		g := StaticGenerator{
+	g := StaticGenerator{
 		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ *prompt.AssembledContext, p *domain.ResolvedPersona, gateResult *GateResult) (*GatewayTurnResult, error) {
 			called = true
 			return &GatewayTurnResult{ReplyText: "test"}, nil
@@ -75,7 +75,7 @@ func TestStaticGeneratorExecutesFunc(t *testing.T) {
 }
 
 func TestStaticGeneratorReturnsError(t *testing.T) {
-		g := StaticGenerator{
+	g := StaticGenerator{
 		GenerateFunc: func(ctx context.Context, input *PipelineInput, _ *prompt.AssembledContext, p *domain.ResolvedPersona, g *GateResult) (*GatewayTurnResult, error) {
 			return nil, nil
 		},

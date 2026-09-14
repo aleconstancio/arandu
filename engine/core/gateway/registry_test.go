@@ -7,7 +7,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 func newTestRegistry() *DefaultToolRegistry {

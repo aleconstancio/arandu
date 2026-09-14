@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/errors"
+	"github.com/urupedev/arandu/v2/engine/core/errors"
 )
 
 // StaticRetriever returns a fixed set of context items. Useful for injecting

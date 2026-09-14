@@ -12,17 +12,17 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/aleconstancio/arandu/v2/apps/talos-agentd/config"
-	"github.com/aleconstancio/arandu/v2/behavior/session"
-	"github.com/aleconstancio/arandu/v2/domain"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent"
-	"github.com/aleconstancio/arandu/v2/engine/core/agent/adapters"
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway"
-	"github.com/aleconstancio/arandu/v2/engine/core/gateway/mcp"
-	"github.com/aleconstancio/arandu/v2/engine/core/jsonutil"
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt"
-	"github.com/aleconstancio/arandu/v2/extensions/packs"
 	"github.com/aleconstancio/jatai/sse"
+	"github.com/urupedev/arandu/v2/apps/talos-agentd/config"
+	"github.com/urupedev/arandu/v2/behavior/session"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/agent"
+	"github.com/urupedev/arandu/v2/engine/core/agent/adapters"
+	"github.com/urupedev/arandu/v2/engine/core/gateway"
+	"github.com/urupedev/arandu/v2/engine/core/gateway/mcp"
+	"github.com/urupedev/arandu/v2/engine/core/jsonutil"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
+	"github.com/urupedev/arandu/v2/extensions/packs"
 )
 
 type AgentService struct {
@@ -36,7 +36,7 @@ type AgentService struct {
 	dispatcher      *domain.LearningDispatcher
 
 	// Optional dependencies for full pipeline wiring
-	promptEngine      *prompt.Engine
+	promptEngine    *prompt.Engine
 	personaResolver domain.Resolver
 	memStore        domain.MemoryProvider
 	blueprint       *prompt.Blueprint
@@ -150,15 +150,15 @@ func (s *AgentService) LoadPack(ctx context.Context, packPath string) error {
 		s.logger.Info("pack persona loaded", "id", packPersona.CoreIdentityProfile.ID)
 	}
 
-		// Register pack tools (built-in type only — MCP tools need separate wiring)
-		for _, t := range p.Tools {
-			if t.BuiltIn != nil {
-				s.logger.Info("pack tool registered", "name", t.Name, "handler", t.BuiltIn.Handler)
-			}
-			if t.MCP != nil {
-				s.logger.Info("pack MCP tool declared", "name", t.Name, "server", t.MCP.Server)
-			}
+	// Register pack tools (built-in type only — MCP tools need separate wiring)
+	for _, t := range p.Tools {
+		if t.BuiltIn != nil {
+			s.logger.Info("pack tool registered", "name", t.Name, "handler", t.BuiltIn.Handler)
 		}
+		if t.MCP != nil {
+			s.logger.Info("pack MCP tool declared", "name", t.Name, "server", t.MCP.Server)
+		}
+	}
 
 	return nil
 }
@@ -295,7 +295,7 @@ func (s *AgentService) Chat(ctx context.Context, organizationID string, req Chat
 	// Wire SSE emitter if broker is available
 	if s.broker != nil {
 		pipelineOpts = append(pipelineOpts, agent.WithEmitter(&brokerEmitter{
-			broker:   s.broker,
+			broker:         s.broker,
 			organizationID: organizationID,
 		}))
 	}

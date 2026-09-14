@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/aleconstancio/jatai/env"
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 var (
@@ -27,17 +27,17 @@ type MCPServerConfig struct {
 }
 
 type AgentConfig struct {
-	Port            string                         `json:"port" jsonschema:"description=Port to listen on,default=8081"`
-	JWTSecret       []byte                         `json:"-" jsonschema:"description=JWT signing secret (required)"`
+	Port            string                           `json:"port" jsonschema:"description=Port to listen on,default=8081"`
+	JWTSecret       []byte                           `json:"-" jsonschema:"description=JWT signing secret (required)"`
 	Providers       map[string]domain.ProviderConfig `json:"providers" jsonschema:"description=LLM provider configurations"`
-	DefaultModel    string                         `json:"default_model" jsonschema:"description=Default model ID,default=openai/gpt-4o"`
-	DefaultProvider string                         `json:"default_provider" jsonschema:"description=Default provider name,default=openrouter"`
-	PackPath        string                         `json:"pack_path,omitempty" jsonschema:"description=Path to a Domain Pack directory to load at startup"`
-	MCP             map[string]MCPServerConfig     `json:"mcp,omitempty" jsonschema:"description=MCP server configurations"`
-	Debug           bool                           `json:"debug" jsonschema:"description=Enable debug logging,default=false"`
-	CORSOrigins     []string                       `json:"cors_origins,omitempty" jsonschema:"description=Allowed CORS origins"`
-	MaxTurns        int                            `json:"max_turns,omitempty" jsonschema:"description=Max turns per session before FIFO eviction,default=100"`
-	MaxSessionAge   string                         `json:"max_session_age,omitempty" jsonschema:"description=Max session age before cleanup (e.g., 24h, 7d),default=24h"`
+	DefaultModel    string                           `json:"default_model" jsonschema:"description=Default model ID,default=openai/gpt-4o"`
+	DefaultProvider string                           `json:"default_provider" jsonschema:"description=Default provider name,default=openrouter"`
+	PackPath        string                           `json:"pack_path,omitempty" jsonschema:"description=Path to a Domain Pack directory to load at startup"`
+	MCP             map[string]MCPServerConfig       `json:"mcp,omitempty" jsonschema:"description=MCP server configurations"`
+	Debug           bool                             `json:"debug" jsonschema:"description=Enable debug logging,default=false"`
+	CORSOrigins     []string                         `json:"cors_origins,omitempty" jsonschema:"description=Allowed CORS origins"`
+	MaxTurns        int                              `json:"max_turns,omitempty" jsonschema:"description=Max turns per session before FIFO eviction,default=100"`
+	MaxSessionAge   string                           `json:"max_session_age,omitempty" jsonschema:"description=Max session age before cleanup (e.g., 24h, 7d),default=24h"`
 }
 
 func Load(path string) (*AgentConfig, error) {
@@ -142,4 +142,3 @@ func (c *AgentConfig) Validate() error {
 	}
 	return nil
 }
-

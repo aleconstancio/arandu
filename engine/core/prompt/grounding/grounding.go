@@ -7,14 +7,14 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
+	"github.com/urupedev/arandu/v2/engine/core/prompt/promptcore"
 )
 
 // GroundingValidator verifies that LLM output references source context items
 // using the anchor format defined in the blueprint's GroundingRule.
 type GroundingValidator struct {
-	Rule          promptcore.GroundingRule
-	AvailableIDs  map[string][]string // layer name → item IDs
+	Rule         promptcore.GroundingRule
+	AvailableIDs map[string][]string // layer name → item IDs
 }
 
 // NewGroundingValidator creates a validator from a rule and the assembled context's item IDs.

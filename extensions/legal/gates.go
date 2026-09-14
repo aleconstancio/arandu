@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
-	"github.com/aleconstancio/arandu/v2/extensions/compliance"
+	"github.com/urupedev/arandu/v2/engine/core/prompt/promptcore"
+	"github.com/urupedev/arandu/v2/extensions/compliance"
 )
 
 // ConflictChecker is the interface for checking conflicts of interest.
@@ -115,14 +115,14 @@ type LGPDConsentChecker interface {
 
 // LGPDConsentGate validates LGPD consent before processing personal data.
 type LGPDConsentGate struct {
-	checker   LGPDConsentChecker
+	checker    LGPDConsentChecker
 	anonymizer *compliance.Anonymizer
 }
 
 // NewLGPDConsentGate creates a gate with a consent checker.
 func NewLGPDConsentGate(checker LGPDConsentChecker) *LGPDConsentGate {
 	return &LGPDConsentGate{
-		checker:   checker,
+		checker:    checker,
 		anonymizer: compliance.NewAnonymizer(compliance.VicoProfile()),
 	}
 }

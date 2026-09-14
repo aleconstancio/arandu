@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/talos/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 // Compressor merges multiple MemoryUnits into a single compressed unit.
@@ -70,8 +70,8 @@ var CompressionSchema = map[string]any{
 
 // LLMCompressor uses an LLM to summarize multiple memory units into one.
 type LLMCompressor struct {
-	client  domain.LLMClient
-	model   string
+	client   domain.LLMClient
+	model    string
 	enforcer *SparsifyEnforcer
 }
 
@@ -141,11 +141,11 @@ func (c *LLMCompressor) Compress(ctx context.Context, units []MemoryUnit) (*Memo
 	}
 
 	var result struct {
-		Summary     string   `json:"summary"`
-		MainTopic   string   `json:"main_topic"`
+		Summary      string   `json:"summary"`
+		MainTopic    string   `json:"main_topic"`
 		Participants []string `json:"participants"`
-		Mood        string   `json:"mood"`
-		TypedFacts  struct {
+		Mood         string   `json:"mood"`
+		TypedFacts   struct {
 			Events    []string `json:"events"`
 			Traits    []string `json:"traits"`
 			Tensions  []string `json:"tensions"`

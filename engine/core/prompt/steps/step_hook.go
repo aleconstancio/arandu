@@ -3,7 +3,7 @@ package steps
 import (
 	"context"
 
-	"github.com/aleconstancio/arandu/v2/engine/core/prompt/promptcore"
+	"github.com/urupedev/arandu/v2/engine/core/prompt/promptcore"
 )
 
 // NewHookStep creates a step that runs post-assembly hooks.

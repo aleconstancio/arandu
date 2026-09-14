@@ -3,15 +3,15 @@ package session
 import (
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/domain"
 )
 
 type Status string
 
 const (
-	StatusActive   Status = "active"
+	StatusActive    Status = "active"
 	StatusCompleted Status = "completed"
-	StatusError    Status = "error"
+	StatusError     Status = "error"
 )
 
 type Session struct {

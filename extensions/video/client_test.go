@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu/v2/extensions/video"
+	"github.com/urupedev/arandu/v2/extensions/video"
 )
 
 func TestCreateTask(t *testing.T) {

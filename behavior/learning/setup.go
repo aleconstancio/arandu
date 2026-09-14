@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/aleconstancio/jatai/worker"
-	"github.com/aleconstancio/talos/v2/domain"
-	"github.com/aleconstancio/talos/v2/engine/memory"
-	"github.com/aleconstancio/talos/v2/engine/memory/compilers"
+	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/memory"
+	"github.com/urupedev/arandu/v2/engine/memory/compilers"
 )
 
 // poolAdapter adapts jatai worker.Pool to domain.WorkerPool.
