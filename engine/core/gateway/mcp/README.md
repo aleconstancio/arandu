@@ -15,7 +15,7 @@ Package `mcp` implements the MCP adapter for Talos's gateway, supporting stdio, 
 Lightweight headless browser (~30MB memory, no Node.js required). Download from [releases](https://github.com/h4ckf0r0day/obscura/releases).
 
 ```go
-import "github.com/aleconstancio/arandu/engine/core/gateway/mcp"
+import "github.com/urupedev/arandu/engine/core/gateway/mcp"
 
 adapter, err := mcp.NewObscuraAdapter(mcp.ObscuraConfig{
     Stealth: true,

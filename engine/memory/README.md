@@ -13,7 +13,7 @@ Package `memory` provides memory types, providers, segmenters, compilers, and de
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/arandu/engine/memory"
+import "github.com/urupedev/arandu/engine/memory"
 
 // Create memory stack
 provider := memoryproviders.NewInMemoryProvider()

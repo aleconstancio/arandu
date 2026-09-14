@@ -12,7 +12,7 @@ Package `video` provides an HTTP client for video generation APIs with progress 
 ## Quick Usage
 
 ```go
-import "github.com/aleconstancio/arandu/extensions/video"
+import "github.com/urupedev/arandu/extensions/video"
 
 client := video.NewClient("https://api.example.com", "api-key")
 

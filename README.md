@@ -10,7 +10,7 @@ Talos is a batteries-included Go framework for building, deploying, and scaling 
 ## Quick Start
 
 ```bash
-go get github.com/aleconstancio/arandu/v2/arandu
+go get github.com/urupedev/arandu/v2/arandu
 ```
 
 ```go
@@ -21,7 +21,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/aleconstancio/arandu/v2/arandu"
+	"github.com/urupedev/arandu/v2/arandu"
 )
 
 func main() {

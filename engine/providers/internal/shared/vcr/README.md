@@ -12,5 +12,5 @@ deterministic tests without network access.
 ## Package Path
 
 ```
-github.com/aleconstancio/arandu/engine/providers/internal/shared/vcr
+github.com/urupedev/arandu/engine/providers/internal/shared/vcr
 ```

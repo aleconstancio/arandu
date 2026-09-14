@@ -20,7 +20,7 @@ discord-cognitive/
 ## Use
 
 ```go
-import "github.com/aleconstancio/arandu/packs"
+import "github.com/urupedev/arandu/packs"
 
 p, err := pack.LoadFromDir(ctx, "domains/discord-cognitive")
 if err != nil {

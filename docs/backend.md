@@ -4,7 +4,7 @@
 
 ## Go Project
 
-Single Go module (`github.com/aleconstancio/arandu`) with packages organized by domain.
+Single Go module (`github.com/urupedev/arandu`) with packages organized by domain.
 Uses `GOWORK=off` for tests to isolate each package's dependencies. The workspace includes a local `replace` directive for the `minos` module.
 
 ## Package Layout

@@ -1,6 +1,6 @@
 # Talos Starter Template
 
-A minimal agent built with the [Talos](https://github.com/aleconstancio/arandu) Go framework.
+A minimal agent built with the [Talos](https://github.com/urupedev/arandu) Go framework.
 
 ## Quick Start
 

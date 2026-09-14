@@ -22,5 +22,5 @@ talos-pack dump    domains/discord-cognitive
 ## Package Path
 
 ```
-github.com/aleconstancio/arandu/cmd/talos-pack
+github.com/urupedev/arandu/cmd/talos-pack
 ```
