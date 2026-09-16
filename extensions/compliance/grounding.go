@@ -36,6 +36,12 @@ func NewGroundingValidator(cfg GroundingConfig) *GroundingValidator {
 	for _, fact := range cfg.Facts {
 		for _, v := range fact.Values {
 			index[strings.ToLower(v)] = true
+			// Index the individual words of multi-word values too, so that
+			// fabrication checks (which tokenize output into words) don't
+			// flag words that are part of a declared fact.
+			for _, word := range extractWords(v) {
+				index[strings.ToLower(word)] = true
+			}
 		}
 	}
 	return &GroundingValidator{config: cfg, factIndex: index}
@@ -78,6 +84,14 @@ func (v *GroundingValidator) Validate(llmOutput string) ValidateResult {
 		}
 		if len(result.Fabricated) > v.config.MaxFabricated {
 			result.Valid = false
+			// Report ungrounded terms as missing too, mirroring
+			// engine/core/prompt/grounding: fabricated anchors that exceed
+			// the allowance are surfaced alongside missing facts.
+			for _, word := range result.Fabricated {
+				if !containsString(result.MissingFacts, word) {
+					result.MissingFacts = append(result.MissingFacts, word)
+				}
+			}
 		}
 	}
 
@@ -86,6 +100,16 @@ func (v *GroundingValidator) Validate(llmOutput string) ValidateResult {
 	}
 
 	return result
+}
+
+// containsString reports whether list already holds item.
+func containsString(list []string, item string) bool {
+	for _, v := range list {
+		if v == item {
+			return true
+		}
+	}
+	return false
 }
 
 // extractWords splits text into individual words for fabrication checking.
