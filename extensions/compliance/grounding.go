@@ -35,13 +35,10 @@ func NewGroundingValidator(cfg GroundingConfig) *GroundingValidator {
 	index := make(map[string]bool)
 	for _, fact := range cfg.Facts {
 		for _, v := range fact.Values {
+			// Only whole fact values ground output. Sub-tokens are not
+			// indexed, so a standalone fabricated token that happens to be a
+			// word inside a declared value (e.g. "Corp") stays ungrounded.
 			index[strings.ToLower(v)] = true
-			// Index the individual words of multi-word values too, so that
-			// fabrication checks (which tokenize output into words) don't
-			// flag words that are part of a declared fact.
-			for _, word := range extractWords(v) {
-				index[strings.ToLower(word)] = true
-			}
 		}
 	}
 	return &GroundingValidator{config: cfg, factIndex: index}
@@ -77,8 +74,9 @@ func (v *GroundingValidator) Validate(llmOutput string) ValidateResult {
 	// Check fabrication (only if MaxFabricated >= 0)
 	if v.config.MaxFabricated >= 0 {
 		words := extractWords(llmOutput)
-		for _, word := range words {
-			if !v.factIndex[strings.ToLower(word)] && !isCommonWord(word) {
+		grounded := v.groundedTokens(words)
+		for i, word := range words {
+			if !grounded[i] && !isCommonWord(word) {
 				result.Fabricated = append(result.Fabricated, word)
 			}
 		}
@@ -100,6 +98,44 @@ func (v *GroundingValidator) Validate(llmOutput string) ValidateResult {
 	}
 
 	return result
+}
+
+// groundedTokens marks which of the tokenized output words are covered by a
+// whole declared fact value. A word is grounded only when it is part of a full
+// fact value appearing contiguously in the output; a sub-token appearing on
+// its own is not grounded.
+func (v *GroundingValidator) groundedTokens(words []string) []bool {
+	grounded := make([]bool, len(words))
+	if len(words) == 0 {
+		return grounded
+	}
+
+	lowerWords := make([]string, len(words))
+	for i, w := range words {
+		lowerWords[i] = strings.ToLower(w)
+	}
+
+	for value := range v.factIndex {
+		factWords := extractWords(value)
+		if len(factWords) == 0 {
+			continue
+		}
+		for i := 0; i+len(factWords) <= len(lowerWords); i++ {
+			match := true
+			for j, fw := range factWords {
+				if lowerWords[i+j] != fw {
+					match = false
+					break
+				}
+			}
+			if match {
+				for j := range factWords {
+					grounded[i+j] = true
+				}
+			}
+		}
+	}
+	return grounded
 }
 
 // containsString reports whether list already holds item.

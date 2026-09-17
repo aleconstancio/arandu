@@ -97,7 +97,7 @@ jobs:
           cache-dependency-path: "**/go.sum"
       - uses: securego/gosec@v2.22.0
         with:
-          args: ./engine/... ./behavior/... ./extensions/... ./domain/... ./apps/... ./cmd/...
+          args: ./engine/... ./behavior/... ./extensions/... ./domain/... ./apps/... ./cmd/... ./arandu/... ./infra/...
 
   test-go-vcr:
     name: Test (VCR)
@@ -151,5 +151,5 @@ jobs:
     needs: [test-go]
     steps:
       - uses: actions/checkout@v4
-      - name: Build talos-agentd
-        run: docker build -t talos-agentd -f apps/talos-agentd/Dockerfile .
+      - name: Build agentd
+        run: docker build -t agentd -f apps/agentd/Dockerfile .

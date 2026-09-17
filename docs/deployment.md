@@ -56,7 +56,7 @@ The project currently uses a local `replace` directive for the `arandu/infra` in
 
 1. **Publish the `arandu/infra`** to a Go module proxy (recommended)
 2. **Remove the `replace` directive** and use the published version
-3. **Use a multi-stage build** that includes the `minos` source
+3. **Use a multi-stage build** that includes the `arandu/infra` source
 
 ### Quick Start
 

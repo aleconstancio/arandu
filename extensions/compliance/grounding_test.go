@@ -25,7 +25,9 @@ func TestGroundingValidator_MissingFact(t *testing.T) {
 		},
 	})
 
-	result := v.Validate("We comply with GDPR at Acme Corp.")
+	// The declared companies do not appear in the output, so the company
+	// fact is genuinely missing.
+	result := v.Validate("We comply with GDPR and ISO 27001.")
 	if result.Valid {
 		t.Error("expected invalid — missing company fact")
 	}

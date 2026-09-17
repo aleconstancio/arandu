@@ -84,15 +84,24 @@ func (r *ChainRegistry) MatchChainByKeywords(message string) *ChainDefinition {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
-	lower := strings.ToLower(message)
 	for _, chain := range r.chains {
-		for _, kw := range chain.Trigger.Keywords {
-			if kw != "" && strings.Contains(lower, strings.ToLower(kw)) {
-				return chain
-			}
+		if matchesKeywords(message, chain.Trigger.Keywords) {
+			return chain
 		}
 	}
 	return nil
+}
+
+// matchesKeywords reports whether any keyword appears in message as a
+// case-insensitive substring. Empty keywords never match.
+func matchesKeywords(message string, keywords []string) bool {
+	lower := strings.ToLower(message)
+	for _, kw := range keywords {
+		if kw != "" && strings.Contains(lower, strings.ToLower(kw)) {
+			return true
+		}
+	}
+	return false
 }
 
 // GetChain returns a chain by name.
@@ -124,7 +133,7 @@ func matchTrigger(message string, trigger ChainTrigger) bool {
 		// Simple pattern matching - check if pattern is contained in message
 		return strings.Contains(strings.ToLower(message), strings.ToLower(trigger.Pattern))
 	}
-	return false
+	return matchesKeywords(message, trigger.Keywords)
 }
 
 // ToolExecutor is the interface for executing tools.
