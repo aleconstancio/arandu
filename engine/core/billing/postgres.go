@@ -51,6 +51,9 @@ CREATE TABLE IF NOT EXISTS billing_limits (
 
 // Migrate creates the required tables and indexes.
 func (p *PostgresTracker) Migrate(ctx context.Context) error {
+	if p == nil || p.db == nil {
+		return fmt.Errorf("nil database connection")
+	}
 	if _, err := p.db.ExecContext(ctx, createEventsTable); err != nil {
 		return fmt.Errorf("create billing_events: %w", err)
 	}

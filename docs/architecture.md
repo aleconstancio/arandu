@@ -55,16 +55,17 @@
 ## Package Structure
 
 ```
-arandu/
 ├── domain/                     # Pure domain types (zero imports)
 │   ├── types.go                # Core types: Classification, ToolDefinition, TurnResult
 │   ├── gateway.go              # WorkingMessage, OutboundMessage, GateResponse, ReplyResponse
 │   ├── llm.go                  # LLMClient, Message, RequestOptions, ProviderConfig, ModelInfo
 │   ├── memory.go               # MemoryUnit, MemoryProvider, Segmenter, Compiler, DecayStrategy
+│   ├── bpst.go                 # BPSTState: Bio, Psycho, Social, Techno state tracking
 │   └── learning.go             # LearningExecutor, LearningDispatcher, WorkerPool, LearningResult
 │
 ├── engine/                     # Engine layer (depends on domain/)
-│   ├── core/
+│   ├── correspondence/         # Cross-domain structural isomorphism engine
+│   ├── core/                   # Pipeline core (agent, gateway, prompt, billing, compliance, errors)
 │   │   ├── agent/              # 7-stage agent pipeline
 │   │   │   ├── agent.go        # Agent orchestrator
 │   │   │   ├── pipeline.go     # Pipeline runner with stages, routing, checkpointing

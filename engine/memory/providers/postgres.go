@@ -26,6 +26,11 @@ func (p *PostgresProvider) table() string {
 	return "memory_units"
 }
 
+// validateTable checks the configured table name against the allowlist.
+func (p *PostgresProvider) validateTable() error {
+	return ValidateTableName(p.table())
+}
+
 func (p *PostgresProvider) lang() string {
 	if p.SearchLanguage != "" {
 		return p.SearchLanguage
@@ -54,6 +59,9 @@ func validateSearchLanguage(lang string) error {
 // EnsureSchema creates the memory_units table with a tsvector search_vector
 // column, GIN index, and auto-update trigger.
 func (p *PostgresProvider) EnsureSchema(ctx context.Context) error {
+	if err := p.validateTable(); err != nil {
+		return err
+	}
 	table := p.table()
 	lang := p.lang()
 
@@ -112,6 +120,9 @@ func (p *PostgresProvider) EnsureSchema(ctx context.Context) error {
 }
 
 func (p *PostgresProvider) Store(ctx context.Context, unit memory.MemoryUnit) error {
+	if err := p.validateTable(); err != nil {
+		return err
+	}
 	query := fmt.Sprintf(`
 		INSERT INTO %s (id, tier, kind, content, main_topic, participants, mood, typed_facts, open_loops, category, tags, source, salience, created_at, accessed_at, access_count)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10, $11, $12, $13, $14, $15, $16)
@@ -133,6 +144,9 @@ func (p *PostgresProvider) Store(ctx context.Context, unit memory.MemoryUnit) er
 }
 
 func (p *PostgresProvider) Recall(ctx context.Context, query string, opts memory.RecallOptions) ([]memory.MemoryUnit, error) {
+	if err := p.validateTable(); err != nil {
+		return nil, err
+	}
 	var conditions []string
 	var args []any
 	argIdx := 1
@@ -203,6 +217,9 @@ func (p *PostgresProvider) Recall(ctx context.Context, query string, opts memory
 }
 
 func (p *PostgresProvider) GetByTier(ctx context.Context, tier memory.MemoryTier, opts memory.RecallOptions) ([]memory.MemoryUnit, error) {
+	if err := p.validateTable(); err != nil {
+		return nil, err
+	}
 	limit := 20
 	if opts.Limit > 0 {
 		limit = opts.Limit
@@ -217,6 +234,9 @@ func (p *PostgresProvider) GetByTier(ctx context.Context, tier memory.MemoryTier
 }
 
 func (p *PostgresProvider) Forget(ctx context.Context, threshold float64) (int, error) {
+	if err := p.validateTable(); err != nil {
+		return 0, err
+	}
 	query := fmt.Sprintf("DELETE FROM %s WHERE salience < $1 OR (decayed_at IS NOT NULL AND decayed_at < NOW())", p.table())
 	result, err := p.DB.ExecContext(ctx, query, threshold)
 	if err != nil {
@@ -227,6 +247,9 @@ func (p *PostgresProvider) Forget(ctx context.Context, threshold float64) (int, 
 }
 
 func (p *PostgresProvider) Count(ctx context.Context) (int64, error) {
+	if err := p.validateTable(); err != nil {
+		return 0, err
+	}
 	var count int64
 	query := fmt.Sprintf("SELECT COUNT(*) FROM %s", p.table())
 	err := p.DB.QueryRowContext(ctx, query).Scan(&count)
@@ -234,6 +257,9 @@ func (p *PostgresProvider) Count(ctx context.Context) (int64, error) {
 }
 
 func (p *PostgresProvider) DeleteByID(ctx context.Context, id string) error {
+	if err := p.validateTable(); err != nil {
+		return err
+	}
 	query := fmt.Sprintf("DELETE FROM %s WHERE id = $1", p.table())
 	_, err := p.DB.ExecContext(ctx, query, id)
 	return err

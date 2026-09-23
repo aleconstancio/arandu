@@ -32,7 +32,8 @@ func unlock(db *sql.DB) error {
 
 func guardMigrations(db *sql.DB) (func(), error) {
 	driver := fmt.Sprintf("%T", db.Driver())
-	if !strings.Contains(driver, "pq") {
+	driverLower := strings.ToLower(driver)
+	if !strings.Contains(driverLower, "pq") && !strings.Contains(driverLower, "pgx") && !strings.Contains(driverLower, "postgres") {
 		return func() {}, nil
 	}
 	locked, err := tryLock(db)

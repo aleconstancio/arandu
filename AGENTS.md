@@ -38,7 +38,7 @@ Memory compilation, providers, decay strategies, vector search, recall.
 - `learning/` — Learning executor with observation pipeline
 - `identity/` — Identity management
 - `session/` — Session management and storage
-- `persona/` — Persona overlay, modulation, resolution
+- `persona/` — Persona overlay, modulation, resolution, BPST modulator
 - `compact/` — Conversation compaction
 - `share/` — Conversation sharing
 
@@ -57,6 +57,58 @@ Memory compilation, providers, decay strategies, vector search, recall.
 ### HTTP Server (`arandu/`)
 SDK: HTTP server, handlers, middleware, orchestration, streaming, options.
 
+## New Components (v1 — September 2026)
+
+### Correspondence Engine (`engine/correspondence/`)
+Finds structural isomorphisms across knowledge domains using JEV (JSON Entity Verification) from TypeSafe AI.
+
+**Files:**
+- `correspondence.go` — Domain types (`Domain`, `Scale`, `RelationshipType`, `Node`, `Correspondence`, `Graph`)
+- `engine.go` — Engine with `FindCorrespondences`, `AddNode`, `UpdateGraph`
+- `jev_client.go` — Mock JEV client for v1 (to be replaced with real TypeSafe integration)
+- `doc.go` — Package documentation
+
+**Key types:**
+- `Domain` — knowledge domain (biology, psychology, technology, politics, esotericism)
+- `Scale` — level of analysis (individual, collective, systemic)
+- `Node` — concept in the knowledge graph
+- `Correspondence` — cross-domain connection with structural similarity score
+- `Engine` — finds correspondences using JEV
+
+### BPST State Model (`domain/bpst.go`)
+Biopsychosocial-Technological state model for tracking user state across four dimensions.
+
+**Key types:**
+- `BPSTState` — complete state (bio + psycho + social + techno)
+- `BioState` — brain frequency, energy, sleep, physical activity
+- `PsychoState` — emotional state, cognitive load, shadow work, integration
+- `SocialState` — community engagement, political consciousness, class position
+- `TechnoState` — tool proficiency, digital hygiene, AI interaction quality
+
+### Persona Modulator (`behavior/persona/modulator.go`)
+Adapts Micélia's style based on user's BPST state.
+
+**Key types:**
+- `Persona` — AI persona configuration (style, pace, vocabulary, tone, challenge level)
+- `Modulator` — adapts persona based on BPST state
+
+**Key functions:**
+- `Modulate(base Persona, state BPSTState) Persona` — adapts persona to user state
+- `GetDefaultPersona() Persona` — neutral defaults
+
+### Structural Retrieval (`engine/memory/structural.go`)
+Finds memories by structural similarity, not just semantic.
+
+**Key types:**
+- `StructuralRetriever` — combines semantic + structural search
+- `SearchQuery` — search request with structural flag
+- `SearchResult` — result with type (semantic/structural/correspondence)
+
+**Key functions:**
+- `Search(query SearchQuery) []SearchResult` — three-phase search
+- `Index(memory Memory)` — add memory to retriever
+- `AddCorrespondence(c Correspondence)` — add cross-domain connection
+
 ## Laws
 
 - Single `go.mod` at root
@@ -70,6 +122,9 @@ SDK: HTTP server, handlers, middleware, orchestration, streaming, options.
 - Don't make real LLM calls in tests
 - Don't bypass the provider registry
 - Don't import `engine/providers/` from `engine/core/` (use `domain/` types)
+- Don't hardcode JEV endpoints — use the `JEVClient` interface for testability
+- Don't assume semantic search is sufficient — use `StructuralRetriever` for cross-domain queries
+- Don't couple BPST state updates to the request path — update asynchronously
 
 ## Go Best Practices
 
@@ -120,3 +175,5 @@ SDK: HTTP server, handlers, middleware, orchestration, streaming, options.
 
 - Go library tasks → `docs/backend.md`
 - Architecture decisions → `docs/architecture.md`
+- Correspondence engine design → `engine/correspondence/doc.go`
+- BPST model → `domain/bpst.go`

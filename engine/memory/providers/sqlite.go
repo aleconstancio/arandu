@@ -26,8 +26,16 @@ func (p *SQLiteProvider) table() string {
 	return "memory_units"
 }
 
+// validateTable checks the configured table name against the allowlist.
+func (p *SQLiteProvider) validateTable() error {
+	return ValidateTableName(p.table())
+}
+
 // EnsureSchema creates the memory_units table if it doesn't exist.
 func (p *SQLiteProvider) EnsureSchema(ctx context.Context) error {
+	if err := p.validateTable(); err != nil {
+		return err
+	}
 	query := fmt.Sprintf(`
 		CREATE TABLE IF NOT EXISTS %[1]s (
 			id TEXT PRIMARY KEY,
@@ -57,6 +65,9 @@ func (p *SQLiteProvider) EnsureSchema(ctx context.Context) error {
 }
 
 func (p *SQLiteProvider) Store(ctx context.Context, unit memory.MemoryUnit) error {
+	if err := p.validateTable(); err != nil {
+		return err
+	}
 	query := fmt.Sprintf(`
 		INSERT OR REPLACE INTO %s (id, tier, kind, content, main_topic, participants, mood, typed_facts, open_loops, category, tags, source, salience, created_at, accessed_at, access_count)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -72,6 +83,9 @@ func (p *SQLiteProvider) Store(ctx context.Context, unit memory.MemoryUnit) erro
 }
 
 func (p *SQLiteProvider) Recall(ctx context.Context, query string, opts memory.RecallOptions) ([]memory.MemoryUnit, error) {
+	if err := p.validateTable(); err != nil {
+		return nil, err
+	}
 	var conditions []string
 	var args []any
 
@@ -120,6 +134,9 @@ func (p *SQLiteProvider) Recall(ctx context.Context, query string, opts memory.R
 }
 
 func (p *SQLiteProvider) GetByTier(ctx context.Context, tier memory.MemoryTier, opts memory.RecallOptions) ([]memory.MemoryUnit, error) {
+	if err := p.validateTable(); err != nil {
+		return nil, err
+	}
 	limit := 20
 	if opts.Limit > 0 {
 		limit = opts.Limit
@@ -134,6 +151,9 @@ func (p *SQLiteProvider) GetByTier(ctx context.Context, tier memory.MemoryTier, 
 }
 
 func (p *SQLiteProvider) Forget(ctx context.Context, threshold float64) (int, error) {
+	if err := p.validateTable(); err != nil {
+		return 0, err
+	}
 	query := fmt.Sprintf("DELETE FROM %s WHERE salience < ? OR (decayed_at IS NOT NULL AND decayed_at < datetime('now'))", p.table())
 	result, err := p.DB.ExecContext(ctx, query, threshold)
 	if err != nil {
@@ -144,6 +164,9 @@ func (p *SQLiteProvider) Forget(ctx context.Context, threshold float64) (int, er
 }
 
 func (p *SQLiteProvider) Count(ctx context.Context) (int64, error) {
+	if err := p.validateTable(); err != nil {
+		return 0, err
+	}
 	var count int64
 	query := fmt.Sprintf("SELECT COUNT(*) FROM %s", p.table())
 	err := p.DB.QueryRowContext(ctx, query).Scan(&count)
@@ -151,6 +174,9 @@ func (p *SQLiteProvider) Count(ctx context.Context) (int64, error) {
 }
 
 func (p *SQLiteProvider) DeleteByID(ctx context.Context, id string) error {
+	if err := p.validateTable(); err != nil {
+		return err
+	}
 	query := fmt.Sprintf("DELETE FROM %s WHERE id = ?", p.table())
 	_, err := p.DB.ExecContext(ctx, query, id)
 	return err

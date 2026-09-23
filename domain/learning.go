@@ -65,11 +65,15 @@ func (d *LearningDispatcher) Dispatch(ctx context.Context, result LearningResult
 			return
 		}
 		taskDone := make(chan struct{})
-		d.pool.Submit(func(ctx context.Context) error {
+		ok := d.pool.Submit(func(ctx context.Context) error {
 			defer close(taskDone)
 			d.executor.Execute(ctx, result)
 			return nil
 		})
+		if !ok {
+			d.logger.Warn("learning dispatcher failed to submit task to worker pool")
+			return
+		}
 		<-taskDone
 	}()
 	return done

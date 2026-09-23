@@ -72,10 +72,12 @@ func (h *SlogErrorHandler) WithGroup(name string) slog.Handler {
 	return &SlogErrorHandler{inner: h.inner.WithGroup(name)}
 }
 
+// Recover captures panics and reports them to Sentry, then lets the
+// process continue. Intended for use in HTTP middleware where the
+// connection may already be partially written.
 func Recover(ctx context.Context) {
 	if err := recover(); err != nil {
 		sentry.CurrentHub().RecoverWithContext(ctx, err)
 		sentry.Flush(5 * time.Second)
-		panic(err)
 	}
 }

@@ -1,8 +1,5 @@
 version: '3'
 
-vars:
-  GOWORK: '{{.ROOT_DIR}}/go.work'
-
 tasks:
   build:
     desc: Build all Go applications
@@ -29,13 +26,13 @@ tasks:
   format:go:
     desc: Format Go code
     cmds:
-      - gofmt -w engine/ behavior/ extensions/ apps/ cmd/ arandu/ domain/
-      - goimports -w -local github.com/aleconstancio/arandu engine/ behavior/ extensions/ apps/ cmd/ arandu/ domain/
+      - gofmt -w engine/ behavior/ extensions/ apps/ cmd/ arandu/ domain/ infra/
+      - goimports -w -local github.com/urupedev/arandu/v2 engine/ behavior/ extensions/ apps/ cmd/ arandu/ domain/ infra/
 
   format:check:
     desc: Check Go formatting without modifying files
     cmds:
-      - test -z "$(gofmt -l engine/ behavior/ extensions/ apps/ cmd/ arandu/ domain/)"
+      - test -z "$(gofmt -l engine/ behavior/ extensions/ apps/ cmd/ arandu/ domain/ infra/)"
 
   check:
     desc: Run all checks (vet)
@@ -48,9 +45,9 @@ tasks:
       - task: test:go
 
   test:go:
-    desc: Run Go tests (GOWORK=off)
+    desc: Run Go tests (CGO_ENABLED=0)
     cmds:
-      - GOWORK=off go test ./...
+      - CGO_ENABLED=0 go test ./...
 
   vet:
     desc: Run go vet on all Go modules
@@ -67,9 +64,9 @@ tasks:
       - task: build
 
   deps:
-    desc: Sync Go workspace
+    desc: Sync Go dependencies
     cmds:
-      - go work sync
+      - go mod tidy
 
   schema:
     desc: Generate JSON schema for agentd config

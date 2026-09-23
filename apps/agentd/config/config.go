@@ -55,8 +55,8 @@ func Load(path string) (*AgentConfig, error) {
 
 func LoadFromEnv() (*AgentConfig, error) {
 	cfg := &AgentConfig{}
-	cfg.Port = env.String("ARANDU_AGENT_PORT", "8081")
-	cfg.DefaultModel = env.String("ARANDU_DEFAULT_MODEL", "openai/gpt-4o")
+	cfg.Port = env.String("ARANDU_AGENT_PORT", env.String("ARANDU_PORT", "8081"))
+	cfg.DefaultModel = env.String("ARANDU_DEFAULT_MODEL", env.String("ARANDU_MODEL", "openai/gpt-4o"))
 	cfg.DefaultProvider = env.String("ARANDU_DEFAULT_PROVIDER", "openrouter")
 	cfg.Debug = env.Bool("ARANDU_DEBUG", false)
 	cfg.PackPath = env.String("ARANDU_PACK", "")

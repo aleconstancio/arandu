@@ -2,6 +2,7 @@
 package env
 
 import (
+	"fmt"
 	"log/slog"
 	"os"
 	"strconv"
@@ -96,11 +97,23 @@ func List(key, separator string) []string {
 	return result
 }
 
-// Require returns the value of the environment variable keyed by key.
-// It panics with a descriptive message if the variable is empty or not set.
-func Require(key, hint string) string {
+// Require returns the value of the environment variable keyed by key,
+// or an error if the variable is empty or not set.
+func Require(key, hint string) (string, error) {
 	if v := os.Getenv(key); v != "" && v != key {
-		return v
+		return v, nil
 	}
-	panic("FATAL: " + key + " must be set (e.g., " + hint + ")")
+	return "", fmt.Errorf("%s must be set (e.g., %s)", key, hint)
+}
+
+// MustRequire returns the value of the environment variable keyed by key.
+// It panics with a descriptive message if the variable is empty or not set.
+// Use this only for startup-only configuration where proceeding without
+// the value is impossible.
+func MustRequire(key, hint string) string {
+	v, err := Require(key, hint)
+	if err != nil {
+		panic("FATAL: " + err.Error())
+	}
+	return v
 }

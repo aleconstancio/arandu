@@ -15,6 +15,7 @@ import (
 type Compactor struct {
 	llm              domain.LLMClient
 	sessionStore     session.Store
+	organizationID   string
 	threshold        float64
 	model            string
 	maxTokens        int
@@ -24,6 +25,11 @@ type Compactor struct {
 
 // Option configures the Compactor.
 type Option func(*Compactor)
+
+// WithOrganizationID sets the organization/tenant ID for session operations.
+func WithOrganizationID(orgID string) Option {
+	return func(c *Compactor) { c.organizationID = orgID }
+}
 
 // WithThreshold sets the token usage threshold (0.0-1.0) that triggers compaction.
 func WithThreshold(t float64) Option {
@@ -50,6 +56,7 @@ func NewCompactor(llm domain.LLMClient, store session.Store, opts ...Option) *Co
 	c := &Compactor{
 		llm:              llm,
 		sessionStore:     store,
+		organizationID:   "default",
 		threshold:        0.9,
 		model:            "openai/gpt-4o-mini",
 		maxTokens:        2000,
@@ -59,12 +66,23 @@ func NewCompactor(llm domain.LLMClient, store session.Store, opts ...Option) *Co
 	for _, opt := range opts {
 		opt(c)
 	}
+	if c.organizationID == "" {
+		c.organizationID = "default"
+	}
 	return c
 }
 
 // ShouldCompact returns true if the session's turn count suggests compaction is needed.
 func (c *Compactor) ShouldCompact(ctx context.Context, sessionID string) (bool, error) {
-	sesh, err := c.sessionStore.Get(ctx, "default", sessionID)
+	return c.ShouldCompactTenant(ctx, c.organizationID, sessionID)
+}
+
+// ShouldCompactTenant returns true if the session's turn count suggests compaction is needed for a specific tenant.
+func (c *Compactor) ShouldCompactTenant(ctx context.Context, orgID, sessionID string) (bool, error) {
+	if orgID == "" {
+		orgID = "default"
+	}
+	sesh, err := c.sessionStore.Get(ctx, orgID, sessionID)
 	if err != nil {
 		return false, fmt.Errorf("get session: %w", err)
 	}
@@ -84,7 +102,15 @@ func (c *Compactor) ShouldCompact(ctx context.Context, sessionID string) (bool, 
 // Compact summarizes the session history. It adds a summary turn to the session
 // and truncates old turns, preserving context continuity via SummaryMessageID.
 func (c *Compactor) Compact(ctx context.Context, sessionID string) error {
-	sesh, err := c.sessionStore.Get(ctx, "default", sessionID)
+	return c.CompactTenant(ctx, c.organizationID, sessionID)
+}
+
+// CompactTenant summarizes the session history for a specific tenant.
+func (c *Compactor) CompactTenant(ctx context.Context, orgID, sessionID string) error {
+	if orgID == "" {
+		orgID = "default"
+	}
+	sesh, err := c.sessionStore.Get(ctx, orgID, sessionID)
 	if err != nil {
 		return fmt.Errorf("get session: %w", err)
 	}
@@ -135,11 +161,12 @@ func (c *Compactor) Compact(ctx context.Context, sessionID string) error {
 	}
 
 	// Add the summary turn - maxTurns=1 keeps only this turn
-	if err := c.sessionStore.AddTurn(ctx, "default", sessionID, summaryTurn, 1); err != nil {
+	if err := c.sessionStore.AddTurn(ctx, orgID, sessionID, summaryTurn, 1); err != nil {
 		return fmt.Errorf("add summary turn: %w", err)
 	}
 
 	c.logger.Info("session compacted",
+		"organization", orgID,
 		"session", sessionID,
 		"summary_length", len(summary),
 	)

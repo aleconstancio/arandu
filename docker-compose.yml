@@ -23,9 +23,11 @@ services:
       - "8081:8081"
     environment:
       - ARANDU_PORT=8081
-      - ARANDU_JWT_SECRET=change-me-in-production
-      - ARANDU_DEFAULT_MODEL=openai/gpt-4o
+      - ARANDU_JWT_SECRET=${ARANDU_JWT_SECRET:?Set ARANDU_JWT_SECRET in .env}
+      - ARANDU_MODEL=${ARANDU_MODEL:-openai/gpt-4o}
+      - ARANDU_DEFAULT_MODEL=${ARANDU_MODEL:-openai/gpt-4o}
       - ARANDU_DEFAULT_PROVIDER=openrouter
+      - DATABASE_URL=postgres://arandu:arandu@postgres:5432/arandu?sslmode=disable
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}  # Set this in your .env file
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}  # Set this in your .env file
     depends_on:

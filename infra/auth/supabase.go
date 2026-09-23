@@ -66,7 +66,7 @@ func NewSupabaseValidator(cfg SupabaseConfig) *SupabaseValidator {
 }
 
 func (sv *SupabaseValidator) ValidateToken(tokenString string) (*golangJwt.MapClaims, error) {
-	keys, err := sv.v.getKeys()
+	rsaKeys, ecKeys, err := sv.v.getKeys()
 	if err != nil {
 		return nil, fmt.Errorf("failed to get JWKS keys: %w", err)
 	}
@@ -78,7 +78,7 @@ func (sv *SupabaseValidator) ValidateToken(tokenString string) (*golangJwt.MapCl
 			if !ok {
 				return nil, fmt.Errorf("token missing kid header")
 			}
-			key, exists := keys[kid]
+			key, exists := rsaKeys[kid]
 			if !exists {
 				return nil, fmt.Errorf("unknown kid: %s", kid)
 			}
@@ -88,7 +88,7 @@ func (sv *SupabaseValidator) ValidateToken(tokenString string) (*golangJwt.MapCl
 			if !ok {
 				return nil, fmt.Errorf("token missing kid header")
 			}
-			ecKey, exists := sv.v.ecKeys[kid]
+			ecKey, exists := ecKeys[kid]
 			if !exists {
 				return nil, fmt.Errorf("unknown EC kid: %s", kid)
 			}
@@ -110,44 +110,44 @@ func (sv *SupabaseValidator) ValidateToken(tokenString string) (*golangJwt.MapCl
 	return &claims, nil
 }
 
-func (v *supabaseValidator) getKeys() (map[string]*rsa.PublicKey, error) {
+func (v *supabaseValidator) getKeys() (map[string]*rsa.PublicKey, map[string]*ecdsa.PublicKey, error) {
 	v.mu.RLock()
-	if time.Since(v.lastFetch) < v.cacheTTL && len(v.cachedKeys) > 0 {
+	if time.Since(v.lastFetch) < v.cacheTTL && (len(v.cachedKeys) > 0 || len(v.ecKeys) > 0) {
 		defer v.mu.RUnlock()
-		return v.cachedKeys, nil
+		return v.cachedKeys, v.ecKeys, nil
 	}
 	v.mu.RUnlock()
 
 	return v.fetchKeys()
 }
 
-func (v *supabaseValidator) fetchKeys() (map[string]*rsa.PublicKey, error) {
+func (v *supabaseValidator) fetchKeys() (map[string]*rsa.PublicKey, map[string]*ecdsa.PublicKey, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 
-	if time.Since(v.lastFetch) < v.cacheTTL && len(v.cachedKeys) > 0 {
-		return v.cachedKeys, nil
+	if time.Since(v.lastFetch) < v.cacheTTL && (len(v.cachedKeys) > 0 || len(v.ecKeys) > 0) {
+		return v.cachedKeys, v.ecKeys, nil
 	}
 
 	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, v.jwksURL, nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	req.Header.Set("apikey", v.cfg.AnonKey)
 
 	resp, err := v.client.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("jwks request failed: %s", resp.Status)
+		return nil, nil, fmt.Errorf("jwks request failed: %s", resp.Status)
 	}
 
 	var jwks JwksResponse
 	if err := json.NewDecoder(resp.Body).Decode(&jwks); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	keys := make(map[string]*rsa.PublicKey)
@@ -171,7 +171,7 @@ func (v *supabaseValidator) fetchKeys() (map[string]*rsa.PublicKey, error) {
 	v.cachedKeys = keys
 	v.ecKeys = ecKeys
 	v.lastFetch = time.Now()
-	return keys, nil
+	return keys, ecKeys, nil
 }
 
 func (k JwksKey) toRSAPublicKey() (*rsa.PublicKey, error) {

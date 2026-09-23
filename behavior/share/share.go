@@ -13,11 +13,12 @@ import (
 
 // Link represents a shareable conversation link.
 type Link struct {
-	ID        string    `json:"id"`
-	SessionID string    `json:"session_id"`
-	URL       string    `json:"url"`
-	Secret    string    `json:"secret,omitempty"`
-	CreatedAt time.Time `json:"created_at"`
+	ID             string    `json:"id"`
+	SessionID      string    `json:"session_id"`
+	OrganizationID string    `json:"organization_id,omitempty"`
+	URL            string    `json:"url"`
+	Secret         string    `json:"secret,omitempty"`
+	CreatedAt      time.Time `json:"created_at"`
 }
 
 // Service manages conversation sharing.
@@ -45,15 +46,24 @@ func NewService(baseURL string) *InMemoryService {
 }
 
 func (s *InMemoryService) Create(_ context.Context, sessionID string) (*Link, error) {
+	return s.CreateTenant(context.Background(), "default", sessionID)
+}
+
+func (s *InMemoryService) CreateTenant(_ context.Context, orgID, sessionID string) (*Link, error) {
 	id := generateID()
 	secret := generateID()
 
+	if orgID == "" {
+		orgID = "default"
+	}
+
 	link := &Link{
-		ID:        id,
-		SessionID: sessionID,
-		URL:       fmt.Sprintf("%s/shared/%s", s.baseURL, id),
-		Secret:    secret,
-		CreatedAt: time.Now(),
+		ID:             id,
+		SessionID:      sessionID,
+		OrganizationID: orgID,
+		URL:            fmt.Sprintf("%s/shared/%s", s.baseURL, id),
+		Secret:         secret,
+		CreatedAt:      time.Now(),
 	}
 
 	s.mu.Lock()
@@ -104,7 +114,10 @@ func (s *InMemoryService) Export(ctx context.Context, id string, store session.S
 
 	data := &ShareData{Link: link}
 
-	const orgID = "default"
+	orgID := link.OrganizationID
+	if orgID == "" {
+		orgID = "default"
+	}
 	sesh, err := store.Get(ctx, orgID, link.SessionID)
 	if err == nil {
 		data.Session = sesh

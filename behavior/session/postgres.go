@@ -5,21 +5,12 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"regexp"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/urupedev/arandu/v2/engine/memory/providers"
 	"github.com/urupedev/arandu/v2/infra/db"
 )
-
-var validTableName = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
-
-func validateTableName(name string) error {
-	if !validTableName.MatchString(name) {
-		return fmt.Errorf("invalid table name: %q", name)
-	}
-	return nil
-}
 
 // PostgresStore implements session.Store backed by PostgreSQL.
 type PostgresStore struct {
@@ -32,9 +23,6 @@ func (s *PostgresStore) table() string {
 	if name == "" {
 		name = "agent_sessions"
 	}
-	if err := validateTableName(name); err != nil {
-		panic("arandu: invalid session table name: " + err.Error())
-	}
 	return name
 }
 
@@ -44,7 +32,7 @@ func (s *PostgresStore) turnsTable() string {
 
 // EnsureSchema creates the sessions and turns tables.
 func (s *PostgresStore) EnsureSchema(ctx context.Context) error {
-	if err := validateTableName(s.TableName); err != nil {
+	if err := providers.ValidateTableName(s.table()); err != nil {
 		return err
 	}
 

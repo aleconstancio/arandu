@@ -24,7 +24,15 @@ jobs:
           go-version: "1.26"
           cache: true
           cache-dependency-path: "**/go.sum"
+      # AUD-037: This duplicates Taskfile logic intentionally.
+      # CI installs Go directly for caching/reuse and avoids requiring
+      # `task` in the runner. If the Taskfile verify recipe changes,
+      # keep this workflow in sync.
       - name: Test
+        # AUD-038: Race detection requires CGO, but the project uses
+        # pure-Go SQLite (CGO_ENABLED=0) for unit tests to stay
+        # portable and avoid C dependencies in CI. Integration tests
+        # below run with -race and CGO_ENABLED=1 against a real Postgres.
         run: CGO_ENABLED=0 go test ./...
 
   test-go-integration:
@@ -48,9 +56,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module:
-          - engine/memory
-          - behavior/session
+        package:
+          - ./engine/memory/...
+          - ./infra/db/...
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -58,9 +66,8 @@ jobs:
           go-version: "1.26"
           cache: true
           cache-dependency-path: "**/go.sum"
-      - name: Integration test ${{ matrix.module }}
-        working-directory: ${{ matrix.module }}
-        run: GOWORK=off go test -race -tags=integration -coverprofile=coverage.out -covermode=atomic ./...
+      - name: Integration test ${{ matrix.package }}
+        run: go test -race -tags=integration -coverprofile=coverage.out -covermode=atomic ${{ matrix.package }}
         env:
           DB_URL: postgres://test:test@localhost:5432/arandu_test?sslmode=disable
       - name: Upload coverage

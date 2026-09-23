@@ -5,9 +5,9 @@ before:
     - go mod tidy || true
 
 builds:
-  - id: talos-agentd
-    main: ./apps/talos-agentd
-    binary: talos-agentd
+  - id: agentd
+    main: ./apps/agentd
+    binary: agentd
     env:
       - CGO_ENABLED=0
     goos:

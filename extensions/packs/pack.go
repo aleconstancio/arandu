@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/core/errors"
@@ -159,7 +160,10 @@ func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 	p := &Pack{Root: abs, Manifest: m}
 
 	for i, ref := range m.Personas {
-		personaPath := filepath.Join(abs, ref.File)
+		personaPath, err := safePath(abs, ref.File)
+		if err != nil {
+			return nil, errors.E("LoadFromDir", fmt.Sprintf("persona[%d]", i), err)
+		}
 		ps, err := loadPersona(personaPath)
 		if err != nil {
 			return nil, errors.E("LoadFromDir", fmt.Sprintf("%s: persona[%d]", personaPath, i), err)
@@ -168,7 +172,10 @@ func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 	}
 
 	for i, ref := range m.Tools {
-		toolPath := filepath.Join(abs, ref.File)
+		toolPath, err := safePath(abs, ref.File)
+		if err != nil {
+			return nil, errors.E("LoadFromDir", fmt.Sprintf("tool[%d]", i), err)
+		}
 		tool, err := loadTool(toolPath)
 		if err != nil {
 			return nil, errors.E("LoadFromDir", fmt.Sprintf("%s: tool[%d]", toolPath, i), err)
@@ -177,7 +184,10 @@ func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 	}
 
 	for i, ref := range m.Blueprints {
-		bpPath := filepath.Join(abs, ref.File)
+		bpPath, err := safePath(abs, ref.File)
+		if err != nil {
+			return nil, errors.E("LoadFromDir", fmt.Sprintf("blueprint[%d]", i), err)
+		}
 		bp, err := prompt.BlueprintFromYAML(bpPath)
 		if err != nil {
 			return nil, errors.E("LoadFromDir", fmt.Sprintf("%s: blueprint[%d]", bpPath, i), err)
@@ -185,8 +195,11 @@ func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 		p.Blueprints = append(p.Blueprints, bp)
 	}
 
-	for _, ref := range m.Prompts {
-		promptPath := filepath.Join(abs, ref.File)
+	for i, ref := range m.Prompts {
+		promptPath, err := safePath(abs, ref.File)
+		if err != nil {
+			return nil, errors.E("LoadFromDir", fmt.Sprintf("prompt[%d]", i), err)
+		}
 		content, err := os.ReadFile(promptPath)
 		if err != nil {
 			return nil, errors.E("LoadFromDir", fmt.Sprintf("%s: read prompt", promptPath), err)
@@ -199,7 +212,10 @@ func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 	}
 
 	for i, ref := range m.Evals {
-		evalPath := filepath.Join(abs, ref.File)
+		evalPath, err := safePath(abs, ref.File)
+		if err != nil {
+			return nil, errors.E("LoadFromDir", fmt.Sprintf("eval[%d]", i), err)
+		}
 		e, err := loadEval(evalPath)
 		if err != nil {
 			return nil, errors.E("LoadFromDir", fmt.Sprintf("%s: eval[%d]", evalPath, i), err)
@@ -246,4 +262,15 @@ func validateManifest(m *Manifest) error {
 		return errors.E("validateManifest", fmt.Sprintf("at most one blueprint may be marked default, got %d", defaultCount), nil)
 	}
 	return nil
+}
+
+func safePath(base, rel string) (string, error) {
+	cleanBase := filepath.Clean(base)
+	targetPath := filepath.Join(cleanBase, rel)
+	cleanTarget := filepath.Clean(targetPath)
+
+	if cleanTarget != cleanBase && !strings.HasPrefix(cleanTarget, cleanBase+string(filepath.Separator)) {
+		return "", errors.E("safePath", fmt.Sprintf("path escapes pack directory: %s", rel), nil)
+	}
+	return cleanTarget, nil
 }

@@ -95,14 +95,27 @@ func TestRequire(t *testing.T) {
 	os.Setenv("TEST_REQUIRED", "value")
 	defer os.Unsetenv("TEST_REQUIRED")
 
-	if got := Require("TEST_REQUIRED", "hint"); got != "value" {
-		t.Errorf("Require() = %q, want %q", got, "value")
+	if got, err := Require("TEST_REQUIRED", "hint"); err != nil || got != "value" {
+		t.Errorf("Require() = %q, %v, want %q, nil", got, err, "value")
+	}
+
+	if got, err := Require("TEST_REQUIRED_MISSING", "postgres://localhost/db"); err == nil {
+		t.Errorf("Require() = %q, nil, want error", got)
+	}
+}
+
+func TestMustRequire(t *testing.T) {
+	os.Setenv("TEST_MUST_REQUIRED", "value")
+	defer os.Unsetenv("TEST_MUST_REQUIRED")
+
+	if got := MustRequire("TEST_MUST_REQUIRED", "hint"); got != "value" {
+		t.Errorf("MustRequire() = %q, want %q", got, "value")
 	}
 
 	defer func() {
 		if r := recover(); r == nil {
-			t.Error("Require() should panic for missing key")
+			t.Error("MustRequire() should panic for missing key")
 		}
 	}()
-	Require("TEST_REQUIRED_MISSING", "postgres://localhost/db")
+	MustRequire("TEST_MUST_REQUIRED_MISSING", "postgres://localhost/db")
 }

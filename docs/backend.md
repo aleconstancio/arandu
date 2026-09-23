@@ -4,14 +4,15 @@
 
 ## Go Project
 
-Single Go module (`github.com/urupedev/arandu`) with packages organized by domain.
-Uses `GOWORK=off` for tests to isolate each package's dependencies. The workspace includes a local `replace` directive for the `arandu/infra`.
+Single Go module (`github.com/urupedev/arandu/v2`) with packages organized by domain.
+Pure Go implementation with `CGO_ENABLED=0` for portable builds and fast test execution.
 
 ## Package Layout
 
 | Package | Purpose |
 |---------|---------|
-| `domain/` | Pure domain types — zero project imports |
+| `domain/` | Pure domain types — zero project imports (includes BPSTState model) |
+| `engine/correspondence/` | Cross-domain structural isomorphism engine and JEV classifier interface |
 | `engine/core/agent/` | Pipeline orchestrator with stage composition, learning dispatch, streaming |
 | `engine/core/gateway/` | LLM interaction, tool system, MCP adapter, messaging interfaces |
 | `engine/core/prompt/` | Context engineering engine: retrieval, dedup, budget, grounding, rendering |
@@ -19,7 +20,7 @@ Uses `GOWORK=off` for tests to isolate each package's dependencies. The workspac
 | `engine/core/billing/` | Cost tracking interfaces |
 | `engine/core/compliance/` | Compliance validation interface |
 | `engine/intelligence/` | Content classification: categories, tone, scoring, registry |
-| `engine/memory/` | Memory compilation, providers, decay, vector search, recall |
+| `engine/memory/` | Memory compilation, providers, decay, vector search, structural retrieval |
 | `engine/providers/llmiface/` | LLM provider interfaces and runtime registry |
 | `engine/providers/gemini/` | Gemini LLM provider |
 | `engine/providers/openrouter/` | OpenRouter LLM provider |
@@ -29,13 +30,15 @@ Uses `GOWORK=off` for tests to isolate each package's dependencies. The workspac
 | `engine/providers/internal/shared/` | HTTP, retry, SSE utilities, VCR testing |
 | `behavior/learning/` | Learning executor with observation pipeline |
 | `behavior/identity/` | Identity management |
-| `behavior/session/` | Session management and storage |
-| `behavior/persona/` | Persona overlay, modulation, resolution |
+| `behavior/session/` | Session management and storage (Memory & Postgres) |
+| `behavior/persona/` | Persona overlay, BPST modulation, resolution |
 | `behavior/compact/` | Conversation compaction |
 | `behavior/share/` | Conversation sharing |
 | `extensions/compliance/` | PII anonymization and grounding validation |
+| `extensions/legal/` | Legal document automation extensions |
 | `extensions/packs/` | Domain pack schema for declarative agent config |
 | `extensions/video/` | Video generation client and tool |
+| `infra/` | Infrastructure helpers: auth, DB migrations, middleware, rate limiting |
 | `arandu/` | SDK: HTTP server, handlers, middleware, orchestration, streaming |
 | `cmd/arandu/` | Main CLI entry point |
 | `cmd/arandu-pack/` | Pack management CLI |

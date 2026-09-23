@@ -110,3 +110,23 @@ func TestReadClientIP(t *testing.T) {
 		})
 	}
 }
+
+func TestTrustedProxies(t *testing.T) {
+	rlTrusted := New(10, WithTrustAllProxies(false), WithTrustedProxies("127.0.0.1"))
+
+	rTrusted := httptest.NewRequest("GET", "/", nil)
+	rTrusted.RemoteAddr = "127.0.0.1:1234"
+	rTrusted.Header.Set("X-Forwarded-For", "203.0.113.195")
+
+	if got := rlTrusted.readClientIP(rTrusted); got != "203.0.113.195" {
+		t.Errorf("expected 203.0.113.195 from trusted proxy, got %q", got)
+	}
+
+	rUntrusted := httptest.NewRequest("GET", "/", nil)
+	rUntrusted.RemoteAddr = "198.51.100.1:1234"
+	rUntrusted.Header.Set("X-Forwarded-For", "203.0.113.195")
+
+	if got := rlTrusted.readClientIP(rUntrusted); got != "198.51.100.1" {
+		t.Errorf("expected RemoteAddr 198.51.100.1 from untrusted caller, got %q", got)
+	}
+}
