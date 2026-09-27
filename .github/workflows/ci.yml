@@ -19,6 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Configure git identity
+        # snapshot tests create temp repos and commit; runners ship without user.name/email
+        run: |
+          git config --global user.email "ci@urupedev.dev"
+          git config --global user.name "CI"
       - uses: actions/setup-go@v5
         with:
           go-version: "1.26"
@@ -90,7 +95,8 @@ jobs:
           cache-dependency-path: "**/go.sum"
       - uses: golangci/golangci-lint-action@v7
         with:
-          version: v2.1
+          # v2.1 binaries are built with go1.24 < this repo's go1.26.2 target
+          version: latest
 
   security-go:
     name: Security (gosec)
