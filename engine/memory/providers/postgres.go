@@ -286,17 +286,52 @@ func toJSONB(v any) []byte {
 	return data
 }
 
+// parsePGArray decodes a PostgreSQL array literal (`{a,"b c"}`) into a slice.
+// It is intentionally tolerant: malformed input yields the raw segments.
+func parsePGArray(raw string) []string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == "{}" {
+		return nil
+	}
+	raw = strings.TrimPrefix(raw, "{")
+	raw = strings.TrimSuffix(raw, "}")
+	var out []string
+	var cur strings.Builder
+	inQuotes := false
+	for i := 0; i < len(raw); i++ {
+		c := raw[i]
+		switch {
+		case inQuotes && c == '\\' && i+1 < len(raw):
+			i++
+			cur.WriteByte(raw[i])
+		case c == '"':
+			inQuotes = !inQuotes
+		case c == ',' && !inQuotes:
+			out = append(out, cur.String())
+			cur.Reset()
+		default:
+			cur.WriteByte(c)
+		}
+	}
+	if cur.Len() > 0 || len(out) > 0 {
+		out = append(out, cur.String())
+	}
+	return out
+}
+
 func scanMemoryUnits(rows *sql.Rows) ([]memory.MemoryUnit, error) {
 	var units []memory.MemoryUnit
 	for rows.Next() {
 		var u memory.MemoryUnit
 		var tier, kind string
-		var participants, tags []string
+		// TEXT[] columns come back from the driver as "{a,b}" strings;
+		// parse them instead of scanning straight into []string.
+		var participantsRaw, tagsRaw string
 		var typedFactsJSON, openLoopsJSON []byte
 
 		err := rows.Scan(&u.ID, &tier, &kind, &u.Content, &u.MainTopic,
-			&participants, &u.Mood, &typedFactsJSON, &openLoopsJSON,
-			&u.Category, &tags, &u.Source, &u.Salience,
+			&participantsRaw, &u.Mood, &typedFactsJSON, &openLoopsJSON,
+			&u.Category, &tagsRaw, &u.Source, &u.Salience,
 			&u.CreatedAt, &u.AccessedAt, &u.AccessCount)
 		if err != nil {
 			return nil, err
@@ -304,8 +339,8 @@ func scanMemoryUnits(rows *sql.Rows) ([]memory.MemoryUnit, error) {
 
 		u.Tier = memory.MemoryTier(tier)
 		u.Kind = memory.MemoryCapsuleKind(kind)
-		u.Participants = participants
-		u.Tags = tags
+		u.Participants = parsePGArray(participantsRaw)
+		u.Tags = parsePGArray(tagsRaw)
 		if len(typedFactsJSON) > 0 {
 			if err := json.Unmarshal(typedFactsJSON, &u.TypedFacts); err != nil {
 				return nil, fmt.Errorf("scan memory units: typed_facts: %w", err)

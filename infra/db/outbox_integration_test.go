@@ -20,6 +20,7 @@ const createOutboxTable = `
 		status TEXT NOT NULL DEFAULT 'pending',
 		attempts INTEGER NOT NULL DEFAULT 0,
 		last_error TEXT,
+		scheduled_for TIMESTAMPTZ,
 		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 		processed_at TIMESTAMPTZ
 	)
