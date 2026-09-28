@@ -116,7 +116,7 @@ jobs:
           go-version: "1.26"
           cache: true
           cache-dependency-path: "**/go.sum"
-      - uses: securego/gosec@v2.22.0
+      - uses: securego/gosec@v2.29.0
         with:
           # Gate floor = HIGH (3 HIGH findings fixed 2026-09-28: G115 outbox
           # backoff bound, G404 retry jitter annotated). The remaining 93
