@@ -5,6 +5,20 @@ All notable changes to Arandu will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+- **Dependency vulnerabilities resolved** (govulncheck actionable findings 8 → 0): `mapstructure/v2` v2.3.0, `runc` v1.3.6, `x/text` v0.39.0, `grpc` v1.83.1, `docker` v28.5.2 (+ selinux/urfave/cli/netlink/netns)
+- govulncheck in CI scoped to shipping packages (test-only `infra/db/dbtest` helper has an unfixed `docker/docker` finding that never reaches release binaries)
+
+### Fixed
+- Postgres memory provider: `TEXT[]` columns (`participants`, `tags`) are parsed from the driver's `{a,b}` literal via `parsePGArray` — `Recall` no longer crashes on scan
+- Integration tests: `StartPostgres` two-value signature, `scheduled_for` column in the outbox test schema
+- Outbox backoff shift clamped (G115) and retry-jitter randomness annotated (G404) — gosec HIGH findings cleared
+
+### Changed
+- CI: golangci-lint v2.14 config schema migrated (`local-prefixes` array, `linters.exclusions.rules`), incremental lint via `--new-from-rev` with full history checkout, gosec gate at `-severity=high`, git identity configured for snapshot tests
+
 ## [1.1.0] - 2026-06-27
 
 ### Changed
