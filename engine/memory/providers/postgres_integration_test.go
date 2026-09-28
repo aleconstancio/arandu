@@ -13,17 +13,19 @@ import (
 
 func withPostgresProvider(t *testing.T) (*PostgresProvider, func()) {
 	t.Helper()
-	conn := dbtest.StartPostgres(t)
+	conn, cleanup := dbtest.StartPostgres(t)
 	ctx := context.Background()
 	provider := &PostgresProvider{DB: conn}
 	if err := provider.EnsureSchema(ctx); err != nil {
+		cleanup()
 		t.Fatalf("EnsureSchema: %v", err)
 	}
-	return provider, func() {}
+	return provider, cleanup
 }
 
 func TestPostgresProvider_EnsureSchema(t *testing.T) {
-	conn := dbtest.StartPostgres(t)
+	conn, cleanup := dbtest.StartPostgres(t)
+	defer cleanup()
 	ctx := context.Background()
 	p := &PostgresProvider{DB: conn}
 	if err := p.EnsureSchema(ctx); err != nil {
