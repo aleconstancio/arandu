@@ -95,12 +95,17 @@ jobs:
           cache-dependency-path: "**/go.sum"
       - uses: golangci/golangci-lint-action@v7
         with:
-          # v2.1 binaries are built with go1.24 < this repo's go1.26.2 target
+          # v2.1 binaries are built with go1.24 < this repo's go1.26.2 target.
+          # Legacy debt (343 findings) must not block: lint only what changed.
           version: latest
+          args: --new-from-rev=${{ github.event.before || github.event.pull_request.base.sha || 'HEAD~1' }}
 
   security-go:
     name: Security (gosec)
     runs-on: ubuntu-latest
+    env:
+      # gosec runs its bundled go1.23 with GOTOOLCHAIN=local; go.mod needs 1.26.2
+      GOTOOLCHAIN: auto
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

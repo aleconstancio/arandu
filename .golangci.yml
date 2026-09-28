@@ -48,20 +48,22 @@ linters:
         - operacao
         - sessao
 
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - errcheck
+          - gocritic
+          - unparam
+
 formatters:
   enable:
     - goimports
     - gofumpt
   settings:
     goimports:
-      local-prefixes: github.com/aleconstancio/arandu
+      local-prefixes: [github.com/urupedev/arandu]
 
 issues:
   max-issues-per-linter: 50
   max-same-issues: 10
-  exclude-rules:
-    - path: _test\.go
-      linters:
-        - errcheck
-        - gocritic
-        - unparam
