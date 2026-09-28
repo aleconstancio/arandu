@@ -199,7 +199,14 @@ func (op *OutboxProcessor) scheduleRetry(ctx context.Context, id string, reason 
 		return
 	}
 
-	backoff := time.Duration(1<<uint(attempts-1)) * 30 * time.Second
+	shift := attempts - 1
+	if shift < 0 {
+		shift = 0
+	}
+	if shift > 20 { // cap backoff at ~347 days and keep the shift bounded for uint conversion
+		shift = 20
+	}
+	backoff := time.Duration(1<<shift) * 30 * time.Second
 	nextRun := time.Now().Add(backoff)
 	_, err := op.db.ExecContext(ctx,
 		`UPDATE outbox SET status = 'pending', attempts = $1, last_error = $2, scheduled_for = $3, processed_at = NULL WHERE id = $4`,

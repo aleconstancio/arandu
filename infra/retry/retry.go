@@ -41,7 +41,7 @@ func (c Config) delay(attempt int) time.Duration {
 	}
 	if c.Jitter {
 		jitter := d * 0.2
-		d = d - jitter + rand.Float64()*2*jitter
+		d = d - jitter + rand.Float64()*2*jitter // #nosec G404 -- retry jitter is not security-sensitive
 	}
 	return time.Duration(d)
 }

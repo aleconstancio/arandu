@@ -41,7 +41,7 @@ func (r RetryPolicy) delay(attempt int) time.Duration {
 		delay = float64(r.MaxDelay)
 	}
 	jitter := delay * 0.2
-	delay = delay - jitter + rand.Float64()*2*jitter
+	delay = delay - jitter + rand.Float64()*2*jitter // #nosec G404 -- retry jitter is not security-sensitive
 	return time.Duration(delay)
 }
 
