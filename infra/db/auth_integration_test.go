@@ -118,7 +118,7 @@ func TestAuthIntegration_UserInOrganization_nonMember(t *testing.T) {
 	repo, cleanup := withAuthDB(t)
 	defer cleanup()
 
-	role, err := repo.UserInOrganization(context.Background(), "nonexistent-user", "nonexistent-organization")
+	role, err := repo.UserInOrganization(context.Background(), uuid.NewString(), uuid.NewString())
 	if err != nil {
 		t.Fatalf("UserInOrganization: %v", err)
 	}

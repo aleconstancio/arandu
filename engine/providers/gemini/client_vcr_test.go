@@ -5,11 +5,13 @@ package gemini
 import (
 	"context"
 	"flag"
+	"os"
 	"log/slog"
 	"net/http"
 	"testing"
 
 	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/providers/internal/shared"
 	"github.com/urupedev/arandu/v2/engine/providers/internal/shared/vcr"
 )
 
@@ -25,13 +27,22 @@ func newTestClient(t *testing.T) *Client {
 
 	recorder := vcr.NewRecorder(mode, "testdata/cassettes")
 
+	baseURL := "https://generativelanguage.googleapis.com/v1beta"
+	apiKey := "test-key"
+	if v := os.Getenv("VCR_BASE_URL"); v != "" {
+		baseURL = v
+	}
+	if v := os.Getenv("VCR_API_KEY"); v != "" {
+		apiKey = v
+	}
+
 	return &Client{
-		baseURL: "https://generativelanguage.googleapis.com/v1beta",
-		apiKey:  "test-key",
-		httpClient: &http.Client{
-			Transport: recorder,
+		BaseHTTPClient: shared.BaseHTTPClient{
+			BaseURL:    baseURL,
+			APIKey:     apiKey,
+			HTTPClient: &http.Client{Transport: recorder},
+			Logger:     slog.Default().With("provider", "gemini"),
 		},
-		logger: slog.Default().With("provider", "gemini"),
 	}
 }
 

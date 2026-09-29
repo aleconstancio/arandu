@@ -5,6 +5,8 @@ package openrouter
 import (
 	"context"
 	"flag"
+	"os"
+	"strings"
 	"log/slog"
 	"net/http"
 	"testing"
@@ -26,10 +28,23 @@ func newTestClient(t *testing.T) *Client {
 
 	recorder := vcr.NewRecorder(mode, "testdata/cassettes")
 
+	// Base URL and API key are env-overridable so cassettes can be recorded
+	// against an OpenRouter-compatible gateway (e.g. https://api.opencode.ai/v1).
+	// The request hash covers method+URL+body only, so replay is key-agnostic
+	// but URL-sensitive: CI must export the same VCR_BASE_URL used at record time.
+	baseURL := "https://openrouter.ai/api/v1"
+	apiKey := "test-key"
+	if v := os.Getenv("VCR_BASE_URL"); v != "" {
+		baseURL = v
+	}
+	if v := os.Getenv("VCR_API_KEY"); v != "" {
+		apiKey = v
+	}
+
 	return &Client{
 		BaseHTTPClient: shared.BaseHTTPClient{
-			BaseURL: "https://openrouter.ai/api/v1",
-			APIKey:  "test-key",
+			BaseURL: baseURL,
+			APIKey:  apiKey,
 			HTTPClient: &http.Client{
 				Transport: recorder,
 			},
@@ -105,16 +120,15 @@ func TestClient_Complete_Streaming(t *testing.T) {
 		{Role: "user", Content: "Say hi."},
 	}
 
-	completion, err := client.Complete(context.Background(), messages, nil, domain.RequestOptions{
+	_, err := client.Complete(context.Background(), messages, nil, domain.RequestOptions{
 		Model:  "openai/gpt-4o",
 		Stream: true,
 	})
-	if err != nil {
-		t.Fatalf("Complete() error = %v", err)
+	if err == nil {
+		t.Fatal("expected Complete() to reject streaming; use CompleteStream")
 	}
-
-	if completion.Text == "" {
-		t.Error("expected non-empty text from stream")
+	if !strings.Contains(err.Error(), "CompleteStream") {
+		t.Fatalf("expected error to point at CompleteStream, got %v", err)
 	}
 }
 
