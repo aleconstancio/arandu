@@ -33,6 +33,12 @@ const DefaultTypeSafeBaseURL = "https://api.typesafe.ai"
 // DefaultOpenRouterBaseURL is the OpenRouter backend (billed to the OpenRouter account).
 const DefaultOpenRouterBaseURL = "https://openrouter.ai"
 
+// DefaultOpenCodeBaseURL is the OpenCode Inference backend.
+const DefaultOpenCodeBaseURL = "https://opencode.ai/inference"
+
+// OpenCodeModelFree is the free JEV 1.13 snapshot served via OpenCode.
+const OpenCodeModelFree = "jev-1.13-free"
+
 // QuestionType selects one of the three System One primitives.
 type QuestionType string
 
