@@ -29,11 +29,13 @@ type JEVRequest struct {
 }
 
 // JEVResponse is the output from JEV.
+// Deliberately carries no explanation field: Jev is a decision-only model and
+// cannot write prose (docs.typesafe.ai — "Jev doesn't return text, reasoning, or
+// explanations"). Explanations are templated deterministically in Go by the engine.
 type JEVResponse struct {
 	StructuralSimilarity float64          `json:"structural_similarity"`
 	RelationshipType     RelationshipType `json:"relationship_type"`
 	Confidence           float64          `json:"confidence"`
-	Explanation          string           `json:"explanation"`
 }
 
 // Classify decides if two nodes correspond.
@@ -43,6 +45,5 @@ func (c *JEVClient) Classify(req JEVRequest) (JEVResponse, error) {
 		StructuralSimilarity: 0.5,
 		RelationshipType:     RelationshipAnalogy,
 		Confidence:           0.5,
-		Explanation:          "Mock correspondence",
 	}, nil
 }
