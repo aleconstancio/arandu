@@ -224,3 +224,121 @@ func TestMemoryStore_CleanupExpired(t *testing.T) {
 		t.Errorf("expected ErrSessionNotFound after cleanup, got %v", err)
 	}
 }
+
+func TestMemoryStore_Update(t *testing.T) {
+	store := NewMemoryStore()
+	ctx := context.Background()
+
+	sess, err := store.Create(ctx, "organization-1")
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+
+	title := "New Title"
+	pinned := true
+	archived := false
+	status := StatusCompleted
+	metadata := map[string]any{"source": "test", "count": 42}
+
+	updates := SessionUpdates{
+		Title:    &title,
+		Pinned:   &pinned,
+		Archived: &archived,
+		Status:   &status,
+		Metadata: metadata,
+	}
+
+	updated, err := store.Update(ctx, "organization-1", sess.ID, updates)
+	if err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+
+	if updated.Title != title {
+		t.Errorf("Title: got %q, want %q", updated.Title, title)
+	}
+	if updated.Pinned != pinned {
+		t.Errorf("Pinned: got %v, want %v", updated.Pinned, pinned)
+	}
+	if updated.Archived != archived {
+		t.Errorf("Archived: got %v, want %v", updated.Archived, archived)
+	}
+	if updated.Status != status {
+		t.Errorf("Status: got %q, want %q", updated.Status, status)
+	}
+	if updated.Metadata["source"] != "test" || updated.Metadata["count"] != 42 {
+		t.Errorf("Metadata: got %v, want %v", updated.Metadata, metadata)
+	}
+
+	// Verify Get
+	got, err := store.Get(ctx, "organization-1", sess.ID)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if got.Title != title || got.Pinned != pinned || got.Archived != archived || got.Status != status {
+		t.Errorf("Get fields mismatch: %+v", got)
+	}
+	if got.Metadata["source"] != "test" || got.Metadata["count"] != 42 {
+		t.Errorf("Get Metadata mismatch: %v", got.Metadata)
+	}
+
+	// Verify List preserves fields
+	list, err := store.List(ctx, "organization-1")
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	if len(list) != 1 {
+		t.Fatalf("expected 1 session, got %d", len(list))
+	}
+	if list[0].Title != title || list[0].Pinned != pinned || list[0].Archived != archived || list[0].Status != status {
+		t.Errorf("List session mismatch: %+v", list[0])
+	}
+	if list[0].Metadata["source"] != "test" || list[0].Metadata["count"] != 42 {
+		t.Errorf("List Metadata mismatch: %v", list[0].Metadata)
+	}
+
+	// Verify Update nonexistent session
+	_, err = store.Update(ctx, "organization-1", "nonexistent", updates)
+	if !errors.Is(err, ErrSessionNotFound) {
+		t.Errorf("expected ErrSessionNotFound, got %v", err)
+	}
+}
+
+func TestMemoryStore_MetadataDeepCopy(t *testing.T) {
+	store := NewMemoryStore()
+	ctx := context.Background()
+
+	sess, err := store.Create(ctx, "organization-1")
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+
+	meta := map[string]any{"key": "val1"}
+	_, err = store.Update(ctx, "organization-1", sess.ID, SessionUpdates{Metadata: meta})
+	if err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+
+	// Mutate original map
+	meta["key"] = "mutated"
+
+	got1, _ := store.Get(ctx, "organization-1", sess.ID)
+	if got1.Metadata["key"] != "val1" {
+		t.Errorf("original mutation leaked: got %v, want val1", got1.Metadata["key"])
+	}
+
+	// Mutate retrieved map
+	got1.Metadata["key"] = "mutated_in_retrieved"
+	got2, _ := store.Get(ctx, "organization-1", sess.ID)
+	if got2.Metadata["key"] != "val1" {
+		t.Errorf("retrieved mutation leaked: got %v, want val1", got2.Metadata["key"])
+	}
+
+	// Mutate list map
+	list, _ := store.List(ctx, "organization-1")
+	list[0].Metadata["key"] = "mutated_in_list"
+	got3, _ := store.Get(ctx, "organization-1", sess.ID)
+	if got3.Metadata["key"] != "val1" {
+		t.Errorf("list mutation leaked: got %v, want val1", got3.Metadata["key"])
+	}
+}
+

@@ -43,6 +43,17 @@ func (s *MemoryStore) Create(ctx context.Context, organizationID string) (*Sessi
 	return sesh, nil
 }
 
+func cloneMetadata(m map[string]any) map[string]any {
+	if m == nil {
+		return nil
+	}
+	cloned := make(map[string]any, len(m))
+	for k, v := range m {
+		cloned[k] = v
+	}
+	return cloned
+}
+
 func (s *MemoryStore) Get(ctx context.Context, organizationID, sessionID string) (*Session, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -63,6 +74,7 @@ func (s *MemoryStore) Get(ctx context.Context, organizationID, sessionID string)
 		copied.Turns[i].ToolCalls = append([]domain.ToolCall(nil), sesh.Turns[i].ToolCalls...)
 		copied.Turns[i].ToolResults = append([]domain.ToolResult(nil), sesh.Turns[i].ToolResults...)
 	}
+	copied.Metadata = cloneMetadata(sesh.Metadata)
 
 	return &copied, nil
 }
@@ -80,9 +92,52 @@ func (s *MemoryStore) List(ctx context.Context, organizationID string) ([]Sessio
 	for _, sesh := range organization {
 		light := *sesh
 		light.Turns = nil
+		light.Metadata = cloneMetadata(sesh.Metadata)
 		sessions = append(sessions, light)
 	}
 	return sessions, nil
+}
+
+func (s *MemoryStore) Update(ctx context.Context, organizationID, sessionID string, updates SessionUpdates) (*Session, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	organization, ok := s.store[organizationID]
+	if !ok {
+		return nil, ErrSessionNotFound
+	}
+	sesh, ok := organization[sessionID]
+	if !ok {
+		return nil, ErrSessionNotFound
+	}
+
+	if updates.Title != nil {
+		sesh.Title = *updates.Title
+	}
+	if updates.Pinned != nil {
+		sesh.Pinned = *updates.Pinned
+	}
+	if updates.Archived != nil {
+		sesh.Archived = *updates.Archived
+	}
+	if updates.Status != nil {
+		sesh.Status = *updates.Status
+	}
+	if updates.Metadata != nil {
+		sesh.Metadata = cloneMetadata(updates.Metadata)
+	}
+	sesh.UpdatedAt = time.Now()
+
+	copied := *sesh
+	copied.Turns = make([]Turn, len(sesh.Turns))
+	copy(copied.Turns, sesh.Turns)
+	for i := range sesh.Turns {
+		copied.Turns[i].ToolCalls = append([]domain.ToolCall(nil), sesh.Turns[i].ToolCalls...)
+		copied.Turns[i].ToolResults = append([]domain.ToolResult(nil), sesh.Turns[i].ToolResults...)
+	}
+	copied.Metadata = cloneMetadata(sesh.Metadata)
+
+	return &copied, nil
 }
 
 func (s *MemoryStore) AddTurn(ctx context.Context, organizationID, sessionID string, turn Turn, maxTurns int) error {

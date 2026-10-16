@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -43,10 +44,20 @@ func (s *PostgresStore) EnsureSchema(ctx context.Context) error {
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
 			id TEXT PRIMARY KEY,
 			organization_id TEXT NOT NULL,
+			user_id TEXT,
+			title TEXT,
+			pinned BOOLEAN NOT NULL DEFAULT FALSE,
+			archived BOOLEAN NOT NULL DEFAULT FALSE,
+			metadata JSONB,
 			status TEXT NOT NULL DEFAULT 'active',
 			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`, sessionsTable),
+		fmt.Sprintf(`ALTER TABLE %s ADD COLUMN IF NOT EXISTS user_id TEXT`, sessionsTable),
+		fmt.Sprintf(`ALTER TABLE %s ADD COLUMN IF NOT EXISTS title TEXT`, sessionsTable),
+		fmt.Sprintf(`ALTER TABLE %s ADD COLUMN IF NOT EXISTS pinned BOOLEAN NOT NULL DEFAULT FALSE`, sessionsTable),
+		fmt.Sprintf(`ALTER TABLE %s ADD COLUMN IF NOT EXISTS archived BOOLEAN NOT NULL DEFAULT FALSE`, sessionsTable),
+		fmt.Sprintf(`ALTER TABLE %s ADD COLUMN IF NOT EXISTS metadata JSONB`, sessionsTable),
 		fmt.Sprintf(`CREATE INDEX IF NOT EXISTS idx_%s_organization ON %s(organization_id)`, sessionsTable, sessionsTable),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
 			id TEXT PRIMARY KEY,
@@ -89,17 +100,24 @@ func (s *PostgresStore) Create(ctx context.Context, organizationID string) (*Ses
 }
 
 func (s *PostgresStore) Get(ctx context.Context, organizationID, sessionID string) (*Session, error) {
-	query := fmt.Sprintf(`SELECT id, organization_id, status, created_at, updated_at FROM %s WHERE id = $1 AND organization_id = $2`, s.table())
+	query := fmt.Sprintf(`SELECT id, organization_id, COALESCE(user_id, ''), COALESCE(title, ''), COALESCE(pinned, FALSE), COALESCE(archived, FALSE), metadata, status, created_at, updated_at FROM %s WHERE id = $1 AND organization_id = $2`, s.table())
 
 	var sesh Session
+	var metadataJSON []byte
 	err := s.DB.QueryRowContext(ctx, query, sessionID, organizationID).Scan(
-		&sesh.ID, &sesh.OrganizationID, &sesh.Status, &sesh.CreatedAt, &sesh.UpdatedAt,
+		&sesh.ID, &sesh.OrganizationID, &sesh.UserID, &sesh.Title, &sesh.Pinned, &sesh.Archived, &metadataJSON, &sesh.Status, &sesh.CreatedAt, &sesh.UpdatedAt,
 	)
 	if err == sql.ErrNoRows {
 		return nil, ErrSessionNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get session: %w", err)
+	}
+
+	if len(metadataJSON) > 0 {
+		if err := json.Unmarshal(metadataJSON, &sesh.Metadata); err != nil {
+			return nil, fmt.Errorf("unmarshal metadata: %w", err)
+		}
 	}
 
 	// Load turns
@@ -145,7 +163,7 @@ func (s *PostgresStore) Get(ctx context.Context, organizationID, sessionID strin
 }
 
 func (s *PostgresStore) List(ctx context.Context, organizationID string) ([]Session, error) {
-	query := fmt.Sprintf(`SELECT id, organization_id, status, created_at, updated_at FROM %s WHERE organization_id = $1 ORDER BY created_at DESC`, s.table())
+	query := fmt.Sprintf(`SELECT id, organization_id, COALESCE(user_id, ''), COALESCE(title, ''), COALESCE(pinned, FALSE), COALESCE(archived, FALSE), metadata, status, created_at, updated_at FROM %s WHERE organization_id = $1 ORDER BY created_at DESC`, s.table())
 
 	rows, err := s.DB.QueryContext(ctx, query, organizationID)
 	if err != nil {
@@ -156,8 +174,14 @@ func (s *PostgresStore) List(ctx context.Context, organizationID string) ([]Sess
 	var sessions []Session
 	for rows.Next() {
 		var sesh Session
-		if err := rows.Scan(&sesh.ID, &sesh.OrganizationID, &sesh.Status, &sesh.CreatedAt, &sesh.UpdatedAt); err != nil {
+		var metadataJSON []byte
+		if err := rows.Scan(&sesh.ID, &sesh.OrganizationID, &sesh.UserID, &sesh.Title, &sesh.Pinned, &sesh.Archived, &metadataJSON, &sesh.Status, &sesh.CreatedAt, &sesh.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("scan session: %w", err)
+		}
+		if len(metadataJSON) > 0 {
+			if err := json.Unmarshal(metadataJSON, &sesh.Metadata); err != nil {
+				return nil, fmt.Errorf("unmarshal metadata: %w", err)
+			}
 		}
 		sessions = append(sessions, sesh)
 	}
@@ -167,6 +191,65 @@ func (s *PostgresStore) List(ctx context.Context, organizationID string) ([]Sess
 	}
 
 	return sessions, nil
+}
+
+func (s *PostgresStore) Update(ctx context.Context, organizationID, sessionID string, updates SessionUpdates) (*Session, error) {
+	var setClauses []string
+	var args []any
+	argIdx := 1
+
+	if updates.Title != nil {
+		setClauses = append(setClauses, fmt.Sprintf("title = $%d", argIdx))
+		args = append(args, *updates.Title)
+		argIdx++
+	}
+	if updates.Pinned != nil {
+		setClauses = append(setClauses, fmt.Sprintf("pinned = $%d", argIdx))
+		args = append(args, *updates.Pinned)
+		argIdx++
+	}
+	if updates.Archived != nil {
+		setClauses = append(setClauses, fmt.Sprintf("archived = $%d", argIdx))
+		args = append(args, *updates.Archived)
+		argIdx++
+	}
+	if updates.Status != nil {
+		setClauses = append(setClauses, fmt.Sprintf("status = $%d", argIdx))
+		args = append(args, *updates.Status)
+		argIdx++
+	}
+	if updates.Metadata != nil {
+		metaBytes, err := json.Marshal(updates.Metadata)
+		if err != nil {
+			return nil, fmt.Errorf("marshal metadata: %w", err)
+		}
+		setClauses = append(setClauses, fmt.Sprintf("metadata = $%d::jsonb", argIdx))
+		args = append(args, metaBytes)
+		argIdx++
+	}
+
+	setClauses = append(setClauses, fmt.Sprintf("updated_at = $%d", argIdx))
+	args = append(args, time.Now())
+	argIdx++
+
+	query := fmt.Sprintf(`UPDATE %s SET %s WHERE id = $%d AND organization_id = $%d`,
+		s.table(),
+		strings.Join(setClauses, ", "),
+		argIdx,
+		argIdx+1,
+	)
+	args = append(args, sessionID, organizationID)
+
+	res, err := s.DB.ExecContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("update session: %w", err)
+	}
+	rowsAffected, _ := res.RowsAffected()
+	if rowsAffected == 0 {
+		return nil, ErrSessionNotFound
+	}
+
+	return s.Get(ctx, organizationID, sessionID)
 }
 
 func (s *PostgresStore) AddTurn(ctx context.Context, organizationID, sessionID string, turn Turn, maxTurns int) error {
