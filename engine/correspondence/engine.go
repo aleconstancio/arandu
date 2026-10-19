@@ -4,7 +4,11 @@
  */
 package correspondence
 
-import "sort"
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
 
 // Engine finds cross-domain structural correspondences.
 type Engine struct {
@@ -63,7 +67,7 @@ func (e *Engine) FindCorrespondences(node Node, topK int) []Correspondence {
 			Scale:                candidate.Scale,
 			RelationshipType:     resp.RelationshipType,
 			Confidence:           resp.Confidence,
-			Explanation:          resp.Explanation,
+			Explanation:          explainPair(&node, &candidate),
 		})
 	}
 
@@ -95,4 +99,34 @@ func (e *Engine) UpdateGraph() {
 	}
 
 	e.graph.LastUpdated = timeNow()
+}
+
+// explainPair templates a deterministic explanation from the two nodes' structure.
+// The decision model classifies; it never writes prose — the framework explains.
+// Output is stable for identical inputs (sorted keys), so it is testable and
+// auditable, unlike a generated rationale.
+func explainPair(source, target *Node) string {
+	shared := sharedStructuralKeys(source, target)
+	if len(shared) == 0 {
+		return fmt.Sprintf("cross-domain analogy: %s (%q) ↔ %s (%q)",
+			source.Domain, source.Content, target.Domain, target.Content)
+	}
+	return fmt.Sprintf("shared structure [%s]: %q (%s) ↔ %q (%s)",
+		strings.Join(shared, ", "), source.Content, source.Domain, target.Content, target.Domain)
+}
+
+// sharedStructuralKeys returns the sorted keys present in both nodes' Structure maps.
+func sharedStructuralKeys(source, target *Node) []string {
+	seen := make(map[string]bool)
+	for k := range source.Structure {
+		if _, ok := target.Structure[k]; ok {
+			seen[k] = true
+		}
+	}
+	keys := make([]string, 0, len(seen))
+	for k := range seen {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }
