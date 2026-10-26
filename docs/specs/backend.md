@@ -11,7 +11,7 @@ Pure Go implementation with `CGO_ENABLED=0` for portable builds and fast test ex
 
 | Package | Purpose |
 |---------|---------|
-| `domain/` | Pure domain types — zero project imports (includes BPSTState model) |
+| `domain/` | Pure domain types — zero project imports |
 | `engine/correspondence/` | Cross-domain structural isomorphism engine and JEV classifier interface |
 | `engine/core/agent/` | Pipeline orchestrator with stage composition, learning dispatch, streaming |
 | `engine/core/gateway/` | LLM interaction, tool system, MCP adapter, messaging interfaces |
@@ -31,7 +31,7 @@ Pure Go implementation with `CGO_ENABLED=0` for portable builds and fast test ex
 | `behavior/learning/` | Learning executor with observation pipeline |
 | `behavior/identity/` | Identity management |
 | `behavior/session/` | Session management and storage (Memory & Postgres) |
-| `behavior/persona/` | Persona overlay, BPST modulation, resolution |
+| `behavior/persona/` | Persona overlay, modulation, resolution |
 | `behavior/compact/` | Conversation compaction |
 | `behavior/share/` | Conversation sharing |
 | `extensions/compliance/` | PII anonymization and grounding validation |

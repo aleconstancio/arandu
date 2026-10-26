@@ -60,7 +60,6 @@
 │   ├── gateway.go              # WorkingMessage, OutboundMessage, GateResponse, ReplyResponse
 │   ├── llm.go                  # LLMClient, Message, RequestOptions, ProviderConfig, ModelInfo
 │   ├── memory.go               # MemoryUnit, MemoryProvider, Segmenter, Compiler, DecayStrategy
-│   ├── bpst.go                 # BPSTState: Bio, Psycho, Social, Techno state tracking
 │   └── learning.go             # LearningExecutor, LearningDispatcher, WorkerPool, LearningResult
 │
 ├── engine/                     # Engine layer (depends on domain/)

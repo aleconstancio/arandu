@@ -37,3 +37,12 @@
 - **Wave 3 (Test Coverage for New Superpowers):** COMPLETED
 - **Wave 4 (Architecture & Superpower Integration):** COMPLETED
 - **Backlog & Tech Debt Resolution:** COMPLETED
+
+
+- **Grants (seeded 2026-09-30):** push: yes (standing user authorization for urupedev repos, Sep 27) | deploy: ask | rm: deny | secrets: never
+
+## Session Log
+
+- 2026-09-30 — Arandu × Mycelium streaming contract (wave 1) — COMPLETED — typed `StreamEvent` payloads + `As*` helpers + unit tests in `arandu/arandu/types.go`/`types_test.go`; contract doc `contracts/mycelium.md`; mycelium role/status reconciliation. Verify: `CGO_ENABLED=0 go test ./...` PASS · `just test-all` PASS (mycelium).
+- 2026-09-30 — Decision — streaming payload shapes follow **runtime truth**, not the handoff brief's assumed shapes (see `contracts/mycelium.md` §7). Brief asked for `ToolCallEndPayload{ID,Name,Result,Error}` etc.; implemented `{ID,Name,Arguments}` to match what arandu emits.
+- 2026-09-30 — Fix — `.gitignore` `/arandu` rule silently ignored the SDK source directory for new files; re-included the directory (`!/arandu/`) while the built root binary stays ignored.

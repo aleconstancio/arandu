@@ -38,7 +38,7 @@ Memory compilation, providers, decay strategies, vector search, recall.
 - `learning/` — Learning executor with observation pipeline
 - `identity/` — Identity management
 - `session/` — Session management and storage
-- `persona/` — Persona overlay, modulation, resolution, BPST modulator
+- `persona/` — Persona overlay, modulation, resolution
 - `compact/` — Conversation compaction
 - `share/` — Conversation sharing
 
@@ -74,28 +74,6 @@ Finds structural isomorphisms across knowledge domains using JEV (JSON Entity Ve
 - `Node` — concept in the knowledge graph
 - `Correspondence` — cross-domain connection with structural similarity score
 - `Engine` — finds correspondences using JEV
-
-### BPST State Model (`domain/bpst.go`)
-Biopsychosocial-Technological state model for tracking user state across four dimensions.
-
-**Key types:**
-- `BPSTState` — complete state (bio + psycho + social + techno)
-- `BioState` — brain frequency, energy, sleep, physical activity
-- `PsychoState` — emotional state, cognitive load, shadow work, integration
-- `SocialState` — community engagement, political consciousness, class position
-- `TechnoState` — tool proficiency, digital hygiene, AI interaction quality
-
-### Persona Modulator (`behavior/persona/modulator.go`)
-Adapts Micélia's style based on user's BPST state.
-
-**Key types:**
-- `Persona` — AI persona configuration (style, pace, vocabulary, tone, challenge level)
-- `Modulator` — adapts persona based on BPST state
-
-**Key functions:**
-- `Modulate(base Persona, state BPSTState) Persona` — adapts persona to user state
-- `GetDefaultPersona() Persona` — neutral defaults
-
 ### Structural Retrieval (`engine/memory/structural.go`)
 Finds memories by structural similarity, not just semantic.
 
@@ -124,7 +102,6 @@ Finds memories by structural similarity, not just semantic.
 - Don't import `engine/providers/` from `engine/core/` (use `domain/` types)
 - Don't hardcode JEV endpoints — use the `JEVClient` interface for testability
 - Don't assume semantic search is sufficient — use `StructuralRetriever` for cross-domain queries
-- Don't couple BPST state updates to the request path — update asynchronously
 
 ## Go Best Practices
 
@@ -176,4 +153,3 @@ Finds memories by structural similarity, not just semantic.
 - Go library tasks → `docs/backend.md`
 - Architecture decisions → `docs/architecture.md`
 - Correspondence engine design → `engine/correspondence/doc.go`
-- BPST model → `domain/bpst.go`
