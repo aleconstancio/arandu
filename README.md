@@ -9,7 +9,7 @@ Arandu is a batteries-included Go framework for building, deploying, and scaling
 
 ## Documentation
 
-- **[Agent Index Router](docs/index.md)** (`docs/index.md`)
+- **[Project Topology](PROJECT.md)** — stack, verification commands, structural map, invariants
 - **[Technical Specifications](docs/specs/)**:
   - [Architecture](docs/specs/architecture.md)
   - [Backend & Pipeline](docs/specs/backend.md)
@@ -18,7 +18,6 @@ Arandu is a batteries-included Go framework for building, deploying, and scaling
   - [Tool Packs](docs/specs/packs.md)
   - [Testing](docs/specs/testing.md)
   - [OpenAPI Schema](docs/specs/openapi.yaml)
-- **[State Ledger](docs/internal/STATE.md)** (`docs/internal/STATE.md`)
 
 ## Quick Start
 

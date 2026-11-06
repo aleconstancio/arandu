@@ -48,3 +48,6 @@ vendor/
 
 # Agent internal
 .opencode/
+
+# MMU working memory
+.context/

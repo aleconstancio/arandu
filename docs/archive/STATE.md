@@ -1,3 +1,5 @@
+> Frozen 2026-11-05 — superseded by git history + PROJECT.md
+
 # Ledger — urupedev/arandu
 
 ## Current State

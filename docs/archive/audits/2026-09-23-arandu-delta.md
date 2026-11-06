@@ -1,3 +1,5 @@
+> Frozen 2026-11-05 — superseded by git history + PROJECT.md
+
 # Audit Register — urupedev/arandu
 
 - **Date:** 2026-09-23 (delta / CTO assessment)

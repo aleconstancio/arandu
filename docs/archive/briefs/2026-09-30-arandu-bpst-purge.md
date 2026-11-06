@@ -1,3 +1,5 @@
+> Frozen 2026-11-05 — superseded by git history + PROJECT.md
+
 # Task Brief: Purge Speculative BPST & Modulator from Arandu Core
 
 ## Intent
