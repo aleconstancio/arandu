@@ -150,6 +150,6 @@ Finds memories by structural similarity, not just semantic.
 
 ## Routing
 
-- Go library tasks → `docs/backend.md`
-- Architecture decisions → `docs/architecture.md`
+- Go library tasks → `docs/specs/backend.md`
+- Architecture decisions → `docs/specs/architecture.md`
 - Correspondence engine design → `engine/correspondence/doc.go`
