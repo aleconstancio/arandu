@@ -165,6 +165,31 @@ func (s *MemoryStore) AddTurn(ctx context.Context, organizationID, sessionID str
 	return nil
 }
 
+// ReplaceTurns replaces every turn of a session in place.
+func (s *MemoryStore) ReplaceTurns(ctx context.Context, organizationID, sessionID string, turns []Turn) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	organization, ok := s.store[organizationID]
+	if !ok {
+		return ErrSessionNotFound
+	}
+	sesh, ok := organization[sessionID]
+	if !ok {
+		return ErrSessionNotFound
+	}
+
+	replaced := make([]Turn, len(turns))
+	copy(replaced, turns)
+	for i := range turns {
+		replaced[i].ToolCalls = append([]domain.ToolCall(nil), turns[i].ToolCalls...)
+		replaced[i].ToolResults = append([]domain.ToolResult(nil), turns[i].ToolResults...)
+	}
+	sesh.Turns = replaced
+	sesh.UpdatedAt = time.Now()
+	return nil
+}
+
 func (s *MemoryStore) Delete(ctx context.Context, organizationID, sessionID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
