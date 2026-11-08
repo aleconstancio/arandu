@@ -14,4 +14,8 @@ var (
 
 	// ErrUnauthorizedAccess is returned when organizationID doesn't match session.
 	ErrUnauthorizedAccess = errors.New("unauthorized access to session")
+
+	// ErrImportReplaceUnsupported is returned when a session store does not
+	// implement TurnReplacer and an import replace is requested.
+	ErrImportReplaceUnsupported = errors.New("session import: store cannot replace turns")
 )
