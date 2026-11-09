@@ -19,6 +19,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - CI: golangci-lint v2.14 config schema migrated (`local-prefixes` array, `linters.exclusions.rules`), incremental lint via `--new-from-rev` with full history checkout, gosec gate at `-severity=high`, git identity configured for snapshot tests
 
+## [2.3.0] - 2026-11-09
+
+### Added
+- Durable run runtime (`behavior/run`) with in-memory and PostgreSQL stores,
+  events, checkpoints, leases, cancel/resume and a standard HTTP/SSE Runtime API
+  in `apps/agentd`.
+- Bounded goals (`behavior/goal`), variant fanout/comparison/fusion
+  (`behavior/variants`), anchored revision walkthrough (`behavior/walkthrough`),
+  context accounting (`engine/core/agent/context`) and integer usage/cost
+  aggregation (`behavior/usage`).
+- Provider adapter protocol/registry, task-category router, agent permission
+  hooks, bounded control tools, versioned prompt packs and portable
+  session/ACP import.
+
+### Changed
+- Runtime plan and backend contracts document the new seams.
+
 ## [1.1.0] - 2026-06-27
 
 ### Changed
