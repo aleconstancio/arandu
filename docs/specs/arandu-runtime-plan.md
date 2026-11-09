@@ -24,9 +24,10 @@ source_code: engine/, behavior/, apps/agentd/, docs/specs/
   idempotent create/cancel, event sequencing, checkpoints, leases and resume.
 - `apps/agentd/runs` exposes the Runtime API over HTTP/SSE with tenant scoping,
   idempotency keys, stable error envelopes and replay from `after_sequence`.
+- `engine/core/agent/context` accounts token/cost usage, context breakdown and
+  snapshot hashes, budget thresholds and declarative compaction policy.
 - Missing: goal loop, variants/fusion, walkthrough, provider lifecycle protocol,
-  context accounting, runtime control tools, prompt-pack registry, usage/cost
-  aggregation.
+  runtime control tools, prompt-pack registry, usage/cost aggregation.
 - Tests are deterministic; VCR only, no real LLM calls.
 
 ## 2. Target state
