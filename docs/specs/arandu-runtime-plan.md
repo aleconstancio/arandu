@@ -27,7 +27,6 @@ source_code: engine/, behavior/, apps/agentd/, docs/specs/
   pause/resume and user stop.
 - `behavior/variants` has tenant/workspace-scoped fanout groups, structured
   variant comparison and multi-parent fusion provenance in memory.
-<<<<<<< HEAD
 - `behavior/walkthrough` builds anchored, ordered revision walkthroughs with
   descriptive observations, deterministic cache keys and outdated/not-covered
   staleness checks.
