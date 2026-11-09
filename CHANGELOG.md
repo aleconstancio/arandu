@@ -7,7 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Security
+## [2.4.0] - 2026-11-09
+
+### Added
+- Runtime API goals surface: `GET /v1/goals/{run_id}`, pause and resume, with
+  tenant scoping, terminal-state conflicts and disabled-mode 503.
+- Runtime API usage surface: `GET /v1/usage` with period/grouping filters and
+  integer micro-cent, token and model breakdowns.
+- Runtime API provider surface: inventory plus auth start/complete/cancel/logout;
+  reads never start an auth flow.
+- Optional `control.Service` injection into the agent runtime, exposing bounded
+  self-management tools without an HTTP surface.
+
+## [2.3.0] - 2026-11-09
 - **Dependency vulnerabilities resolved** (govulncheck actionable findings 8 → 0): `mapstructure/v2` v2.3.0, `runc` v1.3.6, `x/text` v0.39.0, `grpc` v1.83.1, `docker` v28.5.2 (+ selinux/urfave/cli/netlink/netns)
 - govulncheck in CI scoped to shipping packages (test-only `infra/db/dbtest` helper has an unfixed `docker/docker` finding that never reaches release binaries)
 
