@@ -27,12 +27,15 @@ source_code: engine/, behavior/, apps/agentd/, docs/specs/
   pause/resume and user stop.
 - `behavior/variants` has tenant/workspace-scoped fanout groups, structured
   variant comparison and multi-parent fusion provenance in memory.
+- `behavior/walkthrough` builds anchored, ordered revision walkthroughs with
+  descriptive observations, deterministic cache keys and outdated/not-covered
+  staleness checks.
 - `apps/agentd/runs` exposes the Runtime API over HTTP/SSE with tenant scoping,
   idempotency keys, stable error envelopes and replay from `after_sequence`.
 - `engine/core/agent/context` accounts token/cost usage, context breakdown and
   snapshot hashes, budget thresholds and declarative compaction policy.
-- Missing: goal wiring in the Runtime API, walkthrough, provider lifecycle
-  protocol, runtime control tools, prompt-pack registry, usage/cost aggregation.
+- Missing: goal wiring in the Runtime API, provider lifecycle protocol, runtime
+  control tools, prompt-pack registry, usage/cost aggregation.
 - Tests are deterministic; VCR only, no real LLM calls.
 
 ## 2. Target state
@@ -163,6 +166,12 @@ keyed by run; the Runtime API can expose it once host wiring lands.
   `not_covered`.
 - Cache key: revision hashes + prompt pack + model + language.
 - No verdicts; review is a separate deterministic/human action.
+
+`behavior/walkthrough` implements this contract. Build validates and orders
+stops by anchor, computes anchor digests from target content and caches by
+revision hashes + prompt pack + model + language. Check reports outdated anchors
+and uncovered changes. Generator is injected, so tests use deterministic fakes
+and no provider is called.
 
 ## 7. Providers
 
