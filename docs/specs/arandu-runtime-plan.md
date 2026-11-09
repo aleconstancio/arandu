@@ -20,9 +20,13 @@ source_code: engine/, behavior/, apps/agentd/, docs/specs/
 - `behavior/session` persists turns; `engine/core/agent/checkpoint.go` has a
   pipeline-level checkpointer with a no-op default.
 - `agent/orchestrate` has chain, fanout, swarm, supervisor and mailbox.
-- Missing: durable run API, event log, lease/resume, goal loop, variants/fusion,
-  walkthrough, provider lifecycle protocol, context accounting, runtime control
-  tools, prompt-pack registry, usage/cost aggregation.
+- `behavior/run` has the durable run contract, in-memory and Postgres stores,
+  idempotent create/cancel, event sequencing, checkpoints, leases and resume.
+- `apps/agentd/runs` exposes the Runtime API over HTTP/SSE with tenant scoping,
+  idempotency keys, stable error envelopes and replay from `after_sequence`.
+- Missing: goal loop, variants/fusion, walkthrough, provider lifecycle protocol,
+  context accounting, runtime control tools, prompt-pack registry, usage/cost
+  aggregation.
 - Tests are deterministic; VCR only, no real LLM calls.
 
 ## 2. Target state

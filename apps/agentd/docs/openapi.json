@@ -15,6 +15,219 @@
     { "BearerAuth": [] }
   ],
   "paths": {
+    "/v1/runs": {
+      "post": {
+        "operationId": "createRun",
+        "summary": "Create a durable run",
+        "description": "Creates a run in queued state. Reusing an idempotency key with the same request returns the original run with 200; reusing it with a different request returns 409. The tenant always comes from the authenticated token.",
+        "tags": ["Runs"],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 255 },
+            "description": "Client-generated key scoped to the authenticated tenant"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RunCreateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Run created",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Run" } }
+            }
+          },
+          "200": {
+            "description": "Idempotent replay of an existing run",
+            "headers": {
+              "Idempotency-Replayed": {
+                "schema": { "type": "string", "enum": ["true"] }
+              }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Run" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/v1/runs/{id}": {
+      "get": {
+        "operationId": "getRun",
+        "summary": "Get a durable run",
+        "tags": ["Runs"],
+        "parameters": [{ "$ref": "#/components/parameters/RunID" }],
+        "responses": {
+          "200": {
+            "description": "Run details",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Run" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/v1/runs/{id}/events": {
+      "get": {
+        "operationId": "streamRunEvents",
+        "summary": "Replay or follow run events",
+        "description": "Returns an SSE stream by default. Use Accept: application/json or format=json for a cursor page. Replay starts after after_sequence or Last-Event-ID; already-sent sequences are never repeated. Comment heartbeats keep the connection alive and the stream closes on client disconnect or terminal run status.",
+        "tags": ["Runs"],
+        "parameters": [
+          { "$ref": "#/components/parameters/RunID" },
+          {
+            "name": "after_sequence",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int64", "minimum": 0, "default": 0 },
+            "description": "Last sequence the client already has"
+          },
+          {
+            "name": "follow",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "boolean", "default": true },
+            "description": "When false, replay and close instead of following"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 1000, "default": 100 },
+            "description": "Cursor page size (JSON representation only)"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["sse", "json"], "default": "sse" },
+            "description": "Explicitly select the stream or cursor representation"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SSE stream or cursor page",
+            "content": {
+              "text/event-stream": { "schema": { "type": "string" } },
+              "application/json": { "schema": { "$ref": "#/components/schemas/EventPage" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/v1/runs/{id}/cancel": {
+      "post": {
+        "operationId": "cancelRun",
+        "summary": "Cancel a run",
+        "description": "Idempotent. Canceling an already canceled run succeeds; other terminal states return 409.",
+        "tags": ["Runs"],
+        "parameters": [{ "$ref": "#/components/parameters/RunID" }],
+        "responses": {
+          "200": {
+            "description": "Canceled run",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Run" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/v1/runs/{id}/resume": {
+      "post": {
+        "operationId": "resumeRun",
+        "summary": "Resume a paused run",
+        "description": "Returns a waiting or blocked run to queued after checking its checkpoint and artifact revisions. A changed snapshot returns 409 unless rebase is true.",
+        "tags": ["Runs"],
+        "parameters": [{ "$ref": "#/components/parameters/RunID" }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RunResumeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resumed run",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Run" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/v1/runs/{id}/steer": {
+      "post": {
+        "operationId": "steerRun",
+        "summary": "Steer a running run (declared contract)",
+        "description": "Validates the steering envelope but currently answers 501. Clients can implement against the shape today.",
+        "tags": ["Runs"],
+        "parameters": [{ "$ref": "#/components/parameters/RunID" }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RunSteerRequest" }
+            }
+          }
+        },
+        "responses": {
+          "501": { "$ref": "#/components/responses/NotImplemented" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/v1/runs/{id}/checkpoints": {
+      "get": {
+        "operationId": "listRunCheckpoints",
+        "summary": "List run checkpoints",
+        "description": "Returns checkpoints in save order. A run with no checkpoints returns an empty array.",
+        "tags": ["Runs"],
+        "parameters": [{ "$ref": "#/components/parameters/RunID" }],
+        "responses": {
+          "200": {
+            "description": "Checkpoints",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Checkpoint" }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
     "/health": {
       "get": {
         "operationId": "healthCheck",
@@ -247,6 +460,15 @@
         "description": "JWT token obtained from auth service"
       }
     },
+    "parameters": {
+      "RunID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string" },
+        "description": "Durable run ID"
+      }
+    },
     "schemas": {
       "HealthStatus": {
         "type": "object",
@@ -338,11 +560,135 @@
         "type": "object",
         "properties": {
           "code": { "type": "string" },
-          "message": { "type": "string" }
+          "message": { "type": "string" },
+          "request_id": { "type": "string" }
+        }
+      },
+      "RunCreateRequest": {
+        "type": "object",
+        "properties": {
+          "tenant_id": { "type": "string", "description": "Must match the authenticated tenant when supplied" },
+          "work_id": { "type": "string" },
+          "kind": { "type": "string" },
+          "input": { "type": "object", "additionalProperties": true },
+          "state": { "type": "object", "additionalProperties": true },
+          "max_attempts": { "type": "integer", "minimum": 0 },
+          "idempotency_key": { "type": "string", "maxLength": 255 }
+        }
+      },
+      "RunResumeRequest": {
+        "type": "object",
+        "properties": {
+          "checkpoint_id": { "type": "string" },
+          "artifact_revisions": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "rebase": { "type": "boolean" }
+        }
+      },
+      "RunSteerRequest": {
+        "type": "object",
+        "properties": {
+          "instruction": { "type": "string" },
+          "payload": { "type": "object", "additionalProperties": true }
+        }
+      },
+      "Run": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "tenant_id": { "type": "string" },
+          "work_id": { "type": "string" },
+          "kind": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["queued", "running", "waiting", "blocked", "done", "failed", "canceled", "expired"]
+          },
+          "input": { "type": "object", "additionalProperties": true },
+          "state": { "type": "object", "additionalProperties": true },
+          "checkpoint_id": { "type": "string" },
+          "attempts": { "type": "integer" },
+          "max_attempts": { "type": "integer" },
+          "lease_owner": { "type": "string" },
+          "lease_until": { "type": "string", "format": "date-time" },
+          "cost_cents": { "type": "integer", "format": "int64" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "RunEvent": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "run_id": { "type": "string" },
+          "sequence": { "type": "integer", "format": "int64", "minimum": 1 },
+          "type": { "type": "string" },
+          "payload": { "type": "object", "additionalProperties": true },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Checkpoint": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "run_id": { "type": "string" },
+          "snapshot_id": { "type": "string" },
+          "sequence": { "type": "integer", "format": "int64" },
+          "state": { "type": "object", "additionalProperties": true },
+          "artifact_revisions": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "EventPage": {
+        "type": "object",
+        "properties": {
+          "run_id": { "type": "string" },
+          "events": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/RunEvent" }
+          },
+          "next_sequence": { "type": "integer", "format": "int64" },
+          "has_more": { "type": "boolean" }
         }
       }
     },
     "responses": {
+      "Unauthorized": {
+        "description": "Missing or invalid bearer token",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Authenticated tenant conflicts with the request",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Idempotency, lifecycle or snapshot conflict",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "NotImplemented": {
+        "description": "Declared contract not implemented yet",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
       "BadRequest": {
         "description": "Bad request — invalid or malformed input",
         "content": {
@@ -373,6 +719,7 @@
     { "name": "System", "description": "Health check endpoints" },
     { "name": "Agent", "description": "Agent chat and streaming" },
     { "name": "Sessions", "description": "Session management" },
-    { "name": "Tools", "description": "Dynamic tool registration" }
+    { "name": "Tools", "description": "Dynamic tool registration" },
+    { "name": "Runs", "description": "Durable run Runtime API over HTTP and SSE" }
   ]
 }
