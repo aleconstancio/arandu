@@ -25,13 +25,14 @@ source_code: engine/, behavior/, apps/agentd/, docs/specs/
 - `behavior/goal` has the bounded goal loop: one goal per run, quiet-window
   auditor, deterministic gates, budget/continuation/blocked stop rules,
   pause/resume and user stop.
+- `behavior/variants` has tenant/workspace-scoped fanout groups, structured
+  variant comparison and multi-parent fusion provenance in memory.
 - `apps/agentd/runs` exposes the Runtime API over HTTP/SSE with tenant scoping,
   idempotency keys, stable error envelopes and replay from `after_sequence`.
 - `engine/core/agent/context` accounts token/cost usage, context breakdown and
   snapshot hashes, budget thresholds and declarative compaction policy.
-- Missing: goal wiring in the Runtime API, variants/fusion, walkthrough,
-  provider lifecycle protocol, runtime control tools, prompt-pack registry,
-  usage/cost aggregation.
+- Missing: goal wiring in the Runtime API, walkthrough, provider lifecycle
+  protocol, runtime control tools, prompt-pack registry, usage/cost aggregation.
 - Tests are deterministic; VCR only, no real LLM calls.
 
 ## 2. Target state
