@@ -21,7 +21,7 @@
 - `engine/core/`: `agent/` (pipeline orchestrator), `gateway/` (LLM + tools + MCP), `prompt/` (context engineering), `errors/`, `cost/`, `billing/`, `compliance/`
 - `engine/intelligence/`, `engine/memory/`, `engine/correspondence/`: classification, multi-tier memory + structural retrieval, cross-domain isomorphism (JEV)
 - `engine/providers/`: llmiface registry + gemini, openrouter, telegram, bluesky, twitter; VCR fixtures
-- `behavior/`: learning dispatch, identity, session, persona, compact, share
+- `behavior/`: learning dispatch, identity, session, persona, compact, share, run, goal
 - `extensions/`: compliance (PII/grounding), packs (YAML domain packs + eval harness), video
 - `infra/`: db (pgx migrations), auth (Supabase), middleware (ratelimit), context
 - `docs/specs/`: living technical contracts (architecture, backend, memory, mcp, packs, testing, deployment, learning, openapi/api yaml)
