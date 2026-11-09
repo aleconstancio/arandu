@@ -866,3 +866,53 @@ func TestValidation(t *testing.T) {
 		t.Errorf("checkpoint with negative sequence: err = %v, want ErrInvalidCheckpoint", err)
 	}
 }
+
+func TestListCheckpoints(t *testing.T) {
+	store, _ := newTestStore(t)
+	ctx := context.Background()
+	created := mustCreate(t, store, run.CreateRequest{MaxAttempts: 1})
+
+	checkpoints, err := store.ListCheckpoints(ctx, tenant, created.ID)
+	if err != nil {
+		t.Fatalf("list empty checkpoints: %v", err)
+	}
+	if len(checkpoints) != 0 {
+		t.Fatalf("empty checkpoints = %d, want 0", len(checkpoints))
+	}
+
+	first, err := store.SaveCheckpoint(ctx, tenant, &run.Checkpoint{
+		RunID:      created.ID,
+		SnapshotID: "snap-1",
+		State:      json.RawMessage(`{"step":1}`),
+	})
+	if err != nil {
+		t.Fatalf("save first checkpoint: %v", err)
+	}
+	second, err := store.SaveCheckpoint(ctx, tenant, &run.Checkpoint{
+		RunID:      created.ID,
+		SnapshotID: "snap-2",
+		State:      json.RawMessage(`{"step":2}`),
+	})
+	if err != nil {
+		t.Fatalf("save second checkpoint: %v", err)
+	}
+
+	checkpoints, err = store.ListCheckpoints(ctx, tenant, created.ID)
+	if err != nil {
+		t.Fatalf("list checkpoints: %v", err)
+	}
+	if len(checkpoints) != 2 {
+		t.Fatalf("checkpoints = %d, want 2", len(checkpoints))
+	}
+	if checkpoints[0].ID != first.ID || checkpoints[1].ID != second.ID {
+		t.Errorf("checkpoint order = [%q %q], want [%q %q]",
+			checkpoints[0].ID, checkpoints[1].ID, first.ID, second.ID)
+	}
+
+	if _, err := store.ListCheckpoints(ctx, "other-tenant", created.ID); !errors.Is(err, run.ErrRunNotFound) {
+		t.Errorf("cross-tenant list: err = %v, want ErrRunNotFound", err)
+	}
+	if _, err := store.ListCheckpoints(ctx, tenant, "missing"); !errors.Is(err, run.ErrRunNotFound) {
+		t.Errorf("missing run list: err = %v, want ErrRunNotFound", err)
+	}
+}

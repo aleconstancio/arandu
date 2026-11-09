@@ -329,6 +329,26 @@ func (s *MemoryStore) LatestCheckpoint(_ context.Context, tenantID, runID string
 	return &cp, nil
 }
 
+// ListCheckpoints returns every checkpoint for a run in save order.
+func (s *MemoryStore) ListCheckpoints(_ context.Context, tenantID, runID string) ([]Checkpoint, error) {
+	if err := validateScope(tenantID, runID); err != nil {
+		return nil, err
+	}
+
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	stored, err := s.lookup(tenantID, runID)
+	if err != nil {
+		return nil, err
+	}
+	checkpoints := make([]Checkpoint, 0, len(stored.checkpoints))
+	for i := range stored.checkpoints {
+		checkpoints = append(checkpoints, cloneCheckpoint(&stored.checkpoints[i]))
+	}
+	return checkpoints, nil
+}
+
 // Transition implements Store.
 func (s *MemoryStore) Transition(_ context.Context, tenantID, runID string, to RunStatus) (*Run, error) {
 	if err := validateScope(tenantID, runID); err != nil {

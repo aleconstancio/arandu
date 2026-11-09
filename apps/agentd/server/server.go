@@ -21,7 +21,9 @@ import (
 	"github.com/urupedev/arandu/v2/infra/tracing"
 
 	"github.com/urupedev/arandu/v2/apps/agentd/handler"
+	"github.com/urupedev/arandu/v2/apps/agentd/runs"
 	"github.com/urupedev/arandu/v2/apps/agentd/service"
+	runstore "github.com/urupedev/arandu/v2/behavior/run"
 )
 
 type Config struct {
@@ -32,15 +34,26 @@ type Config struct {
 	RateLimiter *ratelimit.RateLimiter
 	Logger      *slog.Logger
 	Health      health.Checker
+	RunService  *runs.Service
 }
 
 func New(cfg Config, agentSvc *service.AgentService) *http.Server {
+	logger := cfg.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
 	h := handler.New(handler.Config{
 		AgentService: agentSvc,
 		SSEBroker:    cfg.Broker,
-		Logger:       cfg.Logger,
+		Logger:       logger,
 		Health:       cfg.Health,
 	})
+	runService := cfg.RunService
+	if runService == nil {
+		runService = runs.NewService(runstore.NewMemoryStore(), runs.WithLogger(logger))
+		logger.Warn("run service not configured; using an in-memory store")
+	}
+	runHandler := runs.NewHandler(runs.HandlerConfig{Service: runService, Logger: logger})
 
 	r := chi.NewRouter()
 
@@ -63,6 +76,19 @@ func New(cfg Config, agentSvc *service.AgentService) *http.Server {
 	})
 
 	r.Get("/health", h.Health)
+
+	r.Route("/v1/runs", func(r chi.Router) {
+		r.Use(authMiddleware(cfg)...)
+		r.NotFound(runHandler.NotFound)
+		r.MethodNotAllowed(runHandler.MethodNotAllowed)
+		r.Post("/", runHandler.Create)
+		r.Get("/{runID}", runHandler.Get)
+		r.Get("/{runID}/events", runHandler.Events)
+		r.Post("/{runID}/cancel", runHandler.Cancel)
+		r.Post("/{runID}/resume", runHandler.Resume)
+		r.Post("/{runID}/steer", runHandler.Steer)
+		r.Get("/{runID}/checkpoints", runHandler.Checkpoints)
+	})
 
 	r.Route("/v1/agents/{agent_id}", func(r chi.Router) {
 		r.Use(authMiddleware(cfg)...)

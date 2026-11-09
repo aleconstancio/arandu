@@ -18,10 +18,26 @@ AI workload service for Arandu platform with LLM provider integration and sessio
 | Method | Path | Purpose |
 |--------|------|---------|
 | GET | /health | Health check |
-| POST | /api/v1/agent/chat | Start agent conversation |
-| GET | /api/v1/agent/chat/{id}/stream | SSE response stream |
-| GET | /api/v1/agent/sessions | List sessions |
-| POST | /api/v1/agent/tools/register | Dynamic tool registration |
+| POST | /v1/runs | Create a durable run (idempotent) |
+| GET | /v1/runs/{id} | Get a run |
+| GET | /v1/runs/{id}/events | Replay/follow events (SSE or cursor) |
+| POST | /v1/runs/{id}/cancel | Cancel a run |
+| POST | /v1/runs/{id}/resume | Resume a paused run |
+| POST | /v1/runs/{id}/steer | Declared steering contract (501) |
+| GET | /v1/runs/{id}/checkpoints | List run checkpoints |
+| POST | /v1/agents/{agent_id}/chat | Start agent conversation |
+| GET | /v1/agents/{agent_id}/chat/{id}/stream | SSE response stream |
+| GET | /v1/agents/{agent_id}/sessions | List sessions |
+| POST | /v1/agents/{agent_id}/tools/register | Dynamic tool registration |
+| POST | /api/v1/agent/chat | Legacy chat (deprecated) |
+| GET | /api/v1/agent/chat/{id}/stream | Legacy SSE stream (deprecated) |
+| GET | /api/v1/agent/sessions | Legacy session list (deprecated) |
+| POST | /api/v1/agent/tools/register | Legacy tool registration (deprecated) |
+
+Run endpoints are tenant-scoped from the JWT organization claim. `POST /v1/runs`
+accepts `Idempotency-Key` (or `idempotency_key` in the body) and returns 201 on
+create or 200 when replaying an existing run. See
+`docs/specs/runtime-api.md` for the SSE replay and error contract.
 
 ## Configuration
 
@@ -30,7 +46,7 @@ Environment variables:
 - `ARANDU_JWT_SECRET` — JWT signing secret
 - `GEMINI_API_KEY` — Google Gemini API key
 - `OPENROUTER_API_KEY` — OpenRouter API key
-- `DATABASE_URL` — PostgreSQL connection (optional, for persistent memory)
+- `DATABASE_URL` — PostgreSQL connection (optional; persists sessions, runs and memory)
 - `SENTRY_DSN` — Sentry DSN
 - `ENV` — Environment name
 

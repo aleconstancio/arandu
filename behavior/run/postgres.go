@@ -446,6 +446,40 @@ func (s *PostgresStore) LatestCheckpoint(ctx context.Context, tenantID, runID st
 	return checkpoint, nil
 }
 
+// ListCheckpoints returns every checkpoint for a run in save order.
+func (s *PostgresStore) ListCheckpoints(ctx context.Context, tenantID, runID string) ([]Checkpoint, error) {
+	if err := validateScope(tenantID, runID); err != nil {
+		return nil, err
+	}
+	var marker int
+	err := s.DB.QueryRowContext(ctx, queryRunExists, tenantID, runID).Scan(&marker)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrRunNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("check run: %w", err)
+	}
+
+	rows, err := s.DB.QueryContext(ctx, queryListCheckpoints, tenantID, runID)
+	if err != nil {
+		return nil, fmt.Errorf("list checkpoints: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	checkpoints := make([]Checkpoint, 0)
+	for rows.Next() {
+		checkpoint, scanErr := scanCheckpoint(rows)
+		if scanErr != nil {
+			return nil, fmt.Errorf("scan checkpoint: %w", scanErr)
+		}
+		checkpoints = append(checkpoints, *checkpoint)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("list checkpoints: %w", err)
+	}
+	return checkpoints, nil
+}
+
 // Transition implements Store.
 func (s *PostgresStore) Transition(ctx context.Context, tenantID, runID string, to RunStatus) (*Run, error) {
 	if err := validateScope(tenantID, runID); err != nil {
@@ -1148,6 +1182,11 @@ FROM run_checkpoints
 WHERE tenant_id = $1 AND run_id = $2
 ORDER BY saved_seq DESC
 LIMIT 1`
+
+const queryListCheckpoints = `SELECT id, run_id, snapshot_id, sequence, state, artifact_revisions, created_at
+FROM run_checkpoints
+WHERE tenant_id = $1 AND run_id = $2
+ORDER BY saved_seq`
 
 const queryCheckpointRevisions = `SELECT artifact_revisions FROM run_checkpoints
 WHERE tenant_id = $1 AND run_id = $2 AND id = $3`

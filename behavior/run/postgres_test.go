@@ -715,3 +715,48 @@ func TestPostgresTenantIsolation(t *testing.T) {
 		t.Errorf("unmet expectations: %v", err)
 	}
 }
+
+func TestPostgresListCheckpoints(t *testing.T) {
+	ctx := context.Background()
+	store, mock, clock := newPostgresTestStore(t)
+	now := clock.Now()
+	existing := queuedRun("run_1", pgTenant)
+
+	expectQuery(mock, queryRunExists).
+		WithArgs(pgTenant, existing.ID).
+		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(1))
+	expectQuery(mock, queryListCheckpoints).
+		WithArgs(pgTenant, existing.ID).
+		WillReturnRows(sqlmock.NewRows([]string{
+			"id", "run_id", "snapshot_id", "sequence", "state", "artifact_revisions", "created_at",
+		}).
+			AddRow("ckpt_1", existing.ID, "snap-1", int64(1), []byte(`{"step":1}`), []byte(`{"docs/a.md":"rev-1"}`), now).
+			AddRow("ckpt_2", existing.ID, "snap-2", int64(2), []byte(`{"step":2}`), nil, now.Add(time.Second)))
+
+	checkpoints, err := store.ListCheckpoints(ctx, pgTenant, existing.ID)
+	if err != nil {
+		t.Fatalf("list checkpoints: %v", err)
+	}
+	if len(checkpoints) != 2 {
+		t.Fatalf("checkpoints = %d, want 2", len(checkpoints))
+	}
+	if checkpoints[0].ID != "ckpt_1" || checkpoints[1].ID != "ckpt_2" {
+		t.Errorf("checkpoint order = [%q %q]", checkpoints[0].ID, checkpoints[1].ID)
+	}
+	if checkpoints[0].ArtifactRevisions["docs/a.md"] != "rev-1" {
+		t.Errorf("revisions = %v", checkpoints[0].ArtifactRevisions)
+	}
+	if err = mock.ExpectationsWereMet(); err != nil {
+		t.Errorf("unmet expectations: %v", err)
+	}
+
+	expectQuery(mock, queryRunExists).
+		WithArgs(pgTenant, "run_missing").
+		WillReturnError(sql.ErrNoRows)
+	if _, err = store.ListCheckpoints(ctx, pgTenant, "run_missing"); !errors.Is(err, ErrRunNotFound) {
+		t.Errorf("missing run list: err = %v, want ErrRunNotFound", err)
+	}
+	if err = mock.ExpectationsWereMet(); err != nil {
+		t.Errorf("unmet expectations: %v", err)
+	}
+}

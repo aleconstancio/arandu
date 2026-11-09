@@ -15,11 +15,13 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/spf13/cobra"
 	"github.com/urupedev/arandu/v2/apps/agentd/config"
+	"github.com/urupedev/arandu/v2/apps/agentd/runs"
 	"github.com/urupedev/arandu/v2/apps/agentd/server"
 	"github.com/urupedev/arandu/v2/apps/agentd/service"
 	"github.com/urupedev/arandu/v2/arandu"
 	"github.com/urupedev/arandu/v2/behavior/learning"
 	"github.com/urupedev/arandu/v2/behavior/persona"
+	runstore "github.com/urupedev/arandu/v2/behavior/run"
 	"github.com/urupedev/arandu/v2/behavior/session"
 	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/core/gateway/mcp"
@@ -122,6 +124,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 	// Initialize session store — prefer Postgres when DATABASE_URL is set
 	var sessionStore session.Store
 	var memStore domain.MemoryProvider
+	var runStore runstore.Store
 	var dbConn *sql.DB
 	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
 		var err error
@@ -140,6 +143,13 @@ func runServer(cmd *cobra.Command, args []string) error {
 		sessionStore = pgSessionStore
 		slog.Default().Info("session store: postgres")
 
+		pgRunStore := runstore.NewPostgresStore(dbConn)
+		if err := pgRunStore.EnsureSchema(ctx); err != nil {
+			return fmt.Errorf("failed to ensure run schema: %w", err)
+		}
+		runStore = pgRunStore
+		slog.Default().Info("run store: postgres")
+
 		pg := &memoryproviders.PostgresProvider{DB: dbConn}
 		if err := pg.EnsureSchema(ctx); err != nil {
 			return fmt.Errorf("failed to ensure memory schema: %w", err)
@@ -148,8 +158,10 @@ func runServer(cmd *cobra.Command, args []string) error {
 		slog.Default().Info("memory store: postgres")
 	} else {
 		sessionStore = session.NewMemoryStore()
+		runStore = runstore.NewMemoryStore()
 		memStore = memoryproviders.NewInMemoryProvider()
 		slog.Default().Info("session store: in-memory (set DATABASE_URL for persistence)")
+		slog.Default().Info("run store: in-memory (set DATABASE_URL for persistence)")
 		slog.Default().Info("memory store: in-memory (set DATABASE_URL for persistence)")
 	}
 
@@ -246,6 +258,10 @@ func runServer(cmd *cobra.Command, args []string) error {
 
 	limiter := ratelimit.New(100)
 
+	runService := runs.NewService(runStore, runs.WithLogger(slog.Default()))
+	defer runService.Close()
+	slog.Default().Info("runtime api: /v1/runs")
+
 	cleanupWorker := worker.NewBackgroundWorker("rate-limiter-cleanup", 5*time.Minute, func(ctx context.Context) {
 		limiter.CleanupExpired()
 	})
@@ -281,6 +297,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 		CORSOrigins: cfg.CORSOrigins,
 		Logger:      slog.Default(),
 		Health:      healthChecker,
+		RunService:  runService,
 	}, agentSvc)
 
 	go func() {
