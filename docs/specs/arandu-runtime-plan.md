@@ -1,7 +1,7 @@
 ---
 class: spec
 status: living
-updated: 2026-11-08
+updated: 2026-11-09
 source_code: engine/, behavior/, apps/agentd/, docs/specs/
 ---
 
@@ -39,8 +39,10 @@ source_code: engine/, behavior/, apps/agentd/, docs/specs/
   snapshot hashes, budget thresholds and declarative compaction policy.
 - `engine/core/agent/control` exposes bounded self-management tools with policy,
   audit and tenant enforcement.
-- Missing: goal wiring in the Runtime API, provider setup/auth endpoints,
-  usage/budget wiring in the Runtime API.
+- `apps/agentd/runs` also exposes goal read/pause/resume, tenant usage
+  aggregation and the provider inventory/auth lifecycle.
+- Missing: provider adapters registered in `agentd` at startup, usage recording
+  from live runner calls, and goal creation by the host runner.
 - Tests are deterministic; VCR only, no real LLM calls.
 
 ## 2. Target state
@@ -151,7 +153,8 @@ Prompts and thresholds are versioned packs and covered by evals.
 attempt; the engine answers `wait`, `continue`, `done`, `blocked`, `ask`,
 `paused`, `stopped`, `exhausted` or `failed`. Auditor and gates are injected,
 so tests use fakes and no provider is called. Engine state is in-process and
-keyed by run; the Runtime API can expose it once host wiring lands.
+keyed by run; the Runtime API exposes read, pause and resume through
+`runs.GoalStore`.
 
 ## 5. Variants and fusion
 

@@ -16,6 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/urupedev/arandu/v2/apps/agentd/runs"
+	"github.com/urupedev/arandu/v2/behavior/goal"
 	"github.com/urupedev/arandu/v2/behavior/run"
 	"github.com/urupedev/arandu/v2/infra/auth"
 	"github.com/urupedev/arandu/v2/infra/httperror"
@@ -34,13 +35,22 @@ type testEnv struct {
 
 func newTestEnv(t *testing.T, opts ...runs.Option) *testEnv {
 	t.Helper()
+	return newTestEnvWithHandler(t, runs.HandlerConfig{}, opts...)
+}
+
+func newTestEnvWithHandler(t *testing.T, handlerConfig runs.HandlerConfig, opts ...runs.Option) *testEnv {
+	t.Helper()
 	store := run.NewMemoryStore()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	allOpts := append([]runs.Option{runs.WithLogger(logger)}, opts...)
 	service := runs.NewService(store, allOpts...)
 	t.Cleanup(service.Close)
 
-	h := runs.NewHandler(runs.HandlerConfig{Service: service, Logger: logger})
+	handlerConfig.Service = service
+	if handlerConfig.Logger == nil {
+		handlerConfig.Logger = logger
+	}
+	h := runs.NewHandler(handlerConfig)
 	router := chi.NewRouter()
 	router.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -66,6 +76,27 @@ func newTestEnv(t *testing.T, opts ...runs.Option) *testEnv {
 		r.Post("/{runID}/resume", h.Resume)
 		r.Post("/{runID}/steer", h.Steer)
 		r.Get("/{runID}/checkpoints", h.Checkpoints)
+	})
+	router.Route("/v1/goals", func(r chi.Router) {
+		r.NotFound(h.NotFound)
+		r.MethodNotAllowed(h.MethodNotAllowed)
+		r.Get("/{runID}", h.GetGoal)
+		r.Post("/{runID}/pause", h.PauseGoal)
+		r.Post("/{runID}/resume", h.ResumeGoal)
+	})
+	router.Route("/v1/usage", func(r chi.Router) {
+		r.NotFound(h.NotFound)
+		r.MethodNotAllowed(h.MethodNotAllowed)
+		r.Get("/", h.Usage)
+	})
+	router.Route("/v1/providers", func(r chi.Router) {
+		r.NotFound(h.NotFound)
+		r.MethodNotAllowed(h.MethodNotAllowed)
+		r.Get("/", h.ListProviders)
+		r.Post("/{instance}/auth/start", h.StartProviderAuth)
+		r.Post("/{instance}/auth/complete", h.CompleteProviderAuth)
+		r.Post("/{instance}/auth/cancel", h.CancelProviderAuth)
+		r.Post("/{instance}/logout", h.LogoutProvider)
 	})
 
 	return &testEnv{store: store, service: service, handler: router}
@@ -150,6 +181,15 @@ func decodeRun(t *testing.T, rec *httptest.ResponseRecorder) *run.Run {
 	var item run.Run
 	if err := json.Unmarshal(rec.Body.Bytes(), &item); err != nil {
 		t.Fatalf("decode run: %v (body %s)", err, rec.Body.String())
+	}
+	return &item
+}
+
+func decodeGoal(t *testing.T, rec *httptest.ResponseRecorder) *goal.Goal {
+	t.Helper()
+	var item goal.Goal
+	if err := json.Unmarshal(rec.Body.Bytes(), &item); err != nil {
+		t.Fatalf("decode goal: %v (body %s)", err, rec.Body.String())
 	}
 	return &item
 }

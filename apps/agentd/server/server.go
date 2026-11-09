@@ -24,6 +24,7 @@ import (
 	"github.com/urupedev/arandu/v2/apps/agentd/runs"
 	"github.com/urupedev/arandu/v2/apps/agentd/service"
 	runstore "github.com/urupedev/arandu/v2/behavior/run"
+	"github.com/urupedev/arandu/v2/engine/core/agent/control"
 )
 
 type Config struct {
@@ -35,6 +36,16 @@ type Config struct {
 	Logger      *slog.Logger
 	Health      health.Checker
 	RunService  *runs.Service
+	// GoalStore enables the goal endpoints. Nil answers 503 GOALS_DISABLED.
+	GoalStore runs.GoalStore
+	// Usage enables GET /v1/usage. Nil answers 503 USAGE_DISABLED.
+	Usage runs.UsageQuerier
+	// Providers enables the provider setup endpoints. Nil answers 503
+	// PROVIDERS_DISABLED. These endpoints never start auth during a read.
+	Providers runs.ProviderRegistry
+	// Control is injected into the agent service when non-nil. Control tools
+	// are agent-callable only; the runtime never exposes them over HTTP.
+	Control *control.Service
 }
 
 func New(cfg Config, agentSvc *service.AgentService) *http.Server {
@@ -53,7 +64,16 @@ func New(cfg Config, agentSvc *service.AgentService) *http.Server {
 		runService = runs.NewService(runstore.NewMemoryStore(), runs.WithLogger(logger))
 		logger.Warn("run service not configured; using an in-memory store")
 	}
-	runHandler := runs.NewHandler(runs.HandlerConfig{Service: runService, Logger: logger})
+	if cfg.Control != nil && agentSvc != nil {
+		agentSvc.WithControl(cfg.Control)
+	}
+	runHandler := runs.NewHandler(runs.HandlerConfig{
+		Service:   runService,
+		Goals:     cfg.GoalStore,
+		Usage:     cfg.Usage,
+		Providers: cfg.Providers,
+		Logger:    logger,
+	})
 
 	r := chi.NewRouter()
 
@@ -88,6 +108,33 @@ func New(cfg Config, agentSvc *service.AgentService) *http.Server {
 		r.Post("/{runID}/resume", runHandler.Resume)
 		r.Post("/{runID}/steer", runHandler.Steer)
 		r.Get("/{runID}/checkpoints", runHandler.Checkpoints)
+	})
+
+	r.Route("/v1/goals", func(r chi.Router) {
+		r.Use(authMiddleware(cfg)...)
+		r.NotFound(runHandler.NotFound)
+		r.MethodNotAllowed(runHandler.MethodNotAllowed)
+		r.Get("/{runID}", runHandler.GetGoal)
+		r.Post("/{runID}/pause", runHandler.PauseGoal)
+		r.Post("/{runID}/resume", runHandler.ResumeGoal)
+	})
+
+	r.Route("/v1/usage", func(r chi.Router) {
+		r.Use(authMiddleware(cfg)...)
+		r.NotFound(runHandler.NotFound)
+		r.MethodNotAllowed(runHandler.MethodNotAllowed)
+		r.Get("/", runHandler.Usage)
+	})
+
+	r.Route("/v1/providers", func(r chi.Router) {
+		r.Use(authMiddleware(cfg)...)
+		r.NotFound(runHandler.NotFound)
+		r.MethodNotAllowed(runHandler.MethodNotAllowed)
+		r.Get("/", runHandler.ListProviders)
+		r.Post("/{instance}/auth/start", runHandler.StartProviderAuth)
+		r.Post("/{instance}/auth/complete", runHandler.CompleteProviderAuth)
+		r.Post("/{instance}/auth/cancel", runHandler.CancelProviderAuth)
+		r.Post("/{instance}/logout", runHandler.LogoutProvider)
 	})
 
 	r.Route("/v1/agents/{agent_id}", func(r chi.Router) {

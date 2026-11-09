@@ -51,12 +51,23 @@ var (
 // HandlerConfig configures the Runtime API handler.
 type HandlerConfig struct {
 	Service *Service
-	Logger  *slog.Logger
+	// Goals is the goal engine surface. Nil disables goal endpoints with 503.
+	Goals GoalStore
+	// Usage is the usage aggregation surface. Nil disables /v1/usage with 503.
+	Usage UsageQuerier
+	// Providers is the provider registry. Nil disables provider endpoints with
+	// 503. Reading providers never starts an authentication flow.
+	Providers ProviderRegistry
+	Logger    *slog.Logger
 }
 
-// Handler implements the HTTP transport for durable runs.
+// Handler implements the HTTP transport for durable runs, goals, usage and
+// provider setup.
 type Handler struct {
-	service *Service
+	service   *Service
+	goals     GoalStore
+	usage     UsageQuerier
+	providers ProviderRegistry
 }
 
 // NewHandler creates a Runtime API handler. A nil service falls back to an
@@ -70,7 +81,12 @@ func NewHandler(cfg HandlerConfig) *Handler {
 	if service == nil {
 		service = NewService(nil, WithLogger(logger))
 	}
-	return &Handler{service: service}
+	return &Handler{
+		service:   service,
+		goals:     cfg.Goals,
+		usage:     cfg.Usage,
+		providers: cfg.Providers,
+	}
 }
 
 // Create handles POST /v1/runs.
@@ -249,9 +265,9 @@ func (h *Handler) Checkpoints(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, checkpoints)
 }
 
-// NotFound renders the stable error envelope for unknown run API paths.
+// NotFound renders the stable error envelope for unknown runtime API paths.
 func (h *Handler) NotFound(w http.ResponseWriter, r *http.Request) {
-	httperror.SendErrorContext(r.Context(), w, codeNotFound, "run API endpoint not found", http.StatusNotFound)
+	httperror.SendErrorContext(r.Context(), w, codeNotFound, "runtime API endpoint not found", http.StatusNotFound)
 }
 
 // MethodNotAllowed renders the stable error envelope for wrong methods.

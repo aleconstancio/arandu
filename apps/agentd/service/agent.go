@@ -17,6 +17,7 @@ import (
 	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/core/agent"
 	"github.com/urupedev/arandu/v2/engine/core/agent/adapters"
+	"github.com/urupedev/arandu/v2/engine/core/agent/control"
 	"github.com/urupedev/arandu/v2/engine/core/gateway"
 	"github.com/urupedev/arandu/v2/engine/core/gateway/mcp"
 	"github.com/urupedev/arandu/v2/engine/core/jsonutil"
@@ -44,6 +45,7 @@ type AgentService struct {
 	broker          *sse.SSEBroker
 	maxTurns        int
 	mcpRegistry     *mcp.MCPRegistry
+	control         *control.Service
 }
 
 func NewAgentService(
@@ -117,6 +119,18 @@ func (s *AgentService) WithMaxTurns(n int) *AgentService {
 // WithMCPRegistry sets the MCP registry for external tool discovery.
 func (s *AgentService) WithMCPRegistry(r *mcp.MCPRegistry) *AgentService {
 	s.mcpRegistry = r
+	return s
+}
+
+// WithControl exposes the bounded control tools to the agent. The tools are
+// agent-callable only; agentd never mounts them as HTTP endpoints. A nil
+// service leaves the registry unchanged.
+func (s *AgentService) WithControl(c *control.Service) *AgentService {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if c != nil {
+		s.control = c
+	}
 	return s
 }
 
@@ -384,11 +398,25 @@ func (s *AgentService) resolveProvider(req ChatRequest) (domain.LLMClient, strin
 	return llm, modelID, nil
 }
 
-// getOrganizationTools returns registered tools for a organization.
+// getOrganizationTools returns registered tools for a organization, including
+// the bounded control tools when a control service is injected. The returned
+// map is a copy so callers never observe later registrations.
 func (s *AgentService) getOrganizationTools(organizationID string) map[string]gateway.Tool {
 	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.tools[organizationID]
+	controlService := s.control
+	organizationTools := s.tools[organizationID]
+	merged := make(map[string]gateway.Tool, len(organizationTools))
+	for name, tool := range organizationTools {
+		merged[name] = tool
+	}
+	s.mu.RUnlock()
+
+	if controlService != nil {
+		for _, tool := range controlService.Tools() {
+			merged[tool.Name()] = tool
+		}
+	}
+	return merged
 }
 
 // persistTurns saves user and assistant turns to the session store.
@@ -476,12 +504,17 @@ func (s *AgentService) UnregisterTool(organizationID, name string) bool {
 }
 
 func (s *AgentService) ListTools(organizationID string) []domain.ToolDefinition {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return gateway.ToolDefinitions(s.tools[organizationID])
+	return gateway.ToolDefinitions(s.getOrganizationTools(organizationID))
 }
 
 func (s *AgentService) ExecuteTool(ctx context.Context, organizationID string, call domain.ToolCall) (domain.ToolResult, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	// Control tools read the tenant from the execution context, never from
+	// model-supplied arguments.
+	ctx = control.WithTenant(ctx, organizationID)
+
 	// Check MCP registry first
 	if s.mcpRegistry != nil {
 		for _, tool := range s.mcpRegistry.ListAllTools() {
@@ -491,10 +524,7 @@ func (s *AgentService) ExecuteTool(ctx context.Context, organizationID string, c
 		}
 	}
 
-	s.mu.RLock()
-	organizationTools := s.tools[organizationID]
-	tool, ok := organizationTools[call.Function.Name]
-	s.mu.RUnlock()
+	tool, ok := s.getOrganizationTools(organizationID)[call.Function.Name]
 	if !ok {
 		return domain.ToolResult{
 			Output:  jsonutil.MarshalOrError(fmt.Sprintf("tool %q not found", call.Function.Name)),

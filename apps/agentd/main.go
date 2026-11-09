@@ -19,11 +19,14 @@ import (
 	"github.com/urupedev/arandu/v2/apps/agentd/server"
 	"github.com/urupedev/arandu/v2/apps/agentd/service"
 	"github.com/urupedev/arandu/v2/arandu"
+	"github.com/urupedev/arandu/v2/behavior/goal"
 	"github.com/urupedev/arandu/v2/behavior/learning"
 	"github.com/urupedev/arandu/v2/behavior/persona"
 	runstore "github.com/urupedev/arandu/v2/behavior/run"
 	"github.com/urupedev/arandu/v2/behavior/session"
+	"github.com/urupedev/arandu/v2/behavior/usage"
 	"github.com/urupedev/arandu/v2/domain"
+	"github.com/urupedev/arandu/v2/engine/core/agent/provider"
 	"github.com/urupedev/arandu/v2/engine/core/gateway/mcp"
 	"github.com/urupedev/arandu/v2/engine/core/prompt"
 	memoryproviders "github.com/urupedev/arandu/v2/engine/memory/providers"
@@ -260,7 +263,15 @@ func runServer(cmd *cobra.Command, args []string) error {
 
 	runService := runs.NewService(runStore, runs.WithLogger(slog.Default()))
 	defer runService.Close()
-	slog.Default().Info("runtime api: /v1/runs")
+
+	goalEngine := goal.NewEngine()
+	usageAggregator, err := usage.NewAggregator(usage.NewMemoryStore())
+	if err != nil {
+		return fmt.Errorf("initialize usage aggregator: %w", err)
+	}
+	providerRegistry := provider.NewRegistry()
+	slog.Default().Info("runtime api: /v1/runs /v1/goals /v1/usage /v1/providers")
+	slog.Default().Info("provider registry initialized", "instances", len(providerRegistry.List()))
 
 	cleanupWorker := worker.NewBackgroundWorker("rate-limiter-cleanup", 5*time.Minute, func(ctx context.Context) {
 		limiter.CleanupExpired()
@@ -298,6 +309,9 @@ func runServer(cmd *cobra.Command, args []string) error {
 		Logger:      slog.Default(),
 		Health:      healthChecker,
 		RunService:  runService,
+		GoalStore:   goalEngine,
+		Usage:       usageAggregator,
+		Providers:   providerRegistry,
 	}, agentSvc)
 
 	go func() {
