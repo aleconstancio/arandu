@@ -27,15 +27,21 @@ source_code: engine/, behavior/, apps/agentd/, docs/specs/
   pause/resume and user stop.
 - `behavior/variants` has tenant/workspace-scoped fanout groups, structured
   variant comparison and multi-parent fusion provenance in memory.
+<<<<<<< HEAD
 - `behavior/walkthrough` builds anchored, ordered revision walkthroughs with
   descriptive observations, deterministic cache keys and outdated/not-covered
   staleness checks.
+- `behavior/usage` aggregates per-run, per-tenant, per-model and per-period token
+  and cost telemetry in integer micro-cents, with idempotent records and a quota
+  hook.
 - `apps/agentd/runs` exposes the Runtime API over HTTP/SSE with tenant scoping,
   idempotency keys, stable error envelopes and replay from `after_sequence`.
 - `engine/core/agent/context` accounts token/cost usage, context breakdown and
   snapshot hashes, budget thresholds and declarative compaction policy.
-- Missing: goal wiring in the Runtime API, provider lifecycle protocol, runtime
-  control tools, prompt-pack registry, usage/cost aggregation.
+- `engine/core/agent/control` exposes bounded self-management tools with policy,
+  audit and tenant enforcement.
+- Missing: goal wiring in the Runtime API, provider setup/auth endpoints,
+  usage/budget wiring in the Runtime API.
 - Tests are deterministic; VCR only, no real LLM calls.
 
 ## 2. Target state
@@ -46,6 +52,7 @@ Arandu exposes a **standard Runtime API** and remains embeddable as a Go library
 behavior/run         durable run, events, checkpoints, lease, resume, cancel
 behavior/goal        objective, auditor, budget, continuations, stop rules
 behavior/variants    fanout, comparison, fusion
+behavior/usage       token/cost aggregation, budget hooks
 behavior/walkthrough anchored explanation of revision diffs
 behavior/packs       versioned prompt packs, overrides, evals
 engine/core/agent/provider  lifecycle, capabilities, auth, usage
