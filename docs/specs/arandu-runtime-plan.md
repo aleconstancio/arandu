@@ -22,10 +22,12 @@ source_code: engine/, behavior/, apps/agentd/, docs/specs/
 - `agent/orchestrate` has chain, fanout, swarm, supervisor and mailbox.
 - `behavior/run` has the durable run contract, in-memory and Postgres stores,
   idempotent create/cancel, event sequencing, checkpoints, leases and resume.
+- `behavior/variants` has tenant/workspace-scoped fanout groups, structured
+  variant comparison and multi-parent fusion provenance in memory.
 - `apps/agentd/runs` exposes the Runtime API over HTTP/SSE with tenant scoping,
   idempotency keys, stable error envelopes and replay from `after_sequence`.
-- Missing: goal loop, variants/fusion, walkthrough, provider lifecycle protocol,
-  context accounting, runtime control tools, prompt-pack registry, usage/cost
+- Missing: goal loop, walkthrough, provider lifecycle protocol, context
+  accounting, runtime control tools, prompt-pack registry, usage/cost
   aggregation.
 - Tests are deterministic; VCR only, no real LLM calls.
 
