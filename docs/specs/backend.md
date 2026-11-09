@@ -31,6 +31,8 @@ Pure Go implementation with `CGO_ENABLED=0` for portable builds and fast test ex
 | `behavior/learning/` | Learning executor with observation pipeline |
 | `behavior/identity/` | Identity management |
 | `behavior/session/` | Session management and storage (Memory & Postgres) |
+| `behavior/run/` | Durable runs, events, checkpoints, leases, resume |
+| `behavior/goal/` | Bounded goal loop, quiet-window auditor, gates, budgets |
 | `behavior/persona/` | Persona overlay, modulation, resolution |
 | `behavior/compact/` | Conversation compaction |
 | `behavior/share/` | Conversation sharing |

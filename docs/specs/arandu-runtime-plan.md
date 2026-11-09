@@ -22,11 +22,14 @@ source_code: engine/, behavior/, apps/agentd/, docs/specs/
 - `agent/orchestrate` has chain, fanout, swarm, supervisor and mailbox.
 - `behavior/run` has the durable run contract, in-memory and Postgres stores,
   idempotent create/cancel, event sequencing, checkpoints, leases and resume.
+- `behavior/goal` has the bounded goal loop: one goal per run, quiet-window
+  auditor, deterministic gates, budget/continuation/blocked stop rules,
+  pause/resume and user stop.
 - `apps/agentd/runs` exposes the Runtime API over HTTP/SSE with tenant scoping,
   idempotency keys, stable error envelopes and replay from `after_sequence`.
-- Missing: goal loop, variants/fusion, walkthrough, provider lifecycle protocol,
-  context accounting, runtime control tools, prompt-pack registry, usage/cost
-  aggregation.
+- Missing: goal loop wiring in the Runtime API, variants/fusion, walkthrough,
+  provider lifecycle protocol, context accounting, runtime control tools,
+  prompt-pack registry, usage/cost aggregation.
 - Tests are deterministic; VCR only, no real LLM calls.
 
 ## 2. Target state
@@ -131,6 +134,12 @@ Invariants:
 - One goal per run; a goal may not cross a human approval gate.
 
 Prompts and thresholds are versioned packs and covered by evals.
+
+`behavior/goal` implements this contract. A host calls `Step` after each
+attempt; the engine answers `wait`, `continue`, `done`, `blocked`, `ask`,
+`paused`, `stopped`, `exhausted` or `failed`. Auditor and gates are injected,
+so tests use fakes and no provider is called. Engine state is in-process and
+keyed by run; the Runtime API can expose it once host wiring lands.
 
 ## 5. Variants and fusion
 
