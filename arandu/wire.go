@@ -110,6 +110,7 @@ func (s *Server) wire() error {
 	if s.config.promptEngine != nil {
 		ctxAssembler = &adapters.PromptAssembler{
 			Engine:             s.config.promptEngine,
+			Blueprint:          defaultBlueprint(),
 			ModelContextWindow: 128000,
 			ResponseReserve:    8000,
 		}
