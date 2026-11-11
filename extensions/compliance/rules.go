@@ -77,6 +77,9 @@ func LGPDProfile() []AnonymizeRule {
 }
 
 // VicoProfile returns Vico-specific compliance rules (LGPD + extended patterns).
+//
+// Deprecated: the Vico profile belongs to Vico's pack. Arandu core should not
+// name a vertical product; use a product-defined compliance profile instead.
 func VicoProfile() []AnonymizeRule {
 	rules := DefaultRules()
 

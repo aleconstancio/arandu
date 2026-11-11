@@ -1,5 +1,9 @@
 // Package legal provides legal-domain extensions for the Arandu framework.
 //
+// Deprecated: legal-domain code belongs to Vico's pack, not the Arandu core.
+// This package remains for v2.x compatibility and will be removed in v3. Do
+// not add new legal logic here.
+//
 // It implements the context.WithValue pattern for passing legal-domain metadata
 // (tenant, item, jurisdiction, process number) through the pipeline without
 // modifying core Arandu interfaces.

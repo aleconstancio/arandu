@@ -44,8 +44,6 @@ type Server struct {
 	// interface field is non-nil, and Anonymize would dereference it. Keeping
 	// the field as the interface makes "compliance disabled" an actual nil.
 	complianceAnonymizer corecompliance.Anonymizer
-	learningDispatcher   *domain.LearningDispatcher
-	learningExecutor     domain.LearningExecutor
 	gw                   *gateway.Gateway
 	toolRegistry         *gateway.DefaultToolRegistry
 	orchestrator         orchestrate.Orchestrator

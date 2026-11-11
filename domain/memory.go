@@ -50,23 +50,27 @@ type OpenLoop struct {
 
 // MemoryUnit is the core memory record.
 type MemoryUnit struct {
-	ID           string            `json:"id"`
-	Tier         MemoryTier        `json:"tier"`
-	Kind         MemoryCapsuleKind `json:"kind"`
-	Content      string            `json:"content"`
-	MainTopic    string            `json:"main_topic"`
-	Participants []string          `json:"participants"`
-	Mood         string            `json:"mood,omitempty"`
-	TypedFacts   TypedFacts        `json:"typed_facts"`
-	OpenLoops    []OpenLoop        `json:"open_loops,omitempty"`
-	Category     string            `json:"category,omitempty"`
-	Tags         []string          `json:"tags,omitempty"`
-	Source       string            `json:"source"`
-	Salience     float64           `json:"salience"`
-	CreatedAt    time.Time         `json:"created_at"`
-	AccessedAt   time.Time         `json:"accessed_at"`
-	AccessCount  int               `json:"access_count"`
-	DecayedAt    *time.Time        `json:"decayed_at,omitempty"`
+	ID string `json:"id"`
+	// OrganizationID scopes the unit to a tenant. Empty means the legacy
+	// single-tenant mode. Multi-tenant hosts should implement
+	// TenantMemoryProvider.
+	OrganizationID string            `json:"organization_id,omitempty"`
+	Tier           MemoryTier        `json:"tier"`
+	Kind           MemoryCapsuleKind `json:"kind"`
+	Content        string            `json:"content"`
+	MainTopic      string            `json:"main_topic"`
+	Participants   []string          `json:"participants"`
+	Mood           string            `json:"mood,omitempty"`
+	TypedFacts     TypedFacts        `json:"typed_facts"`
+	OpenLoops      []OpenLoop        `json:"open_loops,omitempty"`
+	Category       string            `json:"category,omitempty"`
+	Tags           []string          `json:"tags,omitempty"`
+	Source         string            `json:"source"`
+	Salience       float64           `json:"salience"`
+	CreatedAt      time.Time         `json:"created_at"`
+	AccessedAt     time.Time         `json:"accessed_at"`
+	AccessCount    int               `json:"access_count"`
+	DecayedAt      *time.Time        `json:"decayed_at,omitempty"`
 }
 
 // Observation represents a raw observation to be compiled into memory.
@@ -105,6 +109,20 @@ type MemoryProvider interface {
 	DeleteByID(ctx context.Context, id string) error
 	Forget(ctx context.Context, threshold float64) (int, error)
 	Count(ctx context.Context) (int64, error)
+}
+
+// TenantMemoryProvider is the tenant-scoped memory contract for v2.1.
+//
+// Existing MemoryProvider implementations remain valid for single-tenant
+// deployments. A multi-tenant host must implement this interface (or wrap a
+// provider with a tenant filter) so that every read and write is scoped by
+// organization ID. The interface is additive: it does not break v2 consumers.
+type TenantMemoryProvider interface {
+	StoreForTenant(ctx context.Context, organizationID string, unit MemoryUnit) error
+	RecallForTenant(ctx context.Context, organizationID, query string, opts RecallOptions) ([]MemoryUnit, error)
+	GetByTierForTenant(ctx context.Context, organizationID string, tier MemoryTier, opts RecallOptions) ([]MemoryUnit, error)
+	DeleteByIDForTenant(ctx context.Context, organizationID, id string) error
+	CountForTenant(ctx context.Context, organizationID string) (int64, error)
 }
 
 // RecallOptions controls memory recall behavior.
