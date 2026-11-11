@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "repo": "arandu",
+  "role": "producer",
+  "normative_paths": [
+    "PROJECT.md",
+    "AGENTS.md",
+    "docs/adr/",
+    "docs/legal/",
+    "contracts/",
+    "docs/specs/openapi.yaml"
+  ],
+  "implementation_paths": [
+    "engine/",
+    "behavior/",
+    "extensions/",
+    "apps/",
+    "cmd/",
+    "arandu/",
+    "domain/",
+    "infra/"
+  ],
+  "surface_targets": [
+    "openapi",
+    "contract"
+  ],
+  "linked_consumers": [
+    "vico",
+    "jatai"
+  ],
+  "memory_dir": ".archon/memory.d",
+  "backlog_dir": ".archon/backlog.d",
+  "traces_dir": ".archon/traces",
+  "approvals_dir": ".archon/approvals",
+  "surface": {
+    "type": "openapi",
+    "path": "docs/specs/openapi.yaml",
+    "extra_paths": [
+      "contracts/mycelium.md"
+    ],
+    "manifest": ".archon/surface/arandu.json"
+  }
+}
