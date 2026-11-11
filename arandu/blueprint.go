@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/core/prompt"
 )
 
@@ -30,7 +31,30 @@ func (queryRetriever) Retrieve(_ context.Context, params map[string]string, _ in
 // defaultBlueprint is the façade's context strategy. A host that supplies a
 // prompt engine with WithPromptEngine gets this blueprint instead of the zero
 // value, which the engine rejects.
-func defaultBlueprint() prompt.Blueprint {
+//
+// When a memory provider is configured, a memory layer recalls units through
+// prompt.MemoryRetriever, so WithMemoryStore reaches the context instead of
+// only setting a field.
+func defaultBlueprint(mem domain.MemoryProvider) prompt.Blueprint {
+	layers := []prompt.Layer{
+		{
+			Name:      "user_input",
+			Priority:  80,
+			MaxTokens: 8000,
+			Usage:     "user_message",
+			Retriever: queryRetriever{},
+		},
+	}
+	if mem != nil {
+		layers = append(layers, prompt.Layer{
+			Name:      "memory",
+			Priority:  40,
+			MaxTokens: 2000,
+			Usage:     "recalled_memory",
+			Retriever: &prompt.MemoryRetriever{Provider: mem, MaxItems: 10},
+		})
+	}
+
 	return prompt.Blueprint{
 		Name: "arandu-default",
 		Preamble: prompt.Preamble{
@@ -38,14 +62,6 @@ func defaultBlueprint() prompt.Blueprint {
 			Audience: "user",
 			Style:    "helpful, concise",
 		},
-		Layers: []prompt.Layer{
-			{
-				Name:      "user_input",
-				Priority:  80,
-				MaxTokens: 8000,
-				Usage:     "user_message",
-				Retriever: queryRetriever{},
-			},
-		},
+		Layers: layers,
 	}
 }

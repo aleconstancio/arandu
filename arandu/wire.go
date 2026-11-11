@@ -14,6 +14,7 @@ import (
 	"github.com/urupedev/arandu/v2/engine/core/agent/adapters"
 	corecompliance "github.com/urupedev/arandu/v2/engine/core/compliance"
 	"github.com/urupedev/arandu/v2/engine/core/gateway"
+	"github.com/urupedev/arandu/v2/engine/core/prompt"
 	memoryproviders "github.com/urupedev/arandu/v2/engine/memory/providers"
 	"github.com/urupedev/arandu/v2/engine/providers/gemini"
 	"github.com/urupedev/arandu/v2/engine/providers/openrouter"
@@ -58,6 +59,8 @@ func (s *Server) wire() error {
 			s.sessionStore = session.NewMemoryStore()
 		}
 	}
+
+	s.memoryProvider = s.config.memoryProvider
 
 	var defaultClient domain.LLMClient
 	providers := make(map[string]domain.LLMClient)
@@ -107,14 +110,30 @@ func (s *Server) wire() error {
 	}
 
 	var ctxAssembler agent.ContextAssembler
-	if s.config.promptEngine != nil {
+	switch {
+	case s.config.promptEngine != nil:
 		ctxAssembler = &adapters.PromptAssembler{
 			Engine:             s.config.promptEngine,
-			Blueprint:          defaultBlueprint(),
+			Blueprint:          defaultBlueprint(s.config.memoryProvider),
 			ModelContextWindow: 128000,
 			ResponseReserve:    8000,
 		}
-	} else {
+	case s.config.memoryProvider != nil:
+		// Memory recall needs a retrieval stage, and the simple assembler has
+		// none. Build a façade-owned engine so the configured provider is
+		// wired rather than silently ignored; carry the compliance anonymizer
+		// onto it because wireCompliance only guards host-supplied engines.
+		var engineOpts []prompt.EngineOption
+		if s.complianceAnonymizer != nil {
+			engineOpts = append(engineOpts, prompt.WithAnonymizer(s.complianceAnonymizer))
+		}
+		ctxAssembler = &adapters.PromptAssembler{
+			Engine:             prompt.NewEngine(engineOpts...),
+			Blueprint:          defaultBlueprint(s.config.memoryProvider),
+			ModelContextWindow: 128000,
+			ResponseReserve:    8000,
+		}
+	default:
 		ctxAssembler = &adapters.SimplePromptAssembler{Anonymizer: s.complianceAnonymizer}
 	}
 
