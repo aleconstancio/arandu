@@ -41,8 +41,6 @@ type Server struct {
 	memoryProvider       memoryProvider
 	providers            map[string]domain.LLMClient
 	complianceAnonymizer *compliance.PipelineAnonymizer
-	learningDispatcher   *domain.LearningDispatcher
-	learningExecutor     domain.LearningExecutor
 	gw                   *gateway.Gateway
 	toolRegistry         *gateway.DefaultToolRegistry
 	orchestrator         orchestrate.Orchestrator

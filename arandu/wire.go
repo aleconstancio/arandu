@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/urupedev/arandu/v2/behavior/learning"
 	"github.com/urupedev/arandu/v2/behavior/session"
 	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/core/agent"
@@ -15,7 +14,6 @@ import (
 	corecompliance "github.com/urupedev/arandu/v2/engine/core/compliance"
 	"github.com/urupedev/arandu/v2/engine/core/gateway"
 	"github.com/urupedev/arandu/v2/engine/core/prompt"
-	memoryproviders "github.com/urupedev/arandu/v2/engine/memory/providers"
 	"github.com/urupedev/arandu/v2/engine/providers/gemini"
 	"github.com/urupedev/arandu/v2/engine/providers/openrouter"
 	"github.com/urupedev/arandu/v2/extensions/compliance"
@@ -342,17 +340,28 @@ func (s *Server) effectiveAnonymizer() corecompliance.Anonymizer {
 	return nil
 }
 
+// wireLearning rejects WithLearning because this pipeline never produces
+// learnable output.
+//
+// The learning executor consumes LearningResult.StanceUpdates, PersonaAdjust
+// and LearningSummary. No stage in the facade populates them: GatewayGenerator
+// fills only ReplyText and Completion, no Classifier stage is wired, and
+// learning.convertToObservations ignores Classification and ChannelID. Every
+// turn therefore reaches DefaultLearningExecutor.Execute with zero observations,
+// which returns immediately. Wiring a dispatcher anyway would log "learning
+// system enabled" and store nothing, so the option fails at wire time instead.
+//
+// The same empty LearningResult reaches the dispatcher in apps/agentd, which
+// wires learning directly; this refusal covers the facade only.
 func (s *Server) wireLearning() error {
 	if !s.config.LearningEnabled {
 		return nil
 	}
-
-	memStore := memoryproviders.NewInMemoryProvider()
-
-	executor, dispatcher := learning.SetupExecutor(memStore, s.logger)
-
-	s.learningDispatcher = dispatcher
-	s.learningExecutor = executor
-	s.logger.Info("learning system enabled")
-	return nil
+	return fmt.Errorf(
+		"arandu: WithLearning cannot be enabled: the pipeline produces an empty LearningResult " +
+			"(GatewayGenerator sets no StanceUpdates or InternalMonologue, no Classifier is wired, " +
+			"and learning.convertToObservations ignores Classification), so the learning executor " +
+			"receives zero observations on every turn and stores nothing; remove WithLearning until " +
+			"the generator emits learnable output",
+	)
 }
