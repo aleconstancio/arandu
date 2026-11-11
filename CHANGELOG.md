@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-11-11
+
+### Fixed
+
+- **Panic on the default path.** `Server.complianceAnonymizer` was a
+  `*compliance.PipelineAnonymizer`; with compliance disabled that is a nil
+  pointer, and storing it in the assembler's `Anonymizer` interface field
+  produced a non-nil interface holding nil. The assembler's nil check passed and
+  `Anonymize` dereferenced nil, so `Chat` panicked for any host that used
+  neither `WithMemoryStore` nor `WithPromptEngine`. Introduced in v2.5.0; the
+  field is now the `corecompliance.Anonymizer` interface, so disabled is a real
+  nil. Regression test fails on v2.5.0 with `nil pointer dereference`.
+- `WithCompliance("lgpd")` now redacts CPF and CNPJ, not only email and phone.
+
+### Changed
+
+- **`WithLearning` refuses at wire time.** The pipeline never produces
+  observations: `convertToObservations` reads only `StanceUpdates`,
+  `PersonaAdjust` and `LearningSummary`, and `GatewayGenerator` sets none of
+  them because no classifier stage is wired. A dispatcher would run and discard
+  every result, which is why the option logged `"learning system enabled"` and
+  did nothing. It now returns an error naming the limitation.
+- `Server.learningDispatcher` and `Server.learningExecutor` removed; they were
+  written and never read.
+
+### Note
+
+The same structural gap makes `apps/agentd`'s learning inert: its dispatcher is
+called, but it receives the same empty result. Fixing it needs a classifier
+stage that emits stances or persona adjustments, tracked separately.
+
 ## [2.5.0] - 2026-11-11
 
 ### Fixed
