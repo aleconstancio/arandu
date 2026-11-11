@@ -1,0 +1,7 @@
+{
+  "decision_ref": "docs/adr/0001-agent-bootstrap-tracker-and-soc.md",
+  "approved_by": "ale",
+  "approved_at": "2026-11-11T06:17:07+00:00",
+  "scope": "bootstrap, tracker and domain docs",
+  "note": "user authorized four-repo setup"
+}

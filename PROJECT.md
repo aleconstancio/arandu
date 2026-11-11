@@ -25,6 +25,7 @@
 - `extensions/`: compliance (PII/grounding), packs (YAML domain packs + eval harness), video
 - `infra/`: db (pgx migrations), auth (Supabase), middleware (ratelimit), context
 - `docs/specs/`: living technical contracts (architecture, backend, memory, mcp, packs, testing, deployment, learning, openapi/api yaml)
+- `docs/adr/`: architecture decisions; `docs/agents/`: tracker and domain configuration; `docs/specs/agent-guide.md`: module map, anti-patterns and Go conventions
 - `contracts/mycelium.md`: streaming contract with the Mycelium front-end
 
 ## 4. Non-Negotiable Invariants & Negative Space
@@ -34,3 +35,8 @@
 4. JEV access only through the `JEVClient` interface; no hardcoded endpoints.
 5. Single `go.mod` at root; `CGO_ENABLED=0` for all test/build recipes; interface-driven design (consumer-defined, 1–3 methods).
 6. Secrets never committed: only `.env.example` templates; no `.env`, keys, or `secrets/` in git.
+
+## 5. Agent Configuration
+- **Issue tracker:** GitHub (`urupedev/arandu`); conventions in `docs/agents/issue-tracker.md`.
+- **Triage:** `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`; see `docs/agents/triage-labels.md`.
+- **Domain docs:** single-context; `GLOSSARY.md` + `docs/adr/`; see `docs/agents/domain.md`.
