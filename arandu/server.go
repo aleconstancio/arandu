@@ -19,7 +19,7 @@ import (
 	"github.com/urupedev/arandu/v2/engine/core/gateway"
 	"github.com/urupedev/arandu/v2/engine/core/gateway/mcp"
 	"github.com/urupedev/arandu/v2/engine/core/prompt"
-	"github.com/urupedev/arandu/v2/extensions/compliance"
+	corecompliance "github.com/urupedev/arandu/v2/engine/core/compliance"
 	"github.com/urupedev/arandu/v2/infra/auth/permission"
 	"github.com/urupedev/arandu/v2/infra/server"
 	"github.com/urupedev/arandu/v2/infra/sse"
@@ -40,7 +40,10 @@ type Server struct {
 	sessionStore         session.Store
 	memoryProvider       memoryProvider
 	providers            map[string]domain.LLMClient
-	complianceAnonymizer *compliance.PipelineAnonymizer
+	// Interface, not a concrete pointer: a nil *PipelineAnonymizer stored in an
+	// interface field is non-nil, and Anonymize would dereference it. Keeping
+	// the field as the interface makes "compliance disabled" an actual nil.
+	complianceAnonymizer corecompliance.Anonymizer
 	learningDispatcher   *domain.LearningDispatcher
 	learningExecutor     domain.LearningExecutor
 	gw                   *gateway.Gateway
