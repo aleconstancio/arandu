@@ -40,3 +40,21 @@
 - **Issue tracker:** GitHub (`urupedev/arandu`); conventions in `docs/agents/issue-tracker.md`.
 - **Triage:** `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`; see `docs/agents/triage-labels.md`.
 - **Domain docs:** single-context; `GLOSSARY.md` + `docs/adr/`; see `docs/agents/domain.md`.
+
+## Harness Profile
+
+Enforced by `archon profile --check` (part of `just check-all`). Fields describe
+**consumption**; a producer declares `none` for the layer it publishes.
+
+```harness
+shape: library
+ai: none
+kernel: none
+ui: none
+identity: none
+```
+
+`ai: none` means the engine does not consume itself. The façade is `arandu/`;
+the deep tree is not part of the declared contract (REP-03).
+
+Target: unchanged. Arandu consumes nothing; it is consumed.

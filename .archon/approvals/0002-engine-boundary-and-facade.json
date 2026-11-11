@@ -1,0 +1,7 @@
+{
+  "decision_ref": "docs/adr/0002-engine-boundary-and-facade.md",
+  "approved_by": "Ale Constancio",
+  "approved_at": "2026-11-11T08:02:37+00:00",
+  "scope": "ecosystem replicator",
+  "note": "Represents Ring 0 authorization: 'pode executar tudo' (2026-11-11)"
+}
