@@ -116,6 +116,11 @@ func WithAnonymizer(a compliance.Anonymizer) EngineOption {
 	}
 }
 
+// Anonymizer returns the anonymizer configured on the engine, or nil if none
+// was set. It lets hosts and framework wiring verify that redaction is active
+// without mutating the engine after construction.
+func (e *Engine) Anonymizer() compliance.Anonymizer { return e.anonymizer }
+
 // WithCustomSteps appends custom assembly steps after the default chain.
 func WithCustomSteps(customSteps ...AssemblyStep) EngineOption {
 	return func(e *Engine) {

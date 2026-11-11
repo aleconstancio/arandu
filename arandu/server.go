@@ -206,6 +206,13 @@ func (s *Server) Stream(ctx context.Context, sessionID string, message string) (
 			}
 		}
 
+		message, history, err = s.anonymizeStream(ctx, message, history)
+		if err != nil {
+			s.logger.Error("compliance redaction failed", "error", err)
+			ch <- StreamEvent{Type: "error", Content: "compliance redaction failed"}
+			return
+		}
+
 		streamCfg := gateway.StreamConfig{
 			SystemPrompt: s.config.SystemPrompt,
 			UserPrompt:   message,

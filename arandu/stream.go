@@ -59,6 +59,13 @@ func (s *Server) streamAgentResponse(ctx context.Context, w http.ResponseWriter,
 		}
 	}
 
+	message, history, err := s.anonymizeStream(ctx, message, history)
+	if err != nil {
+		s.logger.Error("compliance redaction failed", "error", err)
+		s.writeSSE(w, flusher, "error", map[string]string{"message": "compliance redaction failed"})
+		return
+	}
+
 	streamCfg := gateway.StreamConfig{
 		SystemPrompt: "",
 		UserPrompt:   message,
@@ -100,6 +107,37 @@ func (s *Server) streamAgentResponse(ctx context.Context, w http.ResponseWriter,
 			s.writeSSE(w, flusher, "tool_result", event.Payload)
 		}
 	}
+}
+
+// anonymizeStream redacts PII from the outbound streaming prompt and history.
+// It returns the inputs unchanged when compliance is disabled.
+func (s *Server) anonymizeStream(ctx context.Context, message string, history []domain.Message) (string, []domain.Message, error) {
+	anonymizer := s.effectiveAnonymizer()
+	if anonymizer == nil {
+		return message, history, nil
+	}
+
+	redacted, err := anonymizer.Anonymize(ctx, message)
+	if err != nil {
+		return "", nil, fmt.Errorf("anonymize stream prompt: %w", err)
+	}
+	if len(history) == 0 {
+		return redacted, history, nil
+	}
+
+	redactedHistory := make([]domain.Message, len(history))
+	for i, msg := range history {
+		text, ok := msg.Content.(string)
+		if !ok {
+			return "", nil, fmt.Errorf("anonymize stream history[%d]: unsupported content type %T", i, msg.Content)
+		}
+		content, err := anonymizer.Anonymize(ctx, text)
+		if err != nil {
+			return "", nil, fmt.Errorf("anonymize stream history[%d]: %w", i, err)
+		}
+		redactedHistory[i] = domain.Message{Role: msg.Role, Content: content}
+	}
+	return redacted, redactedHistory, nil
 }
 
 func (s *Server) writeSSE(w http.ResponseWriter, flusher http.Flusher, eventType string, data any) {

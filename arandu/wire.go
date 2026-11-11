@@ -12,6 +12,7 @@ import (
 	"github.com/urupedev/arandu/v2/domain"
 	"github.com/urupedev/arandu/v2/engine/core/agent"
 	"github.com/urupedev/arandu/v2/engine/core/agent/adapters"
+	corecompliance "github.com/urupedev/arandu/v2/engine/core/compliance"
 	"github.com/urupedev/arandu/v2/engine/core/gateway"
 	memoryproviders "github.com/urupedev/arandu/v2/engine/memory/providers"
 	"github.com/urupedev/arandu/v2/engine/providers/gemini"
@@ -91,6 +92,13 @@ func (s *Server) wire() error {
 	s.wirePermissions()
 	s.wireBuiltinTools()
 
+	// Compliance must be resolved before the context assembler is built: in the
+	// default path the assembler carries the anonymizer, and in the
+	// host-supplied-engine path wiring fails unless that engine is guarded.
+	if err := s.wireCompliance(); err != nil {
+		return err
+	}
+
 	var ctxAssembler agent.ContextAssembler
 	if s.config.promptEngine != nil {
 		ctxAssembler = &adapters.PromptAssembler{
@@ -99,7 +107,7 @@ func (s *Server) wire() error {
 			ResponseReserve:    8000,
 		}
 	} else {
-		ctxAssembler = &adapters.SimplePromptAssembler{}
+		ctxAssembler = &adapters.SimplePromptAssembler{Anonymizer: s.complianceAnonymizer}
 	}
 
 	s.agent = &agent.Agent{
@@ -125,9 +133,6 @@ func (s *Server) wire() error {
 		s.logger.Info("database connected")
 	}
 
-	if err := s.wireCompliance(); err != nil {
-		return err
-	}
 	if err := s.wireLearning(); err != nil {
 		return err
 	}
@@ -247,6 +252,16 @@ func (s *Server) createProvider(name string, cfg ProviderConfig) (domain.LLMClie
 	}
 }
 
+// wireCompliance configures PII anonymization for the context assembler the
+// agent pipeline actually uses.
+//
+// Compliance is fail-closed. When a profile is configured, either the
+// pipeline's assembler carries an anonymizer or wire returns an error. A
+// prompt engine supplied with WithPromptEngine is immutable after construction,
+// so arandu cannot install the profile on it without risking a data race or a
+// silent no-op; the host must build it with prompt.WithAnonymizer. In that
+// branch arandu validates the profile name and verifies that the engine has an
+// anonymizer, but the host owns the anonymizer's rules.
 func (s *Server) wireCompliance() error {
 	if s.config.ComplianceProfile == "" {
 		return nil
@@ -262,9 +277,38 @@ func (s *Server) wireCompliance() error {
 		return fmt.Errorf("arandu: unknown compliance profile: %s", s.config.ComplianceProfile)
 	}
 
-	anonymizer := compliance.NewAnonymizer(rules)
-	s.complianceAnonymizer = compliance.NewPipelineAnonymizer(anonymizer)
+	if s.config.promptEngine != nil {
+		if s.config.promptEngine.Anonymizer() == nil {
+			return fmt.Errorf(
+				"arandu: compliance profile %q requires an anonymizer on the prompt engine supplied with WithPromptEngine; build it with prompt.WithAnonymizer(...) or omit WithPromptEngine",
+				s.config.ComplianceProfile,
+			)
+		}
+		s.logger.Info("compliance enabled",
+			"profile", s.config.ComplianceProfile,
+			"anonymizer", "host prompt engine",
+		)
+		return nil
+	}
+
+	s.complianceAnonymizer = compliance.NewPipelineAnonymizer(compliance.NewAnonymizer(rules))
 	s.logger.Info("compliance enabled", "profile", s.config.ComplianceProfile)
+	return nil
+}
+
+// effectiveAnonymizer returns the anonymizer that must guard arandu-owned LLM
+// calls, or nil when compliance is disabled. A host-supplied prompt engine owns
+// its anonymizer, so it is consulted when arandu did not build one.
+func (s *Server) effectiveAnonymizer() corecompliance.Anonymizer {
+	if s.config.ComplianceProfile == "" {
+		return nil
+	}
+	if s.complianceAnonymizer != nil {
+		return s.complianceAnonymizer
+	}
+	if s.config.promptEngine != nil {
+		return s.config.promptEngine.Anonymizer()
+	}
 	return nil
 }
 
