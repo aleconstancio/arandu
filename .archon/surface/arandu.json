@@ -2,10 +2,10 @@
   "schema": 2,
   "repo": "arandu",
   "type": "openapi",
-  "generated_at": "2026-11-11T06:17:07+00:00",
-  "root_hash": "sha256:e23e211e6c91239a0940314eb69d09f854aa9f10947d6834d64a11225abfd814",
+  "generated_at": "2026-11-11T10:19:08+00:00",
+  "root_hash": "sha256:d7e103c2b89baf334b9f9644782c92de55c1ff93e7cd4e606886facd9506e286",
   "files": {
-    "docs/specs/openapi.yaml": "sha256:02fa2e80c636ab7de66680e5bdba02fcf33e78fa2ebb20e022c201ae209c8bd4",
+    "docs/specs/openapi.yaml": "sha256:02c8210af41bc345e657eb9acb77e07d7b0166f0fcba7f5010c04cf10329c6c2",
     "contracts/mycelium.md": "sha256:bd4613c61f61d7cc1a553707e25bb2e2aa07115a00fa342428f39d82e2a244b6"
   }
 }
