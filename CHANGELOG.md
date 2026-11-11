@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-11-11
+
+### Fixed
+
+- `WithCompliance` was accepted, logged `"compliance enabled"` and never attached
+  the anonymizer: hosts got zero redaction. The anonymizer now reaches the
+  context assembler, and the streaming path (`Server.Stream` and `handleStream`)
+  redacts the outbound prompt and history as well.
+- `WithPromptEngine` is rejected at wire time when the supplied engine carries no
+  anonymizer, instead of silently no-opping under a compliance profile.
+
+### Changed
+
+- `WithCompliance("vico")` is removed from the engine core: product profiles
+  belong to the product pack (ADR 0002). Unknown profiles fail with an
+  actionable error naming the real path.
+- `WithVectorStore`, `WithMCP` and `WithPack` are documented as deprecated and
+  log a wire-time warning naming the replacement (`engine/memory/vector` used
+  directly, `apps/agentd`). They are removed in v3.
+
+### Added
+
+- `boundary/boundary_test.go` enforces the engine boundary: no product import
+  from `engine/`, `domain/`, `behavior/` or `infra/`; no façade import of
+  `extensions/legal`; no import of `extensions/legal` outside itself.
+- `prompt.Engine.Anonymizer()` read-only accessor, so wiring and hosts can verify
+  redaction without mutating the engine.
+
 ## [2.4.0] - 2026-11-09
 
 ### Added
