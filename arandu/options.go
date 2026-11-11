@@ -156,7 +156,9 @@ func WithMemoryStore(store domain.MemoryProvider) Option {
 }
 
 // WithCompliance enables PII anonymization with the given profile.
-// Supported profiles: "lgpd", "vico". Empty string disables compliance.
+// Supported profile: "lgpd". Empty string disables compliance.
+// Product-specific profiles belong to the product pack (see ADR 0002); they are
+// rejected here rather than silently ignored.
 func WithCompliance(profile string) Option {
 	return func(c *Config) { c.ComplianceProfile = profile }
 }

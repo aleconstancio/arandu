@@ -278,10 +278,13 @@ func (s *Server) wireCompliance() error {
 	switch s.config.ComplianceProfile {
 	case "lgpd":
 		rules = compliance.LGPDProfile()
-	case "vico":
-		rules = compliance.VicoProfile()
 	default:
-		return fmt.Errorf("arandu: unknown compliance profile: %s", s.config.ComplianceProfile)
+		// Product-specific profiles (for example a legal-domain rule set) belong
+		// to the product pack, not to the engine. See ADR 0002.
+		return fmt.Errorf(
+			"arandu: unknown compliance profile: %s (product profiles belong to the product pack)",
+			s.config.ComplianceProfile,
+		)
 	}
 
 	if s.config.promptEngine != nil {
