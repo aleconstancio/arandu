@@ -3,6 +3,8 @@
 > Moved from `AGENTS.md` on 2026-11-11. `PROJECT.md` is the single repo truth for
 > topology and invariants; this guide keeps the module map, anti-patterns, Go
 > conventions and routing that would bloat the bootloader.
+>
+> Version: Arandu v2.0.0 (`github.com/urupedev/arandu/v2`).
 
 > The Go framework for building production-ready AI agents.
 
