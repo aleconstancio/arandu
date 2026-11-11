@@ -1,8 +1,11 @@
 package arandu
 
 import (
+	"slices"
 	"testing"
 	"time"
+
+	"github.com/urupedev/arandu/v2/engine/memory/vector"
 )
 
 func TestWithPort_SetsPort(t *testing.T) {
@@ -153,6 +156,42 @@ func TestWithDebug_SetsDebug(t *testing.T) {
 	WithDebug()(cfg)
 	if !cfg.Debug {
 		t.Error("expected Debug true")
+	}
+}
+
+func TestUnsupportedOptions(t *testing.T) {
+	all := []Option{
+		WithMCP("docs", MCPConfig{Type: "stdio", Command: "mcp-docs"}),
+		WithPack("./pack"),
+		WithVectorStore(vector.NewInMemoryProvider()),
+	}
+	tests := []struct {
+		name string
+		opts []Option
+		want []string
+	}{
+		{"none", nil, nil},
+		{"mcp", all[:1], []string{"WithMCP"}},
+		{"pack", all[1:2], []string{"WithPack"}},
+		{"vector", all[2:], []string{"WithVectorStore"}},
+		{"all", all, []string{"WithMCP", "WithPack", "WithVectorStore"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := defaultConfig()
+			for _, opt := range tt.opts {
+				opt(cfg)
+			}
+			got := cfg.unsupportedOptions()
+			if !slices.Equal(got, tt.want) {
+				t.Fatalf("unsupportedOptions() = %v, want %v", got, tt.want)
+			}
+			for _, opt := range got {
+				if unsupportedOptionUse[opt] == "" {
+					t.Errorf("option %s has no replacement guidance", opt)
+				}
+			}
+		})
 	}
 }
 

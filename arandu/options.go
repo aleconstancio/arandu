@@ -83,6 +83,9 @@ func WithGemini(apiKey string) Option {
 }
 
 // WithPack sets the Domain Pack path to load at startup.
+//
+// Deprecated: accepted but ignored by the SDK pipeline; use apps/agentd to load
+// packs. Removed in v3.
 func WithPack(path string) Option {
 	return func(c *Config) { c.PackPath = path }
 }
@@ -109,6 +112,9 @@ func WithSessionMaxTurns(n int) Option {
 }
 
 // WithMCP adds an MCP server configuration.
+//
+// Deprecated: accepted but ignored by the SDK pipeline; use apps/agentd to
+// configure MCP servers. Removed in v3.
 func WithMCP(name string, cfg MCPConfig) Option {
 	return func(c *Config) {
 		if c.MCP == nil {
@@ -193,6 +199,9 @@ func WithBudgetLimitForOrganization(orgID string, maxCost float64, period time.D
 }
 
 // WithVectorStore sets a vector store for semantic memory recall.
+//
+// Deprecated: accepted but ignored by the SDK pipeline; use engine/memory/vector
+// directly. Removed in v3.
 func WithVectorStore(store vector.VectorProvider) Option {
 	return func(c *Config) { c.vectorStore = store }
 }
@@ -331,4 +340,29 @@ func WithPersonaResolver(resolver domain.Resolver) Option {
 // WithGatewayOptions passes options to the internal gateway construction.
 func WithGatewayOptions(opts ...gateway.GatewayOption) Option {
 	return func(c *Config) { c.gatewayOptions = append(c.gatewayOptions, opts...) }
+}
+
+// unsupportedOptions returns the options wire() accepts but does not act on.
+// They are logged once at wire time so a host cannot mistake a silently inert
+// option for a wired one.
+func (c *Config) unsupportedOptions() []string {
+	var opts []string
+	if len(c.MCP) > 0 {
+		opts = append(opts, "WithMCP")
+	}
+	if c.PackPath != "" {
+		opts = append(opts, "WithPack")
+	}
+	if c.vectorStore != nil {
+		opts = append(opts, "WithVectorStore")
+	}
+	return opts
+}
+
+// unsupportedOptionUse names the supported path for each inert option. Every
+// entry returned by unsupportedOptions must have one.
+var unsupportedOptionUse = map[string]string{
+	"WithMCP":         "apps/agentd",
+	"WithPack":        "apps/agentd",
+	"WithVectorStore": "engine/memory/vector used directly",
 }

@@ -39,6 +39,13 @@ func (s *Server) wire() error {
 		return nil
 	}
 
+	for _, opt := range s.config.unsupportedOptions() {
+		s.logger.Warn("arandu: option accepted but ignored",
+			"option", opt,
+			"use_instead", unsupportedOptionUse[opt],
+		)
+	}
+
 	s.broker = sse.NewSSEBroker(
 		sse.WithHistoryLimit(500),
 		sse.WithHeartbeat(25*time.Second),
