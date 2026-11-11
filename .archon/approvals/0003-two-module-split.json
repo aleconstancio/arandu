@@ -1,0 +1,7 @@
+{
+  "decision_ref": "docs/adr/0003-two-module-split.md",
+  "approved_by": "Ale Constancio",
+  "approved_at": "2026-11-11T08:54:30+00:00",
+  "scope": "ecosystem replicator",
+  "note": "Ring 0: 'eu aceito suas sugestões' (2026-11-11)"
+}
