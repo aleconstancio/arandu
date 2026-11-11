@@ -277,7 +277,7 @@ func (s *Server) wireCompliance() error {
 	var rules []compliance.AnonymizeRule
 	switch s.config.ComplianceProfile {
 	case "lgpd":
-		rules = compliance.LGPDProfile()
+		rules = compliance.LGPDProfileWithIdentityDocuments()
 	default:
 		// Product-specific profiles (for example a legal-domain rule set) belong
 		// to the product pack, not to the engine. See ADR 0002.
