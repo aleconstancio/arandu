@@ -391,7 +391,7 @@ Key types in `domain/` (zero project imports):
 Configuration loads from YAML files or environment variables:
 
 ```yaml
-port: 8081
+port: 8060
 default_model: openai/gpt-4o
 default_provider: openrouter
 providers:
@@ -406,7 +406,7 @@ mcp:
     args: ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]
 compliance_profile: lgpd
 learning_enabled: true
-database_url: postgres://user:pass@localhost:5432/arandu
+database_url: postgres://user:pass@localhost:5460/arandu
 ```
 
 **Environment variables**: `ARANDU_PORT`, `ARANDU_MODEL`, `ARANDU_DEFAULT_PROVIDER`, `ARANDU_DATABASE_URL`, `ARANDU_JWT_SECRET`, `ARANDU_DEBUG`

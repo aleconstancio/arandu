@@ -119,7 +119,7 @@ type MCPConfig struct {
 
 func defaultConfig() *Config {
 	return &Config{
-		Port:            8081,
+		Port:            8060,
 		DefaultModel:    "openai/gpt-4o",
 		DefaultProvider: "openrouter",
 		Providers:       make(map[string]ProviderConfig),

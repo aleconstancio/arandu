@@ -12,7 +12,7 @@ export OPENROUTER_API_KEY=sk-or-...
 docker compose up --build
 
 # 3. Test
-curl http://localhost:8081/health
+curl http://localhost:8060/health
 ```
 
 ## Local Development

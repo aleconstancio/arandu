@@ -107,8 +107,8 @@ func TestLoadFromEnv_Defaults(t *testing.T) {
 	}
 
 	cfg := LoadFromEnv()
-	if cfg.Port != 8081 {
-		t.Errorf("Port: got %d, want 8081", cfg.Port)
+	if cfg.Port != 8060 {
+		t.Errorf("Port: got %d, want 8060", cfg.Port)
 	}
 	if cfg.DefaultModel != "openai/gpt-4o" {
 		t.Errorf("DefaultModel: got %q", cfg.DefaultModel)
@@ -206,7 +206,7 @@ func TestLoadFromEnv_InvalidPortIgnored(t *testing.T) {
 	defer os.Unsetenv("ARANDU_PORT")
 
 	cfg := LoadFromEnv()
-	if cfg.Port != 8081 {
-		t.Errorf("Port: got %d, want 8081 (default)", cfg.Port)
+	if cfg.Port != 8060 {
+		t.Errorf("Port: got %d, want 8060 (default)", cfg.Port)
 	}
 }

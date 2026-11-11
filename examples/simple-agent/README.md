@@ -9,18 +9,18 @@ export OPENROUTER_API_KEY=sk-or-v1-your-key
 go run .
 ```
 
-The server starts on `http://localhost:8081`.
+The server starts on `http://localhost:8060`.
 
 ## Usage
 
 ```bash
 # Chat
-curl -X POST http://localhost:8081/api/v1/agent/chat \
+curl -X POST http://localhost:8060/api/v1/agent/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "Hello, what can you do?"}'
 
 # Health check
-curl http://localhost:8081/health
+curl http://localhost:8060/health
 ```
 
 ## What's included

@@ -14,7 +14,7 @@ info:
     url: https://opensource.org/licenses/MIT
 
 servers:
-  - url: http://localhost:8081
+  - url: http://localhost:8060
     description: Local development server
   - url: https://api.yourdomain.com
     description: Production server

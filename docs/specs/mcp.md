@@ -49,7 +49,7 @@ Connects to a remote MCP server via HTTP POST:
 adapter, err := mcp.NewMCPAdapter(mcp.ServerConfig{
     Name: "remote-tools",
     Type: "http",
-    URL:  "http://localhost:8080/mcp",
+    URL:  "http://localhost:8060/mcp",
     Headers: map[string]string{
         "Authorization": "Bearer token",
     },
@@ -65,7 +65,7 @@ Connects via Server-Sent Events for streaming:
 adapter, err := mcp.NewMCPAdapter(mcp.ServerConfig{
     Name: "streaming-tools",
     Type: "sse",
-    URL:  "http://localhost:8080/sse",
+    URL:  "http://localhost:8060/sse",
     Headers: map[string]string{
         "Authorization": "Bearer token",
     },

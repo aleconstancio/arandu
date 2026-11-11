@@ -67,7 +67,7 @@ docker build -t agentd -f apps/agentd/Dockerfile .
 # Run with minimal configuration
 docker run -d \
   --name arandu \
-  -p 8081:8081 \
+  -p 8060:8060 \
   -e ARANDU_JWT_SECRET=your-secret-key \
   -e OPENROUTER_API_KEY=your-api-key \
   agentd
@@ -78,7 +78,7 @@ docker run -d \
 ```bash
 docker run -d \
   --name arandu \
-  -p 8081:8081 \
+  -p 8060:8060 \
   --restart unless-stopped \
   --memory 2g \
   --cpus 2 \
@@ -102,7 +102,7 @@ services:
       context: .
       dockerfile: apps/agentd/Dockerfile
     ports:
-      - "8081:8081"
+      - "8060:8060"
     environment:
       - ARANDU_JWT_SECRET=${ARANDU_JWT_SECRET}
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
@@ -118,7 +118,7 @@ services:
           memory: 2G
           cpus: '2.0'
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8081/health"]
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8060/health"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -161,7 +161,7 @@ volumes:
 | `OPENROUTER_API_KEY` | Yes* | — | OpenRouter API key |
 | `GEMINI_API_KEY` | Yes* | — | Gemini API key |
 | `ARANDU_DATABASE_URL` | No | — | PostgreSQL connection string |
-| `ARANDU_PORT` | No | `8081` | HTTP listen port |
+| `ARANDU_PORT` | No | `8060` | HTTP listen port |
 | `ARANDU_MODEL` | No | `openai/gpt-4o` | Default LLM model |
 | `ARANDU_DEFAULT_PROVIDER` | No | `openrouter` | Default provider |
 | `ARANDU_DEBUG` | No | `false` | Enable debug logging |
@@ -207,7 +207,7 @@ metadata:
   name: arandu-config
   namespace: arandu
 data:
-  ARANDU_PORT: "8081"
+  ARANDU_PORT: "8060"
   ARANDU_MODEL: "openai/gpt-4o"
   ARANDU_DEFAULT_PROVIDER: "openrouter"
   ARANDU_DEBUG: "false"
@@ -238,7 +238,7 @@ spec:
       - name: arandu
         image: agentd:latest
         ports:
-        - containerPort: 8081
+        - containerPort: 8060
           name: http
           protocol: TCP
         envFrom:
@@ -270,7 +270,7 @@ spec:
         livenessProbe:
           httpGet:
             path: /health
-            port: 8081
+            port: 8060
           initialDelaySeconds: 30
           periodSeconds: 10
           timeoutSeconds: 5
@@ -278,7 +278,7 @@ spec:
         readinessProbe:
           httpGet:
             path: /health
-            port: 8081
+            port: 8060
           initialDelaySeconds: 5
           periodSeconds: 5
           timeoutSeconds: 3
@@ -286,7 +286,7 @@ spec:
         startupProbe:
           httpGet:
             path: /health
-            port: 8081
+            port: 8060
           failureThreshold: 30
           periodSeconds: 10
       terminationGracePeriodSeconds: 30
@@ -304,8 +304,8 @@ spec:
   selector:
     app: agentd
   ports:
-  - port: 8081
-    targetPort: 8081
+  - port: 8060
+    targetPort: 8060
     protocol: TCP
     name: http
   type: ClusterIP
@@ -337,7 +337,7 @@ spec:
           service:
             name: agentd
             port:
-              number: 8081
+              number: 8060
   tls:
   - hosts:
     - arandu.yourdomain.com
@@ -433,8 +433,8 @@ WantedBy=multi-user.target
 # /etc/arandu/environment
 ARANDU_JWT_SECRET=your-secret-key
 OPENROUTER_API_KEY=your-api-key
-ARANDU_DATABASE_URL=postgres://arandu:password@localhost:5432/arandu
-ARANDU_PORT=8081
+ARANDU_DATABASE_URL=postgres://arandu:password@localhost:5460/arandu
+ARANDU_PORT=8060
 ARANDU_DEBUG=false
 ```
 
@@ -466,10 +466,10 @@ Create a YAML configuration file:
 
 ```yaml
 # /etc/arandu/config.yaml
-port: 8081
+port: 8060
 default_model: openai/gpt-4o
 default_provider: openrouter
-database_url: postgres://arandu:password@localhost:5432/arandu
+database_url: postgres://arandu:password@localhost:5460/arandu
 jwt_secret: your-secret-key
 debug: false
 
@@ -529,10 +529,10 @@ The application automatically creates required tables on startup:
 
 ```bash
 # Basic health check
-curl http://localhost:8081/health
+curl http://localhost:8060/health
 
 # Deep health check (includes database)
-curl http://localhost:8081/health?deep=true
+curl http://localhost:8060/health?deep=true
 ```
 
 ### Metrics Collection
@@ -634,10 +634,10 @@ psql -c "SELECT count(*) FROM pg_stat_activity"
 
 ```bash
 # Check memory
-curl http://localhost:8081/health | jq '.goroutines'
+curl http://localhost:8060/health | jq '.goroutines'
 
 # Profile memory
-go tool pprof http://localhost:8081/debug/pprof/heap
+go tool pprof http://localhost:8060/debug/pprof/heap
 ```
 
 #### LLM API Errors
@@ -689,12 +689,12 @@ journalctl -u agentd | grep "LLM call"
 
 ```bash
 # Firewall rules (UFW)
-sudo ufw allow 8081/tcp
-sudo ufw deny 8081/udp
+sudo ufw allow 8060/tcp
+sudo ufw deny 8060/udp
 
 # iptables
-iptables -A INPUT -p tcp --dport 8081 -j ACCEPT
-iptables -A INPUT -p tcp --dport 8081 -j DROP
+iptables -A INPUT -p tcp --dport 8060 -j ACCEPT
+iptables -A INPUT -p tcp --dport 8060 -j DROP
 ```
 
 ### Secrets Management

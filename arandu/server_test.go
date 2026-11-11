@@ -10,8 +10,8 @@ func TestNewServer_Defaults(t *testing.T) {
 	if s.config == nil {
 		t.Fatal("expected non-nil config")
 	}
-	if s.config.Port != 8081 {
-		t.Errorf("Port: got %d, want 8081", s.config.Port)
+	if s.config.Port != 8060 {
+		t.Errorf("Port: got %d, want 8060", s.config.Port)
 	}
 	if s.config.DefaultModel != "openai/gpt-4o" {
 		t.Errorf("DefaultModel: got %q, want %q", s.config.DefaultModel, "openai/gpt-4o")

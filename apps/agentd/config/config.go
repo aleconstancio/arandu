@@ -27,7 +27,7 @@ type MCPServerConfig struct {
 }
 
 type AgentConfig struct {
-	Port            string                           `json:"port" jsonschema:"description=Port to listen on,default=8081"`
+	Port            string                           `json:"port" jsonschema:"description=Port to listen on,default=8060"`
 	JWTSecret       []byte                           `json:"-" jsonschema:"description=JWT signing secret (required)"`
 	Providers       map[string]domain.ProviderConfig `json:"providers" jsonschema:"description=LLM provider configurations"`
 	DefaultModel    string                           `json:"default_model" jsonschema:"description=Default model ID,default=openai/gpt-4o"`
@@ -55,7 +55,7 @@ func Load(path string) (*AgentConfig, error) {
 
 func LoadFromEnv() (*AgentConfig, error) {
 	cfg := &AgentConfig{}
-	cfg.Port = env.String("ARANDU_AGENT_PORT", env.String("ARANDU_PORT", "8081"))
+	cfg.Port = env.String("ARANDU_AGENT_PORT", env.String("ARANDU_PORT", "8060"))
 	cfg.DefaultModel = env.String("ARANDU_DEFAULT_MODEL", env.String("ARANDU_MODEL", "openai/gpt-4o"))
 	cfg.DefaultProvider = env.String("ARANDU_DEFAULT_PROVIDER", "openrouter")
 	cfg.Debug = env.Bool("ARANDU_DEBUG", false)
@@ -111,7 +111,7 @@ func LoadFromEnv() (*AgentConfig, error) {
 
 func (c *AgentConfig) applyDefaults() {
 	if c.Port == "" {
-		c.Port = "8081"
+		c.Port = "8060"
 	}
 	if c.DefaultModel == "" {
 		c.DefaultModel = "openai/gpt-4o"

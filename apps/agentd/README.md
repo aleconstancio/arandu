@@ -63,7 +63,7 @@ Each optional runtime surface answers `503` when it is not wired:
 ## Configuration
 
 Environment variables:
-- `PORT` — Server port (default: 8081)
+- `PORT` — Server port (default: 8060)
 - `ARANDU_JWT_SECRET` — JWT signing secret
 - `GEMINI_API_KEY` — Google Gemini API key
 - `OPENROUTER_API_KEY` — OpenRouter API key

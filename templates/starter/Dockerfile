@@ -14,5 +14,5 @@ COPY pack/ ./pack/
 COPY arandu.yaml .
 RUN chown -R appuser:appuser /app
 USER appuser
-EXPOSE 8081
+EXPOSE 8060
 CMD ["./arandu-agent"]

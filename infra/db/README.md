@@ -14,7 +14,7 @@ Package `db` provides PostgreSQL connection pooling, migrations, and transaction
 import "github.com/urupedev/arandu/v2/infra/db"
 
 // Connect with options
-conn, err := db.Connect("postgres://localhost:5432/mydb",
+conn, err := db.Connect("postgres://localhost:5460/mydb",
     db.WithPool(50, 10),
     db.WithRetry(3, time.Second),
 )

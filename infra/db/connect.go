@@ -70,7 +70,7 @@ func defaultConfig() connectConfig {
 //
 //	import "github.com/urupedev/arandu/v2/infra/db"
 //
-//	conn, err := db.Connect("postgres://localhost:5432/mydb")
+//	conn, err := db.Connect("postgres://localhost:5460/mydb")
 //	if err != nil { ... }
 //	defer conn.Close()
 //

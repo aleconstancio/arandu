@@ -178,7 +178,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 	mcpRegistry := mcp.NewMCPRegistry()
 
 	// Build SDK options for common wiring
-	port := 8081
+	port := 8060
 	fmt.Sscanf(cfg.Port, "%d", &port)
 
 	sdkOpts := []arandu.Option{

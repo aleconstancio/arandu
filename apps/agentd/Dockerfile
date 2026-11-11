@@ -20,6 +20,6 @@ COPY --from=builder /agentd .
 
 USER appuser
 
-EXPOSE 8081
+EXPOSE 8060
 
 CMD ["./agentd"]
