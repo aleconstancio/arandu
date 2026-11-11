@@ -1,0 +1,12 @@
+{
+  "id": "mem-typed-nil-in-interface",
+  "type": "tombstone",
+  "scope": "arandu",
+  "claim": "A nil *T stored in an interface field is not nil. The assembler checked Anonymizer != nil in one package while the assignment happened in another, so the default SDK path dereferenced nil and v2.5.0 shipped with a panic. Nilable dependencies belong in an interface-typed field, never a concrete pointer.",
+  "verification_ref": "arandu/nil_anonymizer_test.go#TestServerChat_DefaultPathDoesNotPanic",
+  "invalidate_when": "the field becomes a concrete pointer again or the regression test is removed",
+  "created_at": "2026-11-11T09:14:12+00:00",
+  "status": "active",
+  "source_trace": ".archon/traces/REP-03-PANIC.trace",
+  "verified_at": "2026-11-11T09:14:12+00:00"
+}
