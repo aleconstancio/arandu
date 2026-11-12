@@ -30,21 +30,19 @@ const modulePath = "github.com/urupedev/arandu/v2"
 //
 //	vico:      vico-backend            (not github.com/urupedev/vico)
 //	jatai:     github.com/urupedev/jatai
-//	faro:      github.com/aleconstancio/faro/api
+//	farol:     github.com/aleconstancio/farol/api
 //	sauva:     no go.mod yet; declared path assumed
-//	ibis:      no go.mod yet; declared path assumed
 //	hub-urupe: SvelteKit, no Go module; declared path retained for a future Go service
 //
-// The declared github.com/urupedev/{vico,faro} paths are kept as aliases so a
+// The declared github.com/urupedev/{vico,farol} paths are kept as aliases so a
 // module rename cannot silently reopen the boundary.
 var productImportPrefixes = []string{
 	"vico-backend",
 	"github.com/urupedev/vico",
 	"github.com/urupedev/jatai",
-	"github.com/aleconstancio/faro",
-	"github.com/urupedev/faro",
+	"github.com/aleconstancio/farol",
+	"github.com/urupedev/farol",
 	"github.com/urupedev/sauva",
-	"github.com/urupedev/ibis",
 	"github.com/urupedev/hub-urupe",
 }
 
