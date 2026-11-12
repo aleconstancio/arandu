@@ -7,6 +7,6 @@
   "invalidate_when": "every With option has a behavioural test proving its effect",
   "created_at": "2026-11-11T08:57:51+00:00",
   "status": "active",
-  "source_trace": ".archon/traces/REP-03.trace",
+  "source_trace": ".guide/traces/REP-03.trace",
   "verified_at": "2026-11-11T08:57:51+00:00"
 }

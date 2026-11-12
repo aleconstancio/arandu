@@ -43,7 +43,7 @@
 
 ## Harness Profile
 
-Enforced by `archon profile --check` (part of `just check-all`). Fields describe
+Enforced by `guide profile --check` (part of `just check-all`). Fields describe
 **consumption**; a producer declares `none` for the layer it publishes.
 
 ```harness

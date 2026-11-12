@@ -1,2 +1,2 @@
-# Archon command surface. The product gate is `task verify`.
-import ".archon/justfile"
+# Guide command surface. The product gate is `task verify`.
+import ".guide/justfile"

@@ -51,4 +51,4 @@ vendor/
 
 # MMU working memory
 .context/
-.archon/traces/
+.guide/traces/

@@ -7,6 +7,6 @@
   "invalidate_when": "the field becomes a concrete pointer again or the regression test is removed",
   "created_at": "2026-11-11T09:14:12+00:00",
   "status": "active",
-  "source_trace": ".archon/traces/REP-03-PANIC.trace",
+  "source_trace": ".guide/traces/REP-03-PANIC.trace",
   "verified_at": "2026-11-11T09:14:12+00:00"
 }

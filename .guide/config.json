@@ -28,16 +28,16 @@
     "vico",
     "jatai"
   ],
-  "memory_dir": ".archon/memory.d",
-  "backlog_dir": ".archon/backlog.d",
-  "traces_dir": ".archon/traces",
-  "approvals_dir": ".archon/approvals",
+  "memory_dir": ".guide/memory.d",
+  "backlog_dir": ".guide/backlog.d",
+  "traces_dir": ".guide/traces",
+  "approvals_dir": ".guide/approvals",
   "surface": {
     "type": "openapi",
     "path": "docs/specs/openapi.yaml",
     "extra_paths": [
       "contracts/mycelium.md"
     ],
-    "manifest": ".archon/surface/arandu.json"
+    "manifest": ".guide/surface/arandu.json"
   }
 }
