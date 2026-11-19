@@ -51,4 +51,6 @@ vendor/
 
 # MMU working memory
 .context/
+.magi/state/
+.magi/traces/
 .guide/traces/

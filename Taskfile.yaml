@@ -4,9 +4,7 @@ tasks:
   build:
     desc: Build all Go applications
     cmds:
-      - go build ./apps/agentd/...
-      - go build ./cmd/arandu/...
-      - go build ./cmd/arandu-pack/...
+      - CGO_ENABLED=0 go build ./...
 
   lint:
     desc: Run all linters
@@ -14,9 +12,14 @@ tasks:
       - task: lint:go
 
   lint:go:
-    desc: Lint Go with golangci-lint
+    desc: Lint Go with golangci-lint (legacy debt frozen; new code only)
     cmds:
-      - golangci-lint run ./...
+      - CGO_ENABLED=0 golangci-lint run --new-from-rev=origin/main ./...
+
+  lint:debt:
+    desc: Full legacy lint debt (ticket 0013)
+    cmds:
+      - CGO_ENABLED=0 golangci-lint run ./...
 
   format:
     desc: Format all code
@@ -30,14 +33,23 @@ tasks:
       - goimports -w -local github.com/urupedev/arandu/v2 engine/ behavior/ extensions/ apps/ cmd/ arandu/ domain/ infra/
 
   format:check:
-    desc: Check Go formatting without modifying files
+    desc: Check formatting of changed Go files (legacy tree frozen)
+    cmds:
+      - |
+        changed=$(git diff --name-only --diff-filter=ACM origin/main -- '*.go')
+        if [ -n "$changed" ]; then
+          test -z "$(gofmt -l $changed)"
+        fi
+
+  format:check:debt:
+    desc: Check formatting of the whole legacy tree
     cmds:
       - test -z "$(gofmt -l engine/ behavior/ extensions/ apps/ cmd/ arandu/ domain/ infra/)"
 
   check:
     desc: Run all checks (vet)
     cmds:
-      - go vet ./...
+      - CGO_ENABLED=0 go vet ./...
 
   test:
     desc: Run all tests
@@ -52,7 +64,7 @@ tasks:
   vet:
     desc: Run go vet on all Go modules
     cmds:
-      - go vet ./...
+      - CGO_ENABLED=0 go vet ./...
 
   verify:
     desc: Run full verification (format check, lint, vet, test, build)

@@ -1,0 +1,24 @@
+name: verify
+on: [push, workflow_dispatch]
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: nix
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The protocol gate compares the branch with its merge base.
+          fetch-depth: 0
+      - name: Drop inherited GitHub rewrites
+        run: |
+          (git config --global --get-regexp '^url\..*\.insteadof$' || true) |
+            while read -r key _; do
+              git config --global --unset-all "$key" || true
+            done
+      - name: Gate
+        run: |
+          export PATH=/run/current-system/sw/bin:$PATH
+          just verify

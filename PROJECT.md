@@ -8,9 +8,9 @@
 
 ## 2. Deterministic Verification Gateways
 - **Test Runner:** `task test` (`CGO_ENABLED=0 go test ./...`); VCR replay: `task test:vcr`
-- **Lint/Static Analysis:** `task lint` (golangci-lint) + `task check` (`go vet ./...`) + `task format:check` (gofmt)
+- **Lint/Static Analysis:** `task lint` (golangci-lint ratchet on `origin/main`; full debt with `task lint:debt`) + `task check` (`go vet ./...`) + `task format:check` (gofmt)
 - **Build:** `task build` (agentd, arandu, arandu-pack binaries)
-- **Definition of Done:** `task verify` (format:check → lint → vet → test → build)
+- **Definition of Done:** `just verify` (MAGI range check → `task verify`: format:check → lint → vet → test → build)
 
 ## 3. Structural Map (Entry Points & Boundaries)
 - `go.mod`, `Taskfile.yaml`: single module root; all verification recipes
@@ -43,8 +43,8 @@
 
 ## Harness Profile
 
-Enforced by `guide profile --check` (part of `just check-all`). Fields describe
-**consumption**; a producer declares `none` for the layer it publishes.
+The harness block describes **consumption**; a producer declares `none` for the
+layer it publishes. The repo gate is `just verify`.
 
 ```harness
 shape: library

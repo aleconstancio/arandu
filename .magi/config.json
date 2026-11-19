@@ -2,6 +2,9 @@
   "version": 1,
   "repo": "arandu",
   "role": "producer",
+  "protocol": "0.4",
+  "class": "public",
+  "oficina": "tecnica",
   "normative_paths": [
     "PROJECT.md",
     "AGENTS.md",
@@ -28,16 +31,14 @@
     "vico",
     "jatai"
   ],
-  "memory_dir": ".guide/memory.d",
-  "backlog_dir": ".guide/backlog.d",
-  "traces_dir": ".guide/traces",
-  "approvals_dir": ".guide/approvals",
+  "memory_dir": ".magi/memory.d",
+  "backlog_dir": ".magi/backlog.d",
   "surface": {
     "type": "openapi",
     "path": "docs/specs/openapi.yaml",
     "extra_paths": [
       "contracts/mycelium.md"
     ],
-    "manifest": ".guide/surface/arandu.json"
+    "manifest": ".magi/surface/arandu.json"
   }
 }
