@@ -18,6 +18,11 @@ jobs:
             while read -r key _; do
               git config --global --unset-all "$key" || true
             done
+      - name: Configure git identity
+        # The snapshot tests create temporary repositories and commit.
+        run: |
+          git config --global user.email "ci@arconst.dev"
+          git config --global user.name "CI"
       - name: Gate
         run: |
           export PATH=/run/current-system/sw/bin:$PATH
