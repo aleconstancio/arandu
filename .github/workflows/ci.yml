@@ -1,0 +1,135 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-go:
+    name: Test (Go)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: "**/go.sum"
+      - name: Format Check
+        run: test -z "$(gofmt -l .)"
+      - name: Vet
+        run: CGO_ENABLED=0 go vet ./...
+      - name: Test
+        run: CGO_ENABLED=0 go test -count=1 ./...
+
+  test-go-integration:
+    name: Test (Go Integration)
+    runs-on: ubuntu-latest
+    needs: [test-go]
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: arandu_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - ./run/runpg/...
+          - ./memory/memorypg/...
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: "**/go.sum"
+      - name: Integration test ${{ matrix.package }}
+        run: go test -race -tags=integration -coverprofile=coverage.out -covermode=atomic ${{ matrix.package }}
+        env:
+          DB_URL: postgres://test:test@localhost:5432/arandu_test?sslmode=disable
+
+  lint-go:
+    name: Lint (Go)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: "**/go.sum"
+      - uses: golangci/golangci-lint-action@v7
+        with:
+          version: latest
+          args: ./...
+
+  security-go:
+    name: Security (gosec)
+    runs-on: ubuntu-latest
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: "**/go.sum"
+      - uses: securego/gosec@v2.22.0
+        with:
+          args: -severity=high ./...
+
+  test-go-vcr:
+    name: Test (VCR)
+    runs-on: ubuntu-latest
+    needs: [test-go]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: "**/go.sum"
+      - name: VCR OpenAI
+        working-directory: llm/openai
+        run: go test -tags=vcr ./...
+      - name: VCR Anthropic
+        working-directory: llm/anthropic
+        run: go test -tags=vcr ./...
+      - name: VCR Gemini
+        working-directory: llm/gemini
+        run: go test -tags=vcr ./...
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    needs: [test-go]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: "**/go.sum"
+      - name: Build all
+        run: CGO_ENABLED=0 go build ./...

@@ -1,0 +1,77 @@
+version: "2"
+
+run:
+  timeout: 5m
+  modules-download-mode: readonly
+
+linters:
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - unused
+    - ineffassign
+    - gocritic
+    - misspell
+    - noctx
+    - whitespace
+    - prealloc
+    - gosec
+    - bodyclose
+    - errorlint
+    - unconvert
+    - unparam
+    - wastedassign
+    - nilnil
+    - nolintlint
+    - revive
+  settings:
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - style
+        - performance
+      disabled-checks:
+        - hugeParam
+    revive:
+      rules:
+        - name: exported
+    misspell:
+      locale: US
+
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - errcheck
+          - gocritic
+          - unparam
+          - revive
+      - path: _test\.go
+        linters:
+          - gosec
+        text: "G104:|G304:"
+      - path: (pack|prompt/blueprint|llm/vcr).*\.go
+        linters:
+          - gosec
+        text: "G304:|G703:"
+      - path: tool/mcp/transport\.go
+        linters:
+          - gosec
+        text: "G204:"
+
+formatters:
+  enable:
+    - goimports
+    - gofumpt
+  settings:
+    goimports:
+      local-prefixes: [github.com/aleconstancio/arandu]
+
+issues:
+  max-issues-per-linter: 50
+  max-same-issues: 10

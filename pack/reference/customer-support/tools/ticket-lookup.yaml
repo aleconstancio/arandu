@@ -1,0 +1,5 @@
+name: ticket-lookup
+description: Look up ticket + customer account by ticket ID
+type: built-in
+builtin:
+  handler: support.TicketLookupHandler

@@ -1,0 +1,26 @@
+name: Feature Request
+description: Propose a capability, contract improvement, or provider adapter
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Domain Requirement
+      description: What regulated workflow, compliance guarantee, or scalability bottleneck does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design
+      description: Describe how this fits Arandu's stdlib-only root contracts and package boundaries.
+    validations:
+      required: true
+  - type: checkboxes
+    id: deps
+    attributes:
+      label: Dependency Impact
+      options:
+        - label: Zero new dependencies in root `package arandu` (stdlib-only invariant respected)
+          required: true
