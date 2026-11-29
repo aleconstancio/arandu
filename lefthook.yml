@@ -1,0 +1,14 @@
+pre-commit:
+  parallel: true
+  commands:
+    format:go:
+      glob: "*.go"
+      run: gofmt -w {staged_files}
+    lint:go:
+      glob: "*.go"
+      run: CGO_ENABLED=0 golangci-lint run ./...
+
+pre-push:
+  commands:
+    verify:
+      run: just verify

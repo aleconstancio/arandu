@@ -1,0 +1,51 @@
+# Build output
+build/
+dist/
+output/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+.envrc
+.direnv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Coverage
+coverage/
+*.cover
+
+# Nix
+result
+result-*
+
+# Go
+vendor/
+*.exe
+
+# Compiled binaries (should never be committed)
+# NOTE: `/arandu` also matches the source directory arandu/ — re-include the
+# directory (trailing slash = dir only) so new SDK files aren't silently ignored
+# while the built root binary `arandu` stays ignored.
+/main
+/arandu
+/arandud
+
+# Agent internal
+.opencode/
+
+# Working memory
+.context/

@@ -1,0 +1,7 @@
+# Shield historical/internal sediment from default agent search (still tracked by Git)
+docs/archive/
+docs/internal/
+.scratch/
+.context/
+.superpowers/
+.opencode/

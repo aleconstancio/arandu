@@ -1,0 +1,30 @@
+name: Bug Report
+description: File a reproducible bug report for Arandu
+title: "[bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do **not** report security vulnerabilities here. See [SECURITY.md](../../SECURITY.md).
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected vs. actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Package/command/test snippet that reproduces the issue.
+      render: bash
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: Go version, OS, and Postgres version (if applicable).
+      placeholder: "go1.26.x / linux/amd64 / postgres 15"
+    validations:
+      required: true
