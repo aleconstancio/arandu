@@ -15,3 +15,4 @@ Arandu uses **root-contract inversion** for high-assurance, regulated, artifact-
 5. Zero exported symbol stutter (`revive:exported`).
 6. Heavy deps isolated in leaves (`pgx/v5` in `*pg` + `cmd/arandud`; `tiktoken-go` in `prompt/tiktoken`); zero `net/http` or `llm/` in `memory/`.
 7. Single verification gate: `just verify` (`CGO_ENABLED=0`).
+8. **Versioning Law (SemVer 2.0.0):** Never move, delete, or force-push a published `v*` tag (`proxy.golang.org` caches module versions immutably). Always cut a new patch (`v1.0.x`), minor (`v1.x.0`), or major (`vX.0.0`) tag after `just verify` passes and record changes in `CHANGELOG.md`.

@@ -34,3 +34,11 @@
 - `migrations/`: embedded SQL schemas (`000001_runtime`, `000002_epistemic_memory`)
 - `boundary/`: architectural and naming invariant tests
 - `cmd/{arandu,arandud}` & `examples/{agent-stream,durable-graph,full-agent}`: CLIs and runnable examples
+
+## Versioning & Release Law
+
+Arandu follows [Semantic Versioning 2.0.0](https://semver.org/):
+
+- **Published tags are immutable:** Never delete, move, or force-push a published `v*` tag (`proxy.golang.org` caches Go module checksums permanently).
+- **Bump rules:** Patch (`v1.0.x`) for bug/security/CI fixes; Minor (`v1.x.0`) for backward-compatible features; Major (`vX.0.0`) for breaking root-contract or schema changes.
+- **Release checklist:** Update `CHANGELOG.md`, ensure `just verify` is green, then tag (`git tag vX.Y.Z`) and push (`git push origin main vX.Y.Z`) so GoReleaser publishes the release.

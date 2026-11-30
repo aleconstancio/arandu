@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-30
+
+### Fixed
+
+- **Security & dependencies (`go.mod`, `go.sum`)**: Upgraded `golang.org/x/text` to `v0.41.0` to resolve `GO-2026-6629` (`govulncheck`).
+- **CI/CD & `gosec` (`.github/workflows/ci.yml`, `internal/sqlutil/`, `guard/vault.go`)**: Built `gosec` on Go 1.26 in CI and resolved `G115` / `G407` findings.
+- **PostgreSQL integration tests (`memory/memorypg/`, `run/runpg/`)**: Applied `000001_runtime.up.sql` before `EnsureSchema` for `outbox_events` and normalized `JSONB` formatting in checkpoint assertions.
+
+### Added
+
+- **Versioning & Release Law**: Documented SemVer 2.0.0 and immutable `v*` tag rules in `AGENTS.md`, `CONTRIBUTING.md`, and `docs/specs/agent-guide.md`.
+
 ## [1.0.0] - 2026-11-29
 
 ### Added
