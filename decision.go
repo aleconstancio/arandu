@@ -5,6 +5,17 @@ import (
 	"time"
 )
 
+// Work represents the professional unit of work (matter, case, tax return) under which
+// evidence, claims, artifacts, proposals, decisions, and ledger entries are grouped.
+type Work struct {
+	ID        string    `json:"id"`
+	Scope     Scope     `json:"scope"`
+	Title     string    `json:"title,omitempty"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 // Treatment classifies the normative standing of an Authority source.
 type Treatment string
 
@@ -57,6 +68,41 @@ type Evidence struct {
 	RevokedBy     string     `json:"revoked_by,omitempty"`
 }
 
+// ClaimStatus tracks the validity lifecycle of a span-anchored Claim.
+type ClaimStatus string
+
+// Claim lifecycle states.
+const (
+	ClaimActive   ClaimStatus = "active"
+	ClaimConflict ClaimStatus = "conflict"
+	ClaimRevoked  ClaimStatus = "revoked"
+)
+
+// Claim is a lightweight proposition anchored to an Evidence source by a verbatim quote/span.
+// It carries epistemic form without forcing callers into an RDF triple schema.
+type Claim struct {
+	ID            string      `json:"id"`
+	Scope         Scope       `json:"scope"`
+	EvidenceID    string      `json:"evidence_id"`
+	Text          string      `json:"text"`
+	VerbatimQuote string      `json:"verbatim_quote"`
+	ByteStart     int         `json:"byte_start,omitempty"`
+	ByteEnd       int         `json:"byte_end,omitempty"`
+	Trust         TrustLevel  `json:"trust"`
+	Authority     *Authority  `json:"authority,omitempty"`
+	ValidFrom     time.Time   `json:"valid_from,omitempty"`
+	ValidUntil    *time.Time  `json:"valid_until,omitempty"`
+	Status        ClaimStatus `json:"status"`
+}
+
+// Alternative records a candidate option considered during deliberation.
+type Alternative struct {
+	Action  string   `json:"action"`
+	Summary string   `json:"summary"`
+	Pros    []string `json:"pros,omitempty"`
+	Cons    []string `json:"cons,omitempty"`
+}
+
 // Proposal is the seam between any untrusted deliberation plane (agent/LLM) and
 // Probat's deterministic verification, confirmation, and ledger substrate.
 type Proposal struct {
@@ -68,8 +114,12 @@ type Proposal struct {
 	Args         json.RawMessage `json:"args,omitempty"`
 	Artifact     *ArtifactRef    `json:"artifact,omitempty"`
 	EvidenceIDs  []string        `json:"evidence_ids,omitempty"`
-	PolicyDigest string          `json:"policy_digest,omitempty"`
+	ClaimIDs     []string        `json:"claim_ids,omitempty"`
+	Alternatives []Alternative   `json:"alternatives,omitempty"`
+	Assumptions  []string        `json:"assumptions,omitempty"`
 	Unknowns     []string        `json:"unknowns,omitempty"`
+	Dissent      []string        `json:"dissent,omitempty"`
+	PolicyDigest string          `json:"policy_digest,omitempty"`
 }
 
 // DecisionStatus tracks the lifecycle of an adjudicated Proposal.
@@ -87,7 +137,7 @@ const (
 	DecisionOutcomeRecorded DecisionStatus = "outcome_recorded"
 )
 
-// PolicyResult records the deterministic outcome of a single Gate or Verifier check.
+// PolicyResult records the deterministic outcome of a single Gate or PolicyEngine check.
 type PolicyResult struct {
 	Name    string       `json:"name"`
 	Kind    DecisionKind `json:"kind"`
@@ -98,22 +148,24 @@ type PolicyResult struct {
 
 // Decision is the structured, deterministic adjudication record for a Proposal.
 // ChallengeHash binds approvals to the exact artifact, canonical args, evidence
-// hashes, and policy digest to prevent TOCTOU drift.
+// hashes, claims, authorities, unknowns, and policy digest to prevent TOCTOU drift.
 type Decision struct {
-	ID            string         `json:"id"`
-	WorkID        string         `json:"work_id"`
-	ProposalID    string         `json:"proposal_id"`
-	Scope         Scope          `json:"scope"`
-	ProposerID    string         `json:"proposer_id"`
-	Status        DecisionStatus `json:"status"`
-	ChallengeHash string         `json:"challenge_hash"`
-	PolicyResults []PolicyResult `json:"policy_results,omitempty"`
-	Unknowns      []string       `json:"unknowns,omitempty"`
-	ApprovalID    string         `json:"approval_id,omitempty"`
-	DecidedBy     string         `json:"decided_by,omitempty"`
-	Reason        string         `json:"reason,omitempty"`
-	CreatedAt     time.Time      `json:"created_at"`
-	UpdatedAt     time.Time      `json:"updated_at"`
+	ID                  string         `json:"id"`
+	WorkID              string         `json:"work_id"`
+	ProposalID          string         `json:"proposal_id"`
+	Scope               Scope          `json:"scope"`
+	ProposerID          string         `json:"proposer_id"`
+	Status              DecisionStatus `json:"status"`
+	ChallengeHash       string         `json:"challenge_hash"`
+	ClaimIDs            []string       `json:"claim_ids,omitempty"`
+	ResolvedAuthorities []Authority    `json:"resolved_authorities,omitempty"`
+	PolicyResults       []PolicyResult `json:"policy_results,omitempty"`
+	Unknowns            []string       `json:"unknowns,omitempty"`
+	ApprovalID          string         `json:"approval_id,omitempty"`
+	DecidedBy           string         `json:"decided_by,omitempty"`
+	Reason              string         `json:"reason,omitempty"`
+	CreatedAt           time.Time      `json:"created_at"`
+	UpdatedAt           time.Time      `json:"updated_at"`
 }
 
 // Outcome links an executed Decision to its observed post-execution result.

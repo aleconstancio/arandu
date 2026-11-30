@@ -1,5 +1,9 @@
 # Deployment
 
+> **Legacy (pre-Probat rebrand).** This spec still describes `cmd/arandud` and `github.com/aleconstancio/arandu`.
+> The current commands are `cmd/probat` and `cmd/probatd`; prefer [`PROJECT.md`](../../PROJECT.md) and
+> [`docs/reassessment.md`](../reassessment.md).
+
 > Arandu ships two Go binaries (`cmd/arandud` for the HTTP/SSE Runtime API and `cmd/arandu` for demo & pack CLI) and is primarily consumed as a Go library (`github.com/aleconstancio/arandu`).
 
 ## Building Binaries (`CGO_ENABLED=0`)

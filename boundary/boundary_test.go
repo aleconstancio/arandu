@@ -36,6 +36,8 @@ var stdlibShadowNames = map[string]bool{
 }
 
 var pgxAllowedDirs = map[string]bool{
+	"engine/enginepg": true,
+	"ledger/ledgerpg": true,
 	"memory/memorypg": true,
 	"run/runpg":       true,
 	"cmd/probatd":     true,

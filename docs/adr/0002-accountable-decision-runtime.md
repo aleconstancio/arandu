@@ -1,8 +1,12 @@
 # ADR 0002 — Accountable Decision Runtime
 
-- **Status:** accepted (refined and implemented as `github.com/aleconstancio/probat`)
+- **Status:** proposed — partially implemented as `github.com/aleconstancio/probat`
 - **Date:** 2026-11-30
 - **Refines:** ADR 0001 (the mechanical laws stay; the root contract changes)
+- **Reassessment:** [`docs/reassessment.md`](../reassessment.md)
+
+> **Naming note:** this ADR was written before the module rename. `arandu` in the text refers to the
+> same module now published as `probat`; MCP tool names are `probat.*`.
 
 ## Context
 
@@ -212,6 +216,18 @@ A pack is not a prompt bundle. It is the domain semantics behind `AuthorityResol
 - No generic "wisdom" abstraction. Model the artifacts of judgment, not judgment itself.
 - No direct mutation of decision state. Everything goes through the ledger.
 - No unsigned audit bundle presented as cryptographic proof.
+
+## Implementation status (2026-11-30)
+
+The rebrand implemented the **accountability substrate** — contracts, JCS, Ed25519 hash chain,
+`ChallengeHash`, offline bundle verification, PII crypto-shredding, artifact commitment, proposal
+gating, self-approval prevention, MCP, and HTTP. It did **not** implement the runtime described
+above. Missing or partial: `Work`, root-level `Claim` in the seam, `AuthorityResolver`,
+`PolicyEngine`, `Executor`, `Notifier`, durable ledger/decision storage, projections, and replay.
+`Proposal` carries evidence IDs and unknowns but not claims, alternatives, or confidence.
+
+The full gap audit, priorities, and handoff live in [`docs/reassessment.md`](../reassessment.md).
+Treat this ADR as the target; treat the current code as Plane 2 in progress.
 
 ## Consequences
 

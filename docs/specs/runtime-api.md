@@ -7,6 +7,11 @@ source_code: run/, run/runpg/, flow/, httpapi/, cmd/arandud/
 
 # Arandu Runtime API — HTTP/SSE contract
 
+> **Legacy (pre-Probat rebrand).** The `flow/` and `AG-UI` routes described here were removed. The
+> current surface is `/v1/works/{id}/evidence`, `/artifacts`, `/proposals`, `/decisions/{id}`,
+> `/decisions/{id}/approve`, `/works/{id}/audit`, and the `run/` endpoints. Prefer
+> [`PROJECT.md`](../../PROJECT.md) and [`docs/reassessment.md`](../reassessment.md).
+
 Reference HTTP surface (`httpapi/`) for durable runs, forks, HITL approvals,
 shared-state patches, versioned artifacts, cryptographic audit dossiers, and epistemic revocation.
 Arandu owns execution semantics; the host supplies tenant/actor identity via

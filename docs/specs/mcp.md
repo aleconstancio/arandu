@@ -1,5 +1,9 @@
 # MCP Integration
 
+> **Legacy (pre-Probat rebrand).** This spec describes the removed `tool/mcp` *client*. Probat now
+> ships an MCP *server* (`mcp/`, `probat mcp`) exposing `probat.*` tools. Prefer
+> [`PROJECT.md`](../../PROJECT.md) and [`docs/reassessment.md`](../reassessment.md).
+
 > Model Context Protocol (MCP) adapter for connecting Arandu agents to external tools.
 
 ## Overview

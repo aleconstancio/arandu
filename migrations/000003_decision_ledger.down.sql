@@ -1,0 +1,10 @@
+DROP TABLE IF EXISTS probat_decisions;
+DROP TABLE IF EXISTS probat_proposals;
+DROP TABLE IF EXISTS probat_subject_keys;
+DROP TABLE IF EXISTS probat_artifacts;
+DROP TABLE IF EXISTS probat_claims;
+DROP TABLE IF EXISTS probat_evidences;
+DROP TABLE IF EXISTS probat_works;
+DROP TRIGGER IF EXISTS trg_work_ledger_immutable ON work_ledger;
+DROP FUNCTION IF EXISTS work_ledger_immutable();
+DROP TABLE IF EXISTS work_ledger;

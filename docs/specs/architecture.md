@@ -1,5 +1,9 @@
 # Arandu Architecture
 
+> **Legacy (pre-Probat rebrand).** This spec still describes the former `arandu` layout and removed
+> packages (`flow/`, `llm/`, `prompt/`, `tool/`). Prefer [`PROJECT.md`](../../PROJECT.md) and
+> [`docs/reassessment.md`](../reassessment.md).
+
 > High-assurance Go runtime for auditable, artifact-producing AI agents (`github.com/aleconstancio/arandu`).
 > Canonical topology and dependency rules live in [PROJECT.md](../../PROJECT.md) and [ADR-0001](../adr/0001-architecture.md).
 

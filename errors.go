@@ -23,8 +23,10 @@ var (
 	ErrSnapshotChanged = errors.New("probat: snapshot changed")
 	// ErrStaleApproval indicates cited evidence was revoked or payload/policy hashes drifted before commit.
 	ErrStaleApproval = errors.New("probat: stale approval")
-	// ErrSelfApproval indicates the proposer attempted to approve their own proposal.
+	// ErrSelfApproval indicates the proposer or their delegate attempted to approve their own proposal.
 	ErrSelfApproval = errors.New("probat: proposer cannot approve own proposal")
+	// ErrUnsigned indicates an AuditBundle lacks a valid cryptographic signature or trust anchor.
+	ErrUnsigned = errors.New("probat: unsigned or untrusted bundle")
 	// ErrLeaseHeld indicates another worker currently holds a valid lease.
 	ErrLeaseHeld = errors.New("probat: lease held")
 	// ErrAttemptsExhausted indicates a durable run exhausted its retry budget.

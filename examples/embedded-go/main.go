@@ -43,7 +43,8 @@ func main() {
 		ExpectedChallengeHash: dec.ChallengeHash,
 	})
 	bundle, _ := eng.ExportBundle(ctx, human, "work-1")
-	if err := ledger.VerifyBundle(bundle, nil); err != nil {
+	pub := eng.Signer().(*ledger.Ed25519Signer).PublicKey()
+	if err := ledger.VerifyBundle(bundle, pub); err != nil {
 		panic(err)
 	}
 	fmt.Printf("bundle verified offline: %d entries\n", len(bundle.Entries))

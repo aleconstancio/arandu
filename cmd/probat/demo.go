@@ -90,7 +90,8 @@ func runDemo() error {
 	if err != nil {
 		return err
 	}
-	if err := ledger.VerifyBundle(bundle, nil); err != nil {
+	pub := eng.Signer().(*ledger.Ed25519Signer).PublicKey()
+	if err := ledger.VerifyBundle(bundle, pub); err != nil {
 		return err
 	}
 	vault.Shred("tenant_acme", "subj-cpf-123")

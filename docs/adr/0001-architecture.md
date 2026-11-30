@@ -1,7 +1,13 @@
 # ADR 0001 — Arandu Architecture
 
-- **Status:** accepted
+- **Status:** accepted (mechanical laws); superseded in part by ADR 0002
 - **Date:** 2026-11-29
+
+> **Naming note:** Arandu is the former module name; the module is now
+> `github.com/aleconstancio/probat`. The mechanical laws in this ADR remain in force. The root
+> contract described here (agent-centric `Message`, `Tool`, `Model`, `Event`, `UISurface`) is
+> superseded by [ADR 0002](0002-accountable-decision-runtime.md) (proposed). See
+> [`docs/reassessment.md`](../reassessment.md).
 
 ## Context
 

@@ -1,5 +1,9 @@
 # Domain Packs
 
+> **Partially current.** `pack/` exists, but this spec predates the Probat rebrand; paths still say
+> `cmd/arandu`, and the reference pack is a policy stub, not an authority model. Prefer
+> [`PROJECT.md`](../../PROJECT.md) and [`docs/reassessment.md`](../reassessment.md).
+
 > Declarative YAML bundles of `PolicySpec`, tool definitions, prompt blueprints, and fixture datasets (`pack/`, `cmd/arandu/`).
 
 ## Layout

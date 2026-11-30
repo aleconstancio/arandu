@@ -22,6 +22,15 @@ import (
 // Option configures an Engine instance.
 type Option func(*Engine)
 
+// WithStore sets the durable persistence Store (default: MemoryStore).
+func WithStore(s Store) Option {
+	return func(e *Engine) {
+		if s != nil {
+			e.store = s
+		}
+	}
+}
+
 // WithSigner sets the cryptographic Signer for ledger entries and AuditBundles.
 func WithSigner(s probat.Signer) Option {
 	return func(e *Engine) {
@@ -46,6 +55,20 @@ func WithGate(g probat.Gate) Option {
 		if g != nil {
 			e.gate = g
 		}
+	}
+}
+
+// WithAuthorityResolver sets the domain AuthorityResolver port.
+func WithAuthorityResolver(r probat.AuthorityResolver) Option {
+	return func(e *Engine) {
+		e.authority = r
+	}
+}
+
+// WithPolicyEngine sets the domain PolicyEngine port.
+func WithPolicyEngine(p probat.PolicyEngine) Option {
+	return func(e *Engine) {
+		e.policy = p
 	}
 }
 
@@ -81,38 +104,33 @@ func WithVerifiers(vs ...probat.Verifier) Option {
 
 // Engine is the primary in-process entry point for Probat.
 type Engine struct {
-	mu         sync.RWMutex
+	mu         sync.Mutex
+	store      Store
 	signer     probat.Signer
 	ledger     ledger.Store
 	gate       probat.Gate
+	authority  probat.AuthorityResolver
+	policy     probat.PolicyEngine
 	anonymizer *guard.Anonymizer
 	vault      guard.TokenVault
 	observer   probat.Observer
 	verifiers  []probat.Verifier
-
-	evidences map[string]probat.Evidence      // tenantID\0id -> Evidence
-	artifacts map[string][]probat.ArtifactRef // tenantID\0workID -> ArtifactRefs
-	decisions map[string]probat.Decision      // tenantID\0decisionID -> Decision
-	proposals map[string]probat.Proposal      // tenantID\0proposalID -> Proposal
-	now       func() time.Time
+	now        func() time.Time
 }
 
 // New constructs an Engine with safe deterministic defaults (ephemeral Ed25519 signer,
-// in-memory hash-chained ledger, IFCGate, LGPD Anonymizer, and KeyringVault).
+// in-memory Store and hash-chained ledger, IFCGate, LGPD Anonymizer, and KeyringVault).
 func New(opts ...Option) (*Engine, error) {
 	signer, err := ledger.GenerateEd25519Signer()
 	if err != nil {
 		return nil, err
 	}
 	e := &Engine{
+		store:      NewMemoryStore(),
 		signer:     signer,
 		gate:       &guard.IFCGate{},
 		anonymizer: guard.NewAnonymizer(guard.LGPDProfile()),
 		vault:      guard.NewKeyringVault(),
-		evidences:  make(map[string]probat.Evidence),
-		artifacts:  make(map[string][]probat.ArtifactRef),
-		decisions:  make(map[string]probat.Decision),
-		proposals:  make(map[string]probat.Proposal),
 		now:        func() time.Time { return time.Now().UTC() },
 	}
 	for _, opt := range opts {
@@ -129,8 +147,86 @@ func New(opts ...Option) (*Engine, error) {
 // Signer returns the Engine's configured Signer.
 func (e *Engine) Signer() probat.Signer { return e.signer }
 
+// CreateWork creates or updates a Work unit under scope.
+func (e *Engine) CreateWork(ctx context.Context, w probat.Work) (probat.Work, error) {
+	if err := w.Scope.Validate(); err != nil {
+		return probat.Work{}, err
+	}
+	if w.ID == "" {
+		w.ID = id.New("work-")
+	}
+	if w.Status == "" {
+		w.Status = "open"
+	}
+	now := e.now()
+	if w.CreatedAt.IsZero() {
+		w.CreatedAt = now
+	}
+	w.UpdatedAt = now
+	if err := e.store.SaveWork(ctx, w); err != nil {
+		return probat.Work{}, err
+	}
+	return w, nil
+}
+
+// GetWork retrieves a Work by ID within scope.
+func (e *Engine) GetWork(ctx context.Context, scope probat.Scope, workID string) (probat.Work, error) {
+	if err := scope.Validate(); err != nil {
+		return probat.Work{}, err
+	}
+	return e.store.GetWork(ctx, scope.TenantID, workID)
+}
+
+// ListWorks lists all Works within scope's tenant.
+func (e *Engine) ListWorks(ctx context.Context, scope probat.Scope) ([]probat.Work, error) {
+	if err := scope.Validate(); err != nil {
+		return nil, err
+	}
+	return e.store.ListWorks(ctx, scope.TenantID)
+}
+
+// ListEvidences lists all Evidences within scope's tenant.
+func (e *Engine) ListEvidences(ctx context.Context, scope probat.Scope) ([]probat.Evidence, error) {
+	if err := scope.Validate(); err != nil {
+		return nil, err
+	}
+	return e.store.ListEvidences(ctx, scope.TenantID)
+}
+
+// ListClaims lists Claims within scope's tenant, optionally filtered by evidenceID.
+func (e *Engine) ListClaims(ctx context.Context, scope probat.Scope, evidenceID string) ([]probat.Claim, error) {
+	if err := scope.Validate(); err != nil {
+		return nil, err
+	}
+	return e.store.ListClaims(ctx, scope.TenantID, evidenceID)
+}
+
+// ListArtifacts lists all ArtifactRefs for workID within scope's tenant.
+func (e *Engine) ListArtifacts(ctx context.Context, scope probat.Scope, workID string) ([]probat.ArtifactRef, error) {
+	if err := scope.Validate(); err != nil {
+		return nil, err
+	}
+	return e.store.ListArtifacts(ctx, scope.TenantID, workID)
+}
+
+// ListDecisions lists Decisions within scope's tenant, optionally filtered by workID and status.
+func (e *Engine) ListDecisions(ctx context.Context, scope probat.Scope, workID string, status probat.DecisionStatus) ([]probat.Decision, error) {
+	if err := scope.Validate(); err != nil {
+		return nil, err
+	}
+	return e.store.ListDecisions(ctx, scope.TenantID, workID, status)
+}
+
+// ListLedger returns the ordered hash-chained LedgerEntries for workID within scope's tenant.
+func (e *Engine) ListLedger(ctx context.Context, scope probat.Scope, workID string) ([]probat.LedgerEntry, error) {
+	if err := scope.Validate(); err != nil {
+		return nil, err
+	}
+	return e.ledger.List(ctx, scope.TenantID, workID)
+}
+
 // RegisterEvidence stores an immutable primary source anchored by SHA-256.
-func (e *Engine) RegisterEvidence(_ context.Context, ev probat.Evidence) (probat.Evidence, error) {
+func (e *Engine) RegisterEvidence(ctx context.Context, ev probat.Evidence) (probat.Evidence, error) {
 	if err := ev.Scope.Validate(); err != nil {
 		return probat.Evidence{}, err
 	}
@@ -157,55 +253,86 @@ func (e *Engine) RegisterEvidence(_ context.Context, ev probat.Evidence) (probat
 		return probat.Evidence{}, fmt.Errorf("%w: evidence content_sha256 or raw_content is required", probat.ErrValidation)
 	}
 
-	k := scopeKey(ev.Scope.TenantID, ev.ID)
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if _, exists := e.evidences[k]; exists {
-		return probat.Evidence{}, probat.ErrAlreadyExists
+	if err := e.store.SaveEvidence(ctx, ev); err != nil {
+		return probat.Evidence{}, err
 	}
-	e.evidences[k] = ev
 	return ev, nil
 }
 
 // RevokeEvidence marks an existing Evidence as revoked by revokingID, invalidating
 // any pending approvals that depend on it.
-func (e *Engine) RevokeEvidence(_ context.Context, scope probat.Scope, evidenceID, revokingID string) error {
+func (e *Engine) RevokeEvidence(ctx context.Context, scope probat.Scope, evidenceID, revokingID string) error {
 	if err := scope.Validate(); err != nil {
 		return err
 	}
 	if evidenceID == "" || revokingID == "" {
 		return fmt.Errorf("%w: evidence_id and revoking_id are required", probat.ErrValidation)
 	}
-	k := scopeKey(scope.TenantID, evidenceID)
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	ev, ok := e.evidences[k]
-	if !ok {
-		return probat.ErrNotFound
+	return e.store.RevokeEvidence(ctx, scope.TenantID, evidenceID, revokingID)
+}
+
+// RegisterClaim anchors a lightweight Claim to an existing Evidence by verbatim quote.
+func (e *Engine) RegisterClaim(ctx context.Context, clm probat.Claim) (probat.Claim, error) {
+	if err := clm.Scope.Validate(); err != nil {
+		return probat.Claim{}, err
 	}
-	ev.RevokedBy = revokingID
-	e.evidences[k] = ev
-	return nil
+	if clm.EvidenceID == "" || strings.TrimSpace(clm.Text) == "" || strings.TrimSpace(clm.VerbatimQuote) == "" {
+		return probat.Claim{}, fmt.Errorf("%w: evidence_id, text, and verbatim_quote are required", probat.ErrValidation)
+	}
+	ev, err := e.store.GetEvidence(ctx, clm.Scope.TenantID, clm.EvidenceID)
+	if err != nil {
+		return probat.Claim{}, err
+	}
+	if ev.RevokedBy != "" {
+		return probat.Claim{}, fmt.Errorf("%w: evidence %q was revoked", probat.ErrStaleApproval, clm.EvidenceID)
+	}
+	if ev.RawContent != "" {
+		idx := strings.Index(ev.RawContent, clm.VerbatimQuote)
+		if idx < 0 {
+			return probat.Claim{}, fmt.Errorf("%w: verbatim_quote not found in evidence %q", probat.ErrValidation, clm.EvidenceID)
+		}
+		clm.ByteStart = idx
+		clm.ByteEnd = idx + len(clm.VerbatimQuote)
+	}
+	if clm.ID == "" {
+		clm.ID = id.New("clm-")
+	}
+	if clm.Trust == 0 {
+		clm.Trust = ev.Trust
+	} else {
+		clm.Trust = probat.MinTrust(clm.Trust, ev.Trust)
+	}
+	if clm.Authority == nil && ev.Authority != nil {
+		cp := *ev.Authority
+		clm.Authority = &cp
+	}
+	if clm.Status == "" {
+		clm.Status = probat.ClaimActive
+	}
+	if err := e.store.SaveClaim(ctx, clm); err != nil {
+		return probat.Claim{}, err
+	}
+	return clm, nil
 }
 
 // CommitArtifactRequest describes a deliverable artifact to verify, mask/seal, version, and log.
 type CommitArtifactRequest struct {
-	WorkID       string
-	Name         string
-	MediaType    string
-	Content      string
-	EvidenceIDs  []string
-	MinCitations int
-	SubjectID    string // optional LGPD subject key for crypto-shreddable PII sealing
+	WorkID       string   `json:"work_id"`
+	Name         string   `json:"name"`
+	MediaType    string   `json:"media_type,omitempty"`
+	Content      string   `json:"content"`
+	EvidenceIDs  []string `json:"evidence_ids,omitempty"`
+	MinCitations int      `json:"min_citations,omitempty"`
+	SubjectID    string   `json:"subject_id,omitempty"` // optional LGPD subject key for crypto-shreddable PII sealing
 }
 
 // CommitArtifactResult returns the versioned ArtifactRef, masked content (if anonymized),
 // sealed PII token map (if any), and the recorded LedgerEntry.
 type CommitArtifactResult struct {
-	Artifact      probat.ArtifactRef
-	MaskedContent string
-	SealedTokens  []byte
-	Entry         probat.LedgerEntry
+	Artifact      probat.ArtifactRef `json:"artifact"`
+	MaskedContent string             `json:"masked_content"`
+	SealedTokens  []byte             `json:"sealed_tokens,omitempty"`
+	Entry         probat.LedgerEntry `json:"entry"`
 }
 
 // CommitArtifact verifies citations against registered EvidenceIDs, masks and seals PII,
@@ -218,29 +345,23 @@ func (e *Engine) CommitArtifact(ctx context.Context, scope probat.Scope, req Com
 		return CommitArtifactResult{}, fmt.Errorf("%w: work_id, name, and content are required", probat.ErrValidation)
 	}
 
-	// Verify cited evidence exists and is not revoked; compute monotonic MinTrust.
 	minTrust := probat.TrustHumanArbitrated
 	allowedIDs := make(map[string]bool, len(req.EvidenceIDs))
-	e.mu.RLock()
 	for _, evID := range req.EvidenceIDs {
-		ev, ok := e.evidences[scopeKey(scope.TenantID, evID)]
-		if !ok {
-			e.mu.RUnlock()
-			return CommitArtifactResult{}, fmt.Errorf("%w: evidence %q not found", probat.ErrNotFound, evID)
+		ev, err := e.store.GetEvidence(ctx, scope.TenantID, evID)
+		if err != nil {
+			return CommitArtifactResult{}, err
 		}
 		if ev.RevokedBy != "" {
-			e.mu.RUnlock()
 			return CommitArtifactResult{}, fmt.Errorf("%w: evidence %q was revoked", probat.ErrStaleApproval, evID)
 		}
 		minTrust = probat.MinTrust(minTrust, ev.Trust)
 		allowedIDs[evID] = true
 	}
-	e.mu.RUnlock()
 	if len(req.EvidenceIDs) == 0 {
 		minTrust = probat.TrustAgentInference
 	}
 
-	// Run citation verifier + configured deterministic verifiers.
 	verifiers := make([]probat.Verifier, 0, 1+len(e.verifiers))
 	if len(req.EvidenceIDs) > 0 || req.MinCitations > 0 {
 		verifiers = append(verifiers, guard.NewCitationVerifier(guard.CitationConfig{
@@ -259,14 +380,13 @@ func (e *Engine) CommitArtifact(ctx context.Context, scope probat.Scope, req Com
 		}
 	}
 
-	// Mask PII and seal TokenMap with subject key for crypto-shredding.
 	masked := req.Content
 	var sealed []byte
+	subj := req.SubjectID
 	if e.anonymizer != nil {
 		var tm *guard.TokenMap
 		masked, tm = e.anonymizer.AnonymizePII(req.Content)
 		if e.vault != nil && tm != nil && tm.Len() > 0 {
-			subj := req.SubjectID
 			if subj == "" {
 				subj = req.WorkID
 			}
@@ -284,14 +404,9 @@ func (e *Engine) CommitArtifact(ctx context.Context, scope probat.Scope, req Com
 		mediaType = "text/plain"
 	}
 
-	wk := scopeKey(scope.TenantID, req.WorkID)
-	e.mu.Lock()
-	existing := e.artifacts[wk]
-	ver := 1
-	for i := range existing {
-		if existing[i].Name == req.Name && existing[i].Version >= ver {
-			ver = existing[i].Version + 1
-		}
+	ver, err := e.store.NextArtifactVersion(ctx, scope.TenantID, req.WorkID, req.Name)
+	if err != nil {
+		return CommitArtifactResult{}, err
 	}
 	ref := probat.ArtifactRef{
 		ID:            id.New("art-"),
@@ -305,8 +420,14 @@ func (e *Engine) CommitArtifact(ctx context.Context, scope probat.Scope, req Com
 		SourceIDs:     slices.Clone(req.EvidenceIDs),
 		CreatedAt:     e.now(),
 	}
-	e.artifacts[wk] = append(existing, ref)
-	e.mu.Unlock()
+	if saveErr := e.store.SaveArtifactRecord(ctx, scope.TenantID, ArtifactRecord{
+		Ref:          ref,
+		WorkID:       req.WorkID,
+		SubjectID:    subj,
+		SealedTokens: sealed,
+	}); saveErr != nil {
+		return CommitArtifactResult{}, saveErr
+	}
 
 	entry, err := e.ledger.Append(ctx, probat.LedgerEntry{
 		TenantID:   scope.TenantID,
@@ -328,7 +449,7 @@ func (e *Engine) CommitArtifact(ctx context.Context, scope probat.Scope, req Com
 }
 
 // Propose evaluates a Proposal deterministically against evidence validity,
-// Authority windows, and Gates, returning a Decision and appending a LedgerEntry.
+// AuthorityResolver, PolicyEngine, and Gates, returning a Decision and appending a LedgerEntry.
 func (e *Engine) Propose(ctx context.Context, scope probat.Scope, prop probat.Proposal) (probat.Decision, error) {
 	if err := scope.Validate(); err != nil {
 		return probat.Decision{}, err
@@ -345,31 +466,68 @@ func (e *Engine) Propose(ctx context.Context, scope probat.Scope, prop probat.Pr
 
 	now := e.now()
 	minTrust := probat.TrustHumanArbitrated
+	var evidences []probat.Evidence
+	var claims []probat.Claim
+	var authorities []probat.Authority
 	var evHashes []string
 	var results []probat.PolicyResult
 	staleOrInvalid := ""
 
-	e.mu.RLock()
 	for _, evID := range prop.EvidenceIDs {
-		ev, ok := e.evidences[scopeKey(scope.TenantID, evID)]
-		if !ok {
-			staleOrInvalid = fmt.Sprintf("evidence %q not found", evID)
+		ev, err := e.store.GetEvidence(ctx, scope.TenantID, evID)
+		if err != nil {
+			staleOrInvalid = err.Error()
 			break
 		}
 		if ev.RevokedBy != "" {
 			staleOrInvalid = fmt.Sprintf("evidence %q revoked by %s", evID, ev.RevokedBy)
 			break
 		}
-		if ev.Authority != nil && !ev.Authority.ValidAt(now) {
-			staleOrInvalid = fmt.Sprintf("authority for %q (%s) not valid at %s", evID, ev.Authority.Issuer, now.Format(time.RFC3339))
-			break
+		var resolved *probat.Authority
+		if e.authority != nil {
+			auth, authErr := e.authority.Resolve(ctx, ev)
+			if authErr != nil {
+				staleOrInvalid = fmt.Sprintf("authority resolution failed for %q: %v", evID, authErr)
+				break
+			}
+			resolved = &auth
+		} else if ev.Authority != nil {
+			resolved = ev.Authority
+		}
+		if resolved != nil {
+			if !resolved.ValidAt(now) {
+				staleOrInvalid = fmt.Sprintf("authority for %q (%s) not valid at %s", evID, resolved.Issuer, now.Format(time.RFC3339))
+				break
+			}
+			authorities = append(authorities, *resolved)
 		}
 		minTrust = probat.MinTrust(minTrust, ev.Trust)
 		evHashes = append(evHashes, ev.ContentSHA256)
+		evidences = append(evidences, ev)
 	}
-	e.mu.RUnlock()
 
-	if len(prop.EvidenceIDs) == 0 {
+	if staleOrInvalid == "" {
+		for _, clmID := range prop.ClaimIDs {
+			clm, err := e.store.GetClaim(ctx, scope.TenantID, clmID)
+			if err != nil {
+				staleOrInvalid = err.Error()
+				break
+			}
+			if clm.Status == probat.ClaimRevoked {
+				staleOrInvalid = fmt.Sprintf("claim %q is revoked", clmID)
+				break
+			}
+			ev, err := e.store.GetEvidence(ctx, scope.TenantID, clm.EvidenceID)
+			if err != nil || ev.RevokedBy != "" {
+				staleOrInvalid = fmt.Sprintf("claim %q relies on revoked or missing evidence %q", clmID, clm.EvidenceID)
+				break
+			}
+			minTrust = probat.MinTrust(minTrust, clm.Trust)
+			claims = append(claims, clm)
+		}
+	}
+
+	if len(prop.EvidenceIDs) == 0 && len(prop.ClaimIDs) == 0 {
 		minTrust = probat.TrustAgentInference
 	}
 	if prop.Artifact != nil && prop.Artifact.Trust != 0 {
@@ -377,24 +535,37 @@ func (e *Engine) Propose(ctx context.Context, scope probat.Scope, prop probat.Pr
 	}
 
 	artSHA := ""
+	artVer := 0
 	if prop.Artifact != nil {
 		artSHA = prop.Artifact.ContentSHA256
+		artVer = prop.Artifact.Version
 	}
-	ch, err := ledger.ComputeChallengeHash(artSHA, prop.Args, evHashes, prop.PolicyDigest)
+	ch, err := ledger.ComputeChallengeHash(ledger.ChallengeInput{
+		ArtifactSHA256:  artSHA,
+		ArtifactVersion: artVer,
+		RawArgs:         prop.Args,
+		EvidenceHashes:  evHashes,
+		ClaimIDs:        prop.ClaimIDs,
+		Authorities:     authorities,
+		Unknowns:        prop.Unknowns,
+		PolicyDigest:    prop.PolicyDigest,
+	})
 	if err != nil {
 		return probat.Decision{}, err
 	}
 
 	dec := probat.Decision{
-		ID:            id.New("dec-"),
-		WorkID:        prop.WorkID,
-		ProposalID:    prop.ID,
-		Scope:         scope,
-		ProposerID:    prop.ActorID,
-		ChallengeHash: ch,
-		Unknowns:      slices.Clone(prop.Unknowns),
-		CreatedAt:     now,
-		UpdatedAt:     now,
+		ID:                  id.New("dec-"),
+		WorkID:              prop.WorkID,
+		ProposalID:          prop.ID,
+		Scope:               scope,
+		ProposerID:          prop.ActorID,
+		ChallengeHash:       ch,
+		ClaimIDs:            slices.Clone(prop.ClaimIDs),
+		ResolvedAuthorities: authorities,
+		Unknowns:            slices.Clone(prop.Unknowns),
+		CreatedAt:           now,
+		UpdatedAt:           now,
 	}
 
 	if staleOrInvalid != "" {
@@ -407,6 +578,33 @@ func (e *Engine) Propose(ctx context.Context, scope probat.Scope, prop probat.Pr
 			Checked: now,
 		})
 	} else {
+		bestKind := probat.DecisionAllow
+		bestReason := ""
+
+		if e.policy != nil {
+			peResults, peErr := e.policy.Evaluate(ctx, prop, probat.EvalContext{
+				Scope:        scope,
+				SessionTrust: minTrust,
+				Evidences:    evidences,
+				Claims:       claims,
+				Authorities:  authorities,
+				AsOf:         now,
+			})
+			if peErr != nil {
+				return probat.Decision{}, peErr
+			}
+			for i := range peResults {
+				if peResults[i].Checked.IsZero() {
+					peResults[i].Checked = now
+				}
+				results = append(results, peResults[i])
+				if decisionRank(peResults[i].Kind) > decisionRank(bestKind) {
+					bestKind = peResults[i].Kind
+					bestReason = peResults[i].Reason
+				}
+			}
+		}
+
 		gateDec, gateErr := e.gate.Evaluate(ctx, probat.GateRequest{
 			Scope:        scope,
 			WorkID:       prop.WorkID,
@@ -416,6 +614,7 @@ func (e *Engine) Propose(ctx context.Context, scope probat.Scope, prop probat.Pr
 			Arguments:    prop.Args,
 			Artifact:     prop.Artifact,
 			EvidenceIDs:  prop.EvidenceIDs,
+			ClaimIDs:     prop.ClaimIDs,
 		})
 		if gateErr != nil {
 			return probat.Decision{}, gateErr
@@ -426,27 +625,34 @@ func (e *Engine) Propose(ctx context.Context, scope probat.Scope, prop probat.Pr
 			Reason:  gateDec.Reason,
 			Checked: now,
 		})
-		switch gateDec.Kind {
+		if decisionRank(gateDec.Kind) > decisionRank(bestKind) {
+			bestKind = gateDec.Kind
+			bestReason = gateDec.Reason
+		}
+
+		switch bestKind {
 		case probat.DecisionBlock:
 			dec.Status = probat.DecisionRejected
-			dec.Reason = gateDec.Reason
+			dec.Reason = bestReason
 		case probat.DecisionAbstain:
 			dec.Status = probat.DecisionAbstained
-			dec.Reason = gateDec.Reason
+			dec.Reason = bestReason
 		case probat.DecisionRequireHuman:
 			dec.Status = probat.DecisionEscalated
 			dec.ApprovalID = id.New("apr-")
-			dec.Reason = gateDec.Reason
+			dec.Reason = bestReason
 		default:
 			dec.Status = probat.DecisionApproved
 		}
 	}
 	dec.PolicyResults = results
 
-	e.mu.Lock()
-	e.proposals[scopeKey(scope.TenantID, prop.ID)] = prop
-	e.decisions[scopeKey(scope.TenantID, dec.ID)] = dec
-	e.mu.Unlock()
+	if err := e.store.SaveProposal(ctx, scope.TenantID, prop); err != nil {
+		return probat.Decision{}, err
+	}
+	if err := e.store.SaveDecision(ctx, dec); err != nil {
+		return probat.Decision{}, err
+	}
 
 	artID := ""
 	if prop.Artifact != nil {
@@ -468,13 +674,14 @@ func (e *Engine) Propose(ctx context.Context, scope probat.Scope, prop probat.Pr
 
 // ApprovalInput carries a human confirmation or rejection for an escalated Decision.
 type ApprovalInput struct {
-	DecisionID            string
-	Approved              bool
-	ExpectedChallengeHash string
-	Reason                string
+	DecisionID            string `json:"decision_id"`
+	Approved              bool   `json:"approved"`
+	ExpectedChallengeHash string `json:"expected_challenge_hash,omitempty"`
+	Reason                string `json:"reason,omitempty"`
 }
 
-// Approve adjudicates an escalated Decision, enforcing Proposer != Approver and
+// Approve adjudicates an escalated Decision, enforcing delegation-aware separation of
+// duties (Proposer != Approver across ActorID, DelegatedBy, and MandateID) and
 // anti-TOCTOU ChallengeHash + Evidence revocation checks.
 func (e *Engine) Approve(ctx context.Context, scope probat.Scope, in ApprovalInput) (probat.Decision, error) {
 	if err := scope.Validate(); err != nil {
@@ -484,47 +691,43 @@ func (e *Engine) Approve(ctx context.Context, scope probat.Scope, in ApprovalInp
 		return probat.Decision{}, fmt.Errorf("%w: approver actor_id is required", probat.ErrValidation)
 	}
 
-	dk := scopeKey(scope.TenantID, in.DecisionID)
 	e.mu.Lock()
-	dec, ok := e.decisions[dk]
-	if !ok {
-		e.mu.Unlock()
-		return probat.Decision{}, probat.ErrNotFound
+	defer e.mu.Unlock()
+
+	dec, err := e.store.GetDecision(ctx, scope.TenantID, in.DecisionID)
+	if err != nil {
+		return probat.Decision{}, err
 	}
 	if dec.Status != probat.DecisionEscalated {
-		e.mu.Unlock()
 		return probat.Decision{}, fmt.Errorf("%w: decision status is %s", probat.ErrInvalidState, dec.Status)
 	}
-	if dec.ProposerID != "" && dec.ProposerID == scope.ActorID {
-		e.mu.Unlock()
+	if sameControlBoundary(dec, scope) {
 		return probat.Decision{}, probat.ErrSelfApproval
 	}
 	if in.ExpectedChallengeHash != "" && in.ExpectedChallengeHash != dec.ChallengeHash {
-		e.mu.Unlock()
 		return probat.Decision{}, probat.ErrStaleApproval
 	}
 
-	// Re-check evidence revocation before committing approval (anti-TOCTOU).
-	prop := e.proposals[scopeKey(scope.TenantID, dec.ProposalID)]
-	for _, evID := range prop.EvidenceIDs {
-		ev, exists := e.evidences[scopeKey(scope.TenantID, evID)]
-		if !exists || ev.RevokedBy == "" {
-			continue
+	prop, err := e.store.GetProposal(ctx, scope.TenantID, dec.ProposalID)
+	if err == nil {
+		for _, evID := range prop.EvidenceIDs {
+			ev, getErr := e.store.GetEvidence(ctx, scope.TenantID, evID)
+			if getErr != nil || ev.RevokedBy != "" {
+				dec.Status = probat.DecisionRejected
+				dec.Reason = fmt.Sprintf("stale approval: evidence %q revoked", evID)
+				dec.UpdatedAt = e.now()
+				_ = e.store.SaveDecision(ctx, dec)
+				_, _ = e.ledger.Append(ctx, probat.LedgerEntry{
+					TenantID:      scope.TenantID,
+					WorkID:        dec.WorkID,
+					Kind:          "approval.invalidated_stale",
+					DecisionID:    dec.ID,
+					ChallengeHash: dec.ChallengeHash,
+					ActorID:       scope.ActorID,
+				})
+				return probat.Decision{}, probat.ErrStaleApproval
+			}
 		}
-		dec.Status = probat.DecisionRejected
-		dec.Reason = fmt.Sprintf("stale approval: evidence %q revoked by %s", evID, ev.RevokedBy)
-		dec.UpdatedAt = e.now()
-		e.decisions[dk] = dec
-		e.mu.Unlock()
-		_, _ = e.ledger.Append(ctx, probat.LedgerEntry{
-			TenantID:      scope.TenantID,
-			WorkID:        dec.WorkID,
-			Kind:          "approval.invalidated_stale",
-			DecisionID:    dec.ID,
-			ChallengeHash: dec.ChallengeHash,
-			ActorID:       scope.ActorID,
-		})
-		return probat.Decision{}, probat.ErrStaleApproval
 	}
 
 	if in.Approved {
@@ -537,8 +740,9 @@ func (e *Engine) Approve(ctx context.Context, scope probat.Scope, in ApprovalInp
 		dec.Reason = in.Reason
 	}
 	dec.UpdatedAt = e.now()
-	e.decisions[dk] = dec
-	e.mu.Unlock()
+	if err := e.store.SaveDecision(ctx, dec); err != nil {
+		return probat.Decision{}, err
+	}
 
 	kind := "decision.rejected"
 	if in.Approved {
@@ -557,18 +761,54 @@ func (e *Engine) Approve(ctx context.Context, scope probat.Scope, in ApprovalInp
 	return dec, nil
 }
 
+// UnsealArtifact rehydrates maskedContent using the persisted SealedTokens and SubjectID
+// of artifactID. Fails closed if the subject's encryption key has been shredded.
+func (e *Engine) UnsealArtifact(ctx context.Context, scope probat.Scope, artifactID, maskedContent string) (string, error) {
+	if err := scope.Validate(); err != nil {
+		return "", err
+	}
+	rec, err := e.store.GetArtifact(ctx, scope.TenantID, artifactID)
+	if err != nil {
+		return "", err
+	}
+	if len(rec.SealedTokens) == 0 {
+		return maskedContent, nil
+	}
+	if e.vault == nil || e.anonymizer == nil {
+		return "", fmt.Errorf("%w: vault and anonymizer required to unseal", probat.ErrValidation)
+	}
+	subj := rec.SubjectID
+	if subj == "" {
+		subj = rec.WorkID
+	}
+	tm, err := e.vault.Unseal(ctx, scope, subj, rec.SealedTokens)
+	if err != nil {
+		return "", err
+	}
+	return e.anonymizer.Deanonymize(maskedContent, tm), nil
+}
+
+// ShredSubject permanently destroys the LGPD/GDPR encryption key for subjectID in scope's tenant.
+func (e *Engine) ShredSubject(ctx context.Context, scope probat.Scope, subjectID string) (bool, error) {
+	if err := scope.Validate(); err != nil {
+		return false, err
+	}
+	if subjectID == "" {
+		return false, fmt.Errorf("%w: subject_id is required", probat.ErrValidation)
+	}
+	kv, ok := e.vault.(*guard.KeyringVault)
+	if !ok {
+		return false, fmt.Errorf("%w: configured vault does not support crypto-shredding", probat.ErrValidation)
+	}
+	return kv.ShredContext(ctx, scope.TenantID, subjectID)
+}
+
 // GetDecision returns a Decision by ID within scope.
-func (e *Engine) GetDecision(_ context.Context, scope probat.Scope, decisionID string) (probat.Decision, error) {
+func (e *Engine) GetDecision(ctx context.Context, scope probat.Scope, decisionID string) (probat.Decision, error) {
 	if err := scope.Validate(); err != nil {
 		return probat.Decision{}, err
 	}
-	e.mu.RLock()
-	defer e.mu.RUnlock()
-	dec, ok := e.decisions[scopeKey(scope.TenantID, decisionID)]
-	if !ok {
-		return probat.Decision{}, probat.ErrNotFound
-	}
-	return dec, nil
+	return e.store.GetDecision(ctx, scope.TenantID, decisionID)
 }
 
 // RecordOutcome records an observed post-execution Outcome and appends a LedgerEntry.
@@ -579,19 +819,16 @@ func (e *Engine) RecordOutcome(ctx context.Context, scope probat.Scope, out prob
 	if out.DecisionID == "" || out.Status == "" {
 		return fmt.Errorf("%w: decision_id and status are required", probat.ErrValidation)
 	}
-	dk := scopeKey(scope.TenantID, out.DecisionID)
-	e.mu.Lock()
-	dec, ok := e.decisions[dk]
-	if !ok {
-		e.mu.Unlock()
-		return probat.ErrNotFound
+	dec, err := e.store.GetDecision(ctx, scope.TenantID, out.DecisionID)
+	if err != nil {
+		return err
 	}
 	dec.Status = probat.DecisionOutcomeRecorded
 	dec.UpdatedAt = e.now()
-	e.decisions[dk] = dec
-	e.mu.Unlock()
-
-	_, err := e.ledger.Append(ctx, probat.LedgerEntry{
+	if saveErr := e.store.SaveDecision(ctx, dec); saveErr != nil {
+		return saveErr
+	}
+	_, err = e.ledger.Append(ctx, probat.LedgerEntry{
 		TenantID:   scope.TenantID,
 		WorkID:     dec.WorkID,
 		Kind:       "outcome.recorded",
@@ -611,9 +848,10 @@ func (e *Engine) ExportBundle(ctx context.Context, scope probat.Scope, workID st
 	if err != nil {
 		return ledger.AuditBundle{}, err
 	}
-	e.mu.RLock()
-	arts := slices.Clone(e.artifacts[scopeKey(scope.TenantID, workID)])
-	e.mu.RUnlock()
+	arts, err := e.store.ListArtifacts(ctx, scope.TenantID, workID)
+	if err != nil {
+		return ledger.AuditBundle{}, err
+	}
 	return ledger.SealBundle(ctx, ledger.AuditBundle{
 		TenantID:  scope.TenantID,
 		WorkID:    workID,
@@ -665,6 +903,37 @@ func WrapTool[In, Out any](
 			Summary:    strings.TrimSpace(fmt.Sprintf("%v", execErr)),
 		})
 		return out, dec, execErr
+	}
+}
+
+func sameControlBoundary(dec probat.Decision, approver probat.Scope) bool {
+	if dec.ProposerID != "" && dec.ProposerID == approver.ActorID {
+		return true
+	}
+	if approver.DelegatedBy != "" && approver.DelegatedBy == dec.ProposerID {
+		return true
+	}
+	if dec.Scope.DelegatedBy != "" && dec.Scope.DelegatedBy == approver.ActorID {
+		return true
+	}
+	if approver.MandateID != "" && approver.MandateID == dec.Scope.MandateID {
+		return true
+	}
+	return false
+}
+
+func decisionRank(k probat.DecisionKind) int {
+	switch k {
+	case probat.DecisionBlock:
+		return 4
+	case probat.DecisionAbstain:
+		return 3
+	case probat.DecisionRequireHuman:
+		return 2
+	case probat.DecisionModify:
+		return 1
+	default:
+		return 0
 	}
 }
 

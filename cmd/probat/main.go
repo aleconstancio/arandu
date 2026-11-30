@@ -80,35 +80,53 @@ func runVerify(args []string) error {
 	if err := json.Unmarshal(data, &bundle); err != nil {
 		return err
 	}
-	var pub ed25519.PublicKey
+	var verifyErr error
 	if *pubHex != "" {
-		b, err := hex.DecodeString(*pubHex)
-		if err != nil {
-			return fmt.Errorf("decode pubkey: %w", err)
+		b, decErr := hex.DecodeString(*pubHex)
+		if decErr != nil {
+			return fmt.Errorf("decode pubkey: %w", decErr)
 		}
-		pub = ed25519.PublicKey(b)
+		verifyErr = ledger.VerifyBundle(bundle, ed25519.PublicKey(b))
+	} else {
+		verifyErr = ledger.VerifyBundleWithEmbeddedKey(bundle)
 	}
-	if err := ledger.VerifyBundle(bundle, pub); err != nil {
-		return err
+	if verifyErr != nil {
+		return verifyErr
 	}
 	fmt.Printf("verified: work=%s entries=%d hash=%s\n", bundle.WorkID, len(bundle.Entries), bundle.BundleHash[:16])
 	return nil
 }
 
 func runMCP() error {
-	eng, err := engine.New()
-	if err != nil {
-		return err
-	}
 	tenant := os.Getenv("PROBAT_TENANT_ID")
 	if tenant == "" {
 		tenant = "default"
 	}
-	srv := mcp.NewServer(eng, probat.Scope{
+	scope := probat.Scope{
 		TenantID: tenant,
 		SpaceID:  os.Getenv("PROBAT_SPACE_ID"),
 		ActorID:  os.Getenv("PROBAT_ACTOR_ID"),
-	})
+	}
+
+	if remoteURL := os.Getenv("PROBAT_URL"); remoteURL != "" {
+		srv := mcp.NewRemoteServer(remoteURL, scope)
+		return srv.ServeStdio(context.Background(), os.Stdin, os.Stdout)
+	}
+
+	var opts []engine.Option
+	if packDir := os.Getenv("PROBAT_PACK_DIR"); packDir != "" {
+		p, err := pack.LoadFromDir(context.Background(), packDir)
+		if err != nil {
+			return err
+		}
+		opts = append(opts, engine.WithGate(p.BuildGate()), engine.WithAnonymizer(p.BuildAnonymizer()))
+	}
+
+	eng, err := engine.New(opts...)
+	if err != nil {
+		return err
+	}
+	srv := mcp.NewServer(eng, scope)
 	return srv.ServeStdio(context.Background(), os.Stdin, os.Stdout)
 }
 

@@ -1,5 +1,8 @@
 # Arandu Backend
 
+> **Legacy (pre-Probat rebrand).** This spec still describes the former `arandu` layout and removed
+> packages. Prefer [`PROJECT.md`](../../PROJECT.md) and [`docs/reassessment.md`](../reassessment.md).
+
 > Go packages, deterministic flow graphs, LLM gateway, context engineering (`github.com/aleconstancio/arandu`).
 > Canonical package map lives in [PROJECT.md](../../PROJECT.md) and [ADR-0001](../adr/0001-architecture.md).
 

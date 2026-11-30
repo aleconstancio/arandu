@@ -46,66 +46,220 @@ func (v *AESGCMTokenVault) Unseal(_ context.Context, scope probat.Scope, subject
 	return unsealWithKey(v.key, scope.TenantID+":"+subjectID, sealed)
 }
 
+// SubjectKeyStore persists per-(tenant_id, subject_id) data-encryption keys
+// (wrapped by a master KEK when configured). Deleting a key permanently
+// crypto-shreds all sealed PII for that subject.
+type SubjectKeyStore interface {
+	GetSubjectKey(ctx context.Context, tenantID, subjectID string) ([]byte, error)
+	SaveSubjectKey(ctx context.Context, tenantID, subjectID string, key []byte) error
+	DeleteSubjectKey(ctx context.Context, tenantID, subjectID string) (bool, error)
+}
+
+type memorySubjectKeyStore struct {
+	mu   sync.RWMutex
+	keys map[string][]byte
+}
+
+func newMemorySubjectKeyStore() *memorySubjectKeyStore {
+	return &memorySubjectKeyStore{keys: make(map[string][]byte)}
+}
+
+func (s *memorySubjectKeyStore) GetSubjectKey(_ context.Context, tenantID, subjectID string) ([]byte, error) {
+	k := tenantID + "\x00" + subjectID
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	dek, ok := s.keys[k]
+	if !ok {
+		return nil, fmt.Errorf("%w: subject key shredded or missing", probat.ErrNotFound)
+	}
+	cp := make([]byte, len(dek))
+	copy(cp, dek)
+	return cp, nil
+}
+
+func (s *memorySubjectKeyStore) SaveSubjectKey(_ context.Context, tenantID, subjectID string, key []byte) error {
+	k := tenantID + "\x00" + subjectID
+	cp := make([]byte, len(key))
+	copy(cp, key)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.keys[k] = cp
+	return nil
+}
+
+func (s *memorySubjectKeyStore) DeleteSubjectKey(_ context.Context, tenantID, subjectID string) (bool, error) {
+	k := tenantID + "\x00" + subjectID
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	dek, ok := s.keys[k]
+	if !ok {
+		return false, nil
+	}
+	clear(dek)
+	delete(s.keys, k)
+	return true, nil
+}
+
+// KeyringOption configures a KeyringVault.
+type KeyringOption func(*KeyringVault)
+
+// WithSubjectKeyStore sets the persistence backend for per-subject DEKs.
+func WithSubjectKeyStore(store SubjectKeyStore) KeyringOption {
+	return func(kv *KeyringVault) {
+		if store != nil {
+			kv.store = store
+		}
+	}
+}
+
+// WithMasterKey sets a 32-byte AES-256-GCM master KEK used to wrap/unwrap
+// per-subject DEKs before persisting them to SubjectKeyStore.
+func WithMasterKey(kek []byte) KeyringOption {
+	return func(kv *KeyringVault) {
+		if len(kek) == 32 {
+			cp := make([]byte, 32)
+			copy(cp, kek)
+			kv.masterKey = cp
+		}
+	}
+}
+
 // KeyringVault implements LGPD/GDPR crypto-shredding: each (tenant_id, subject_id) gets its
 // own 32-byte AES-256-GCM data-encryption key. Calling Shred destroys the subject key so
 // sealed PII becomes permanently unrecoverable while leaving hash-chained ledger entries intact.
 type KeyringVault struct {
-	mu   sync.RWMutex
-	keys map[string][]byte // key: tenantID + "\x00" + subjectID
+	mu        sync.Mutex
+	store     SubjectKeyStore
+	masterKey []byte
 }
 
-// NewKeyringVault creates an in-memory crypto-shreddable TokenVault.
-func NewKeyringVault() *KeyringVault {
-	return &KeyringVault{keys: make(map[string][]byte)}
+// NewKeyringVault creates a crypto-shreddable TokenVault (in-memory by default).
+func NewKeyringVault(opts ...KeyringOption) *KeyringVault {
+	kv := &KeyringVault{store: newMemorySubjectKeyStore()}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(kv)
+		}
+	}
+	return kv
 }
 
 // Seal encrypts tm using the subject's dedicated 32-byte key (generated on first use).
-func (kv *KeyringVault) Seal(_ context.Context, scope probat.Scope, subjectID string, tm *TokenMap) ([]byte, error) {
+func (kv *KeyringVault) Seal(ctx context.Context, scope probat.Scope, subjectID string, tm *TokenMap) ([]byte, error) {
 	if scope.TenantID == "" || subjectID == "" {
 		return nil, fmt.Errorf("%w: tenant_id and subject_id are required", probat.ErrValidation)
 	}
-	k := scope.TenantID + "\x00" + subjectID
+	aad := scope.TenantID + ":" + subjectID
 	kv.mu.Lock()
-	dek, ok := kv.keys[k]
-	if !ok {
-		dek = make([]byte, 32)
-		if _, err := io.ReadFull(rand.Reader, dek); err != nil {
-			kv.mu.Unlock()
-			return nil, fmt.Errorf("guard: generate subject key: %w", err)
+	stored, err := kv.store.GetSubjectKey(ctx, scope.TenantID, subjectID)
+	var dek []byte
+	if err == nil {
+		dek, err = kv.unwrapDEK(aad, stored)
+		kv.mu.Unlock()
+		if err != nil {
+			return nil, err
 		}
-		kv.keys[k] = dek
+	} else {
+		dek = make([]byte, 32)
+		if _, randErr := io.ReadFull(rand.Reader, dek); randErr != nil {
+			kv.mu.Unlock()
+			return nil, fmt.Errorf("guard: generate subject key: %w", randErr)
+		}
+		wrapped, wrapErr := kv.wrapDEK(aad, dek)
+		if wrapErr != nil {
+			kv.mu.Unlock()
+			return nil, wrapErr
+		}
+		if saveErr := kv.store.SaveSubjectKey(ctx, scope.TenantID, subjectID, wrapped); saveErr != nil {
+			kv.mu.Unlock()
+			return nil, saveErr
+		}
+		kv.mu.Unlock()
 	}
-	kv.mu.Unlock()
-	return sealWithKey(dek, scope.TenantID+":"+subjectID, tm)
+	return sealWithKey(dek, aad, tm)
 }
 
 // Unseal decrypts sealed using the subject's dedicated key, failing closed if shredded.
-func (kv *KeyringVault) Unseal(_ context.Context, scope probat.Scope, subjectID string, sealed []byte) (*TokenMap, error) {
+func (kv *KeyringVault) Unseal(ctx context.Context, scope probat.Scope, subjectID string, sealed []byte) (*TokenMap, error) {
 	if len(sealed) == 0 {
 		return NewTokenMap(), nil
 	}
-	k := scope.TenantID + "\x00" + subjectID
-	kv.mu.RLock()
-	dek, ok := kv.keys[k]
-	kv.mu.RUnlock()
-	if !ok {
-		return nil, fmt.Errorf("%w: subject key shredded or missing", probat.ErrNotFound)
+	stored, err := kv.store.GetSubjectKey(ctx, scope.TenantID, subjectID)
+	if err != nil {
+		return nil, err
 	}
-	return unsealWithKey(dek, scope.TenantID+":"+subjectID, sealed)
+	aad := scope.TenantID + ":" + subjectID
+	dek, err := kv.unwrapDEK(aad, stored)
+	if err != nil {
+		return nil, err
+	}
+	return unsealWithKey(dek, aad, sealed)
+}
+
+// ShredContext permanently destroys the subject's encryption key (LGPD/GDPR right to erasure).
+func (kv *KeyringVault) ShredContext(ctx context.Context, tenantID, subjectID string) (bool, error) {
+	kv.mu.Lock()
+	defer kv.mu.Unlock()
+	return kv.store.DeleteSubjectKey(ctx, tenantID, subjectID)
 }
 
 // Shred permanently destroys the subject's encryption key (LGPD/GDPR right to erasure).
 func (kv *KeyringVault) Shred(tenantID, subjectID string) bool {
-	k := tenantID + "\x00" + subjectID
-	kv.mu.Lock()
-	defer kv.mu.Unlock()
-	dek, ok := kv.keys[k]
-	if !ok {
-		return false
+	ok, _ := kv.ShredContext(context.Background(), tenantID, subjectID)
+	return ok
+}
+
+func (kv *KeyringVault) wrapDEK(aadStr string, dek []byte) ([]byte, error) {
+	if len(kv.masterKey) == 0 {
+		cp := make([]byte, len(dek))
+		copy(cp, dek)
+		return cp, nil
 	}
-	clear(dek)
-	delete(kv.keys, k)
-	return true
+	return encryptBytes(kv.masterKey, aadStr, dek)
+}
+
+func (kv *KeyringVault) unwrapDEK(aadStr string, stored []byte) ([]byte, error) {
+	if len(kv.masterKey) == 0 {
+		return stored, nil
+	}
+	return decryptBytes(kv.masterKey, aadStr, stored)
+}
+
+func encryptBytes(key []byte, aadStr string, plain []byte) ([]byte, error) {
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, fmt.Errorf("guard: aes cipher: %w", err)
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, fmt.Errorf("guard: gcm: %w", err)
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
+		return nil, fmt.Errorf("guard: nonce: %w", err)
+	}
+	return gcm.Seal(nonce, nonce, plain, []byte(aadStr)), nil
+}
+
+func decryptBytes(key []byte, aadStr string, sealed []byte) ([]byte, error) {
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, fmt.Errorf("guard: aes cipher: %w", err)
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, fmt.Errorf("guard: gcm: %w", err)
+	}
+	ns := gcm.NonceSize()
+	if len(sealed) < ns {
+		return nil, fmt.Errorf("%w: sealed key payload too short", probat.ErrValidation)
+	}
+	// #nosec G407 -- nonce is read from the sealed envelope generated via crypto/rand
+	plain, err := gcm.Open(nil, sealed[:ns], sealed[ns:], []byte(aadStr))
+	if err != nil {
+		return nil, fmt.Errorf("%w: unwrap subject key: %w", probat.ErrBlocked, err)
+	}
+	return plain, nil
 }
 
 func sealWithKey(key []byte, aadStr string, tm *TokenMap) ([]byte, error) {

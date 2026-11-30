@@ -38,6 +38,23 @@ func GenerateEd25519Signer() (*Ed25519Signer, error) {
 	return NewEd25519Signer(priv, pub)
 }
 
+// LoadEd25519SignerFromHex parses a hex-encoded 64-byte Ed25519 private key or 32-byte seed.
+func LoadEd25519SignerFromHex(hexKey string) (*Ed25519Signer, error) {
+	raw, err := hex.DecodeString(hexKey)
+	if err != nil {
+		return nil, fmt.Errorf("%w: decode signing key hex: %w", probat.ErrValidation, err)
+	}
+	switch len(raw) {
+	case ed25519.SeedSize:
+		priv := ed25519.NewKeyFromSeed(raw)
+		return NewEd25519Signer(priv, nil)
+	case ed25519.PrivateKeySize:
+		return NewEd25519Signer(ed25519.PrivateKey(raw), nil)
+	default:
+		return nil, fmt.Errorf("%w: ed25519 key must be 32-byte seed or 64-byte private key", probat.ErrValidation)
+	}
+}
+
 // NewEd25519Signer wraps an existing Ed25519 keypair.
 func NewEd25519Signer(priv ed25519.PrivateKey, pub ed25519.PublicKey) (*Ed25519Signer, error) {
 	if len(priv) != ed25519.PrivateKeySize {
@@ -73,30 +90,67 @@ func (s *Ed25519Signer) Verify(_ context.Context, digest [32]byte, sig []byte) e
 	return nil
 }
 
-// ComputeChallengeHash binds an approval to the exact artifact SHA-256,
-// canonicalized arguments, sorted evidence hashes, and policy digest.
-func ComputeChallengeHash(artifactSHA256 string, rawArgs []byte, evidenceHashes []string, policyDigest string) (string, error) {
+// ChallengeInput lists all inputs bound into an anti-TOCTOU ChallengeHash.
+type ChallengeInput struct {
+	ArtifactSHA256  string
+	ArtifactVersion int
+	RawArgs         []byte
+	EvidenceHashes  []string
+	ClaimIDs        []string
+	Authorities     []probat.Authority
+	Unknowns        []string
+	PolicyDigest    string
+}
+
+// ComputeChallengeHash binds an approval to the exact artifact SHA-256 and version,
+// canonicalized arguments, sorted evidence hashes, claims, resolved authorities,
+// declared unknowns, and policy digest.
+func ComputeChallengeHash(in ChallengeInput) (string, error) {
 	var canonArgs string
-	if len(rawArgs) > 0 {
-		b, err := jcs.CanonicalizeJSON(rawArgs)
+	if len(in.RawArgs) > 0 {
+		b, err := jcs.CanonicalizeJSON(in.RawArgs)
 		if err != nil {
 			return "", fmt.Errorf("ledger: canonicalize args: %w", err)
 		}
 		canonArgs = string(b)
 	}
-	sortedEv := slices.Clone(evidenceHashes)
+	sortedEv := slices.Clone(in.EvidenceHashes)
 	sort.Strings(sortedEv)
 
+	sortedClaims := slices.Clone(in.ClaimIDs)
+	sort.Strings(sortedClaims)
+
+	sortedUnknowns := slices.Clone(in.Unknowns)
+	sort.Strings(sortedUnknowns)
+
+	authDigests := make([]string, 0, len(in.Authorities))
+	for _, a := range in.Authorities {
+		sum, err := jcs.SHA256(a)
+		if err != nil {
+			return "", fmt.Errorf("ledger: hash authority: %w", err)
+		}
+		authDigests = append(authDigests, hex.EncodeToString(sum[:]))
+	}
+	sort.Strings(authDigests)
+
 	payload := struct {
-		ArtifactSHA256 string   `json:"artifact_sha256,omitempty"`
-		CanonicalArgs  string   `json:"canonical_args,omitempty"`
-		EvidenceHashes []string `json:"evidence_hashes,omitempty"`
-		PolicyDigest   string   `json:"policy_digest,omitempty"`
+		ArtifactSHA256   string   `json:"artifact_sha256,omitempty"`
+		ArtifactVersion  int      `json:"artifact_version,omitempty"`
+		CanonicalArgs    string   `json:"canonical_args,omitempty"`
+		EvidenceHashes   []string `json:"evidence_hashes,omitempty"`
+		ClaimIDs         []string `json:"claim_ids,omitempty"`
+		AuthorityDigests []string `json:"authority_digests,omitempty"`
+		Unknowns         []string `json:"unknowns,omitempty"`
+		PolicyDigest     string   `json:"policy_digest,omitempty"`
 	}{
-		ArtifactSHA256: artifactSHA256,
-		CanonicalArgs:  canonArgs,
-		EvidenceHashes: sortedEv,
-		PolicyDigest:   policyDigest,
+		ArtifactSHA256:   in.ArtifactSHA256,
+		ArtifactVersion:  in.ArtifactVersion,
+		CanonicalArgs:    canonArgs,
+		EvidenceHashes:   sortedEv,
+		ClaimIDs:         sortedClaims,
+		AuthorityDigests: authDigests,
+		Unknowns:         sortedUnknowns,
+		PolicyDigest:     in.PolicyDigest,
 	}
 	sum, err := jcs.SHA256(payload)
 	if err != nil {
@@ -146,7 +200,7 @@ type Store interface {
 type MemoryStore struct {
 	mu      sync.RWMutex
 	signer  probat.Signer
-	entries map[string][]probat.LedgerEntry // key: tenantID + ":" + workID
+	entries map[string][]probat.LedgerEntry // key: tenantID + "\x00" + workID
 	now     func() time.Time
 }
 
@@ -257,23 +311,40 @@ func SealBundle(ctx context.Context, bundle AuditBundle, signer probat.Signer) (
 	return bundle, nil
 }
 
-// VerifyBundle verifies a sealed AuditBundle 100% offline:
-// 1. Recomputes the JCS BundleHash and checks the Ed25519 Signature (when pub is provided).
-// 2. Walks every LedgerEntry verifying sequential Seq, PrevHash linkage, JCS Hash, and Signature.
+// VerifyBundle verifies a sealed AuditBundle 100% offline against an explicit Ed25519
+// trust anchor pub. Fails closed with probat.ErrUnsigned when pub is empty.
 func VerifyBundle(bundle AuditBundle, pub ed25519.PublicKey) error {
+	if len(pub) != ed25519.PublicKeySize {
+		return fmt.Errorf("%w: explicit ed25519 public key is required", probat.ErrUnsigned)
+	}
+	return verifyBundle(bundle, pub)
+}
+
+// VerifyBundleWithEmbeddedKey verifies bundle using the PublicKeyHex embedded in the bundle.
+// Use VerifyBundle(bundle, trustedPub) in production when validating against a pinned key.
+func VerifyBundleWithEmbeddedKey(bundle AuditBundle) error {
+	if bundle.PublicKeyHex == "" {
+		return fmt.Errorf("%w: bundle has no embedded public_key_hex", probat.ErrUnsigned)
+	}
+	decoded, err := hex.DecodeString(bundle.PublicKeyHex)
+	if err != nil || len(decoded) != ed25519.PublicKeySize {
+		return fmt.Errorf("%w: invalid embedded public_key_hex", probat.ErrUnsigned)
+	}
+	return verifyBundle(bundle, ed25519.PublicKey(decoded))
+}
+
+// VerifyChainOnly verifies only the JCS hash chain and BundleHash without checking
+// Ed25519 signatures (intended for unsigned local/dev bundles).
+func VerifyChainOnly(bundle AuditBundle) error {
+	return verifyBundle(bundle, nil)
+}
+
+func verifyBundle(bundle AuditBundle, pub ed25519.PublicKey) error {
 	if bundle.BundleHash == "" {
 		return errors.New("ledger: missing bundle_hash")
 	}
 	if len(bundle.Entries) == 0 {
 		return errors.New("ledger: bundle has no entries")
-	}
-
-	if len(pub) == 0 && bundle.PublicKeyHex != "" {
-		decoded, err := hex.DecodeString(bundle.PublicKeyHex)
-		if err != nil || len(decoded) != ed25519.PublicKeySize {
-			return errors.New("ledger: invalid embedded public_key_hex")
-		}
-		pub = ed25519.PublicKey(decoded)
 	}
 
 	expectedDigest, err := bundleDigest(AuditBundle{
@@ -294,7 +365,7 @@ func VerifyBundle(bundle AuditBundle, pub ed25519.PublicKey) error {
 	}
 	if len(pub) > 0 {
 		if bundle.Signature == "" {
-			return errors.New("ledger: missing bundle signature")
+			return fmt.Errorf("%w: missing bundle signature", probat.ErrUnsigned)
 		}
 		sigBytes, err := hex.DecodeString(bundle.Signature)
 		if err != nil || !ed25519.Verify(pub, expectedDigest[:], sigBytes) {
@@ -319,7 +390,10 @@ func VerifyBundle(bundle AuditBundle, pub ed25519.PublicKey) error {
 		if hex.EncodeToString(d[:]) != e.Hash {
 			return fmt.Errorf("ledger: entry[%d] hash mismatch", i)
 		}
-		if len(pub) > 0 && e.Signature != "" {
+		if len(pub) > 0 {
+			if e.Signature == "" {
+				return fmt.Errorf("%w: entry[%d] missing signature", probat.ErrUnsigned, i)
+			}
 			sig, err := hex.DecodeString(e.Signature)
 			if err != nil || !ed25519.Verify(pub, d[:], sig) {
 				return fmt.Errorf("ledger: entry[%d] invalid ed25519 signature", i)

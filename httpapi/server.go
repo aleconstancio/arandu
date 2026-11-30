@@ -50,13 +50,26 @@ func (s *Server) routes() {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 
-	// Probat Decision, Evidence, Artifact & Signed Ledger API
+	// Probat Decision, Evidence, Claim, Artifact & Signed Ledger API
+	s.mux.HandleFunc("POST /v1/works", s.withScope(s.handleCreateWork))
+	s.mux.HandleFunc("GET /v1/works", s.withScope(s.handleListWorks))
+	s.mux.HandleFunc("GET /v1/works/{id}", s.withScope(s.handleGetWork))
 	s.mux.HandleFunc("POST /v1/works/{id}/evidence", s.withScope(s.handleRegisterEvidence))
+	s.mux.HandleFunc("GET /v1/works/{id}/evidence", s.withScope(s.handleListEvidences))
+	s.mux.HandleFunc("POST /v1/works/{id}/evidence/{evidence_id}/revoke", s.withScope(s.handleRevokeWorkEvidence))
+	s.mux.HandleFunc("POST /v1/works/{id}/claims", s.withScope(s.handleRegisterClaim))
+	s.mux.HandleFunc("GET /v1/works/{id}/claims", s.withScope(s.handleListClaims))
 	s.mux.HandleFunc("POST /v1/works/{id}/artifacts", s.withScope(s.handleCommitArtifact))
+	s.mux.HandleFunc("GET /v1/works/{id}/artifacts", s.withScope(s.handleListWorkArtifacts))
+	s.mux.HandleFunc("POST /v1/artifacts/{id}/unseal", s.withScope(s.handleUnsealArtifact))
 	s.mux.HandleFunc("POST /v1/works/{id}/proposals", s.withScope(s.handlePropose))
+	s.mux.HandleFunc("GET /v1/decisions", s.withScope(s.handleListDecisions))
 	s.mux.HandleFunc("GET /v1/decisions/{id}", s.withScope(s.handleGetDecision))
 	s.mux.HandleFunc("POST /v1/decisions/{id}/approve", s.withScope(s.handleApproveDecision))
+	s.mux.HandleFunc("POST /v1/decisions/{id}/outcome", s.withScope(s.handleRecordOutcome))
+	s.mux.HandleFunc("GET /v1/works/{id}/ledger", s.withScope(s.handleWorkLedger))
 	s.mux.HandleFunc("GET /v1/works/{id}/audit", s.withScope(s.handleWorkAudit))
+	s.mux.HandleFunc("DELETE /v1/subjects/{id}", s.withScope(s.handleShredSubject))
 
 	// Durable Runs, Artifacts, Approvals & SSE API
 	s.mux.HandleFunc("POST /v1/runs", s.withScope(s.handleCreateRun))

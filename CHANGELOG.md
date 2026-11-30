@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Durable Postgres Ledger & Engine Store (`migrations/000003_decision_ledger`, `ledger/ledgerpg`, `engine/enginepg`)**: Append-only hash-chained `work_ledger` with immutability trigger and `FORCE ROW LEVEL SECURITY` across `work_ledger`, `probat_works`, `probat_evidences`, `probat_claims`, `probat_artifacts`, `probat_subject_keys`, `probat_proposals`, and `probat_decisions`.
+- **Complete Sidecar HTTP & MCP Surface (`httpapi/`, `mcp/`, `cmd/probat`, `cmd/probatd`)**: Added `Work` CRUD, `GET /v1/decisions` pending review queue, `POST /v1/decisions/{id}/outcome`, `POST /v1/works/{id}/evidence/{evidence_id}/revoke`, `POST /v1/artifacts/{id}/unseal`, `DELETE /v1/subjects/{id}`, `GET /v1/works/{id}/ledger`, `PROBAT_PACK_DIR` compliance pack loading, `PROBAT_VAULT_MASTER_KEY_HEX` envelope encryption for `KeyringVault`, and `PROBAT_URL` remote MCP proxy mode.
+- **Widened Kernel Contracts (`decision.go`, `interfaces.go`)**: Added `Work`, lightweight span-anchored `Claim`, `Alternative`, `Proposal` fields (`ClaimIDs`, `Alternatives`, `Assumptions`, `Dissent`), `AuthorityResolver`, and `PolicyEngine`.
+- **Persistent Signing in `probatd`**: `PROBAT_SIGNING_KEY_HEX` is required when `DATABASE_URL` is configured, wiring `ledgerpg` and `enginepg`.
+
+### Fixed
+
+- **MCP `probat.approve` Scope Binding**: Removed caller-supplied `actor_id` override in `mcp.Server` so approvals are strictly bound to the authenticated MCP session scope.
+- **Explicit Trust Anchor in `ledger.VerifyBundle`**: `VerifyBundle(bundle, pub)` now fails closed with `probat.ErrUnsigned` when `pub` is absent; added `VerifyBundleWithEmbeddedKey` and `VerifyChainOnly` for explicit modes.
+- **Widened `ChallengeHash` & Delegation Separation**: `ComputeChallengeHash` binds `ArtifactVersion`, `ClaimIDs`, resolved `Authorities`, and `Unknowns`; `Approve` enforces separation across `ActorID`, `DelegatedBy`, and `MandateID`.
+
 ### Changed
 
 - **Rebrand & Architecture Pivot (`github.com/aleconstancio/probat`)**: Re-centered the module from an agent framework (`arandu`) into a pluggable, pure-Go (`CGO_ENABLED=0`) verifiable artifact, anti-TOCTOU human confirmation, PII crypto-shredding, and Ed25519/JCS signed audit substrate.

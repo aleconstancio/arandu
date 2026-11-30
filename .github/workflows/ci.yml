@@ -31,6 +31,10 @@ jobs:
         run: CGO_ENABLED=0 go vet ./...
       - name: Test
         run: CGO_ENABLED=0 go test -count=1 ./...
+      - name: CLI & Pack Smoke Check
+        run: |
+          CGO_ENABLED=0 go run ./cmd/probat demo
+          CGO_ENABLED=0 go run ./cmd/probat pack validate ./pack/reference/legal-br
 
   test-go-integration:
     name: Test (Go Integration)
@@ -54,6 +58,8 @@ jobs:
       fail-fast: false
       matrix:
         package:
+          - ./engine/enginepg/...
+          - ./ledger/ledgerpg/...
           - ./run/runpg/...
           - ./memory/memorypg/...
     steps:

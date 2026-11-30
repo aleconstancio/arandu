@@ -2,6 +2,8 @@ package ledger_test
 
 import (
 	"context"
+	"encoding/hex"
+	"errors"
 	"testing"
 
 	"github.com/aleconstancio/probat"
@@ -16,16 +18,32 @@ func TestHashChainAndOfflineVerifyBundle(t *testing.T) {
 	}
 	store := ledger.NewMemoryStore(signer)
 
-	ch, err := ledger.ComputeChallengeHash("sha256-art", []byte(`{"b":2,"a":1}`), []string{"ev-2", "ev-1"}, "pol-v1")
+	ch, err := ledger.ComputeChallengeHash(ledger.ChallengeInput{
+		ArtifactSHA256:  "sha256-art",
+		ArtifactVersion: 1,
+		RawArgs:         []byte(`{"b":2,"a":1}`),
+		EvidenceHashes:  []string{"ev-2", "ev-1"},
+		ClaimIDs:        []string{"clm-2", "clm-1"},
+		Unknowns:        []string{"jurisdiction"},
+		PolicyDigest:    "pol-v1",
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	ch2, err := ledger.ComputeChallengeHash("sha256-art", []byte(`{"a":1,"b":2}`), []string{"ev-1", "ev-2"}, "pol-v1")
+	ch2, err := ledger.ComputeChallengeHash(ledger.ChallengeInput{
+		ArtifactSHA256:  "sha256-art",
+		ArtifactVersion: 1,
+		RawArgs:         []byte(`{"a":1,"b":2}`),
+		EvidenceHashes:  []string{"ev-1", "ev-2"},
+		ClaimIDs:        []string{"clm-1", "clm-2"},
+		Unknowns:        []string{"jurisdiction"},
+		PolicyDigest:    "pol-v1",
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if ch != ch2 {
-		t.Fatalf("ChallengeHash must be canonical across JSON key order and evidence slice order: %s != %s", ch, ch2)
+		t.Fatalf("ChallengeHash must be canonical across slice/key order: %s != %s", ch, ch2)
 	}
 
 	if _, appendErr := store.Append(ctx, probat.LedgerEntry{
@@ -62,13 +80,35 @@ func TestHashChainAndOfflineVerifyBundle(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Nil public key must fail closed with ErrUnsigned.
+	if err := ledger.VerifyBundle(bundle, nil); !errors.Is(err, probat.ErrUnsigned) {
+		t.Fatalf("expected ErrUnsigned when pub is nil, got %v", err)
+	}
+
 	if err := ledger.VerifyBundle(bundle, signer.PublicKey()); err != nil {
 		t.Fatalf("VerifyBundle failed: %v", err)
+	}
+	if err := ledger.VerifyBundleWithEmbeddedKey(bundle); err != nil {
+		t.Fatalf("VerifyBundleWithEmbeddedKey failed: %v", err)
 	}
 
 	// Tamper with an entry -> must fail verification.
 	bundle.Entries[0].ActorID = "evil-actor"
 	if err := ledger.VerifyBundle(bundle, signer.PublicKey()); err == nil {
 		t.Fatal("expected VerifyBundle to reject tampered entry")
+	}
+}
+
+func TestLoadEd25519SignerFromHex(t *testing.T) {
+	seed := make([]byte, 32)
+	for i := range seed {
+		seed[i] = byte(i + 1)
+	}
+	s, err := ledger.LoadEd25519SignerFromHex(hex.EncodeToString(seed))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.KeyID() == "" {
+		t.Fatal("expected non-empty KeyID")
 	}
 }

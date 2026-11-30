@@ -3,9 +3,10 @@ package probat
 import (
 	"context"
 	"encoding/json"
+	"time"
 )
 
-// DecisionKind classifies the outcome of a deterministic Gate evaluation.
+// DecisionKind classifies the outcome of a deterministic Gate or PolicyEngine evaluation.
 type DecisionKind string
 
 // Gate decision outcomes.
@@ -29,6 +30,7 @@ type GateRequest struct {
 	Arguments    json.RawMessage `json:"arguments,omitempty"`
 	Artifact     *ArtifactRef    `json:"artifact,omitempty"`
 	EvidenceIDs  []string        `json:"evidence_ids,omitempty"`
+	ClaimIDs     []string        `json:"claim_ids,omitempty"`
 	Content      string          `json:"content,omitempty"`
 	Metadata     map[string]any  `json:"metadata,omitempty"`
 }
@@ -46,6 +48,28 @@ type GateDecision struct {
 type Gate interface {
 	Name() string
 	Evaluate(ctx context.Context, req GateRequest) (GateDecision, error)
+}
+
+// EvalContext provides resolved evidence, claims, and authorities to a PolicyEngine.
+type EvalContext struct {
+	Scope        Scope       `json:"scope"`
+	SessionTrust TrustLevel  `json:"session_trust"`
+	Evidences    []Evidence  `json:"evidences,omitempty"`
+	Claims       []Claim     `json:"claims,omitempty"`
+	Authorities  []Authority `json:"authorities,omitempty"`
+	AsOf         time.Time   `json:"as_of"`
+}
+
+// AuthorityResolver resolves domain normative standing for an Evidence source.
+// Implementations live in domain packs, never in the kernel.
+type AuthorityResolver interface {
+	Resolve(ctx context.Context, ev Evidence) (Authority, error)
+}
+
+// PolicyEngine evaluates deterministic domain constraints against a Proposal and its
+// resolved EvalContext, returning structured PolicyResults.
+type PolicyEngine interface {
+	Evaluate(ctx context.Context, prop Proposal, evalCtx EvalContext) ([]PolicyResult, error)
 }
 
 // Violation reports a deterministic post-generation verification failure.

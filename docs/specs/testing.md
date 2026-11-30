@@ -1,5 +1,9 @@
 # Testing Strategy
 
+> **Partially current.** The `just verify` gate and boundary tests are accurate, but the VCR/LLM
+> sections refer to removed packages (`llm/`, `prompt/tiktoken`). Prefer [`PROJECT.md`](../../PROJECT.md)
+> and [`docs/reassessment.md`](../reassessment.md).
+
 > Pure-Go (`CGO_ENABLED=0`), deterministic unit/mock/VCR suites by default, with real PostgreSQL integration tests gated by `DB_URL` / `ARANDU_RUN_TEST_DATABASE_URL` (plus `-tags=integration` for CI).
 
 ## Standard Verification

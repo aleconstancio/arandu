@@ -1,5 +1,9 @@
 # Memory System
 
+> **Partially current.** The `memory/` code exists, but this spec predates the Probat rebrand and
+> the root `Evidence`/`Claim` seam is not yet unified with it. Prefer [`PROJECT.md`](../../PROJECT.md)
+> and [`docs/reassessment.md`](../reassessment.md).
+
 > Proof-carrying epistemic memory kernel (`memory/`) and Postgres store (`memory/memorypg`). See [ADR-0001](../adr/0001-architecture.md).
 
 ## Epistemic Kernel
