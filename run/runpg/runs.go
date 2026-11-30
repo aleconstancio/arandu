@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/arandu/run"
+	"github.com/aleconstancio/probat/run"
 )
 
 // Create implements run.Store.

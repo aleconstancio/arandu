@@ -1,4 +1,4 @@
-package arandu
+package probat
 
 import "fmt"
 
@@ -9,7 +9,7 @@ type TrustLevel uint8
 const (
 	// TrustUntrustedExternal marks external documents, web fetches, and unverified tool outputs.
 	TrustUntrustedExternal TrustLevel = 10
-	// TrustAgentInference marks LLM-generated summaries or hypotheses.
+	// TrustAgentInference marks LLM-generated summaries, drafts, or hypotheses.
 	TrustAgentInference TrustLevel = 20
 	// TrustUserAssertion marks direct statements from an authenticated end user.
 	TrustUserAssertion TrustLevel = 30
@@ -45,7 +45,7 @@ func MinTrust(a, b TrustLevel) TrustLevel {
 	return b
 }
 
-// Privilege declares the side-effect class of a Tool.
+// Privilege declares the side-effect class of an action or tool.
 type Privilege uint8
 
 const (

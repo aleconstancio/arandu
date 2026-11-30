@@ -1,4 +1,4 @@
-// Package boundary enforces Arandu's architectural, dependency, and naming laws as tests.
+// Package boundary enforces Probat's architectural, dependency, and naming laws as tests.
 package boundary
 
 import (
@@ -14,12 +14,11 @@ import (
 	"testing"
 )
 
-const modulePath = "github.com/aleconstancio/arandu"
+const modulePath = "github.com/aleconstancio/probat"
 
 var allowedExternalPrefixes = []string{
 	"github.com/DATA-DOG/go-sqlmock",
 	"github.com/jackc/pgx",
-	"github.com/pkoukk/tiktoken-go",
 	"gopkg.in/yaml.v3",
 }
 
@@ -39,7 +38,7 @@ var stdlibShadowNames = map[string]bool{
 var pgxAllowedDirs = map[string]bool{
 	"memory/memorypg": true,
 	"run/runpg":       true,
-	"cmd/arandud":     true,
+	"cmd/probatd":     true,
 }
 
 func TestArchitectureAndNamingLaws(t *testing.T) {
@@ -113,9 +112,15 @@ func TestArchitectureAndNamingLaws(t *testing.T) {
 				return err
 			}
 
-			// Rule 1: root package arandu imports stdlib only.
+			// Rule 1: root, jcs, and ledger import stdlib (and module root for ledger) only.
 			if dir == "." && !isTest && !isStdlib(imp) {
-				violations = append(violations, fmt.Sprintf("%s: root package arandu must import stdlib only, found %q", rel, imp))
+				violations = append(violations, fmt.Sprintf("%s: root package probat must import stdlib only, found %q", rel, imp))
+			}
+			if (dir == "jcs") && !isTest && !isStdlib(imp) {
+				violations = append(violations, fmt.Sprintf("%s: package jcs must import stdlib only, found %q", rel, imp))
+			}
+			if dir == "ledger" && !isTest && !isStdlib(imp) && !isUnder(imp, modulePath) {
+				violations = append(violations, fmt.Sprintf("%s: package ledger must not import external deps, found %q", rel, imp))
 			}
 
 			// Rule 5: external imports must be in strict allowlist.
@@ -123,17 +128,14 @@ func TestArchitectureAndNamingLaws(t *testing.T) {
 				violations = append(violations, fmt.Sprintf("%s: unapproved external dependency %q", rel, imp))
 			}
 
-			// Rule 6: leaf isolation for pgx and tiktoken.
+			// Rule 6: leaf isolation for pgx.
 			if isUnder(imp, "github.com/jackc/pgx") && !pgxAllowedDirs[dir] {
 				violations = append(violations, fmt.Sprintf("%s: pgx import outside allowed leaf adapters (%q)", rel, dir))
 			}
-			if isUnder(imp, "github.com/pkoukk/tiktoken-go") && dir != "prompt/tiktoken" {
-				violations = append(violations, fmt.Sprintf("%s: tiktoken-go import outside prompt/tiktoken", rel))
-			}
 
-			// Rule 7: memory/ must remain free of net/http and llm/ dependencies.
-			if dir == "memory" && (imp == "net/http" || isUnder(imp, modulePath+"/llm")) {
-				violations = append(violations, fmt.Sprintf("%s: memory kernel must not import %q", rel, imp))
+			// Rule 7: memory/ and engine/ must remain free of net/http.
+			if (dir == "memory" || dir == "engine") && imp == "net/http" {
+				violations = append(violations, fmt.Sprintf("%s: %s must not import %q", rel, dir, imp))
 			}
 		}
 		return nil

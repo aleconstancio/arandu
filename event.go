@@ -1,4 +1,4 @@
-package arandu
+package probat
 
 import (
 	"encoding/json"
@@ -6,37 +6,42 @@ import (
 	"time"
 )
 
-// EventType identifies a canonical AG-UI / AG-UI event kind.
+// Usage tracks optional token and cost telemetry using exact integer micro-cents (1 cent = 10,000 micro-cents).
+type Usage struct {
+	InputTokens    int   `json:"input_tokens"`
+	OutputTokens   int   `json:"output_tokens"`
+	CachedTokens   int   `json:"cached_tokens,omitempty"`
+	TotalTokens    int   `json:"total_tokens"`
+	CostMicroCents int64 `json:"cost_micro_cents,omitempty"`
+}
+
+// EventType identifies a canonical runtime audit or lifecycle event kind.
 type EventType string
 
-// Canonical AG-UI / AG-UI event types.
+// Canonical Probat runtime event types.
 const (
-	EventConnected        EventType = "connected"
-	EventRunStarted       EventType = "run.started"
-	EventStepStarted      EventType = "step.started"
-	EventStepFinished     EventType = "step.finished"
-	EventTextDelta        EventType = "text.delta"
-	EventReasoningDelta   EventType = "reasoning.delta"
-	EventToolCallStart    EventType = "tool.call_start"
-	EventToolCallDelta    EventType = "tool.call_delta"
-	EventToolCallEnd      EventType = "tool.call_end"
-	EventToolResult       EventType = "tool.result"
-	EventApprovalRequired EventType = "tool.approval_required"
-	EventStateSnapshot    EventType = "state.snapshot"
-	EventStateDelta       EventType = "state.delta"
-	EventUISurface        EventType = "ui.surface"
-	EventMemoryRef        EventType = "memory.ref"
-	EventUsage            EventType = "usage"
-	EventDone             EventType = "done"
-	EventError            EventType = "error"
+	EventConnected         EventType = "connected"
+	EventRunStarted        EventType = "run.started"
+	EventStepStarted       EventType = "step.started"
+	EventStepFinished      EventType = "step.finished"
+	EventApprovalRequired  EventType = "approval.required"
+	EventApprovalDecided   EventType = "approval.decided"
+	EventArtifactCreated   EventType = "artifact.created"
+	EventProposalEvaluated EventType = "proposal.evaluated"
+	EventStateSnapshot     EventType = "state.snapshot"
+	EventStateDelta        EventType = "state.delta"
+	EventMemoryRef         EventType = "memory.ref"
+	EventUsage             EventType = "usage"
+	EventDone              EventType = "done"
+	EventError             EventType = "error"
 )
 
-// Event is the single wire and in-process event contract across flow, run, httpapi, and UI consumers.
+// Event is the canonical in-process and SSE event envelope.
 type Event struct {
 	ID        string          `json:"id,omitempty"`
 	Seq       int64           `json:"seq"`
 	RunID     string          `json:"run_id,omitempty"`
-	StepID    string          `json:"step_id,omitempty"`
+	WorkID    string          `json:"work_id,omitempty"`
 	Type      EventType       `json:"type"`
 	Payload   json.RawMessage `json:"payload"`
 	Timestamp time.Time       `json:"timestamp"`
@@ -46,7 +51,7 @@ type Event struct {
 func NewEvent(evType EventType, payload any) (Event, error) {
 	raw, err := json.Marshal(payload)
 	if err != nil {
-		return Event{}, fmt.Errorf("arandu: marshal event %s: %w", evType, err)
+		return Event{}, fmt.Errorf("probat: marshal event %s: %w", evType, err)
 	}
 	return Event{
 		Type:      evType,
@@ -59,80 +64,33 @@ func NewEvent(evType EventType, payload any) (Event, error) {
 func DecodeEvent[T any](e Event) (T, error) {
 	var out T
 	if len(e.Payload) == 0 {
-		return out, fmt.Errorf("arandu: empty payload for event %s", e.Type)
+		return out, fmt.Errorf("probat: empty payload for event %s", e.Type)
 	}
 	if err := json.Unmarshal(e.Payload, &out); err != nil {
-		return out, fmt.Errorf("arandu: decode event %s: %w", e.Type, err)
+		return out, fmt.Errorf("probat: decode event %s: %w", e.Type, err)
 	}
 	return out, nil
 }
 
 // ConnectedPayload is emitted when an SSE stream is established.
 type ConnectedPayload struct {
-	SessionID string `json:"session_id,omitempty"`
-	RunID     string `json:"run_id,omitempty"`
+	WorkID string `json:"work_id,omitempty"`
+	RunID  string `json:"run_id,omitempty"`
 }
 
-// StepPayload is emitted on step.started and step.finished.
-type StepPayload struct {
-	NodeID     string `json:"node_id"`
-	Kind       string `json:"kind,omitempty"`
-	Status     string `json:"status,omitempty"`
-	DurationMs int64  `json:"duration_ms,omitempty"`
-}
-
-// TextDeltaPayload carries incremental assistant text.
-type TextDeltaPayload struct {
-	Content string `json:"content"`
-}
-
-// ReasoningDeltaPayload carries incremental reasoning text.
-type ReasoningDeltaPayload struct {
-	Text       string  `json:"text"`
-	Confidence float64 `json:"confidence,omitempty"`
-}
-
-// ToolCallStartPayload announces the start of a tool call.
-type ToolCallStartPayload struct {
-	CallID    string    `json:"call_id"`
-	Name      string    `json:"name"`
-	Privilege Privilege `json:"privilege,omitempty"`
-}
-
-// ToolCallDeltaPayload streams partial JSON arguments for a tool call.
-type ToolCallDeltaPayload struct {
-	CallID         string `json:"call_id"`
-	ArgumentsDelta string `json:"arguments_delta"`
-}
-
-// ToolCallEndPayload announces the finalized arguments of a tool call.
-type ToolCallEndPayload struct {
-	CallID    string          `json:"call_id"`
-	Name      string          `json:"name"`
-	Arguments json.RawMessage `json:"arguments"`
-}
-
-// ToolResultPayload reports the result of executing a tool call.
-type ToolResultPayload struct {
-	CallID   string          `json:"call_id"`
-	Name     string          `json:"name"`
-	Output   json.RawMessage `json:"output"`
-	IsError  bool            `json:"is_error,omitempty"`
-	SpillRef string          `json:"spill_ref,omitempty"`
-}
-
-// ApprovalRequiredPayload requests inline human approval for a tool call.
+// ApprovalRequiredPayload requests human confirmation for a gated action or artifact.
 type ApprovalRequiredPayload struct {
-	ApprovalID string          `json:"approval_id"`
-	RunID      string          `json:"run_id"`
-	CallID     string          `json:"call_id"`
-	ToolName   string          `json:"tool_name"`
-	Arguments  json.RawMessage `json:"arguments,omitempty"`
-	Reason     string          `json:"reason"`
-	Risk       string          `json:"risk,omitempty"`
+	ApprovalID    string          `json:"approval_id"`
+	RunID         string          `json:"run_id,omitempty"`
+	WorkID        string          `json:"work_id,omitempty"`
+	Action        string          `json:"action"`
+	Arguments     json.RawMessage `json:"arguments,omitempty"`
+	ChallengeHash string          `json:"challenge_hash,omitempty"`
+	Reason        string          `json:"reason"`
+	Risk          string          `json:"risk,omitempty"`
 }
 
-// StateSnapshotPayload transmits a full versioned co-editing state document.
+// StateSnapshotPayload transmits a full versioned state document.
 type StateSnapshotPayload struct {
 	Version uint64          `json:"version"`
 	Data    json.RawMessage `json:"data"`
@@ -144,7 +102,7 @@ type StateDeltaPayload struct {
 	Patch   StatePatch `json:"patch"`
 }
 
-// MemoryRefPayload surfaces a recalled epistemic memory reference.
+// MemoryRefPayload surfaces a recalled evidence or claim reference.
 type MemoryRefPayload struct {
 	ID              string `json:"id"`
 	Layer           string `json:"layer"`
@@ -161,7 +119,7 @@ type ErrorPayload struct {
 	Retryable bool   `json:"retryable,omitempty"`
 }
 
-// DonePayload signals successful completion of a turn or run.
+// DonePayload signals successful completion of a run or decision workflow.
 type DonePayload struct {
 	RunID string `json:"run_id,omitempty"`
 	Text  string `json:"text,omitempty"`

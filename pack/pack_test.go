@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
 func writeFile(t *testing.T, root, rel, content string) {
@@ -22,50 +22,17 @@ func writeFile(t *testing.T, root, rel, content string) {
 
 const validManifest = `
 id: legal-review
-version: 1.0.0
+version: 0.1.0
 domain: legal
 description: Regulated contract review compliance pack
-maintainer: arandu
+maintainer: probat
 policy:
   pii_profile: lgpd
   min_citations: 1
-  tools:
+  actions:
     wire_refund: deny
-tools:
-  - file: tools/echo.yaml
-blueprints:
-  - file: blueprints/default/review.yaml
-    default: true
 evals:
   - file: evals/fixtures/smoke.jsonl
-`
-
-const validTool = `
-name: echo
-description: Echo back input
-type: built-in
-builtin:
-  handler: echo.Handler
-`
-
-const validBlueprint = `
-name: default
-preamble:
-  role: assistant
-  audience: legal_counsel
-  style: precise
-  instructions:
-    - Cite primary sources using [clm-...] anchors.
-  constraints:
-    - Never fabricate citations.
-layers:
-  - name: system
-    priority: 100
-    max_tokens: 500
-    min_tokens: 100
-    usage: system_prompt
-    is_knowledge: false
-renderer: simple
 `
 
 const validFixture = `{"input":"hello","expect":{"reply_contains":"hi"}}
@@ -74,24 +41,22 @@ const validFixture = `{"input":"hello","expect":{"reply_contains":"hi"}}
 func TestLoadFromDir_SuccessAndComplianceBuilders(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, root, "pack.yaml", validManifest)
-	writeFile(t, root, "tools/echo.yaml", validTool)
-	writeFile(t, root, "blueprints/default/review.yaml", validBlueprint)
 	writeFile(t, root, "evals/fixtures/smoke.jsonl", validFixture)
 
 	p, err := LoadFromDir(context.Background(), root)
 	if err != nil {
 		t.Fatalf("LoadFromDir failed: %v", err)
 	}
-	if p.Manifest.ID != "legal-review" || len(p.Tools) != 1 || p.DefaultBlueprint() == nil {
+	if p.Manifest.ID != "legal-review" {
 		t.Fatalf("unexpected pack: %+v", p)
 	}
 	gate := p.BuildGate()
-	dec, err := gate.Evaluate(context.Background(), arandu.GateRequest{
-		Action:       "tool.execute",
-		SessionTrust: arandu.TrustUserAssertion,
-		Tool:         &arandu.ToolDefinition{Name: "wire_refund", Privilege: arandu.PrivilegePrivileged},
+	dec, err := gate.Evaluate(context.Background(), probat.GateRequest{
+		Action:       "wire_refund",
+		Privilege:    probat.PrivilegePrivileged,
+		SessionTrust: probat.TrustUserAssertion,
 	})
-	if err != nil || dec.Kind != arandu.DecisionBlock {
+	if err != nil || dec.Kind != probat.DecisionBlock {
 		t.Fatalf("expected PolicyGate deny, got dec=%+v err=%v", dec, err)
 	}
 	if anon := p.BuildAnonymizer(); anon == nil {

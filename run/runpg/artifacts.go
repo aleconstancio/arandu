@@ -9,8 +9,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/aleconstancio/arandu"
-	"github.com/aleconstancio/arandu/run"
+	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/run"
 )
 
 // PutArtifact persists a new version of a named artifact for runID inside FORCE RLS.
@@ -35,10 +35,10 @@ func (s *PostgresStore) PutArtifact(ctx context.Context, tenantID string, art ru
 		art.MediaType = "text/plain"
 	}
 	if art.Status == "" {
-		art.Status = arandu.ArtifactDraft
+		art.Status = probat.ArtifactDraft
 	}
 	if art.Trust == 0 {
-		art.Trust = arandu.TrustAgentInference
+		art.Trust = probat.TrustAgentInference
 	}
 	if len(art.Body) > 0 {
 		sum := sha256.Sum256(art.Body)
@@ -104,7 +104,7 @@ func (s *PostgresStore) GetArtifact(ctx context.Context, tenantID, runID, artifa
 		`, tenantID, runID, artifactID)
 		art, err := scanArtifact(row)
 		if errors.Is(err, sql.ErrNoRows) {
-			return arandu.ErrNotFound
+			return probat.ErrNotFound
 		}
 		if err != nil {
 			return fmt.Errorf("get artifact: %w", err)
@@ -150,7 +150,7 @@ func (s *PostgresStore) ListArtifacts(ctx context.Context, tenantID, runID strin
 }
 
 // AddUsage atomically increments durable micro-cent cost on a run inside FORCE RLS.
-func (s *PostgresStore) AddUsage(ctx context.Context, tenantID, runID string, usage arandu.Usage) error {
+func (s *PostgresStore) AddUsage(ctx context.Context, tenantID, runID string, usage probat.Usage) error {
 	if s == nil || s.DB == nil {
 		return fmt.Errorf("%w: database connection is required", run.ErrInvalidRequest)
 	}
@@ -195,8 +195,8 @@ func scanArtifact(row interface{ Scan(dest ...any) error }) (run.Artifact, error
 	} else if trust > 255 {
 		trust = 255
 	}
-	art.Trust = arandu.TrustLevel(trust)
-	art.Status = arandu.ArtifactStatus(status)
+	art.Trust = probat.TrustLevel(trust)
+	art.Status = probat.ArtifactStatus(status)
 	if len(rawSrc) > 0 {
 		_ = json.Unmarshal(rawSrc, &art.SourceIDs)
 	}

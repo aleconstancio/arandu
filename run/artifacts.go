@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
 // Artifact is a versioned, provenance-carrying task deliverable or input document
@@ -24,16 +24,16 @@ type Artifact struct {
 	SizeBytes     int64                 `json:"size_bytes"`
 	Body          []byte                `json:"body,omitempty"`
 	URI           string                `json:"uri,omitempty"`
-	Trust         arandu.TrustLevel     `json:"trust"`
-	Status        arandu.ArtifactStatus `json:"status"`
+	Trust         probat.TrustLevel     `json:"trust"`
+	Status        probat.ArtifactStatus `json:"status"`
 	SourceIDs     []string              `json:"source_ids,omitempty"`
 	CreatedBy     string                `json:"created_by,omitempty"`
 	CreatedAt     time.Time             `json:"created_at"`
 }
 
-// Ref returns the lightweight arandu.ArtifactRef handle for checkpoint/prompt metadata.
-func (a Artifact) Ref() arandu.ArtifactRef {
-	return arandu.ArtifactRef{
+// Ref returns the lightweight probat.ArtifactRef handle for checkpoint/prompt metadata.
+func (a Artifact) Ref() probat.ArtifactRef {
+	return probat.ArtifactRef{
 		ID:            a.ID,
 		Name:          a.Name,
 		MediaType:     a.MediaType,
@@ -78,10 +78,10 @@ func (s *MemoryStore) PutArtifact(_ context.Context, tenantID string, art Artifa
 		art.MediaType = "text/plain"
 	}
 	if art.Status == "" {
-		art.Status = arandu.ArtifactDraft
+		art.Status = probat.ArtifactDraft
 	}
 	if art.Trust == 0 {
-		art.Trust = arandu.TrustAgentInference
+		art.Trust = probat.TrustAgentInference
 	}
 	if len(art.Body) > 0 {
 		sum := sha256.Sum256(art.Body)
@@ -112,7 +112,7 @@ func (s *MemoryStore) GetArtifact(_ context.Context, tenantID, runID, artifactID
 			return &cp, nil
 		}
 	}
-	return nil, arandu.ErrNotFound
+	return nil, probat.ErrNotFound
 }
 
 // ListArtifacts returns all artifacts for runID in creation order.
@@ -134,7 +134,7 @@ func (s *MemoryStore) ListArtifacts(_ context.Context, tenantID, runID string) (
 }
 
 // AddUsage increments durable micro-cent cost on a run.
-func (s *MemoryStore) AddUsage(_ context.Context, tenantID, runID string, usage arandu.Usage) error {
+func (s *MemoryStore) AddUsage(_ context.Context, tenantID, runID string, usage probat.Usage) error {
 	if tenantID == "" || runID == "" {
 		return fmt.Errorf("%w: tenant_id and run_id are required", ErrInvalidRequest)
 	}

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/arandu/internal/id"
+	"github.com/aleconstancio/probat/internal/id"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
 const (
@@ -83,7 +83,7 @@ func (q *QuarantineGate) Stage(ctx context.Context, cand ClaimCandidate) (*Claim
 		return nil, nil, rejectOutcome("missing_source_uri"), nil
 	}
 	if cand.Evidence.Trust == 0 {
-		cand.Evidence.Trust = arandu.TrustAgentInference
+		cand.Evidence.Trust = probat.TrustAgentInference
 	}
 
 	// 1. Verify or compute SHA-256 of Tier 0 artifact.
@@ -135,7 +135,7 @@ func (q *QuarantineGate) Stage(ctx context.Context, cand ClaimCandidate) (*Claim
 	if reqTrust == 0 {
 		reqTrust = ev.Trust
 	}
-	effectiveTrust := arandu.MinTrust(reqTrust, ev.Trust)
+	effectiveTrust := probat.MinTrust(reqTrust, ev.Trust)
 
 	// 5. Entailment check strictly against the verbatim quote.
 	claimText := strings.TrimSpace(cand.NaturalText)

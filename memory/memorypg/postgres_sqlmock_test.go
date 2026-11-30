@@ -8,8 +8,8 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 
-	"github.com/aleconstancio/arandu"
-	"github.com/aleconstancio/arandu/memory"
+	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/memory"
 )
 
 func claimMockColumns() []string {
@@ -25,7 +25,7 @@ func claimMockColumns() []string {
 
 func TestPostgresStore_SQLMock(t *testing.T) {
 	now := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
-	scope := arandu.Scope{TenantID: "org-1", SpaceID: "sp-1", AgentID: "agent-7"}
+	scope := probat.Scope{TenantID: "org-1", SpaceID: "sp-1", AgentID: "agent-7"}
 
 	t.Run("CommitClaim acquires advisory lock and writes evidence and claim", func(t *testing.T) {
 		conn, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherRegexp))
@@ -51,7 +51,7 @@ func TestPostgresStore_SQLMock(t *testing.T) {
 		mock.ExpectExec(`INSERT INTO memory_evidence`).
 			WithArgs(
 				"org-1", "ev-1", "sp-1", "agent-7", "doc://c-100",
-				hash[:], raw, int(arandu.TrustSystemVerified), 100, "", sqlmock.AnyArg(),
+				hash[:], raw, int(probat.TrustSystemVerified), 100, "", sqlmock.AnyArg(),
 			).
 			WillReturnResult(sqlmock.NewResult(1, 1))
 		mock.ExpectExec(`INSERT INTO memory_claims`).
@@ -66,7 +66,7 @@ func TestPostgresStore_SQLMock(t *testing.T) {
 				SourceURI:        "doc://c-100",
 				ContentSHA256:    hash,
 				RawContent:       raw,
-				Trust:            arandu.TrustSystemVerified,
+				Trust:            probat.TrustSystemVerified,
 				SourcePrecedence: 100,
 				CapturedAt:       now,
 			},
@@ -76,7 +76,7 @@ func TestPostgresStore_SQLMock(t *testing.T) {
 			NaturalText:    raw,
 			Quote:          raw,
 			ValidFrom:      now,
-			RequestedTrust: arandu.TrustSystemVerified,
+			RequestedTrust: probat.TrustSystemVerified,
 		})
 		if err != nil {
 			t.Fatalf("CommitClaim error: %v", err)
@@ -105,12 +105,12 @@ func TestPostgresStore_SQLMock(t *testing.T) {
 			WithArgs("org-1").
 			WillReturnResult(sqlmock.NewResult(0, 1))
 		mock.ExpectQuery(`SELECT .* FROM memory_claims`).
-			WithArgs("org-1", "sp-1", "agent-7", int(arandu.TrustAgentInference), nil, asOf, "contract", string(memory.ClaimActive), 30).
+			WithArgs("org-1", "sp-1", "agent-7", int(probat.TrustAgentInference), nil, asOf, "contract", string(memory.ClaimActive), 30).
 			WillReturnRows(sqlmock.NewRows(claimMockColumns()).AddRow(
 				"clm-1", "sp-1", "agent-7", "ev-1", hash[:],
 				0, 12, "active quote",
 				"contract:c-100", "status", "active", "Contract is active",
-				int(arandu.TrustSystemVerified), 100, string(memory.ClaimActive),
+				int(probat.TrustSystemVerified), 100, string(memory.ClaimActive),
 				now, nil, now, "", "", int64(2), nil,
 			))
 		mock.ExpectCommit()
@@ -119,7 +119,7 @@ func TestPostgresStore_SQLMock(t *testing.T) {
 			Scope:    scope,
 			Text:     "contract",
 			AsOf:     &asOf,
-			MinTrust: arandu.TrustAgentInference,
+			MinTrust: probat.TrustAgentInference,
 		})
 		if err != nil {
 			t.Fatalf("QueryMemory error: %v", err)

@@ -8,13 +8,10 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
-
-	"github.com/aleconstancio/arandu/prompt"
 )
 
-// Manifest is the top-level descriptor of a Domain Pack. A single pack.yaml
-// file is the entry point; it points to tool/blueprint/prompt/eval files
-// and optional Compliance-as-Code Policy rules.
+// Manifest is the top-level descriptor of a Probat Compliance Pack. A single
+// pack.yaml file declares policy rules, action gates, prompts, and eval fixtures.
 type Manifest struct {
 	ID          string      `yaml:"id" json:"id"`
 	Version     string      `yaml:"version" json:"version"`
@@ -22,8 +19,6 @@ type Manifest struct {
 	Description string      `yaml:"description" json:"description"`
 	Maintainer  string      `yaml:"maintainer" json:"maintainer"`
 	Policy      *PolicySpec `yaml:"policy,omitempty" json:"policy,omitempty"`
-	Tools       []FileRef   `yaml:"tools,omitempty" json:"tools,omitempty"`
-	Blueprints  []FileRef   `yaml:"blueprints,omitempty" json:"blueprints,omitempty"`
 	Prompts     []FileRef   `yaml:"prompts,omitempty" json:"prompts,omitempty"`
 	Evals       []FileRef   `yaml:"evals,omitempty" json:"evals,omitempty"`
 }
@@ -34,29 +29,7 @@ type FileRef struct {
 	Default bool   `yaml:"default,omitempty" json:"default,omitempty"`
 }
 
-// Tool is the declarative spec for a tool the agent can call.
-type Tool struct {
-	Name        string         `yaml:"name" json:"name"`
-	Description string         `yaml:"description" json:"description"`
-	Type        string         `yaml:"type" json:"type"`
-	BuiltIn     *BuiltInSpec   `yaml:"builtin,omitempty" json:"builtin,omitempty"`
-	MCP         *MCPSpec       `yaml:"mcp,omitempty" json:"mcp,omitempty"`
-	Params      map[string]any `yaml:"params,omitempty" json:"params,omitempty"`
-}
-
-// BuiltInSpec names a built-in handler registered in the consumer binary.
-type BuiltInSpec struct {
-	Handler string `yaml:"handler" json:"handler"`
-}
-
-// MCPSpec names an MCP server config to invoke.
-type MCPSpec struct {
-	Server string         `yaml:"server" json:"server"`
-	Method string         `yaml:"method" json:"method"`
-	Params map[string]any `yaml:"params,omitempty" json:"params,omitempty"`
-}
-
-// Prompt is a named markdown file shipped with the pack.
+// Prompt is a named markdown guideline file shipped with the pack.
 type Prompt struct {
 	Name    string
 	Path    string
@@ -78,22 +51,10 @@ type Fixture struct {
 
 // Pack is the in-memory representation of a fully loaded compliance pack.
 type Pack struct {
-	Root       string
-	Manifest   Manifest
-	Tools      []Tool
-	Blueprints []*prompt.Blueprint
-	Prompts    []Prompt
-	Evals      []Eval
-}
-
-// DefaultBlueprint returns the blueprint marked default, or nil.
-func (p *Pack) DefaultBlueprint() *prompt.Blueprint {
-	for i, ref := range p.Manifest.Blueprints {
-		if ref.Default && i < len(p.Blueprints) && p.Blueprints[i] != nil && p.Blueprints[i].Name != "" {
-			return p.Blueprints[i]
-		}
-	}
-	return nil
+	Root     string
+	Manifest Manifest
+	Prompts  []Prompt
+	Evals    []Eval
 }
 
 // LoadFromDir reads a pack from a directory containing pack.yaml.
@@ -103,6 +64,7 @@ func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 		return nil, fmt.Errorf("LoadFromDir: resolve %s: %w", root, err)
 	}
 	manifestPath := filepath.Join(abs, "pack.yaml")
+	// #nosec G304 -- caller explicitly passes the pack root directory
 	data, err := os.ReadFile(manifestPath)
 	if err != nil {
 		return nil, fmt.Errorf("LoadFromDir: read %s: %w", manifestPath, err)
@@ -120,35 +82,12 @@ func LoadFromDir(_ context.Context, root string) (*Pack, error) {
 		Manifest: m,
 	}
 
-	for i, ref := range m.Tools {
-		toolPath, err := safePath(abs, ref.File)
-		if err != nil {
-			return nil, fmt.Errorf("LoadFromDir: tool[%d]: %w", i, err)
-		}
-		t, err := loadTool(toolPath)
-		if err != nil {
-			return nil, fmt.Errorf("LoadFromDir: %s: tool[%d]: %w", toolPath, i, err)
-		}
-		p.Tools = append(p.Tools, t)
-	}
-
-	for i, ref := range m.Blueprints {
-		bpPath, err := safePath(abs, ref.File)
-		if err != nil {
-			return nil, fmt.Errorf("LoadFromDir: blueprint[%d]: %w", i, err)
-		}
-		bp, err := prompt.BlueprintFromYAML(bpPath)
-		if err != nil {
-			return nil, fmt.Errorf("LoadFromDir: %s: blueprint[%d]: %w", bpPath, i, err)
-		}
-		p.Blueprints = append(p.Blueprints, bp)
-	}
-
 	for i, ref := range m.Prompts {
 		promptPath, err := safePath(abs, ref.File)
 		if err != nil {
 			return nil, fmt.Errorf("LoadFromDir: prompt[%d]: %w", i, err)
 		}
+		// #nosec G304 -- path validated by safePath within pack root
 		content, err := os.ReadFile(promptPath)
 		if err != nil {
 			return nil, fmt.Errorf("LoadFromDir: %s: read prompt: %w", promptPath, err)

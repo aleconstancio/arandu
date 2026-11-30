@@ -12,9 +12,9 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 
-	"github.com/aleconstancio/arandu"
-	"github.com/aleconstancio/arandu/memory"
-	"github.com/aleconstancio/arandu/migrations"
+	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/memory"
+	"github.com/aleconstancio/probat/migrations"
 )
 
 func openIntegrationStore(t *testing.T) (*PostgresStore, *sql.DB, func()) {
@@ -121,10 +121,10 @@ func TestPostgresEpistemicForceRLSAndRevocation(t *testing.T) {
 	defer cleanup()
 
 	ctx := context.Background()
-	scopeA := arandu.Scope{TenantID: "tenant-a", SpaceID: "case-1"}
-	scopeB := arandu.Scope{TenantID: "tenant-b", SpaceID: "case-1"}
+	scopeA := probat.Scope{TenantID: "tenant-a", SpaceID: "case-1"}
+	scopeB := probat.Scope{TenantID: "tenant-b", SpaceID: "case-1"}
 
-	evID, err := st.PutEvidence(ctx, scopeA, "doc://contract-a", "Liability cap is USD 50000.", arandu.TrustSystemVerified)
+	evID, err := st.PutEvidence(ctx, scopeA, "doc://contract-a", "Liability cap is USD 50000.", probat.TrustSystemVerified)
 	if err != nil {
 		t.Fatalf("PutEvidence: %v", err)
 	}
@@ -139,7 +139,7 @@ func TestPostgresEpistemicForceRLSAndRevocation(t *testing.T) {
 			Scope:      scopeA,
 			SourceURI:  "doc://contract-a",
 			RawContent: quote,
-			Trust:      arandu.TrustSystemVerified,
+			Trust:      probat.TrustSystemVerified,
 		},
 		SubjectRaw:  "liability_cap",
 		Predicate:   "amount",

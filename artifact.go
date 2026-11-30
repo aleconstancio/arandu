@@ -1,8 +1,8 @@
-package arandu
+package probat
 
 import "time"
 
-// ArtifactStatus tracks the lifecycle of a versioned task artifact.
+// ArtifactStatus tracks the lifecycle of a versioned deliverable artifact.
 type ArtifactStatus string
 
 // Artifact lifecycle states.
@@ -14,9 +14,8 @@ const (
 	ArtifactSuperseded ArtifactStatus = "superseded"
 )
 
-// ArtifactRef is a lightweight, provenance-carrying handle to a versioned artifact.
-// Heavy artifact payloads live in run.Store / memory.EpistemicStore rather than
-// inline inside graph checkpoint JSON.
+// ArtifactRef is a lightweight, provenance-carrying handle to a versioned deliverable.
+// Heavy artifact payloads live in run.Store rather than inline inside ledger entries.
 type ArtifactRef struct {
 	ID            string         `json:"id"`
 	Name          string         `json:"name"`

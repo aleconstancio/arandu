@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"regexp"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
 var citationAnchorRegex = regexp.MustCompile(`\[((?:clm|ev|art)[_-][a-zA-Z0-9_-]+)\]`)
@@ -23,7 +23,7 @@ type CitationVerifier struct {
 	cfg CitationConfig
 }
 
-var _ arandu.Verifier = (*CitationVerifier)(nil)
+var _ probat.Verifier = (*CitationVerifier)(nil)
 
 // NewCitationVerifier creates a CitationVerifier from cfg.
 func NewCitationVerifier(cfg CitationConfig) *CitationVerifier {
@@ -45,9 +45,9 @@ func NewCitationVerifier(cfg CitationConfig) *CitationVerifier {
 func (v *CitationVerifier) Name() string { return "citations" }
 
 // Verify checks all citation anchors in output against AllowedIDs and MinCitations.
-func (v *CitationVerifier) Verify(_ context.Context, output string, _ map[string]any) ([]arandu.Violation, error) {
+func (v *CitationVerifier) Verify(_ context.Context, output string, _ map[string]any) ([]probat.Violation, error) {
 	matches := citationAnchorRegex.FindAllStringSubmatch(output, -1)
-	var violations []arandu.Violation
+	var violations []probat.Violation
 	validCount := 0
 	seenInvalid := make(map[string]bool)
 
@@ -59,7 +59,7 @@ func (v *CitationVerifier) Verify(_ context.Context, output string, _ map[string
 		}
 		if !seenInvalid[id] {
 			seenInvalid[id] = true
-			violations = append(violations, arandu.Violation{
+			violations = append(violations, probat.Violation{
 				Code:    "citation.unknown_source",
 				Message: fmt.Sprintf("cited source %q is not present in verified context", id),
 			})
@@ -67,7 +67,7 @@ func (v *CitationVerifier) Verify(_ context.Context, output string, _ map[string
 	}
 
 	if v.cfg.MinCitations > 0 && validCount < v.cfg.MinCitations {
-		violations = append(violations, arandu.Violation{
+		violations = append(violations, probat.Violation{
 			Code:    "citation.insufficient",
 			Message: fmt.Sprintf("expected at least %d verified source citations, got %d", v.cfg.MinCitations, validCount),
 		})

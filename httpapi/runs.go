@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/arandu"
-	"github.com/aleconstancio/arandu/run"
+	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/run"
 )
 
-func (s *Server) handleCreateRun(w http.ResponseWriter, r *http.Request, scope arandu.Scope) {
+func (s *Server) handleCreateRun(w http.ResponseWriter, r *http.Request, scope probat.Scope) {
 	if s.cfg.Runs == nil {
 		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "run store not configured")
 		return
@@ -51,7 +51,7 @@ func (s *Server) handleCreateRun(w http.ResponseWriter, r *http.Request, scope a
 	writeJSON(w, status, res.Run)
 }
 
-func (s *Server) handleGetRun(w http.ResponseWriter, r *http.Request, scope arandu.Scope) {
+func (s *Server) handleGetRun(w http.ResponseWriter, r *http.Request, scope probat.Scope) {
 	if s.cfg.Runs == nil {
 		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "run store not configured")
 		return
@@ -64,7 +64,7 @@ func (s *Server) handleGetRun(w http.ResponseWriter, r *http.Request, scope aran
 	writeJSON(w, http.StatusOK, got)
 }
 
-func (s *Server) handleCancelRun(w http.ResponseWriter, r *http.Request, scope arandu.Scope) {
+func (s *Server) handleCancelRun(w http.ResponseWriter, r *http.Request, scope probat.Scope) {
 	if s.cfg.Runs == nil {
 		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "run store not configured")
 		return
@@ -77,7 +77,7 @@ func (s *Server) handleCancelRun(w http.ResponseWriter, r *http.Request, scope a
 	writeJSON(w, http.StatusOK, got)
 }
 
-func (s *Server) handleResumeRun(w http.ResponseWriter, r *http.Request, scope arandu.Scope) {
+func (s *Server) handleResumeRun(w http.ResponseWriter, r *http.Request, scope probat.Scope) {
 	if s.cfg.Runs == nil {
 		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "run store not configured")
 		return
@@ -96,7 +96,7 @@ func (s *Server) handleResumeRun(w http.ResponseWriter, r *http.Request, scope a
 	writeJSON(w, http.StatusOK, got)
 }
 
-func (s *Server) handleForkRun(w http.ResponseWriter, r *http.Request, scope arandu.Scope) {
+func (s *Server) handleForkRun(w http.ResponseWriter, r *http.Request, scope probat.Scope) {
 	if s.cfg.Runs == nil {
 		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "run store not configured")
 		return
@@ -126,7 +126,7 @@ func (s *Server) handleForkRun(w http.ResponseWriter, r *http.Request, scope ara
 	writeJSON(w, http.StatusCreated, forked)
 }
 
-func (s *Server) handleListCheckpoints(w http.ResponseWriter, r *http.Request, scope arandu.Scope) {
+func (s *Server) handleListCheckpoints(w http.ResponseWriter, r *http.Request, scope probat.Scope) {
 	if s.cfg.Runs == nil {
 		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "run store not configured")
 		return
@@ -139,7 +139,7 @@ func (s *Server) handleListCheckpoints(w http.ResponseWriter, r *http.Request, s
 	writeJSON(w, http.StatusOK, cps)
 }
 
-func (s *Server) handleListArtifacts(w http.ResponseWriter, r *http.Request, scope arandu.Scope) {
+func (s *Server) handleListArtifacts(w http.ResponseWriter, r *http.Request, scope probat.Scope) {
 	if s.cfg.Runs == nil {
 		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "run store not configured")
 		return
@@ -152,7 +152,7 @@ func (s *Server) handleListArtifacts(w http.ResponseWriter, r *http.Request, sco
 	writeJSON(w, http.StatusOK, arts)
 }
 
-func (s *Server) handleGetArtifact(w http.ResponseWriter, r *http.Request, scope arandu.Scope) {
+func (s *Server) handleGetArtifact(w http.ResponseWriter, r *http.Request, scope probat.Scope) {
 	if s.cfg.Runs == nil {
 		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "run store not configured")
 		return
@@ -165,7 +165,7 @@ func (s *Server) handleGetArtifact(w http.ResponseWriter, r *http.Request, scope
 	writeJSON(w, http.StatusOK, art)
 }
 
-func (s *Server) handleRunAction(w http.ResponseWriter, r *http.Request, scope arandu.Scope) {
+func (s *Server) handleRunAction(w http.ResponseWriter, r *http.Request, scope probat.Scope) {
 	if s.cfg.Runs == nil {
 		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "run store not configured")
 		return
@@ -175,7 +175,7 @@ func (s *Server) handleRunAction(w http.ResponseWriter, r *http.Request, scope a
 		Type       string             `json:"type"`
 		ApprovalID string             `json:"approval_id,omitempty"`
 		Note       string             `json:"note,omitempty"`
-		Patch      *arandu.StatePatch `json:"patch,omitempty"`
+		Patch      *probat.StatePatch `json:"patch,omitempty"`
 		Payload    json.RawMessage    `json:"payload,omitempty"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -230,7 +230,7 @@ func (s *Server) handleRunAction(w http.ResponseWriter, r *http.Request, scope a
 	}
 }
 
-func (s *Server) handleRunEvents(w http.ResponseWriter, r *http.Request, scope arandu.Scope) {
+func (s *Server) handleRunEvents(w http.ResponseWriter, r *http.Request, scope probat.Scope) {
 	if s.cfg.Runs == nil {
 		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "run store not configured")
 		return
@@ -267,11 +267,11 @@ func (s *Server) handleRunEvents(w http.ResponseWriter, r *http.Request, scope a
 	lastSeq := afterSeq
 	emitBatch := func(batch []run.Event) {
 		for _, ev := range batch {
-			frame := arandu.Event{
+			frame := probat.Event{
 				ID:        ev.ID,
 				Seq:       ev.Sequence,
 				RunID:     ev.RunID,
-				Type:      arandu.EventType(ev.Type),
+				Type:      probat.EventType(ev.Type),
 				Payload:   ev.Payload,
 				Timestamp: ev.CreatedAt,
 			}
@@ -335,7 +335,7 @@ func parseAfterSequence(r *http.Request) int64 {
 	return best
 }
 
-func (s *Server) handleMemoryDigest(w http.ResponseWriter, r *http.Request, scope arandu.Scope) {
+func (s *Server) handleMemoryDigest(w http.ResponseWriter, r *http.Request, scope probat.Scope) {
 	if s.cfg.Digest == nil {
 		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "digest sink not configured")
 		return
@@ -348,7 +348,7 @@ func (s *Server) handleMemoryDigest(w http.ResponseWriter, r *http.Request, scop
 	writeJSON(w, http.StatusOK, items)
 }
 
-func (s *Server) handleRevokeEvidence(w http.ResponseWriter, r *http.Request, scope arandu.Scope) {
+func (s *Server) handleRevokeEvidence(w http.ResponseWriter, r *http.Request, scope probat.Scope) {
 	if s.cfg.Memory == nil {
 		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "memory store not configured")
 		return

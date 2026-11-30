@@ -1,6 +1,6 @@
 package runpg
 
-import "github.com/aleconstancio/arandu/run"
+import "github.com/aleconstancio/probat/run"
 
 // lifecycle lists the transitions allowed through Store.Transition. Entering
 // running is reserved for Lease and Resume, and returning a paused run to

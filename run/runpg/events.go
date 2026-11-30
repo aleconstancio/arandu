@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/arandu/run"
+	"github.com/aleconstancio/probat/run"
 )
 
 // AppendEvent implements run.Store.

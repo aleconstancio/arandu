@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/arandu"
-	"github.com/aleconstancio/arandu/internal/id"
-	"github.com/aleconstancio/arandu/internal/sqlutil"
-	"github.com/aleconstancio/arandu/memory"
-	"github.com/aleconstancio/arandu/migrations"
+	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/internal/id"
+	"github.com/aleconstancio/probat/internal/sqlutil"
+	"github.com/aleconstancio/probat/memory"
+	"github.com/aleconstancio/probat/migrations"
 )
 
 // PostgresStore is the ACID PostgreSQL implementation of the epistemic memory kernel.
@@ -66,7 +66,7 @@ func (s *PostgresStore) withTenantTx(ctx context.Context, tenantID string, fn fu
 // EnsureSchema applies the embedded epistemic memory schema idempotently.
 func (s *PostgresStore) EnsureSchema(ctx context.Context) error {
 	if s == nil || s.DB == nil {
-		return fmt.Errorf("%w: database connection is required", arandu.ErrValidation)
+		return fmt.Errorf("%w: database connection is required", probat.ErrValidation)
 	}
 	ddl, err := migrations.EpistemicUpSQL()
 	if err != nil {
@@ -203,7 +203,7 @@ func (s *PostgresStore) CommitClaim(ctx context.Context, candidate memory.ClaimC
 }
 
 // PutEvidence persists raw tool or document content as an immutable Tier 0 EvidenceRef (implements tool.SpillStore).
-func (s *PostgresStore) PutEvidence(ctx context.Context, scope arandu.Scope, sourceURI, content string, trust arandu.TrustLevel) (string, error) {
+func (s *PostgresStore) PutEvidence(ctx context.Context, scope probat.Scope, sourceURI, content string, trust probat.TrustLevel) (string, error) {
 	if err := scope.Validate(); err != nil {
 		return "", err
 	}
@@ -226,7 +226,7 @@ func (s *PostgresStore) PutEvidence(ctx context.Context, scope arandu.Scope, sou
 	return evID, nil
 }
 
-func (s *PostgresStore) selectActiveSlotTx(ctx context.Context, tx *sql.Tx, scope arandu.Scope, subject, predicate string) ([]memory.Claim, error) {
+func (s *PostgresStore) selectActiveSlotTx(ctx context.Context, tx *sql.Tx, scope probat.Scope, subject, predicate string) ([]memory.Claim, error) {
 	rows, err := tx.QueryContext(ctx, `
 		SELECT id, space_id, agent_id, evidence_id, evidence_hash, span_start, span_end, verbatim_quote,
 		       subject_canonical, predicate, object_canonical, natural_text, trust_level, source_precedence,
@@ -382,7 +382,7 @@ func (s *PostgresStore) QueryMemory(ctx context.Context, query memory.RecallQuer
 }
 
 // RevokeEvidence marks a Tier 0 EvidenceRef revoked and cascades STALE to derived Tier 1 claims inside one transaction.
-func (s *PostgresStore) RevokeEvidence(ctx context.Context, scope arandu.Scope, evidenceID, revokingEvidenceID string) (memory.InvalidationReport, error) {
+func (s *PostgresStore) RevokeEvidence(ctx context.Context, scope probat.Scope, evidenceID, revokingEvidenceID string) (memory.InvalidationReport, error) {
 	if err := scope.Validate(); err != nil {
 		return memory.InvalidationReport{}, err
 	}
@@ -400,7 +400,7 @@ func (s *PostgresStore) RevokeEvidence(ctx context.Context, scope arandu.Scope, 
 			return fmt.Errorf("revoke evidence: %w", err)
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
-			return fmt.Errorf("%w: evidence %q not found or already revoked", arandu.ErrNotFound, evidenceID)
+			return fmt.Errorf("%w: evidence %q not found or already revoked", probat.ErrNotFound, evidenceID)
 		}
 
 		rows, err := tx.QueryContext(ctx, `

@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
-// HandlerFunc executes a leased durable run. Returning arandu.ErrApprovalRequired
+// HandlerFunc executes a leased durable run. Returning probat.ErrApprovalRequired
 // leaves the run cleanly in StatusBlocked for asynchronous human resumption.
 type HandlerFunc func(ctx context.Context, r *Run) error
 
@@ -220,7 +220,7 @@ func (w *Worker) executeLeased(ctx context.Context, r *Run) error {
 	execErr := handler(ctx, r)
 	stopHB()
 
-	if errors.Is(execErr, arandu.ErrApprovalRequired) {
+	if errors.Is(execErr, probat.ErrApprovalRequired) {
 		if cur, getErr := w.store.Get(ctx, r.TenantID, r.ID); getErr == nil && cur.Status == StatusRunning {
 			_, _ = w.store.Transition(ctx, r.TenantID, r.ID, StatusBlocked)
 		}

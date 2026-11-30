@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/aleconstancio/arandu"
-	"github.com/aleconstancio/arandu/memory"
+	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/memory"
 )
 
 func canonicalText(s string) string {
@@ -123,14 +123,14 @@ func parsePGFloatArray(raw string) []float32 {
 	return out
 }
 
-func clampTrust(v int) arandu.TrustLevel {
+func clampTrust(v int) probat.TrustLevel {
 	if v < 0 {
 		return 0
 	}
 	if v > 255 {
 		return 255
 	}
-	return arandu.TrustLevel(v)
+	return probat.TrustLevel(v)
 }
 
 func clampUint16(v int) uint16 {

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu/run"
+	"github.com/aleconstancio/probat/run"
 
 	"github.com/DATA-DOG/go-sqlmock"
 )

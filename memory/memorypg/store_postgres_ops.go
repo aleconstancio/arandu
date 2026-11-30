@@ -6,13 +6,13 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/aleconstancio/arandu"
-	"github.com/aleconstancio/arandu/internal/id"
-	"github.com/aleconstancio/arandu/memory"
+	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/internal/id"
+	"github.com/aleconstancio/probat/memory"
 )
 
 // RecordCitations increments cited_count for verified claim citations within scope.
-func (s *PostgresStore) RecordCitations(ctx context.Context, scope arandu.Scope, claimIDs []string) error {
+func (s *PostgresStore) RecordCitations(ctx context.Context, scope probat.Scope, claimIDs []string) error {
 	if err := scope.Validate(); err != nil || len(claimIDs) == 0 {
 		return err
 	}
@@ -69,7 +69,7 @@ func (s *PostgresStore) insertDigestTx(ctx context.Context, tx *sql.Tx, item mem
 }
 
 // PendingArbitrations returns unresolved human arbitration items for the scope.
-func (s *PostgresStore) PendingArbitrations(ctx context.Context, scope arandu.Scope, limit int) ([]memory.HumanArbitrationItem, error) {
+func (s *PostgresStore) PendingArbitrations(ctx context.Context, scope probat.Scope, limit int) ([]memory.HumanArbitrationItem, error) {
 	if err := scope.Validate(); err != nil {
 		return nil, err
 	}
@@ -104,7 +104,7 @@ func (s *PostgresStore) PendingArbitrations(ctx context.Context, scope arandu.Sc
 }
 
 // ResolveArbitration marks a human digest item resolved with the given decision text.
-func (s *PostgresStore) ResolveArbitration(ctx context.Context, scope arandu.Scope, itemID, resolution string) error {
+func (s *PostgresStore) ResolveArbitration(ctx context.Context, scope probat.Scope, itemID, resolution string) error {
 	if err := scope.Validate(); err != nil {
 		return err
 	}
@@ -118,7 +118,7 @@ func (s *PostgresStore) ResolveArbitration(ctx context.Context, scope arandu.Sco
 			return err
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
-			return fmt.Errorf("%w: arbitration item %q not found", arandu.ErrNotFound, itemID)
+			return fmt.Errorf("%w: arbitration item %q not found", probat.ErrNotFound, itemID)
 		}
 		return nil
 	})

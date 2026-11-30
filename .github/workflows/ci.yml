@@ -42,7 +42,7 @@ jobs:
         env:
           POSTGRES_USER: test
           POSTGRES_PASSWORD: test
-          POSTGRES_DB: arandu_test
+          POSTGRES_DB: probat_test
         ports:
           - 5432:5432
         options: >-
@@ -66,7 +66,7 @@ jobs:
       - name: Integration test ${{ matrix.package }}
         run: go test -race -tags=integration -coverprofile=coverage.out -covermode=atomic ${{ matrix.package }}
         env:
-          DB_URL: postgres://test:test@localhost:5432/arandu_test?sslmode=disable
+          DB_URL: postgres://test:test@localhost:5432/probat_test?sslmode=disable
 
   lint-go:
     name: Lint (Go)
@@ -99,27 +99,6 @@ jobs:
         run: go install github.com/securego/gosec/v2/cmd/gosec@latest
       - name: Run gosec
         run: gosec -severity=high ./...
-
-  test-go-vcr:
-    name: Test (VCR)
-    runs-on: ubuntu-latest
-    needs: [test-go]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.26"
-          cache: true
-          cache-dependency-path: "**/go.sum"
-      - name: VCR OpenAI
-        working-directory: llm/openai
-        run: go test -tags=vcr ./...
-      - name: VCR Anthropic
-        working-directory: llm/anthropic
-        run: go test -tags=vcr ./...
-      - name: VCR Gemini
-        working-directory: llm/gemini
-        run: go test -tags=vcr ./...
 
   build:
     name: Build

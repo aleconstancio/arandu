@@ -5,13 +5,13 @@ import (
 	"crypto/sha256"
 	"time"
 
-	"github.com/aleconstancio/arandu/internal/id"
+	"github.com/aleconstancio/probat/internal/id"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
 // PutEvidence persists raw tool or document content as an immutable Tier 0 EvidenceRef.
-func (s *InMemoryStore) PutEvidence(_ context.Context, scope arandu.Scope, sourceURI, content string, trust arandu.TrustLevel) (string, error) {
+func (s *InMemoryStore) PutEvidence(_ context.Context, scope probat.Scope, sourceURI, content string, trust probat.TrustLevel) (string, error) {
 	if err := scope.Validate(); err != nil {
 		return "", err
 	}

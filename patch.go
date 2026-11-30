@@ -1,4 +1,4 @@
-package arandu
+package probat
 
 import (
 	"encoding/json"
@@ -35,32 +35,32 @@ func ApplyPatch(doc json.RawMessage, ops []PatchOp) (json.RawMessage, error) {
 	if len(doc) == 0 {
 		root = map[string]any{}
 	} else if err := json.Unmarshal(doc, &root); err != nil {
-		return nil, fmt.Errorf("arandu: unmarshal state doc: %w", err)
+		return nil, fmt.Errorf("probat: unmarshal state doc: %w", err)
 	}
 
 	for i, op := range ops {
 		tokens, err := parsePointer(op.Path)
 		if err != nil {
-			return nil, fmt.Errorf("arandu: patch op %d: %w", i, err)
+			return nil, fmt.Errorf("probat: patch op %d: %w", i, err)
 		}
 		var val any
 		if op.Op == PatchAdd || op.Op == PatchReplace {
 			if len(op.Value) == 0 {
-				return nil, fmt.Errorf("arandu: patch op %d (%s %s): value required", i, op.Op, op.Path)
+				return nil, fmt.Errorf("probat: patch op %d (%s %s): value required", i, op.Op, op.Path)
 			}
 			if unmarshalErr := json.Unmarshal(op.Value, &val); unmarshalErr != nil {
-				return nil, fmt.Errorf("arandu: patch op %d value: %w", i, unmarshalErr)
+				return nil, fmt.Errorf("probat: patch op %d value: %w", i, unmarshalErr)
 			}
 		}
 		root, err = applyOp(root, tokens, op.Op, val)
 		if err != nil {
-			return nil, fmt.Errorf("arandu: patch op %d (%s %s): %w", i, op.Op, op.Path, err)
+			return nil, fmt.Errorf("probat: patch op %d (%s %s): %w", i, op.Op, op.Path, err)
 		}
 	}
 
 	out, err := json.Marshal(root)
 	if err != nil {
-		return nil, fmt.Errorf("arandu: marshal patched state: %w", err)
+		return nil, fmt.Errorf("probat: marshal patched state: %w", err)
 	}
 	return out, nil
 }

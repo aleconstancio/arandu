@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu"
-	"github.com/aleconstancio/arandu/run"
+	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/run"
 )
 
 func TestWorkerProcessOneAndArtifacts(t *testing.T) {
@@ -33,12 +33,12 @@ func TestWorkerProcessOneAndArtifacts(t *testing.T) {
 			TenantID:  r.TenantID,
 			Name:      "Contract Risk Memo",
 			MediaType: "text/markdown",
-			Status:    arandu.ArtifactDraft,
+			Status:    probat.ArtifactDraft,
 			Body:      []byte("Clause 4.2 requires indemnity [clm-1]."),
 		}); putErr != nil {
 			return putErr
 		}
-		return st.AddUsage(ctx, r.TenantID, r.ID, arandu.Usage{
+		return st.AddUsage(ctx, r.TenantID, r.ID, probat.Usage{
 			InputTokens:    120,
 			OutputTokens:   45,
 			TotalTokens:    165,
@@ -85,7 +85,7 @@ func TestWorkerHandlesApprovalSuspension(t *testing.T) {
 
 	w := run.NewWorker(st, run.WithWorkerID("worker-2"), run.WithWorkerTenants("t1"))
 	w.Register("hitl-task", func(_ context.Context, _ *run.Run) error {
-		return arandu.ErrApprovalRequired
+		return probat.ErrApprovalRequired
 	})
 
 	processed, err := w.ProcessOne(ctx, "t1")

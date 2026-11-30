@@ -1,28 +1,32 @@
-package arandu
+package probat
 
 import "errors"
 
 var (
 	// ErrNotFound indicates a requested entity does not exist or is outside the caller's Scope.
-	ErrNotFound = errors.New("arandu: not found")
+	ErrNotFound = errors.New("probat: not found")
 	// ErrAlreadyExists indicates a conflicting entity already exists.
-	ErrAlreadyExists = errors.New("arandu: already exists")
+	ErrAlreadyExists = errors.New("probat: already exists")
 	// ErrConflict indicates an idempotency or version conflict.
-	ErrConflict = errors.New("arandu: conflict")
+	ErrConflict = errors.New("probat: conflict")
 	// ErrValidation indicates invalid caller input or schema mismatch.
-	ErrValidation = errors.New("arandu: validation failed")
+	ErrValidation = errors.New("probat: validation failed")
 	// ErrBlocked indicates a deterministic gate or IFC policy blocked execution.
-	ErrBlocked = errors.New("arandu: blocked by policy")
-	// ErrApprovalRequired indicates execution suspended cleanly awaiting human approval.
-	ErrApprovalRequired = errors.New("arandu: approval required")
+	ErrBlocked = errors.New("probat: blocked by policy")
+	// ErrApprovalRequired indicates execution suspended cleanly awaiting human confirmation.
+	ErrApprovalRequired = errors.New("probat: approval required")
 	// ErrBudgetExceeded indicates a step, token, or micro-cent cost cap was reached.
-	ErrBudgetExceeded = errors.New("arandu: budget exceeded")
+	ErrBudgetExceeded = errors.New("probat: budget exceeded")
 	// ErrInvalidState indicates an illegal lifecycle state transition.
-	ErrInvalidState = errors.New("arandu: invalid state transition")
+	ErrInvalidState = errors.New("probat: invalid state transition")
 	// ErrSnapshotChanged indicates work artifacts changed since the checkpoint was saved.
-	ErrSnapshotChanged = errors.New("arandu: snapshot changed")
+	ErrSnapshotChanged = errors.New("probat: snapshot changed")
+	// ErrStaleApproval indicates cited evidence was revoked or payload/policy hashes drifted before commit.
+	ErrStaleApproval = errors.New("probat: stale approval")
+	// ErrSelfApproval indicates the proposer attempted to approve their own proposal.
+	ErrSelfApproval = errors.New("probat: proposer cannot approve own proposal")
 	// ErrLeaseHeld indicates another worker currently holds a valid lease.
-	ErrLeaseHeld = errors.New("arandu: lease held")
+	ErrLeaseHeld = errors.New("probat: lease held")
 	// ErrAttemptsExhausted indicates a durable run exhausted its retry budget.
-	ErrAttemptsExhausted = errors.New("arandu: attempts exhausted")
+	ErrAttemptsExhausted = errors.New("probat: attempts exhausted")
 )

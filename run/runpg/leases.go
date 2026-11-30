@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/arandu/run"
+	"github.com/aleconstancio/probat/run"
 )
 
 // Lease implements run.Store.

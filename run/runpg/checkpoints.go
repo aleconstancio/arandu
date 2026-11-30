@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"maps"
 
-	"github.com/aleconstancio/arandu/run"
+	"github.com/aleconstancio/probat/run"
 )
 
 // SaveCheckpoint implements run.Store.

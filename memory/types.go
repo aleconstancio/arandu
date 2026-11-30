@@ -9,17 +9,17 @@ import (
 	"encoding/hex"
 	"time"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
 // EvidenceRef represents Tier 0: an immutable primary artifact identified by SHA-256.
 type EvidenceRef struct {
 	ID               string            `json:"id"`
-	Scope            arandu.Scope      `json:"scope"`
+	Scope            probat.Scope      `json:"scope"`
 	SourceURI        string            `json:"source_uri"`
 	ContentSHA256    [32]byte          `json:"content_sha256"`
 	RawContent       string            `json:"raw_content,omitempty"`
-	Trust            arandu.TrustLevel `json:"trust"`
+	Trust            probat.TrustLevel `json:"trust"`
 	SourcePrecedence uint16            `json:"source_precedence"`
 	CapturedAt       time.Time         `json:"captured_at"`
 	RevokesID        string            `json:"revokes_id,omitempty"`
@@ -58,13 +58,13 @@ const (
 // Claim represents Tier 1: a bi-temporal atomic proposition backed by a verified Tier 0 span.
 type Claim struct {
 	ID               string            `json:"id"`
-	Scope            arandu.Scope      `json:"scope"`
+	Scope            probat.Scope      `json:"scope"`
 	SubjectCanonical string            `json:"subject_canonical"`
 	Predicate        string            `json:"predicate"`
 	ObjectCanonical  string            `json:"object_canonical"`
 	NaturalText      string            `json:"natural_text"`
 	Proof            VerbatimSpan      `json:"proof"`
-	Trust            arandu.TrustLevel `json:"trust"`
+	Trust            probat.TrustLevel `json:"trust"`
 	SourcePrecedence uint16            `json:"source_precedence"`
 	Status           ClaimStatus       `json:"status"`
 	ValidFrom        time.Time         `json:"valid_from"`
@@ -86,7 +86,7 @@ type ClaimCandidate struct {
 	NaturalText    string            `json:"natural_text"`
 	Quote          string            `json:"quote"`
 	ValidFrom      time.Time         `json:"valid_from"`
-	RequestedTrust arandu.TrustLevel `json:"requested_trust"`
+	RequestedTrust probat.TrustLevel `json:"requested_trust"`
 	Embedding      []float32         `json:"embedding,omitempty"`
 }
 
@@ -114,12 +114,12 @@ type CommitOutcome struct {
 
 // RecallQuery configures bi-temporal, scope-strict hybrid retrieval.
 type RecallQuery struct {
-	Scope            arandu.Scope      `json:"scope"`
+	Scope            probat.Scope      `json:"scope"`
 	Text             string            `json:"text"`
 	Subjects         []string          `json:"subjects,omitempty"`
 	Embedding        []float32         `json:"embedding,omitempty"`
 	AsOf             *time.Time        `json:"as_of,omitempty"`
-	MinTrust         arandu.TrustLevel `json:"min_trust,omitempty"`
+	MinTrust         probat.TrustLevel `json:"min_trust,omitempty"`
 	IncludeConflicts bool              `json:"include_conflicts,omitempty"`
 	Limit            int               `json:"limit,omitempty"`
 }
@@ -139,7 +139,7 @@ type InvalidationReport struct {
 // HumanArbitrationItem surfaces unresolved CONFLICTs within a daily attention budget.
 type HumanArbitrationItem struct {
 	ID           string       `json:"id"`
-	Scope        arandu.Scope `json:"scope"`
+	Scope        probat.Scope `json:"scope"`
 	Kind         string       `json:"kind"`
 	TargetID     string       `json:"target_id"`
 	Summary      string       `json:"summary"`
@@ -163,7 +163,7 @@ const (
 type EpistemicStore interface {
 	CommitClaim(ctx context.Context, candidate ClaimCandidate) (CommitOutcome, error)
 	QueryMemory(ctx context.Context, query RecallQuery) (RecallBundle, error)
-	RevokeEvidence(ctx context.Context, scope arandu.Scope, evidenceID, revokingEvidenceID string) (InvalidationReport, error)
+	RevokeEvidence(ctx context.Context, scope probat.Scope, evidenceID, revokingEvidenceID string) (InvalidationReport, error)
 }
 
 // EpistemicDecider evaluates logical entailment and contradiction.
@@ -179,12 +179,12 @@ type EntityCanonicalizer interface {
 
 // CitationRecorder attributes verified output citations back to active claims.
 type CitationRecorder interface {
-	RecordCitations(ctx context.Context, scope arandu.Scope, claimIDs []string) error
+	RecordCitations(ctx context.Context, scope probat.Scope, claimIDs []string) error
 }
 
 // DigestSink stores bounded conflict items for human arbitration.
 type DigestSink interface {
 	SubmitArbitration(ctx context.Context, item HumanArbitrationItem) error
-	PendingArbitrations(ctx context.Context, scope arandu.Scope, limit int) ([]HumanArbitrationItem, error)
-	ResolveArbitration(ctx context.Context, scope arandu.Scope, itemID, resolution string) error
+	PendingArbitrations(ctx context.Context, scope probat.Scope, limit int) ([]HumanArbitrationItem, error)
+	ResolveArbitration(ctx context.Context, scope probat.Scope, itemID, resolution string) error
 }

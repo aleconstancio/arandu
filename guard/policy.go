@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
-// RuleAction defines the declarative action for a named tool or action pattern.
+// RuleAction defines the declarative action for a named action pattern.
 type RuleAction string
 
 // Declarative rule actions.
@@ -17,64 +17,64 @@ const (
 	RuleApprove RuleAction = "approve"
 )
 
-// PolicyGate evaluates explicit per-tool allow/deny/approve rules.
+// PolicyGate evaluates explicit per-action allow/deny/approve rules.
 type PolicyGate struct {
 	Rules map[string]RuleAction
 }
 
-var _ arandu.Gate = (*PolicyGate)(nil)
+var _ probat.Gate = (*PolicyGate)(nil)
 
 // Name returns the gate identifier.
 func (g *PolicyGate) Name() string { return "policy" }
 
 // Evaluate applies matching rules to req.
-func (g *PolicyGate) Evaluate(_ context.Context, req arandu.GateRequest) (arandu.GateDecision, error) {
-	if req.Tool == nil {
-		return arandu.GateDecision{Kind: arandu.DecisionAllow, GateName: g.Name()}, nil
+func (g *PolicyGate) Evaluate(_ context.Context, req probat.GateRequest) (probat.GateDecision, error) {
+	if req.Action == "" {
+		return probat.GateDecision{Kind: probat.DecisionAllow, GateName: g.Name()}, nil
 	}
-	action, ok := g.Rules[req.Tool.Name]
+	action, ok := g.Rules[req.Action]
 	if !ok {
-		return arandu.GateDecision{Kind: arandu.DecisionAllow, GateName: g.Name()}, nil
+		return probat.GateDecision{Kind: probat.DecisionAllow, GateName: g.Name()}, nil
 	}
 	switch action {
 	case RuleDeny:
-		return arandu.GateDecision{
-			Kind:     arandu.DecisionBlock,
+		return probat.GateDecision{
+			Kind:     probat.DecisionBlock,
 			GateName: g.Name(),
-			Reason:   fmt.Sprintf("tool %q denied by policy", req.Tool.Name),
+			Reason:   fmt.Sprintf("action %q denied by policy", req.Action),
 		}, nil
 	case RuleApprove:
-		return arandu.GateDecision{
-			Kind:     arandu.DecisionRequireHuman,
+		return probat.GateDecision{
+			Kind:     probat.DecisionRequireHuman,
 			GateName: g.Name(),
-			Reason:   fmt.Sprintf("tool %q requires human approval", req.Tool.Name),
+			Reason:   fmt.Sprintf("action %q requires human approval", req.Action),
 		}, nil
 	default:
-		return arandu.GateDecision{Kind: arandu.DecisionAllow, GateName: g.Name()}, nil
+		return probat.GateDecision{Kind: probat.DecisionAllow, GateName: g.Name()}, nil
 	}
 }
 
-// Chain composes multiple Gates in order, returning the first non-Allow decision.
+// Chain composes multiple Gates in order, returning the highest-precedence decision:
+// Block > Abstain > RequireHuman > Modify > Allow.
 type Chain struct {
-	Gates []arandu.Gate
+	Gates []probat.Gate
 }
 
 // Name returns the composite gate identifier.
 func (c *Chain) Name() string { return "chain" }
 
-// Evaluate runs each gate sequentially and returns the highest-precedence decision:
-// Block > RequireHuman > Modify > Allow.
-func (c *Chain) Evaluate(ctx context.Context, req arandu.GateRequest) (arandu.GateDecision, error) {
-	best := arandu.GateDecision{Kind: arandu.DecisionAllow, GateName: c.Name()}
+// Evaluate runs each gate sequentially and returns the highest-precedence decision.
+func (c *Chain) Evaluate(ctx context.Context, req probat.GateRequest) (probat.GateDecision, error) {
+	best := probat.GateDecision{Kind: probat.DecisionAllow, GateName: c.Name()}
 	for _, g := range c.Gates {
 		if g == nil {
 			continue
 		}
 		dec, err := g.Evaluate(ctx, req)
 		if err != nil {
-			return arandu.GateDecision{}, err
+			return probat.GateDecision{}, err
 		}
-		if dec.Kind == arandu.DecisionBlock {
+		if dec.Kind == probat.DecisionBlock {
 			return dec, nil
 		}
 		if decisionRank(dec.Kind) > decisionRank(best.Kind) {
@@ -84,13 +84,15 @@ func (c *Chain) Evaluate(ctx context.Context, req arandu.GateRequest) (arandu.Ga
 	return best, nil
 }
 
-func decisionRank(k arandu.DecisionKind) int {
+func decisionRank(k probat.DecisionKind) int {
 	switch k {
-	case arandu.DecisionBlock:
+	case probat.DecisionBlock:
+		return 4
+	case probat.DecisionAbstain:
 		return 3
-	case arandu.DecisionRequireHuman:
+	case probat.DecisionRequireHuman:
 		return 2
-	case arandu.DecisionModify:
+	case probat.DecisionModify:
 		return 1
 	default:
 		return 0

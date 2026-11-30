@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/arandu"
-	"github.com/aleconstancio/arandu/internal/id"
+	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/internal/id"
 )
 
 // RecordCitations increments CitedCount for verified claim citations.
-func (s *InMemoryStore) RecordCitations(_ context.Context, scope arandu.Scope, claimIDs []string) error {
+func (s *InMemoryStore) RecordCitations(_ context.Context, scope probat.Scope, claimIDs []string) error {
 	if err := scope.Validate(); err != nil {
 		return err
 	}
@@ -61,7 +61,7 @@ func (s *InMemoryStore) appendDigestLocked(item HumanArbitrationItem) {
 }
 
 // PendingArbitrations returns unresolved human arbitration items for the scope.
-func (s *InMemoryStore) PendingArbitrations(_ context.Context, scope arandu.Scope, limit int) ([]HumanArbitrationItem, error) {
+func (s *InMemoryStore) PendingArbitrations(_ context.Context, scope probat.Scope, limit int) ([]HumanArbitrationItem, error) {
 	if err := scope.Validate(); err != nil {
 		return nil, err
 	}
@@ -85,7 +85,7 @@ func (s *InMemoryStore) PendingArbitrations(_ context.Context, scope arandu.Scop
 }
 
 // ResolveArbitration marks a human digest item resolved with the given decision text.
-func (s *InMemoryStore) ResolveArbitration(_ context.Context, scope arandu.Scope, itemID, resolution string) error {
+func (s *InMemoryStore) ResolveArbitration(_ context.Context, scope probat.Scope, itemID, resolution string) error {
 	if err := scope.Validate(); err != nil {
 		return err
 	}
@@ -100,5 +100,5 @@ func (s *InMemoryStore) ResolveArbitration(_ context.Context, scope arandu.Scope
 			return nil
 		}
 	}
-	return fmt.Errorf("%w: arbitration item %q not found", arandu.ErrNotFound, itemID)
+	return fmt.Errorf("%w: arbitration item %q not found", probat.ErrNotFound, itemID)
 }

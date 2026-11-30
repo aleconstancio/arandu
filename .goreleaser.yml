@@ -5,9 +5,9 @@ before:
     - go mod tidy
 
 builds:
-  - id: arandud
-    main: ./cmd/arandud
-    binary: arandud
+  - id: probatd
+    main: ./cmd/probatd
+    binary: probatd
     env:
       - CGO_ENABLED=0
     goos:
@@ -19,9 +19,9 @@ builds:
     ldflags:
       - -s -w -X main.Version={{.Version}} -X main.Commit={{.Commit}} -X main.Date={{.Date}}
 
-  - id: arandu
-    main: ./cmd/arandu
-    binary: arandu
+  - id: probat
+    main: ./cmd/probat
+    binary: probat
     env:
       - CGO_ENABLED=0
     goos:

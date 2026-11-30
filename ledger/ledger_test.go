@@ -1,0 +1,74 @@
+package ledger_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/ledger"
+)
+
+func TestHashChainAndOfflineVerifyBundle(t *testing.T) {
+	ctx := context.Background()
+	signer, err := ledger.GenerateEd25519Signer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := ledger.NewMemoryStore(signer)
+
+	ch, err := ledger.ComputeChallengeHash("sha256-art", []byte(`{"b":2,"a":1}`), []string{"ev-2", "ev-1"}, "pol-v1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ch2, err := ledger.ComputeChallengeHash("sha256-art", []byte(`{"a":1,"b":2}`), []string{"ev-1", "ev-2"}, "pol-v1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ch != ch2 {
+		t.Fatalf("ChallengeHash must be canonical across JSON key order and evidence slice order: %s != %s", ch, ch2)
+	}
+
+	if _, appendErr := store.Append(ctx, probat.LedgerEntry{
+		TenantID:      "t1",
+		WorkID:        "w1",
+		Kind:          "proposal.evaluated",
+		DecisionID:    "dec-1",
+		ChallengeHash: ch,
+		ActorID:       "agent-1",
+	}); appendErr != nil {
+		t.Fatal(appendErr)
+	}
+	if _, appendErr := store.Append(ctx, probat.LedgerEntry{
+		TenantID:      "t1",
+		WorkID:        "w1",
+		Kind:          "decision.approved",
+		DecisionID:    "dec-1",
+		ChallengeHash: ch,
+		ActorID:       "partner-1",
+	}); appendErr != nil {
+		t.Fatal(appendErr)
+	}
+
+	entries, err := store.List(ctx, "t1", "w1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bundle, err := ledger.SealBundle(ctx, ledger.AuditBundle{
+		TenantID: "t1",
+		WorkID:   "w1",
+		Entries:  entries,
+	}, signer)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := ledger.VerifyBundle(bundle, signer.PublicKey()); err != nil {
+		t.Fatalf("VerifyBundle failed: %v", err)
+	}
+
+	// Tamper with an entry -> must fail verification.
+	bundle.Entries[0].ActorID = "evil-actor"
+	if err := ledger.VerifyBundle(bundle, signer.PublicKey()); err == nil {
+		t.Fatal("expected VerifyBundle to reject tampered entry")
+	}
+}

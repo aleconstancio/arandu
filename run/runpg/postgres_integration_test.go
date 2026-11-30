@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu"
-	"github.com/aleconstancio/arandu/run"
+	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/run"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
@@ -485,13 +485,13 @@ func TestPostgresForceRLSArtifactsAndUsage(t *testing.T) {
 		TenantID:  "tenant-a",
 		Name:      "brief.md",
 		MediaType: "text/markdown",
-		Status:    arandu.ArtifactDraft,
+		Status:    probat.ArtifactDraft,
 		Body:      []byte("Draft brief citing [clm-1]."),
 	})
 	if err != nil || art.Version != 1 {
 		t.Fatalf("PutArtifact: %+v err=%v", art, err)
 	}
-	if usageErr := st.AddUsage(bg, "tenant-a", created.Run.ID, arandu.Usage{CostMicroCents: 30_000}); usageErr != nil {
+	if usageErr := st.AddUsage(bg, "tenant-a", created.Run.ID, probat.Usage{CostMicroCents: 30_000}); usageErr != nil {
 		t.Fatalf("AddUsage: %v", usageErr)
 	}
 
@@ -499,7 +499,7 @@ func TestPostgresForceRLSArtifactsAndUsage(t *testing.T) {
 	if _, getErr := st.Get(bg, "tenant-b", created.Run.ID); !errors.Is(getErr, run.ErrRunNotFound) {
 		t.Fatalf("expected ErrRunNotFound cross-tenant under FORCE RLS, got %v", getErr)
 	}
-	if _, artErr := st.GetArtifact(bg, "tenant-b", created.Run.ID, "art-1"); !errors.Is(artErr, arandu.ErrNotFound) {
+	if _, artErr := st.GetArtifact(bg, "tenant-b", created.Run.ID, "art-1"); !errors.Is(artErr, probat.ErrNotFound) {
 		t.Fatalf("expected ErrNotFound for cross-tenant artifact under FORCE RLS, got %v", artErr)
 	}
 }

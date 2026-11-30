@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/arandu/internal/id"
+	"github.com/aleconstancio/probat/internal/id"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
 const (
@@ -69,7 +69,7 @@ func NewInMemoryStore(opts ...StoreOption) *InMemoryStore {
 	return s
 }
 
-func (s *InMemoryStore) stripeFor(scope arandu.Scope, subject, predicate string) *sync.Mutex {
+func (s *InMemoryStore) stripeFor(scope probat.Scope, subject, predicate string) *sync.Mutex {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(scope.TenantID))
 	_, _ = h.Write([]byte{0})
@@ -303,7 +303,7 @@ func (s *InMemoryStore) QueryMemory(_ context.Context, query RecallQuery) (Recal
 }
 
 // RevokeEvidence marks a Tier 0 artifact revoked and cascades STALE to derived Tier 1 claims.
-func (s *InMemoryStore) RevokeEvidence(_ context.Context, scope arandu.Scope, evidenceID, revokingEvidenceID string) (InvalidationReport, error) {
+func (s *InMemoryStore) RevokeEvidence(_ context.Context, scope probat.Scope, evidenceID, revokingEvidenceID string) (InvalidationReport, error) {
 	if err := scope.Validate(); err != nil {
 		return InvalidationReport{}, err
 	}
@@ -313,7 +313,7 @@ func (s *InMemoryStore) RevokeEvidence(_ context.Context, scope arandu.Scope, ev
 	evKey := scopedKey(scope.TenantID, evidenceID)
 	ev, ok := s.evidence[evKey]
 	if !ok || (scope.SpaceID != "" && ev.Scope.SpaceID != scope.SpaceID) {
-		return InvalidationReport{}, fmt.Errorf("%w: evidence %q not found for tenant %q", arandu.ErrNotFound, evidenceID, scope.TenantID)
+		return InvalidationReport{}, fmt.Errorf("%w: evidence %q not found for tenant %q", probat.ErrNotFound, evidenceID, scope.TenantID)
 	}
 	if revokingEvidenceID == "" {
 		revokingEvidenceID = "revoked"

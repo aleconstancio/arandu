@@ -9,8 +9,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/aleconstancio/arandu"
-	"github.com/aleconstancio/arandu/run"
+	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/run"
 )
 
 func newPGID(prefix string) (string, error) {
@@ -189,13 +189,13 @@ func (s *PostgresStore) SubmitApproval(ctx context.Context, tenantID, runID stri
 			tenantID, runID, dec.ApprovalID,
 		).Scan(&curStatus)
 		if errors.Is(err, sql.ErrNoRows) {
-			return fmt.Errorf("runpg: approval %s: %w", dec.ApprovalID, arandu.ErrNotFound)
+			return fmt.Errorf("runpg: approval %s: %w", dec.ApprovalID, probat.ErrNotFound)
 		}
 		if err != nil {
 			return fmt.Errorf("lock approval: %w", err)
 		}
 		if curStatus != string(run.ApprovalPending) {
-			return fmt.Errorf("runpg: approval %s already decided: %w", dec.ApprovalID, arandu.ErrConflict)
+			return fmt.Errorf("runpg: approval %s already decided: %w", dec.ApprovalID, probat.ErrConflict)
 		}
 
 		if _, execErr := tx.ExecContext(ctx,
@@ -263,7 +263,7 @@ func (s *PostgresStore) ListApprovals(ctx context.Context, tenantID, runID strin
 }
 
 // PatchState applies an RFC 6902 patch with optimistic concurrency on state_version.
-func (s *PostgresStore) PatchState(ctx context.Context, tenantID, runID string, patch arandu.StatePatch) (uint64, json.RawMessage, error) {
+func (s *PostgresStore) PatchState(ctx context.Context, tenantID, runID string, patch probat.StatePatch) (uint64, json.RawMessage, error) {
 	if s == nil || s.DB == nil {
 		return 0, nil, fmt.Errorf("%w: database connection is required", run.ErrInvalidRequest)
 	}
@@ -283,12 +283,12 @@ func (s *PostgresStore) PatchState(ctx context.Context, tenantID, runID string, 
 			return fmt.Errorf("load run state: %w", err)
 		}
 		if curVersion != patch.BaseVersion {
-			return fmt.Errorf("runpg: state version %d != %d: %w", patch.BaseVersion, curVersion, arandu.ErrConflict)
+			return fmt.Errorf("runpg: state version %d != %d: %w", patch.BaseVersion, curVersion, probat.ErrConflict)
 		}
 
-		next, err = arandu.ApplyPatch(curState, patch.Ops)
+		next, err = probat.ApplyPatch(curState, patch.Ops)
 		if err != nil {
-			return fmt.Errorf("%w: %w", arandu.ErrValidation, err)
+			return fmt.Errorf("%w: %w", probat.ErrValidation, err)
 		}
 		nextVersion = curVersion + 1
 		now := s.now().UTC()

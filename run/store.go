@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
 // Store persists durable runs, events, checkpoints and leases.
@@ -75,7 +75,7 @@ type Store interface {
 	ListApprovals(ctx context.Context, tenantID, runID string) ([]Approval, error)
 
 	// PatchState applies an RFC 6902 patch with optimistic concurrency on StateVersion.
-	PatchState(ctx context.Context, tenantID, runID string, patch arandu.StatePatch) (uint64, json.RawMessage, error)
+	PatchState(ctx context.Context, tenantID, runID string, patch probat.StatePatch) (uint64, json.RawMessage, error)
 
 	// PutArtifact stores a new version of a named artifact for runID.
 	PutArtifact(ctx context.Context, tenantID string, art Artifact) (Artifact, error)
@@ -87,7 +87,7 @@ type Store interface {
 	ListArtifacts(ctx context.Context, tenantID, runID string) ([]Artifact, error)
 
 	// AddUsage increments durable micro-cent cost on a run.
-	AddUsage(ctx context.Context, tenantID, runID string, usage arandu.Usage) error
+	AddUsage(ctx context.Context, tenantID, runID string, usage probat.Usage) error
 
 	// ReapTenant releases expired leases for a single tenant (RLS-safe).
 	ReapTenant(ctx context.Context, tenantID string) ([]Run, error)

@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/aleconstancio/arandu/migrations"
-	"github.com/aleconstancio/arandu/run"
+	"github.com/aleconstancio/probat/migrations"
+	"github.com/aleconstancio/probat/run"
 )
 
 // SchemaSQL returns the canonical PostgreSQL runtime DDL from embedded migrations.

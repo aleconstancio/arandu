@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
 // ApprovalStatus tracks the decision state of a human-in-the-loop tool approval.
@@ -165,10 +165,10 @@ func (s *MemoryStore) SubmitApproval(_ context.Context, tenantID, runID string, 
 		}
 	}
 	if found < 0 {
-		return nil, fmt.Errorf("run: approval %s: %w", dec.ApprovalID, arandu.ErrNotFound)
+		return nil, fmt.Errorf("run: approval %s: %w", dec.ApprovalID, probat.ErrNotFound)
 	}
 	if sr.approvals[found].Status != ApprovalPending {
-		return nil, fmt.Errorf("run: approval %s already decided: %w", dec.ApprovalID, arandu.ErrConflict)
+		return nil, fmt.Errorf("run: approval %s already decided: %w", dec.ApprovalID, probat.ErrConflict)
 	}
 	now := s.now()
 	if dec.Approved {
@@ -199,7 +199,7 @@ func (s *MemoryStore) ListApprovals(_ context.Context, tenantID, runID string) (
 }
 
 // PatchState applies an RFC 6902 patch with optimistic concurrency on StateVersion.
-func (s *MemoryStore) PatchState(_ context.Context, tenantID, runID string, patch arandu.StatePatch) (uint64, json.RawMessage, error) {
+func (s *MemoryStore) PatchState(_ context.Context, tenantID, runID string, patch probat.StatePatch) (uint64, json.RawMessage, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	sr, ok := s.runs[runStorageKey(tenantID, runID)]
@@ -207,11 +207,11 @@ func (s *MemoryStore) PatchState(_ context.Context, tenantID, runID string, patc
 		return 0, nil, ErrRunNotFound
 	}
 	if sr.run.StateVersion != patch.BaseVersion {
-		return 0, nil, fmt.Errorf("run: state version %d != %d: %w", patch.BaseVersion, sr.run.StateVersion, arandu.ErrConflict)
+		return 0, nil, fmt.Errorf("run: state version %d != %d: %w", patch.BaseVersion, sr.run.StateVersion, probat.ErrConflict)
 	}
-	next, err := arandu.ApplyPatch(sr.run.State, patch.Ops)
+	next, err := probat.ApplyPatch(sr.run.State, patch.Ops)
 	if err != nil {
-		return 0, nil, fmt.Errorf("%w: %w", arandu.ErrValidation, err)
+		return 0, nil, fmt.Errorf("%w: %w", probat.ErrValidation, err)
 	}
 	sr.run.State = next
 	sr.run.StateVersion++

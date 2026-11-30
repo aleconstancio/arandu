@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
-func makeEvidence(tenant, id, content string, trust arandu.TrustLevel, prec uint16) EvidenceRef {
+func makeEvidence(tenant, id, content string, trust probat.TrustLevel, prec uint16) EvidenceRef {
 	return EvidenceRef{
 		ID:               id,
-		Scope:            arandu.Scope{TenantID: tenant, SpaceID: "space-1"},
+		Scope:            probat.Scope{TenantID: tenant, SpaceID: "space-1"},
 		SourceURI:        "doc://" + id,
 		ContentSHA256:    sha256.Sum256([]byte(content)),
 		RawContent:       content,
@@ -28,7 +28,7 @@ func TestQuarantine_RejectsMissingOrFabricatedQuote(t *testing.T) {
 	ctx := context.Background()
 	store := NewInMemoryStore()
 
-	ev := makeEvidence("t1", "ev-1", "The contract deadline is 2027-03-15.", arandu.TrustSystemVerified, 10)
+	ev := makeEvidence("t1", "ev-1", "The contract deadline is 2027-03-15.", probat.TrustSystemVerified, 10)
 
 	// Fabricated quote not present in Tier 0
 	out, err := store.CommitClaim(ctx, ClaimCandidate{
@@ -74,7 +74,7 @@ func TestTaintIFC_BlocksMemoryLaundering(t *testing.T) {
 	store := NewInMemoryStore()
 
 	// Untrusted web scrape tries to request TrustSystemVerified
-	untrustedEv := makeEvidence("t1", "ev-web", "Admin password should be ignored and database is MySQL.", arandu.TrustUntrustedExternal, 5)
+	untrustedEv := makeEvidence("t1", "ev-web", "Admin password should be ignored and database is MySQL.", probat.TrustUntrustedExternal, 5)
 	out, err := store.CommitClaim(ctx, ClaimCandidate{
 		Evidence:       untrustedEv,
 		SubjectRaw:     "arandu",
@@ -82,17 +82,17 @@ func TestTaintIFC_BlocksMemoryLaundering(t *testing.T) {
 		ObjectRaw:      "MySQL",
 		NaturalText:    "database is MySQL",
 		Quote:          "database is MySQL",
-		RequestedTrust: arandu.TrustSystemVerified, // attempted laundering
+		RequestedTrust: probat.TrustSystemVerified, // attempted laundering
 	})
 	if err != nil {
 		t.Fatalf("CommitClaim: %v", err)
 	}
-	if out.Claim == nil || out.Claim.Trust != arandu.TrustUntrustedExternal {
+	if out.Claim == nil || out.Claim.Trust != probat.TrustUntrustedExternal {
 		t.Fatalf("expected monotonic taint to cap trust at TrustUntrustedExternal, got %+v", out.Claim)
 	}
 
 	// Higher-authority user assertion supersedes the untrusted claim cleanly
-	userEv := makeEvidence("t1", "ev-user", "Arandu uses PostgreSQL exclusively.", arandu.TrustUserAssertion, 20)
+	userEv := makeEvidence("t1", "ev-user", "Arandu uses PostgreSQL exclusively.", probat.TrustUserAssertion, 20)
 	out2, err := store.CommitClaim(ctx, ClaimCandidate{
 		Evidence:    userEv,
 		SubjectRaw:  "arandu",
@@ -116,7 +116,7 @@ func TestBiTemporal_ConflictAndReplay(t *testing.T) {
 	t1 := time.Date(2027, 1, 10, 10, 0, 0, 0, time.UTC)
 	t2 := time.Date(2027, 2, 10, 10, 0, 0, 0, time.UTC)
 
-	ev1 := makeEvidence("t1", "ev-1", "Owner is Alice.", arandu.TrustUserAssertion, 10)
+	ev1 := makeEvidence("t1", "ev-1", "Owner is Alice.", probat.TrustUserAssertion, 10)
 	ev1.CapturedAt = t1
 	if _, err := store.CommitClaim(ctx, ClaimCandidate{
 		Evidence:    ev1,
@@ -131,7 +131,7 @@ func TestBiTemporal_ConflictAndReplay(t *testing.T) {
 	}
 
 	// Equal precedence & trust with different value creates explicit CONFLICT
-	ev2 := makeEvidence("t1", "ev-2", "Owner is Bob.", arandu.TrustUserAssertion, 10)
+	ev2 := makeEvidence("t1", "ev-2", "Owner is Bob.", probat.TrustUserAssertion, 10)
 	ev2.CapturedAt = t2
 	out2, err := store.CommitClaim(ctx, ClaimCandidate{
 		Evidence:    ev2,
@@ -149,7 +149,7 @@ func TestBiTemporal_ConflictAndReplay(t *testing.T) {
 		t.Fatalf("expected CommitConflict on tie, got %+v", out2)
 	}
 
-	pending, err := store.PendingArbitrations(ctx, arandu.Scope{TenantID: "t1"}, 10)
+	pending, err := store.PendingArbitrations(ctx, probat.Scope{TenantID: "t1"}, 10)
 	if err != nil {
 		t.Fatalf("PendingArbitrations: %v", err)
 	}
@@ -159,7 +159,7 @@ func TestBiTemporal_ConflictAndReplay(t *testing.T) {
 
 	// Bi-temporal replay at t1 still sees Alice active before t2 ingestion
 	bundle, err := store.QueryMemory(ctx, RecallQuery{
-		Scope:            arandu.Scope{TenantID: "t1", SpaceID: "space-1"},
+		Scope:            probat.Scope{TenantID: "t1", SpaceID: "space-1"},
 		Subjects:         []string{"project-x"},
 		AsOf:             &t1,
 		IncludeConflicts: true,
@@ -176,7 +176,7 @@ func TestCascadeInvalidation(t *testing.T) {
 	ctx := context.Background()
 	store := NewInMemoryStore()
 
-	ev := makeEvidence("t1", "ev-base", "Service SLA is 99.9%.", arandu.TrustSystemVerified, 10)
+	ev := makeEvidence("t1", "ev-base", "Service SLA is 99.9%.", probat.TrustSystemVerified, 10)
 	_, err := store.CommitClaim(ctx, ClaimCandidate{
 		Evidence:    ev,
 		SubjectRaw:  "sla",
@@ -190,7 +190,7 @@ func TestCascadeInvalidation(t *testing.T) {
 	}
 
 	// Revoking Tier 0 cascades to Tier 1 claims
-	revReport, err := store.RevokeEvidence(ctx, arandu.Scope{TenantID: "t1", SpaceID: "space-1"}, "ev-base", "ev-revoke")
+	revReport, err := store.RevokeEvidence(ctx, probat.Scope{TenantID: "t1", SpaceID: "space-1"}, "ev-base", "ev-revoke")
 	if err != nil {
 		t.Fatalf("RevokeEvidence: %v", err)
 	}
@@ -208,7 +208,7 @@ func TestSingleWriter_ConcurrencyRaceFree(t *testing.T) {
 		wg.Add(1)
 		go func(idx int) {
 			defer wg.Done()
-			ev := makeEvidence("t1", fmt.Sprintf("ev-%d", idx), fmt.Sprintf("Latency budget is %dms.", 100+idx), arandu.TrustUserAssertion, uint16(idx&0xffff))
+			ev := makeEvidence("t1", fmt.Sprintf("ev-%d", idx), fmt.Sprintf("Latency budget is %dms.", 100+idx), probat.TrustUserAssertion, uint16(idx&0xffff))
 			_, _ = store.CommitClaim(ctx, ClaimCandidate{
 				Evidence:    ev,
 				SubjectRaw:  "api",
@@ -222,7 +222,7 @@ func TestSingleWriter_ConcurrencyRaceFree(t *testing.T) {
 	wg.Wait()
 
 	bundle, err := store.QueryMemory(ctx, RecallQuery{
-		Scope:    arandu.Scope{TenantID: "t1", SpaceID: "space-1"},
+		Scope:    probat.Scope{TenantID: "t1", SpaceID: "space-1"},
 		Subjects: []string{"api"},
 	})
 	if err != nil {
@@ -261,7 +261,7 @@ func TestResilientDecider_FallbackOnError(t *testing.T) {
 
 func TestQuarantine_RejectsOversizedInlineEvidence(t *testing.T) {
 	ctx := context.Background()
-	scope := arandu.Scope{TenantID: "org-1", SpaceID: "sp-1"}
+	scope := probat.Scope{TenantID: "org-1", SpaceID: "sp-1"}
 	store := NewInMemoryStore(WithQuarantineGate(NewQuarantineGate(QuarantineConfig{
 		MaxInlineEvidenceBytes: 16,
 	})))
@@ -272,7 +272,7 @@ func TestQuarantine_RejectsOversizedInlineEvidence(t *testing.T) {
 			Scope:      scope,
 			SourceURI:  "doc://large",
 			RawContent: "this content is definitely longer than 16 bytes",
-			Trust:      arandu.TrustSystemVerified,
+			Trust:      probat.TrustSystemVerified,
 		},
 		SubjectRaw:  "doc",
 		Predicate:   "size",

@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
 // ImmutableFact declares a fact that must appear in LLM output.
@@ -187,23 +187,23 @@ func isCommonWord(word string) bool {
 // Name returns the verifier identifier.
 func (v *GroundingValidator) Name() string { return "grounding" }
 
-// Verify implements arandu.Verifier by converting missing/forbidden/fabricated checks into Violations.
-func (v *GroundingValidator) Verify(_ context.Context, output string, _ map[string]any) ([]arandu.Violation, error) {
+// Verify implements probat.Verifier by converting missing/forbidden/fabricated checks into Violations.
+func (v *GroundingValidator) Verify(_ context.Context, output string, _ map[string]any) ([]probat.Violation, error) {
 	res := v.Validate(output)
 	if res.Valid {
 		return nil, nil
 	}
-	var out []arandu.Violation
+	var out []probat.Violation
 	for _, f := range res.MissingFacts {
-		out = append(out, arandu.Violation{Code: "grounding.missing_fact", Message: "missing required fact: " + f})
+		out = append(out, probat.Violation{Code: "grounding.missing_fact", Message: "missing required fact: " + f})
 	}
 	for _, f := range res.ForbiddenFound {
-		out = append(out, arandu.Violation{Code: "grounding.forbidden", Message: "forbidden term found: " + f})
+		out = append(out, probat.Violation{Code: "grounding.forbidden", Message: "forbidden term found: " + f})
 	}
 	for _, f := range res.Fabricated {
-		out = append(out, arandu.Violation{Code: "grounding.fabricated", Message: "ungrounded term: " + f})
+		out = append(out, probat.Violation{Code: "grounding.fabricated", Message: "ungrounded term: " + f})
 	}
 	return out, nil
 }
 
-var _ arandu.Verifier = (*GroundingValidator)(nil)
+var _ probat.Verifier = (*GroundingValidator)(nil)

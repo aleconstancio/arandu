@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/arandu/internal/sqlutil"
-	"github.com/aleconstancio/arandu/run"
+	"github.com/aleconstancio/probat/internal/sqlutil"
+	"github.com/aleconstancio/probat/run"
 )
 
 // PostgresStore is a PostgreSQL-backed run.Store. Every read and write is scoped by

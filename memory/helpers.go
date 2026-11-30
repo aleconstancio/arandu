@@ -5,14 +5,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
 func scopedKey(tenantID, id string) string {
 	return tenantID + "\x00" + id
 }
 
-func matchesScope(item, query arandu.Scope) bool {
+func matchesScope(item, query probat.Scope) bool {
 	if item.TenantID != query.TenantID {
 		return false
 	}

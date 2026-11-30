@@ -1,4 +1,4 @@
-# Arandu — unified verification gate.
+# Probat — unified verification gate.
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 verify: verify-core

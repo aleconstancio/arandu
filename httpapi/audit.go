@@ -1,20 +1,20 @@
 package httpapi
 
 import (
-	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"time"
 
-	"github.com/aleconstancio/arandu"
-	"github.com/aleconstancio/arandu/memory"
-	"github.com/aleconstancio/arandu/run"
+	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/jcs"
+	"github.com/aleconstancio/probat/memory"
+	"github.com/aleconstancio/probat/run"
 )
 
-// AuditBundle is a self-contained, cryptographically verifiable compliance dossier for a single run,
-// combining durable run state, checkpoints, ordered event log, HITL approvals, versioned artifacts,
-// and recalled epistemic claims.
+// AuditBundle is a self-contained compliance dossier for a single durable run,
+// combining run state, checkpoints, ordered event log, HITL approvals, versioned
+// artifacts, and recalled epistemic claims hashed canonically via RFC 8785 JCS.
 type AuditBundle struct {
 	Run          *run.Run         `json:"run"`
 	Checkpoints  []run.Checkpoint `json:"checkpoints"`
@@ -26,7 +26,7 @@ type AuditBundle struct {
 	GeneratedAt  time.Time        `json:"generated_at"`
 }
 
-// VerifyAuditBundle verifies that BundleSHA256 matches the deterministic digest of the dossier contents.
+// VerifyAuditBundle verifies that BundleSHA256 matches the deterministic JCS digest of the dossier contents.
 func VerifyAuditBundle(bundle AuditBundle) bool {
 	if bundle.BundleSHA256 == "" || bundle.Run == nil {
 		return false
@@ -34,7 +34,7 @@ func VerifyAuditBundle(bundle AuditBundle) bool {
 	return hashAuditBundle(bundle.Run, bundle.Checkpoints, bundle.Events, bundle.Approvals, bundle.Artifacts, bundle.Claims) == bundle.BundleSHA256
 }
 
-func (s *Server) handleRunAudit(w http.ResponseWriter, r *http.Request, scope arandu.Scope) {
+func (s *Server) handleRunAudit(w http.ResponseWriter, r *http.Request, scope probat.Scope) {
 	if s.cfg.Runs == nil {
 		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "run store not configured")
 		return
@@ -72,7 +72,7 @@ func (s *Server) handleRunAudit(w http.ResponseWriter, r *http.Request, scope ar
 		if len(refIDs) > 0 {
 			if memBundle, memErr := s.cfg.Memory.QueryMemory(r.Context(), memory.RecallQuery{
 				Scope: scope,
-				Limit: 200,
+				Limit: 10000,
 			}); memErr == nil {
 				for i := range memBundle.Claims {
 					if refIDs[memBundle.Claims[i].ID] {
@@ -99,10 +99,10 @@ func (s *Server) handleRunAudit(w http.ResponseWriter, r *http.Request, scope ar
 func extractReferencedClaimIDs(events []run.Event) map[string]bool {
 	ids := make(map[string]bool)
 	for _, ev := range events {
-		if ev.Type != string(arandu.EventMemoryRef) || len(ev.Payload) == 0 {
+		if ev.Type != string(probat.EventMemoryRef) || len(ev.Payload) == 0 {
 			continue
 		}
-		var ref arandu.MemoryRefPayload
+		var ref probat.MemoryRefPayload
 		if err := json.Unmarshal(ev.Payload, &ref); err == nil && ref.ID != "" {
 			ids[ref.ID] = true
 		}
@@ -133,13 +133,23 @@ func hashAuditBundle(
 	if len(claims) == 0 {
 		claims = nil
 	}
-	h := sha256.New()
-	enc := json.NewEncoder(h)
-	_ = enc.Encode(r)
-	_ = enc.Encode(cps)
-	_ = enc.Encode(events)
-	_ = enc.Encode(approvals)
-	_ = enc.Encode(artifacts)
-	_ = enc.Encode(claims)
-	return hex.EncodeToString(h.Sum(nil))
+	sum, err := jcs.SHA256(struct {
+		Run         *run.Run         `json:"run"`
+		Checkpoints []run.Checkpoint `json:"checkpoints,omitempty"`
+		Events      []run.Event      `json:"events,omitempty"`
+		Approvals   []run.Approval   `json:"approvals,omitempty"`
+		Artifacts   []run.Artifact   `json:"artifacts,omitempty"`
+		Claims      []memory.Claim   `json:"claims,omitempty"`
+	}{
+		Run:         r,
+		Checkpoints: cps,
+		Events:      events,
+		Approvals:   approvals,
+		Artifacts:   artifacts,
+		Claims:      claims,
+	})
+	if err != nil {
+		return ""
+	}
+	return hex.EncodeToString(sum[:])
 }

@@ -55,14 +55,10 @@ linters:
         linters:
           - gosec
         text: "G104:|G304:"
-      - path: (pack|prompt/blueprint|llm/vcr).*\.go
+      - path: (pack|mcp).*\.go
         linters:
           - gosec
         text: "G304:|G703:"
-      - path: tool/mcp/transport\.go
-        linters:
-          - gosec
-        text: "G204:"
 
 formatters:
   enable:
@@ -70,7 +66,7 @@ formatters:
     - gofumpt
   settings:
     goimports:
-      local-prefixes: [github.com/aleconstancio/arandu]
+      local-prefixes: [github.com/aleconstancio/probat]
 
 issues:
   max-issues-per-linter: 50

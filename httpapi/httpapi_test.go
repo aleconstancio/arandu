@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/arandu"
-	"github.com/aleconstancio/arandu/httpapi"
-	"github.com/aleconstancio/arandu/run"
+	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/httpapi"
+	"github.com/aleconstancio/probat/run"
 )
 
 func TestHTTPAPIFailClosedAndSSESeqAndActions(t *testing.T) {
@@ -27,8 +27,8 @@ func TestHTTPAPIFailClosedAndSSESeqAndActions(t *testing.T) {
 
 	srv := httpapi.NewServer(httpapi.ServerConfig{
 		Runs: st,
-		ScopeResolver: func(r *http.Request) (arandu.Scope, error) {
-			return arandu.Scope{TenantID: r.Header.Get("X-Tenant-ID"), ActorID: "u1"}, nil
+		ScopeResolver: func(r *http.Request) (probat.Scope, error) {
+			return probat.Scope{TenantID: r.Header.Get("X-Tenant-ID"), ActorID: "u1"}, nil
 		},
 	})
 
@@ -44,7 +44,7 @@ func TestHTTPAPIFailClosedAndSSESeqAndActions(t *testing.T) {
 
 	_, _ = st.AppendEvent(context.Background(), "t1", &run.Event{
 		RunID:   created.ID,
-		Type:    string(arandu.EventTextDelta),
+		Type:    string(probat.EventStepStarted),
 		Payload: json.RawMessage(`{"content":"hi"}`),
 	})
 
@@ -108,7 +108,7 @@ func TestHTTPAPIFailClosedAndSSESeqAndActions(t *testing.T) {
 		Name:      "Motion to Dismiss",
 		MediaType: "text/markdown",
 		Version:   1,
-		Status:    arandu.ArtifactDraft,
+		Status:    probat.ArtifactDraft,
 		Body:      []byte("Draft brief citing [clm-1]."),
 	}
 	if _, err := st.PutArtifact(context.Background(), "t1", art); err != nil {

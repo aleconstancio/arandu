@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/aleconstancio/arandu"
+	"github.com/aleconstancio/probat"
 )
 
 func TestForkApprovalAndPatchState(t *testing.T) {
@@ -64,9 +64,9 @@ func TestForkApprovalAndPatchState(t *testing.T) {
 		t.Fatalf("status after approval = %s, want queued", got.Status)
 	}
 
-	ver, state, err := st.PatchState(ctx, "t1", res.Run.ID, arandu.StatePatch{
+	ver, state, err := st.PatchState(ctx, "t1", res.Run.ID, probat.StatePatch{
 		BaseVersion: 0,
-		Ops:         []arandu.PatchOp{{Op: arandu.PatchReplace, Path: "/step", Value: json.RawMessage(`3`)}},
+		Ops:         []probat.PatchOp{{Op: probat.PatchReplace, Path: "/step", Value: json.RawMessage(`3`)}},
 	})
 	if err != nil || ver != 1 {
 		t.Fatalf("PatchState failed: ver=%d err=%v", ver, err)
@@ -74,7 +74,7 @@ func TestForkApprovalAndPatchState(t *testing.T) {
 	if string(state) != `{"step":3}` {
 		t.Fatalf("patched state = %s", string(state))
 	}
-	if _, _, err := st.PatchState(ctx, "t1", res.Run.ID, arandu.StatePatch{BaseVersion: 0}); !errors.Is(err, arandu.ErrConflict) {
+	if _, _, err := st.PatchState(ctx, "t1", res.Run.ID, probat.StatePatch{BaseVersion: 0}); !errors.Is(err, probat.ErrConflict) {
 		t.Fatalf("expected ErrConflict on stale version, got %v", err)
 	}
 }

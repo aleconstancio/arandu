@@ -1,5 +1,0 @@
-name: kb-search
-description: Search the knowledge base for an article matching the customer's question
-type: built-in
-builtin:
-  handler: support.KBSearchHandler
